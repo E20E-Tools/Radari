@@ -15,6 +15,7 @@ import {
   candidateKey,
   reviewKey,
   suggestionEntries,
+  runOutcome,
   suggestionStats,
   type SuggestEntry,
   suggestionsCsv,
@@ -208,7 +209,8 @@ function AiSuggestPage() {
     try {
       const r = await runNow({ data: { requestId: crypto.randomUUID() } });
       if (r.ok) {
-        toast.success(tx("New suggestions generated"));
+        const out = runOutcome(r.results);
+        toast[out.tone](tl(out.text));
         await load();
       } else toast.error(tl(r.error));
     } catch (e) {

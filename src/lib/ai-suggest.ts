@@ -206,3 +206,49 @@ export function compareWithLinked(
           ),
   };
 }
+
+/** One part of a monthly run as returned by runMonthlyReview. */
+export interface RunPartResult {
+  kind: string;
+  status: string;
+  message?: string;
+}
+
+/** Statuses that mean the part finished without a problem. */
+const RUN_FINE = new Set(["ok", "already_done", "skipped"]);
+
+/** Plain-English next steps for failures whose server message is generic. */
+const RUN_HINTS: Record<string, string> = {
+  truncated:
+    "The AI reply was cut off by the answer length limit. Raise Max answer tokens in AI settings, then run again.",
+  unparseable: "The AI reply could not be read. Run again.",
+  save_failed: "The suggestions could not be saved. Run again.",
+};
+
+/**
+ * Summarises a monthly run for the page toast. Success is only claimed when nothing failed,
+ * so a run that saved nothing can never look successful.
+ */
+export function runOutcome(results: RunPartResult[]): {
+  tone: "success" | "warning" | "error";
+  text: string;
+} {
+  if (!results.length) return { tone: "error", text: "The run did not produce any result." };
+  const failed = results.filter((r) => !RUN_FINE.has(r.status));
+  if (!failed.length) {
+    const saved = results.some((r) => r.status === "ok");
+    return saved
+      ? { tone: "success", text: "New suggestions generated" }
+      : { tone: "success", text: "This month's suggestions are already up to date." };
+  }
+  const first = failed[0]!;
+  const reason =
+    RUN_HINTS[first.status] ?? first.message ?? `The run did not finish (${first.status}).`;
+  const saved = results.some((r) => r.status === "ok");
+  return saved
+    ? {
+        tone: "warning",
+        text: `Some suggestions were generated, but part of the run failed. ${reason}`,
+      }
+    : { tone: "error", text: reason };
+}

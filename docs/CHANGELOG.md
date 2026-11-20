@@ -5,6 +5,7 @@
 - Build no longer depends on Lovable: explicit Vite/TanStack Start/Nitro config, Node and Vercel outputs; `.env` untracked; every variable documented in `.env.example`.
 - `supabase/v2/schema.sql` rebuilt from the live catalog (122 tables, 370 functions, 116 policies) plus `bun run setup:db` / `setup:admin` for a new, empty project (refuses the live project). Data copy is content and settings only.
 - Assistant answers owner/champion, team, status, last change and approval reason, last update, next/last review (overdue computed), licence, security, when to use, alternative, history and assessment score — read with the caller's own client. New governance starters and "Ask Archy" on every technology panel. Scope guard accepts governance words and champion names.
+- AI Suggest "Run now" only reports success when a draft was saved; failed or cut-off runs now show the reason (e.g. raise Max answer tokens) instead of "New suggestions generated".
 
 ## 2026-11-18 — Batch B4: demo-import check, new-version notice, typed RPC, final regression
 
