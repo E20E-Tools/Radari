@@ -374,7 +374,7 @@ function TechPage() {
                 {tx("Copy link")}
               </Button>
               <QrAction id={c.id} />
-              <Button variant="ghost" size="sm" className="min-h-11" onClick={() => window.print()}>
+              <Button variant="outline" size="sm" className="min-h-11" onClick={() => window.print()}>
                 <Printer className="size-4" />
                 {tx("Print / PDF")}
               </Button>
