@@ -345,6 +345,15 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     visible: (a) => admin(a) && (a.allowed("unmet_searches") || a.allowed("tech_feedback")),
   },
   {
+    id: "email",
+    group: "workflow",
+    title: "Email",
+    description:
+      "Every email the radar sends: who gets it, a preview, a test and an on/off switch.",
+    keywords: ["email", "mail", "resend", "smtp", "notifications", "digest", "send"],
+    visible: admin,
+  },
+  {
     id: "preferences",
     group: "workflow",
     title: "My notifications",

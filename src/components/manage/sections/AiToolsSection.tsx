@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy } from "lucide-react";
+import { Copy, Mail } from "lucide-react";
+import { sendEmailToMe } from "@/lib/email-center.functions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { aiConsistencyCheck, aiExecutiveBriefing } from "@/lib/ai-tools.functions";
@@ -99,6 +100,7 @@ function BriefingCard() {
   const tool = useAiTool<{ days: 30 | 90 | 365 }, Briefing>(
     useServerFn(aiExecutiveBriefing) as never,
   );
+  const mailMe = useServerFn(sendEmailToMe);
   const b = tool.value;
   const title = tx("Technology Radar briefing — last {n} days", { n: days });
   return (
@@ -156,6 +158,27 @@ function BriefingCard() {
             }}
           >
             <Copy className="size-4" /> {tx("Copy text")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              try {
+                const r = await mailMe({ data: { subject: title, text: briefingText(b, title) } });
+                if (r.ok) toast.success(tx("Sent to your own email address."));
+                else
+                  toast.error(
+                    r.code === "not_configured"
+                      ? tx("Email is not set up yet (Settings → Email).")
+                      : tx("The email could not be sent."),
+                  );
+              } catch {
+                toast.error(tx("The email could not be sent."));
+              }
+            }}
+          >
+            <Mail className="size-4" /> {tx("Email it to me")}
           </Button>
         </article>
       )}

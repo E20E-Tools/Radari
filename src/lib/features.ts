@@ -60,7 +60,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("search_palette", "explore", "Quick finder"),
   feature("compare", "explore", "Compare", ["/compare"]),
   feature("inspector", "explore", "Package inspector", ["/inspector"]),
-  feature("follows", "explore", "Follows & notifications", ["/notifications"]),
+  feature("follows", "explore", "Follows & notifications", ["/notifications"], {
+    jobs: ["/api/public/jobs/notification-email"],
+  }),
   feature("discussion", "explore", "Questions & discussion", [], {
     serverFns: [
       "listItemComments",
