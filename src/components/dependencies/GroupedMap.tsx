@@ -282,7 +282,7 @@ export function GroupedMap({
                     n: links,
                   })}
                   aria-pressed={isSel}
-                  className="cursor-pointer outline-none"
+                  className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-ring focus-visible:[&>rect]:[stroke-width:3px]"
                   onClick={() => onOpen(n.id)}
                   onFocus={() => setHover(n.id)}
                   onBlur={() => setHover("")}

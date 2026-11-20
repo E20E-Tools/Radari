@@ -1796,3 +1796,19 @@
     margin: 0;
   }
 }
+
+/* Accessibility (WCAG AA): several themes tune the red for dark backgrounds; in light mode darken
+   red text and red fills so text on or in them stays at 4.5:1. Chart legends show the series
+   colour in the swatch only; the label uses the body text colour. */
+:root:not(.dark) .text-destructive {
+  color: color-mix(in oklch, var(--destructive) 72%, black);
+}
+:root:not(.dark) .bg-destructive {
+  background-color: color-mix(in oklch, var(--destructive) 78%, black);
+}
+.recharts-legend-item-text {
+  color: var(--foreground) !important;
+}
+#main-content:focus {
+  outline: none;
+}

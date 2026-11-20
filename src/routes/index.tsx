@@ -340,6 +340,7 @@ export function RadarPage({ preview = false }: { preview?: boolean }) {
     );
   return (
     <div className="px-4 py-4 sm:px-6">
+      <h1 className="sr-only">{tx("Technology radar")}</h1>
       {/* Filters share the radar card's width so both edges line up. */}
       <div
         className={`mx-auto ${sideList || !fitWidth ? "max-w-7xl" : ""}`}

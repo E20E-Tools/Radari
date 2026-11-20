@@ -1,3 +1,4 @@
+import { useI18n } from "@/lib/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RadarUpdatesStrip } from "@/components/RadarUpdatesStrip";
 import {
@@ -203,6 +204,7 @@ function RootComponent() {
                   {!embed && <DeferredFonts />}
                   {!embed && <DesignBackground />}
                   <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
+                    {!embed && <SkipLink />}
                     <div className="print:hidden">
                       {!embed && <SiteHeader />}
                       {!embed && <RadarUpdatesStrip />}
@@ -224,5 +226,25 @@ function RootComponent() {
         </I18nProvider>
       </ThemeProvider>
     </QueryClientProvider>
+  );
+}
+
+/** First tab stop on every page: jumps keyboard users past the header to the page content. */
+function SkipLink() {
+  const { tx } = useI18n();
+  return (
+    <a
+      href="#main-content"
+      onClick={(e) => {
+        e.preventDefault();
+        const main = document.getElementById("main-content");
+        if (!main) return;
+        main.setAttribute("tabindex", "-1");
+        main.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+    >
+      {tx("Skip to main content")}
+    </a>
   );
 }
