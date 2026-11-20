@@ -1,27 +1,40 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 import { guardFeatureRoute } from "@/lib/feature-provider";
-import {
-  CommitteeError,
-  CommitteeLayout,
-  CommitteeLoading,
-} from "@/components/committee/CommitteeLayout";
-import { committeeHomeQuery } from "@/components/committee/query";
-import { committeeHead } from "@/components/committee/head";
+import { GovShell, GovError, GovLoading, GOV_TABS } from "@/components/gov/GovShell";
+import { govBoardQuery } from "@/components/gov/query";
 
-// Open to admins and committee managers; every server/database call re-checks the capability.
+const search = z.object({
+  tab: z.enum(GOV_TABS).optional().catch(undefined),
+  item: z.string().uuid().optional().catch(undefined),
+  meeting: z.string().uuid().optional().catch(undefined),
+});
+
+// Open to admins, committee managers and members; every server and database call re-checks access.
 export const Route = createFileRoute("/_authenticated/manage_/committee")({
   staticData: { sitemap: false },
+  validateSearch: (s) => search.parse(s),
   beforeLoad: () => guardFeatureRoute("governance_committee"),
   loader: ({ context }) => {
-    void context.queryClient.ensureQueryData(committeeHomeQuery()).catch(() => {});
+    void context.queryClient.ensureQueryData(govBoardQuery()).catch(() => {});
   },
   pendingMs: 0,
-  pendingComponent: CommitteeLoading,
-  errorComponent: CommitteeError,
-  head: () =>
-    committeeHead(
-      "Overview",
-      "What needs a decision, the next meeting and overdue follow-ups for the technology governance committee.",
-    ),
-  component: CommitteeLayout,
+  pendingComponent: GovLoading,
+  errorComponent: GovError,
+  head: () => {
+    const description =
+      "Pipeline, meetings, decisions, execution, targets, team and reports of the technology governance committee.";
+    return {
+      meta: [
+        { title: "Governance committee" },
+        { name: "description", content: description },
+        { name: "robots", content: "noindex" },
+        { property: "og:title", content: "Governance committee" },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
+  component: GovShell,
 });

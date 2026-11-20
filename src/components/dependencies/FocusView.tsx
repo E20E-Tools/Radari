@@ -5,6 +5,7 @@ import { focusLinks, type FocusLink, type MapEdge } from "@/lib/dependency-map";
 import { useI18n } from "@/lib/i18n";
 import type { RadarItem } from "@/lib/radar-types";
 import { RELATION_INFO } from "@/lib/relations";
+import { dependentsOf } from "@/lib/gov";
 
 function LinkList({
   title,
@@ -71,6 +72,10 @@ export function FocusView({
 }) {
   const { tx } = useI18n();
   const f = focusLinks(item.id, edges);
+  const impact = dependentsOf(
+    item.id,
+    edges.map((e) => ({ from: e.source, to: e.target, type: e.type })),
+  );
   return (
     <div className="space-y-5 rounded-lg border border-border bg-card p-4">
       <Button type="button" variant="ghost" size="sm" onClick={onBack}>
@@ -115,6 +120,32 @@ export function FocusView({
           onFocus={onFocus}
         />
       </div>
+      <section aria-label={tx("Impact if put on hold")} className="border-t border-border pt-4">
+        <h3 className="text-sm font-semibold">{tx("Impact if put on hold or retired")}</h3>
+        {impact.length ? (
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {tx("{n} technologies rely on it, directly or through others:", { n: impact.length })}
+            </p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {impact.map((d) => (
+                <li key={d.id}>
+                  <Button type="button" size="sm" variant="outline" onClick={() => onFocus(d.id)}>
+                    {nameOf(d.id)}
+                    <span className="text-xs text-muted-foreground">
+                      {d.depth === 1 ? tx("direct") : tx("{n} steps away", { n: d.depth })}
+                    </span>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {tx("Nothing recorded relies on it.")}
+          </p>
+        )}
+      </section>
       <div className="border-t border-border pt-4">
         <LinkList
           title="Related"

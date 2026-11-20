@@ -34,7 +34,6 @@ import { actOnRequest } from "@/lib/governance.functions";
 import { replyTechnologyRequest } from "@/lib/technology-requests.functions";
 import {
   getRequestCommittee,
-  listOpenCommitteeMeetings,
   sendRequestToCommittee,
   withdrawRequest,
 } from "@/lib/requests.functions";
@@ -61,6 +60,7 @@ import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
 import { useI18n } from "@/lib/i18n";
+import { GOV_STATUS_LABEL, OUTCOME_LABEL } from "@/lib/gov";
 
 const errMsg = (e: unknown, fallback: string) =>
   e instanceof Error && e.message && !/fetch|network/i.test(e.message) ? e.message : fallback;
@@ -455,17 +455,23 @@ function CommitteeStatus({ id }: { id: string }) {
         <Users className="size-4" aria-hidden="true" /> {tx("Governance committee")}
       </h3>
       <ul className="space-y-2 text-sm">
-        {q.data.map((c, i) => (
-          <li key={i}>
+        {q.data.map((c) => (
+          <li key={c.ref}>
             <p>
-              <span className="font-medium">{c.meetingTitle}</span>
-              {c.meetsAt && <> · {fmtDate(c.meetsAt)}</>} ·{" "}
-              {tx("meeting {status}", { status: tl(c.meetingStatus) })}
+              <span className="font-medium">GOV-{c.ref}</span> ·{" "}
+              {tl(GOV_STATUS_LABEL[c.status] ?? c.status)}
+              {c.meetingTitle && (
+                <>
+                  {" "}
+                  · {c.meetingTitle}
+                  {c.meetsAt && <> · {fmtDate(c.meetsAt)}</>}
+                </>
+              )}
             </p>
             <p className="text-muted-foreground">
               {c.outcome
-                ? `${tx("Committee decision: {outcome}", { outcome: tl(c.outcome.replace("_", " ")) })}${c.decidedAt ? ` (${fmtDate(c.decidedAt)})` : ""}${c.appliedAt ? ` · ${tx("applied to the radar")}` : ""}`
-                : tx("On the agenda — waiting for the committee decision.")}
+                ? `${tx("Committee decision: {outcome}", { outcome: tl(OUTCOME_LABEL[c.outcome] ?? c.outcome) })}${c.decidedAt ? ` (${fmtDate(c.decidedAt)})` : ""}${c.appliedAt ? ` · ${tx("applied to the radar")}` : ""}`
+                : tx("With the committee — waiting for a decision.")}
             </p>
             {c.rationale && <p className="mt-1 whitespace-pre-wrap">{c.rationale}</p>}
           </li>
@@ -478,22 +484,15 @@ function CommitteeStatus({ id }: { id: string }) {
 /** Admin decisions: reason always required, radar impact previewed before confirming. */
 function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   const qLabel = useCategoryLabel();
-  const { t, tx, tl, fmtDate } = useI18n();
+  const { t, tx, tl } = useI18n();
   const act = useServerFn(actOnRequest);
   const send = useServerFn(sendRequestToCommittee);
-  const loadMeetings = useServerFn(listOpenCommitteeMeetings);
   const committee = useFeature("governance_committee");
   const qc = useQueryClient();
   const [choice, setChoice] = useState<ReviewDecision | "publish" | null>(null);
   const [reason, setReason] = useState("");
-  const [meeting, setMeeting] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const meetings = useQuery({
-    queryKey: ["request-open-meetings"],
-    queryFn: () => loadMeetings(),
-    enabled: choice === "committee",
-  });
   const decidable = r.status === "pending" || r.status === "needs_info";
   const publishable = r.status === "approved" && !r.published_at;
   if (!decidable && !publishable) return null;
@@ -507,14 +506,11 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
     choice === "publish" ? tx("Apply to radar") : choice ? tl(DECISION_LABEL[choice]) : "";
   const reasonErr = decisionReasonError(reason);
   const confirm = async () => {
-    if (!choice || reasonErr || (choice === "committee" && !meeting)) return;
+    if (!choice || reasonErr) return;
     setBusy(true);
     setError("");
     try {
-      if (choice === "committee")
-        await send({
-          data: { id: r.id, meetingId: meeting, reason, title: r.payload.name.slice(0, 160) },
-        });
+      if (choice === "committee") await send({ data: { id: r.id, reason } });
       else
         await act({
           data: {
@@ -583,7 +579,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
                   ? tx("The requester is notified and can answer on the request page.")
                   : choice === "committee"
                     ? tx(
-                        "The request becomes an agenda item; the committee's decision appears on this request.",
+                        "The request joins the committee pipeline; the committee's decision appears on this request.",
                       )
                     : tx("The requester is notified. Decisions are recorded permanently.")}
             </DialogDescription>
@@ -597,30 +593,6 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
                 </span>
               )}
             </p>
-          )}
-          {choice === "committee" && (
-            <label className="block text-sm font-medium">
-              {tx("Meeting")}
-              <select
-                className={fieldClass}
-                value={meeting}
-                onChange={(e) => setMeeting(e.target.value)}
-              >
-                <option value="">
-                  {meetings.isPending
-                    ? tx("Loading…")
-                    : meetings.data?.length
-                      ? tx("Choose a meeting…")
-                      : tx("No open meetings — plan one in the committee section")}
-                </option>
-                {meetings.data?.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.title}
-                    {m.meets_at ? ` · ${fmtDate(m.meets_at)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
           )}
           <label className="block text-sm font-medium">
             {tx("Reason (required)")}
@@ -643,7 +615,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
             </Button>
             <Button
               variant={choice === "reject" ? "destructive" : "default"}
-              disabled={busy || !!reasonErr || (choice === "committee" && !meeting)}
+              disabled={busy || !!reasonErr}
               onClick={() => void confirm()}
             >
               {busy ? tx("Saving…") : tx("Confirm: {action}", { action: label })}

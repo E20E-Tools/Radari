@@ -261,8 +261,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     id: "committee",
     group: "workflow",
     title: "Governance committee",
-    description:
-      "Committee quorum, majority rule, set-up and meetings of the governance committee.",
+    description: "Committee rules and the link to the governance committee workspace.",
     keywords: ["meetings", "agenda", "decisions", "actions", "quorum", "majority", "members"],
     visible: adminWith("governance_committee"),
   },
@@ -507,7 +506,7 @@ export const SETTING_INDEX: SettingEntry[] = [
   { label: "Staff accounts and roles", section: "users", keywords: ["admin", "editor", "viewer"] },
   { label: "Editor quadrant scope", section: "permissions" },
   { label: "Permission matrix", section: "permissions", keywords: ["rights"] },
-  { label: "Committee managers", section: "permissions" },
+  { label: "Committee managers", section: "committee" },
   { label: "Single sign-on (SSO) and allowed domains", section: "sign-in", keywords: ["entra"] },
   { label: "Admin MFA", section: "sign-in", keywords: ["2fa"] },
   { label: "Teams", section: "teams" },

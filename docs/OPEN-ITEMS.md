@@ -16,7 +16,8 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
-- **Committee notices and email** — after a real test account email, decide on `notices_released` and `email_released`. [Batch G](archive/IMPROVEMENT-BATCH-G.md)
+- **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
+- **Remove the V1 committee tables** — run `drizzle/migrations/0126_remove_committee_v1.sql` in the Supabase SQL editor (destructive; the hosted tool's confirmation never reached the owner), then record it in `drizzle.__drizzle_migrations`.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI
@@ -27,4 +28,4 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 - **Public holidays** — reminder "working day" ignores Saudi public holidays until an agreed calendar exists. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
-- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests.
+- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests. The committee DB tests in `rls` and `batch-f-requests-teams` still target the V1 `committee_*` objects; the V2 rehearsal is `supabase/tests/gov-v2-flow.sql`.

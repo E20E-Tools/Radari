@@ -35,18 +35,12 @@ describe("server function rate-limit keys", () => {
     expect(bad).toEqual([]);
   });
 
-  test("every committee POST handler has exactly one own key", () => {
-    const committeeFiles = readdirSync(import.meta.dir).filter((n) =>
-      /^committee(-[\w]+)?\.functions\.ts$/.test(n),
-    );
-    expect(committeeFiles.length).toBeGreaterThanOrEqual(7);
-    const fns = committeeFiles.flatMap((n) =>
-      parse(readFileSync(join(import.meta.dir, n), "utf8")),
-    );
-    expect(fns.filter((f) => f.method === "POST").length).toBeGreaterThan(30);
+  test("every governance committee POST handler has exactly one own key", () => {
+    const fns = parse(readFileSync(join(import.meta.dir, "gov.functions.ts"), "utf8"));
+    expect(fns.filter((f) => f.method === "POST").length).toBeGreaterThanOrEqual(3);
     const bad = fns
       .filter((f) => f.method === "POST")
-      .filter((f) => f.keys.length !== 1 || f.keys[0] !== `committee:${f.name}`)
+      .filter((f) => f.keys.length !== 1 || f.keys[0] !== `governance:${f.name}`)
       .map((f) => `${f.name}: ${f.keys.join(",") || "none"}`);
     expect(bad).toEqual([]);
   });

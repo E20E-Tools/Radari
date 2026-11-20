@@ -66,26 +66,31 @@ const tables: Record<string, unknown[]> = {
     { kind: "add", payload: { name: "Kubernetes", quadrant: "tools", ring: "adopt" } },
   ],
   assistant_logs: [{ id: "00000000-0000-4000-8000-000000000001" }],
-  committee_meetings: [
+  gov_meetings: [
     {
       id: "00000000-0000-4000-8000-0000000000aa",
       title: "November board",
-      status: "held",
-      meeting_date: "2026-11-01",
+      scheduled_at: "2026-11-01T09:00:00Z",
+      location: "",
+      quorum_required: 2,
     },
   ],
-  committee_agenda_items: [
+  gov_items: [
     {
-      id: "a1",
-      sort: 1,
-      source_kind: "manual",
-      item_id: "t1",
+      id: "00000000-0000-4000-8000-0000000000cc",
+      ref: 1,
+      kind: "ring_move",
       title: "Kubernetes",
-      decision: "approve",
-      to_ring: "adopt",
-      rationale: "Proven",
+      summary: "Keep in adopt",
+      technology_id: "t1",
+      proposed_ring: "adopt",
+      risk: "low",
+      requirements: [],
     },
   ],
+  gov_attendance: [],
+  gov_members: [],
+  gov_decisions: [],
 };
 
 function builder(table: string) {
@@ -262,7 +267,7 @@ const mods = {
   insights: await import("./ai-insights.functions"),
   classify: await import("./ai-classify.functions"),
   advice: await import("./request-advice.functions"),
-  committee: await import("./committee-reports.functions"),
+  gov: await import("./gov.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -398,12 +403,20 @@ const ENTRIES: Entry[] = [
     model: "configured",
   },
   {
-    name: "draftCommitteeSummary",
-    fn: mods.committee.draftCommitteeSummary as never,
+    name: "govAiItemSummary",
+    fn: mods.gov.govAiItemSummary as never,
     // Registered with the committee feature; also requires the AI master switch.
     feature: "governance_committee",
     guards: ["ai", "governance_committee"],
-    data: { meetingId: "00000000-0000-4000-8000-0000000000aa", requestId: rid },
+    data: { id: "00000000-0000-4000-8000-0000000000cc", requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "govAiMinutesDraft",
+    fn: mods.gov.govAiMinutesDraft as never,
+    feature: "governance_committee",
+    guards: ["ai", "governance_committee"],
+    data: { meeting: "00000000-0000-4000-8000-0000000000aa", requestId: rid },
     model: "configured",
   },
   {

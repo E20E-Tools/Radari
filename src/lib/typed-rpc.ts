@@ -15,6 +15,18 @@ type GeneratedArgs<F extends RpcName> = Fns[F] extends { Args: infer A } ? A : n
  * Keep each entry to the keys the database really treats as nullable.
  */
 export interface RpcNullableArgs {
+  /** Governance V2: `_id` null = create. */
+  gov_member_save: "_id";
+  gov_item_save: "_id";
+  gov_meeting_save: "_id";
+  gov_action_save: "_id";
+  gov_exception_save: "_id";
+  gov_target_save: "_id";
+  /** Null meeting takes the item off the agenda; null days uses the committee default. */
+  gov_item_schedule: "_meeting";
+  gov_circulation_open: "_days";
+  /** Null keeps the current progress or derives the status from it. */
+  gov_action_progress: "_progress" | "_status";
   /** Account-security notices have no associated technology. */
   notify_users: "_item";
   /** Unknown health measurements stay unknown, not zero. */
@@ -35,25 +47,6 @@ export interface RpcNullableArgs {
   assessment_upsert: "_next_review_date";
   /** Null role = all roles. */
   admin_list_users: "_role";
-  /** `_id` null = create; due date, linked item and owner member are optional. */
-  committee_action_upsert: "_id" | "_due" | "_item" | "_owner_member";
-  /** Free-text entries have no source reference; linked sources have no entry text. */
-  committee_agenda_add: "_ref" | "_entry";
-  /** Null skips the optimistic revision check (item created by the decision). */
-  committee_apply_decision: "_expected_revision";
-  /** Null clears the attendance mark. */
-  committee_attendance_mark: "_status";
-  /** Proposal, quadrant and ring are optional parts of a proposal. */
-  committee_item_propose: "_proposal" | "_quadrant" | "_ring";
-  /** Null outcome clears the decision; override reason only when overriding the vote. */
-  committee_item_record_decision: "_outcome" | "_override_reason";
-  /** `_id` null = create a new member. */
-  committee_member_upsert: "_id";
-  /** Null user unlinks the member; role is optional. */
-  committee_member_link: "_user" | "_role";
-  /** Null vote withdraws the ballot. */
-  committee_vote_cast_self: "_vote";
-  committee_vote_set: "_vote";
   /** Search filters: null = no filter. */
   ops_errors_search:
     | "_id"

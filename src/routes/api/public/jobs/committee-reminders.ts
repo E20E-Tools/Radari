@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
+
+// Governance V2: reports what needs a reminder (overdue actions, expiring conditions and exceptions,
+// impact reviews due, circulations closing). It sends nothing: notices stay held until an admin
+// releases them in the committee settings and the owner approves turning on the schedule.
 export const Route = createFileRoute("/api/public/jobs/committee-reminders")({
   staticData: { sitemap: false },
   server: {
@@ -13,16 +17,12 @@ export const Route = createFileRoute("/api/public/jobs/committee-reminders")({
           if (!(await jobFeatureAllowed("governance_committee")))
             return Response.json({ success: true, skipped: "feature_disabled" });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          // Idempotent in the DB: one outbox event per meeting/date + threshold.
-          const { data, error } = await supabaseAdmin.rpc("committee_reminder_run", {});
+          const { data, error } = await supabaseAdmin.rpc("gov_reminder_counts");
           if (error) {
-            console.error("committee_reminder_run failed", error.code ?? "db_error");
+            console.error("gov_reminder_counts failed", error.code ?? "db_error");
             return Response.json({ success: false, code: "db_error" }, { status: 500 });
           }
-          // Pre-read pack emails: nothing is claimed or sent while the committee email hold is on.
-          const { sendPackEmails } = await import("@/lib/committee-pack-email.server");
-          const packEmails = await sendPackEmails(supabaseAdmin, new URL(request.url).origin);
-          return Response.json({ success: true, result: data, packEmails });
+          return Response.json({ success: true, sent: 0, counts: data });
         });
       },
     },

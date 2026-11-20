@@ -9,7 +9,6 @@ import { GroupsPanel } from "@/components/permissions/GroupsPanel";
 import { MatrixPanel } from "@/components/permissions/MatrixPanel";
 import { AuditPanel } from "@/components/permissions/AuditPanel";
 import type { SectionProps } from "../section-props";
-import { CommitteeManagersSection } from "@/components/CommitteeManagersSection";
 import { PermissionMatrix } from "@/components/PermissionMatrix";
 import { SsoSettings } from "@/components/SsoSettings";
 import { GuestAccessSettings } from "@/components/GuestAccessSettings";
@@ -64,9 +63,6 @@ export function PermissionsSection({ tab, onTab }: SectionProps) {
       </TabsContent>
       <TabsContent value="rules" className="space-y-6">
         <TechnologyPermissionsSection />
-        <FeatureGate feature="governance_committee">
-          <CommitteeManagersSection />
-        </FeatureGate>
         <AdvancedSettings label={tx("Role reference (documentation only)")}>
           <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Info className="size-4" aria-hidden="true" />

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from "bun:test";
-import { selectRecipients } from "./committee";
-import { sendEmail, sendPasswordReset } from "./email-sender.server";
+import { isUndeliverableEmail, sendEmail, sendPasswordReset } from "./email-sender.server";
 
 describe("email sender never sends to sample or *.invalid addresses", () => {
   const env = { ...process.env };
@@ -96,23 +95,16 @@ describe("email sender never sends to sample or *.invalid addresses", () => {
     expect(delivered).toBe(1);
   });
 
-  it("minutes recipients skip sample members and reserved domains", () => {
-    expect(
-      selectRecipients(
-        [
-          {
-            email: "chair@committee-sample.invalid",
-            fullName: "Sample",
-            active: true,
-            isSample: true,
-          },
-          { email: "real@example.com", fullName: "Sample flag", active: true, isSample: true },
-          { email: "x@corp.invalid", fullName: "Invalid", active: true },
-          { email: "", fullName: "Blank", active: true },
-          { email: "member@example.com", fullName: "Member", active: true },
-        ],
-        "me@test.invalid",
-      ),
-    ).toEqual([{ email: "member@example.com", name: "Member" }]);
+  it("treats blank, malformed and reserved .invalid addresses as undeliverable", () => {
+    for (const e of [
+      "",
+      "  ",
+      "no-at-sign",
+      "@example.com",
+      "x@corp.invalid",
+      "chair@committee-sample.INVALID",
+    ])
+      expect(isUndeliverableEmail(e)).toBe(true);
+    expect(isUndeliverableEmail("member@example.com")).toBe(false);
   });
 });

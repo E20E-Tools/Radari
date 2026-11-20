@@ -9,13 +9,7 @@ import { useAuth } from "@/lib/auth";
 import { SettingRow, SettingsCard } from "../settings-ui";
 import { GovernancePolicyEditor } from "@/components/GovernancePanel";
 import { RequestSlaSettings } from "@/components/requests/RequestSlaSettings";
-import { useQuery } from "@tanstack/react-query";
-import {
-  CommitteeReadinessNotice,
-  CommitteeRulesForm,
-  CommitteeSetupWizard,
-} from "@/components/committee/CommitteeRules";
-import { committeeRulesQuery } from "@/components/committee/query";
+import { GovRulesForm } from "@/components/gov/GovRules";
 
 export function GovernanceSection() {
   const { isAdmin } = useAuth();
@@ -42,15 +36,14 @@ export function CommitteeSection() {
 
 function CommitteeSettings() {
   const { tx } = useI18n();
-  const { data: rules } = useQuery(committeeRulesQuery());
   return (
     <div className="space-y-4">
-      {rules && rules.voting === 0 && <CommitteeSetupWizard />}
-      {rules && rules.voting > 0 && <CommitteeReadinessNotice rules={rules} />}
       <SettingsCard title={tx("Governance committee")}>
         <SettingRow
           label={tx("Committee workspace")}
-          hint={tx("Meetings, agendas, decisions and follow-up actions live on their own page.")}
+          hint={tx(
+            "Pipeline, meetings, decisions, execution, targets, team and reports live on their own page.",
+          )}
         >
           <Button asChild>
             <Link to="/manage/committee">
@@ -64,9 +57,11 @@ function CommitteeSettings() {
         id="committee-rules"
         layout="stack"
         title={tx("Committee rules")}
-        description={tx("Committee quorum and the majority rule used to decide agenda items.")}
+        description={tx(
+          "Quorum, majority rule, deadlines and the requirements every item must meet.",
+        )}
       >
-        <CommitteeRulesForm inSettings />
+        <GovRulesForm />
       </SettingsCard>
     </div>
   );

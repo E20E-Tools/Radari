@@ -1,5 +1,4 @@
 import { fetchWithTimeout, OUTBOUND_TIMEOUTS } from "@/lib/http-guard";
-import { isUndeliverableEmail } from "@/lib/committee-rules";
 import { maskEmail } from "./credential-guard";
 import { log } from "./logger";
 
@@ -64,6 +63,15 @@ export async function sendPasswordReset(
     redirectTo ? { redirectTo } : undefined,
   );
   return !error;
+}
+
+/** Undeliverable addresses: blank, or on the reserved .invalid top-level domain (RFC 2606). */
+export function isUndeliverableEmail(email: string | null | undefined): boolean {
+  const e = (email ?? "").trim().toLowerCase();
+  const at = e.lastIndexOf("@");
+  if (!e || at < 1) return true;
+  const domain = e.slice(at + 1);
+  return domain === "invalid" || domain.endsWith(".invalid");
 }
 
 /**

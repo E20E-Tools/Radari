@@ -113,7 +113,7 @@ export const replyTechnologyRequest = createServerFn({ method: "POST" })
 
 /**
  * Adds committee progress (status only) to requests the caller could already read under RLS:
- * "pending" while on an agenda, "decided" once that meeting's minutes are final.
+ * "pending" while a committee item is open, "decided" once the committee has decided it.
  */
 async function withCommitteeState(list: TechnologyRequest[]): Promise<TechnologyRequest[]> {
   const sent = list.filter((r) => sentToCommittee(r)).map((r) => r.id);
@@ -121,26 +121,13 @@ async function withCommitteeState(list: TechnologyRequest[]): Promise<Technology
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: items } = await supabaseAdmin
-      .from("committee_agenda_items")
-      .select("source_ref,outcome,meeting_id")
-      .eq("source_kind", "request")
-      .in("source_ref", sent);
-    const rows = (items ?? []) as {
-      source_ref: string;
-      outcome: string | null;
-      meeting_id: string;
-    }[];
-    const meetingIds = [...new Set(rows.map((r) => r.meeting_id))];
-    const { data: meetings } = meetingIds.length
-      ? await supabaseAdmin.from("committee_meetings").select("id,status").in("id", meetingIds)
-      : { data: [] };
-    const finalized = new Set(
-      ((meetings ?? []) as { id: string; status: string }[])
-        .filter((m) => m.status === "finalized")
-        .map((m) => m.id),
-    );
+      .from("gov_items")
+      .select("request_id,status")
+      .in("request_id", sent);
     const state = committeeStateByRequest(
-      rows.map((r) => ({ ref: r.source_ref, decided: finalized.has(r.meeting_id) && !!r.outcome })),
+      ((items ?? []) as { request_id: string | null; status: string }[])
+        .filter((r) => r.request_id && r.status !== "withdrawn")
+        .map((r) => ({ ref: r.request_id as string, decided: r.status === "decided" })),
     );
     return list.map((r) => {
       const c = state[r.id];

@@ -26,8 +26,8 @@ import { Route as UnavailableRouteImport } from './routes/unavailable'
 import { Route as VersionDotjsonRouteImport } from './routes/version[.]json'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as AuthenticatedAiSuggestRouteImport } from './routes/_authenticated/ai-suggest'
-import { Route as AuthenticatedCommitteeVotesRouteImport } from './routes/_authenticated/committee-votes'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedDecisionsRouteImport } from './routes/_authenticated/decisions'
 import { Route as AuthenticatedDependenciesRouteImport } from './routes/_authenticated/dependencies'
 import { Route as AuthenticatedDependencyMonitoringRouteImport } from './routes/_authenticated/dependency-monitoring'
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
@@ -42,7 +42,6 @@ import { Route as BrandFileRouteImport } from './routes/brand.$file'
 import { Route as DownloadsE20eTechRadarHelpBookletDotpdfRouteImport } from './routes/downloads/e20e-tech-radar-help-booklet[.]pdf'
 import { Route as SectionsSectionIdRouteImport } from './routes/sections.$sectionId'
 import { Route as TechItemIdRouteImport } from './routes/tech.$itemId'
-import { Route as AuthenticatedCommitteePackMeetingIdRouteImport } from './routes/_authenticated/committee-pack.$meetingId'
 import { Route as AuthenticatedManageCommitteeRouteImport } from './routes/_authenticated/manage_.committee'
 import { Route as AuthenticatedManageGovernanceRouteImport } from './routes/_authenticated/manage_.governance'
 import { Route as AuthenticatedManageHelpRouteImport } from './routes/_authenticated/manage_.help'
@@ -57,11 +56,6 @@ import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedb
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicRadarRouteImport } from './routes/api/public/radar'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
-import { Route as AuthenticatedManageCommitteeIndexRouteImport } from './routes/_authenticated/manage_.committee.index'
-import { Route as AuthenticatedManageCommitteeActionsRouteImport } from './routes/_authenticated/manage_.committee.actions'
-import { Route as AuthenticatedManageCommitteeDecisionsRouteImport } from './routes/_authenticated/manage_.committee.decisions'
-import { Route as AuthenticatedManageCommitteeMeetingsRouteImport } from './routes/_authenticated/manage_.committee.meetings'
-import { Route as AuthenticatedManageCommitteeMembersRouteImport } from './routes/_authenticated/manage_.committee.members'
 import { Route as ApiPublicJobsAiMonthlyReviewRouteImport } from './routes/api/public/jobs/ai-monthly-review'
 import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/jobs/ai-trends'
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
@@ -73,11 +67,7 @@ import { Route as ApiPublicJobsWeeklyDigestRouteImport } from './routes/api/publ
 import { Route as ApiPublicV1EditionsRouteImport } from './routes/api/public/v1/editions'
 import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
 import { Route as ApiPublicV1TechnologiesRouteImport } from './routes/api/public/v1/technologies'
-import { Route as AuthenticatedManageCommitteeItemsItemIdRouteImport } from './routes/_authenticated/manage_.committee.items.$itemId'
-import { Route as AuthenticatedManageCommitteeMeetingsMeetingIdRouteImport } from './routes/_authenticated/manage_.committee.meetings_.$meetingId'
 import { Route as ApiPublicV1TechnologiesIdRouteImport } from './routes/api/public/v1/technologies.$id'
-import { Route as AuthenticatedManageCommitteeMeetingsMeetingIdLiveRouteImport } from './routes/_authenticated/manage_.committee.meetings_.$meetingId_.live'
-import { Route as AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRouteImport } from './routes/_authenticated/manage_.committee.meetings_.$meetingId_.minutes'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -163,15 +153,14 @@ const AuthenticatedAiSuggestRoute = AuthenticatedAiSuggestRouteImport.update({
   path: '/ai-suggest',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedCommitteeVotesRoute =
-  AuthenticatedCommitteeVotesRouteImport.update({
-    id: '/committee-votes',
-    path: '/committee-votes',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDecisionsRoute = AuthenticatedDecisionsRouteImport.update({
+  id: '/decisions',
+  path: '/decisions',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDependenciesRoute =
@@ -248,12 +237,6 @@ const TechItemIdRoute = TechItemIdRouteImport.update({
   path: '/tech/$itemId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedCommitteePackMeetingIdRoute =
-  AuthenticatedCommitteePackMeetingIdRouteImport.update({
-    id: '/committee-pack/$meetingId',
-    path: '/committee-pack/$meetingId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
 const AuthenticatedManageCommitteeRoute =
   AuthenticatedManageCommitteeRouteImport.update({
     id: '/manage_/committee',
@@ -330,36 +313,6 @@ const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   path: '/api/public/track',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedManageCommitteeIndexRoute =
-  AuthenticatedManageCommitteeIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeActionsRoute =
-  AuthenticatedManageCommitteeActionsRouteImport.update({
-    id: '/actions',
-    path: '/actions',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeDecisionsRoute =
-  AuthenticatedManageCommitteeDecisionsRouteImport.update({
-    id: '/decisions',
-    path: '/decisions',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeMeetingsRoute =
-  AuthenticatedManageCommitteeMeetingsRouteImport.update({
-    id: '/meetings',
-    path: '/meetings',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeMembersRoute =
-  AuthenticatedManageCommitteeMembersRouteImport.update({
-    id: '/members',
-    path: '/members',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
 const ApiPublicJobsAiMonthlyReviewRoute =
   ApiPublicJobsAiMonthlyReviewRouteImport.update({
     id: '/api/public/jobs/ai-monthly-review',
@@ -423,35 +376,11 @@ const ApiPublicV1TechnologiesRoute = ApiPublicV1TechnologiesRouteImport.update({
   path: '/api/public/v1/technologies',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedManageCommitteeItemsItemIdRoute =
-  AuthenticatedManageCommitteeItemsItemIdRouteImport.update({
-    id: '/items/$itemId',
-    path: '/items/$itemId',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeMeetingsMeetingIdRoute =
-  AuthenticatedManageCommitteeMeetingsMeetingIdRouteImport.update({
-    id: '/meetings_/$meetingId',
-    path: '/meetings/$meetingId',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
 const ApiPublicV1TechnologiesIdRoute =
   ApiPublicV1TechnologiesIdRouteImport.update({
     id: '/$id',
     path: '/$id',
     getParentRoute: () => ApiPublicV1TechnologiesRoute,
-  } as any)
-const AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute =
-  AuthenticatedManageCommitteeMeetingsMeetingIdLiveRouteImport.update({
-    id: '/meetings_/$meetingId_/live',
-    path: '/meetings/$meetingId/live',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
-  } as any)
-const AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute =
-  AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRouteImport.update({
-    id: '/meetings_/$meetingId_/minutes',
-    path: '/meetings/$meetingId/minutes',
-    getParentRoute: () => AuthenticatedManageCommitteeRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -471,8 +400,8 @@ export interface FileRoutesByFullPath {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
-  '/committee-votes': typeof AuthenticatedCommitteeVotesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/decisions': typeof AuthenticatedDecisionsRoute
   '/dependencies': typeof AuthenticatedDependenciesRoute
   '/dependency-monitoring': typeof AuthenticatedDependencyMonitoringRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -487,8 +416,7 @@ export interface FileRoutesByFullPath {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
-  '/committee-pack/$meetingId': typeof AuthenticatedCommitteePackMeetingIdRoute
-  '/manage/committee': typeof AuthenticatedManageCommitteeRouteWithChildren
+  '/manage/committee': typeof AuthenticatedManageCommitteeRoute
   '/manage/governance': typeof AuthenticatedManageGovernanceRoute
   '/manage/help': typeof AuthenticatedManageHelpRoute
   '/manage/integrations': typeof AuthenticatedManageIntegrationsRoute
@@ -502,10 +430,6 @@ export interface FileRoutesByFullPath {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
-  '/manage/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
-  '/manage/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
-  '/manage/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
-  '/manage/committee/members': typeof AuthenticatedManageCommitteeMembersRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -517,12 +441,7 @@ export interface FileRoutesByFullPath {
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/technologies': typeof ApiPublicV1TechnologiesRouteWithChildren
-  '/manage/committee/': typeof AuthenticatedManageCommitteeIndexRoute
-  '/manage/committee/items/$itemId': typeof AuthenticatedManageCommitteeItemsItemIdRoute
-  '/manage/committee/meetings/$meetingId': typeof AuthenticatedManageCommitteeMeetingsMeetingIdRoute
   '/api/public/v1/technologies/$id': typeof ApiPublicV1TechnologiesIdRoute
-  '/manage/committee/meetings/$meetingId/live': typeof AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute
-  '/manage/committee/meetings/$meetingId/minutes': typeof AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -541,8 +460,8 @@ export interface FileRoutesByTo {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
-  '/committee-votes': typeof AuthenticatedCommitteeVotesRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/decisions': typeof AuthenticatedDecisionsRoute
   '/dependencies': typeof AuthenticatedDependenciesRoute
   '/dependency-monitoring': typeof AuthenticatedDependencyMonitoringRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -557,7 +476,7 @@ export interface FileRoutesByTo {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
-  '/committee-pack/$meetingId': typeof AuthenticatedCommitteePackMeetingIdRoute
+  '/manage/committee': typeof AuthenticatedManageCommitteeRoute
   '/manage/governance': typeof AuthenticatedManageGovernanceRoute
   '/manage/help': typeof AuthenticatedManageHelpRoute
   '/manage/integrations': typeof AuthenticatedManageIntegrationsRoute
@@ -571,10 +490,6 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
-  '/manage/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
-  '/manage/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
-  '/manage/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
-  '/manage/committee/members': typeof AuthenticatedManageCommitteeMembersRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -586,12 +501,7 @@ export interface FileRoutesByTo {
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/technologies': typeof ApiPublicV1TechnologiesRouteWithChildren
-  '/manage/committee': typeof AuthenticatedManageCommitteeIndexRoute
-  '/manage/committee/items/$itemId': typeof AuthenticatedManageCommitteeItemsItemIdRoute
-  '/manage/committee/meetings/$meetingId': typeof AuthenticatedManageCommitteeMeetingsMeetingIdRoute
   '/api/public/v1/technologies/$id': typeof ApiPublicV1TechnologiesIdRoute
-  '/manage/committee/meetings/$meetingId/live': typeof AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute
-  '/manage/committee/meetings/$meetingId/minutes': typeof AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -612,8 +522,8 @@ export interface FileRoutesById {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/_authenticated/ai-suggest': typeof AuthenticatedAiSuggestRoute
-  '/_authenticated/committee-votes': typeof AuthenticatedCommitteeVotesRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/decisions': typeof AuthenticatedDecisionsRoute
   '/_authenticated/dependencies': typeof AuthenticatedDependenciesRoute
   '/_authenticated/dependency-monitoring': typeof AuthenticatedDependencyMonitoringRoute
   '/_authenticated/manage': typeof AuthenticatedManageRoute
@@ -628,8 +538,7 @@ export interface FileRoutesById {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
-  '/_authenticated/committee-pack/$meetingId': typeof AuthenticatedCommitteePackMeetingIdRoute
-  '/_authenticated/manage_/committee': typeof AuthenticatedManageCommitteeRouteWithChildren
+  '/_authenticated/manage_/committee': typeof AuthenticatedManageCommitteeRoute
   '/_authenticated/manage_/governance': typeof AuthenticatedManageGovernanceRoute
   '/_authenticated/manage_/help': typeof AuthenticatedManageHelpRoute
   '/_authenticated/manage_/integrations': typeof AuthenticatedManageIntegrationsRoute
@@ -643,10 +552,6 @@ export interface FileRoutesById {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
-  '/_authenticated/manage_/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
-  '/_authenticated/manage_/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
-  '/_authenticated/manage_/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
-  '/_authenticated/manage_/committee/members': typeof AuthenticatedManageCommitteeMembersRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -658,12 +563,7 @@ export interface FileRoutesById {
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
   '/api/public/v1/technologies': typeof ApiPublicV1TechnologiesRouteWithChildren
-  '/_authenticated/manage_/committee/': typeof AuthenticatedManageCommitteeIndexRoute
-  '/_authenticated/manage_/committee/items/$itemId': typeof AuthenticatedManageCommitteeItemsItemIdRoute
-  '/_authenticated/manage_/committee/meetings_/$meetingId': typeof AuthenticatedManageCommitteeMeetingsMeetingIdRoute
   '/api/public/v1/technologies/$id': typeof ApiPublicV1TechnologiesIdRoute
-  '/_authenticated/manage_/committee/meetings_/$meetingId_/live': typeof AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute
-  '/_authenticated/manage_/committee/meetings_/$meetingId_/minutes': typeof AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -684,8 +584,8 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
-    | '/committee-votes'
     | '/dashboard'
+    | '/decisions'
     | '/dependencies'
     | '/dependency-monitoring'
     | '/manage'
@@ -700,7 +600,6 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
-    | '/committee-pack/$meetingId'
     | '/manage/committee'
     | '/manage/governance'
     | '/manage/help'
@@ -715,10 +614,6 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
-    | '/manage/committee/actions'
-    | '/manage/committee/decisions'
-    | '/manage/committee/meetings'
-    | '/manage/committee/members'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -730,12 +625,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
     | '/api/public/v1/technologies'
-    | '/manage/committee/'
-    | '/manage/committee/items/$itemId'
-    | '/manage/committee/meetings/$meetingId'
     | '/api/public/v1/technologies/$id'
-    | '/manage/committee/meetings/$meetingId/live'
-    | '/manage/committee/meetings/$meetingId/minutes'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -754,8 +644,8 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
-    | '/committee-votes'
     | '/dashboard'
+    | '/decisions'
     | '/dependencies'
     | '/dependency-monitoring'
     | '/manage'
@@ -770,7 +660,7 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
-    | '/committee-pack/$meetingId'
+    | '/manage/committee'
     | '/manage/governance'
     | '/manage/help'
     | '/manage/integrations'
@@ -784,10 +674,6 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
-    | '/manage/committee/actions'
-    | '/manage/committee/decisions'
-    | '/manage/committee/meetings'
-    | '/manage/committee/members'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -799,12 +685,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
     | '/api/public/v1/technologies'
-    | '/manage/committee'
-    | '/manage/committee/items/$itemId'
-    | '/manage/committee/meetings/$meetingId'
     | '/api/public/v1/technologies/$id'
-    | '/manage/committee/meetings/$meetingId/live'
-    | '/manage/committee/meetings/$meetingId/minutes'
   id:
     | '__root__'
     | '/'
@@ -824,8 +705,8 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/_authenticated/ai-suggest'
-    | '/_authenticated/committee-votes'
     | '/_authenticated/dashboard'
+    | '/_authenticated/decisions'
     | '/_authenticated/dependencies'
     | '/_authenticated/dependency-monitoring'
     | '/_authenticated/manage'
@@ -840,7 +721,6 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
-    | '/_authenticated/committee-pack/$meetingId'
     | '/_authenticated/manage_/committee'
     | '/_authenticated/manage_/governance'
     | '/_authenticated/manage_/help'
@@ -855,10 +735,6 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
-    | '/_authenticated/manage_/committee/actions'
-    | '/_authenticated/manage_/committee/decisions'
-    | '/_authenticated/manage_/committee/meetings'
-    | '/_authenticated/manage_/committee/members'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -870,12 +746,7 @@ export interface FileRouteTypes {
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
     | '/api/public/v1/technologies'
-    | '/_authenticated/manage_/committee/'
-    | '/_authenticated/manage_/committee/items/$itemId'
-    | '/_authenticated/manage_/committee/meetings_/$meetingId'
     | '/api/public/v1/technologies/$id'
-    | '/_authenticated/manage_/committee/meetings_/$meetingId_/live'
-    | '/_authenticated/manage_/committee/meetings_/$meetingId_/minutes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1041,18 +912,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAiSuggestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/committee-votes': {
-      id: '/_authenticated/committee-votes'
-      path: '/committee-votes'
-      fullPath: '/committee-votes'
-      preLoaderRoute: typeof AuthenticatedCommitteeVotesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/dashboard': {
       id: '/_authenticated/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/decisions': {
+      id: '/_authenticated/decisions'
+      path: '/decisions'
+      fullPath: '/decisions'
+      preLoaderRoute: typeof AuthenticatedDecisionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/dependencies': {
@@ -1153,13 +1024,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TechItemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/committee-pack/$meetingId': {
-      id: '/_authenticated/committee-pack/$meetingId'
-      path: '/committee-pack/$meetingId'
-      fullPath: '/committee-pack/$meetingId'
-      preLoaderRoute: typeof AuthenticatedCommitteePackMeetingIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/manage_/committee': {
       id: '/_authenticated/manage_/committee'
       path: '/manage/committee'
@@ -1258,41 +1122,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/manage_/committee/': {
-      id: '/_authenticated/manage_/committee/'
-      path: '/'
-      fullPath: '/manage/committee/'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeIndexRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/actions': {
-      id: '/_authenticated/manage_/committee/actions'
-      path: '/actions'
-      fullPath: '/manage/committee/actions'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeActionsRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/decisions': {
-      id: '/_authenticated/manage_/committee/decisions'
-      path: '/decisions'
-      fullPath: '/manage/committee/decisions'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeDecisionsRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/meetings': {
-      id: '/_authenticated/manage_/committee/meetings'
-      path: '/meetings'
-      fullPath: '/manage/committee/meetings'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeMeetingsRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/members': {
-      id: '/_authenticated/manage_/committee/members'
-      path: '/members'
-      fullPath: '/manage/committee/members'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeMembersRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
     '/api/public/jobs/ai-monthly-review': {
       id: '/api/public/jobs/ai-monthly-review'
       path: '/api/public/jobs/ai-monthly-review'
@@ -1370,20 +1199,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1TechnologiesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/manage_/committee/items/$itemId': {
-      id: '/_authenticated/manage_/committee/items/$itemId'
-      path: '/items/$itemId'
-      fullPath: '/manage/committee/items/$itemId'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeItemsItemIdRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/meetings_/$meetingId': {
-      id: '/_authenticated/manage_/committee/meetings_/$meetingId'
-      path: '/meetings/$meetingId'
-      fullPath: '/manage/committee/meetings/$meetingId'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
     '/api/public/v1/technologies/$id': {
       id: '/api/public/v1/technologies/$id'
       path: '/$id'
@@ -1391,66 +1206,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicV1TechnologiesIdRouteImport
       parentRoute: typeof ApiPublicV1TechnologiesRoute
     }
-    '/_authenticated/manage_/committee/meetings_/$meetingId_/live': {
-      id: '/_authenticated/manage_/committee/meetings_/$meetingId_/live'
-      path: '/meetings/$meetingId/live'
-      fullPath: '/manage/committee/meetings/$meetingId/live'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdLiveRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
-    '/_authenticated/manage_/committee/meetings_/$meetingId_/minutes': {
-      id: '/_authenticated/manage_/committee/meetings_/$meetingId_/minutes'
-      path: '/meetings/$meetingId/minutes'
-      fullPath: '/manage/committee/meetings/$meetingId/minutes'
-      preLoaderRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRouteImport
-      parentRoute: typeof AuthenticatedManageCommitteeRoute
-    }
   }
 }
-
-interface AuthenticatedManageCommitteeRouteChildren {
-  AuthenticatedManageCommitteeActionsRoute: typeof AuthenticatedManageCommitteeActionsRoute
-  AuthenticatedManageCommitteeDecisionsRoute: typeof AuthenticatedManageCommitteeDecisionsRoute
-  AuthenticatedManageCommitteeMeetingsRoute: typeof AuthenticatedManageCommitteeMeetingsRoute
-  AuthenticatedManageCommitteeMembersRoute: typeof AuthenticatedManageCommitteeMembersRoute
-  AuthenticatedManageCommitteeIndexRoute: typeof AuthenticatedManageCommitteeIndexRoute
-  AuthenticatedManageCommitteeItemsItemIdRoute: typeof AuthenticatedManageCommitteeItemsItemIdRoute
-  AuthenticatedManageCommitteeMeetingsMeetingIdRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdRoute
-  AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute
-  AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute: typeof AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute
-}
-
-const AuthenticatedManageCommitteeRouteChildren: AuthenticatedManageCommitteeRouteChildren =
-  {
-    AuthenticatedManageCommitteeActionsRoute:
-      AuthenticatedManageCommitteeActionsRoute,
-    AuthenticatedManageCommitteeDecisionsRoute:
-      AuthenticatedManageCommitteeDecisionsRoute,
-    AuthenticatedManageCommitteeMeetingsRoute:
-      AuthenticatedManageCommitteeMeetingsRoute,
-    AuthenticatedManageCommitteeMembersRoute:
-      AuthenticatedManageCommitteeMembersRoute,
-    AuthenticatedManageCommitteeIndexRoute:
-      AuthenticatedManageCommitteeIndexRoute,
-    AuthenticatedManageCommitteeItemsItemIdRoute:
-      AuthenticatedManageCommitteeItemsItemIdRoute,
-    AuthenticatedManageCommitteeMeetingsMeetingIdRoute:
-      AuthenticatedManageCommitteeMeetingsMeetingIdRoute,
-    AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute:
-      AuthenticatedManageCommitteeMeetingsMeetingIdLiveRoute,
-    AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute:
-      AuthenticatedManageCommitteeMeetingsMeetingIdMinutesRoute,
-  }
-
-const AuthenticatedManageCommitteeRouteWithChildren =
-  AuthenticatedManageCommitteeRoute._addFileChildren(
-    AuthenticatedManageCommitteeRouteChildren,
-  )
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAiSuggestRoute: typeof AuthenticatedAiSuggestRoute
-  AuthenticatedCommitteeVotesRoute: typeof AuthenticatedCommitteeVotesRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedDecisionsRoute: typeof AuthenticatedDecisionsRoute
   AuthenticatedDependenciesRoute: typeof AuthenticatedDependenciesRoute
   AuthenticatedDependencyMonitoringRoute: typeof AuthenticatedDependencyMonitoringRoute
   AuthenticatedManageRoute: typeof AuthenticatedManageRoute
@@ -1460,8 +1222,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
   AuthenticatedTrendsRoute: typeof AuthenticatedTrendsRoute
-  AuthenticatedCommitteePackMeetingIdRoute: typeof AuthenticatedCommitteePackMeetingIdRoute
-  AuthenticatedManageCommitteeRoute: typeof AuthenticatedManageCommitteeRouteWithChildren
+  AuthenticatedManageCommitteeRoute: typeof AuthenticatedManageCommitteeRoute
   AuthenticatedManageGovernanceRoute: typeof AuthenticatedManageGovernanceRoute
   AuthenticatedManageHelpRoute: typeof AuthenticatedManageHelpRoute
   AuthenticatedManageIntegrationsRoute: typeof AuthenticatedManageIntegrationsRoute
@@ -1472,8 +1233,8 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAiSuggestRoute: AuthenticatedAiSuggestRoute,
-  AuthenticatedCommitteeVotesRoute: AuthenticatedCommitteeVotesRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedDecisionsRoute: AuthenticatedDecisionsRoute,
   AuthenticatedDependenciesRoute: AuthenticatedDependenciesRoute,
   AuthenticatedDependencyMonitoringRoute:
     AuthenticatedDependencyMonitoringRoute,
@@ -1484,10 +1245,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
   AuthenticatedTrendsRoute: AuthenticatedTrendsRoute,
-  AuthenticatedCommitteePackMeetingIdRoute:
-    AuthenticatedCommitteePackMeetingIdRoute,
-  AuthenticatedManageCommitteeRoute:
-    AuthenticatedManageCommitteeRouteWithChildren,
+  AuthenticatedManageCommitteeRoute: AuthenticatedManageCommitteeRoute,
   AuthenticatedManageGovernanceRoute: AuthenticatedManageGovernanceRoute,
   AuthenticatedManageHelpRoute: AuthenticatedManageHelpRoute,
   AuthenticatedManageIntegrationsRoute: AuthenticatedManageIntegrationsRoute,

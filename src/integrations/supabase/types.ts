@@ -14,6 +14,669 @@ export type Database = {
   }
   public: {
     Tables: {
+      gov_actions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decision_id: string | null
+          done_at: string | null
+          due_on: string | null
+          id: string
+          item_id: string | null
+          owner_member: string | null
+          owner_user: string | null
+          progress: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decision_id?: string | null
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          item_id?: string | null
+          owner_member?: string | null
+          owner_user?: string | null
+          progress?: number
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decision_id?: string | null
+          done_at?: string | null
+          due_on?: string | null
+          id?: string
+          item_id?: string | null
+          owner_member?: string | null
+          owner_user?: string | null
+          progress?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_actions_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "gov_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_actions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "gov_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_actions_owner_member_fkey"
+            columns: ["owner_member"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_attendance: {
+        Row: {
+          meeting_id: string
+          member_id: string
+          status: string
+        }
+        Insert: {
+          meeting_id: string
+          member_id: string
+          status: string
+        }
+        Update: {
+          meeting_id?: string
+          member_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_attendance_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_attendance_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_circulations: {
+        Row: {
+          closed_at: string | null
+          closes_at: string
+          item_id: string
+          opened_at: string
+          opened_by: string | null
+        }
+        Insert: {
+          closed_at?: string | null
+          closes_at: string
+          item_id: string
+          opened_at?: string
+          opened_by?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          closes_at?: string
+          item_id?: string
+          opened_at?: string
+          opened_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_circulations_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: true
+            referencedRelation: "gov_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_decisions: {
+        Row: {
+          applied_at: string | null
+          applied_by: string | null
+          channel: string
+          condition_expires: string | null
+          conditions: string
+          consequences: string
+          context: string
+          decided_at: string
+          decided_by: string | null
+          decision: string
+          id: string
+          impact_note: string
+          impact_recorded_at: string | null
+          impact_status: string | null
+          is_public: boolean
+          item_id: string
+          meeting_id: string | null
+          options: string
+          outcome: string
+          quorum_required: number | null
+          review_on: string | null
+          votes_abstain: number
+          votes_against: number
+          votes_for: number
+        }
+        Insert: {
+          applied_at?: string | null
+          applied_by?: string | null
+          channel: string
+          condition_expires?: string | null
+          conditions?: string
+          consequences?: string
+          context?: string
+          decided_at?: string
+          decided_by?: string | null
+          decision: string
+          id?: string
+          impact_note?: string
+          impact_recorded_at?: string | null
+          impact_status?: string | null
+          is_public?: boolean
+          item_id: string
+          meeting_id?: string | null
+          options?: string
+          outcome: string
+          quorum_required?: number | null
+          review_on?: string | null
+          votes_abstain?: number
+          votes_against?: number
+          votes_for?: number
+        }
+        Update: {
+          applied_at?: string | null
+          applied_by?: string | null
+          channel?: string
+          condition_expires?: string | null
+          conditions?: string
+          consequences?: string
+          context?: string
+          decided_at?: string
+          decided_by?: string | null
+          decision?: string
+          id?: string
+          impact_note?: string
+          impact_recorded_at?: string | null
+          impact_status?: string | null
+          is_public?: boolean
+          item_id?: string
+          meeting_id?: string | null
+          options?: string
+          outcome?: string
+          quorum_required?: number | null
+          review_on?: string | null
+          votes_abstain?: number
+          votes_against?: number
+          votes_for?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_decisions_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "gov_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_decisions_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_exceptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          decision_id: string | null
+          expires_on: string
+          granted_on: string
+          id: string
+          rationale: string
+          standard: string
+          status: string
+          technology_id: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          decision_id?: string | null
+          expires_on: string
+          granted_on?: string
+          id?: string
+          rationale?: string
+          standard?: string
+          status?: string
+          technology_id?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          decision_id?: string | null
+          expires_on?: string
+          granted_on?: string
+          id?: string
+          rationale?: string
+          standard?: string
+          status?: string
+          technology_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_exceptions_decision_id_fkey"
+            columns: ["decision_id"]
+            isOneToOne: false
+            referencedRelation: "gov_decisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_exceptions_technology_id_fkey"
+            columns: ["technology_id"]
+            isOneToOne: false
+            referencedRelation: "radar_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_items: {
+        Row: {
+          agenda_order: number
+          ai_summary: string
+          created_by: string | null
+          decided_at: string | null
+          due_at: string
+          fast_track: boolean
+          id: string
+          kind: string
+          meeting_id: string | null
+          presenter_member: string | null
+          proposed_ring: string | null
+          ref: number
+          request_id: string | null
+          requested_by: string | null
+          requirements: Json
+          risk: string
+          status: string
+          submitted_at: string
+          summary: string
+          technology_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          agenda_order?: number
+          ai_summary?: string
+          created_by?: string | null
+          decided_at?: string | null
+          due_at: string
+          fast_track?: boolean
+          id?: string
+          kind?: string
+          meeting_id?: string | null
+          presenter_member?: string | null
+          proposed_ring?: string | null
+          ref?: never
+          request_id?: string | null
+          requested_by?: string | null
+          requirements?: Json
+          risk?: string
+          status?: string
+          submitted_at?: string
+          summary?: string
+          technology_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agenda_order?: number
+          ai_summary?: string
+          created_by?: string | null
+          decided_at?: string | null
+          due_at?: string
+          fast_track?: boolean
+          id?: string
+          kind?: string
+          meeting_id?: string | null
+          presenter_member?: string | null
+          proposed_ring?: string | null
+          ref?: never
+          request_id?: string | null
+          requested_by?: string | null
+          requirements?: Json
+          risk?: string
+          status?: string
+          submitted_at?: string
+          summary?: string
+          technology_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_items_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_items_presenter_member_fkey"
+            columns: ["presenter_member"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_items_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "technology_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_items_technology_id_fkey"
+            columns: ["technology_id"]
+            isOneToOne: false
+            referencedRelation: "radar_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_meetings: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          location: string
+          opened_at: string | null
+          quorum_required: number | null
+          scheduled_at: string
+          stage: string
+          title: string
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string
+          opened_at?: string | null
+          quorum_required?: number | null
+          scheduled_at: string
+          stage?: string
+          title: string
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          location?: string
+          opened_at?: string | null
+          quorum_required?: number | null
+          scheduled_at?: string
+          stage?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      gov_members: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          is_manager: boolean
+          name: string
+          role: string
+          term_end: string | null
+          term_start: string | null
+          title: string
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          is_manager?: boolean
+          name: string
+          role?: string
+          term_end?: string | null
+          term_start?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          is_manager?: boolean
+          name?: string
+          role?: string
+          term_end?: string | null
+          term_start?: string | null
+          title?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      gov_minutes: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          body: string
+          meeting_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          meeting_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          body?: string
+          meeting_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_minutes_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: true
+            referencedRelation: "gov_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_recusals: {
+        Row: {
+          created_at: string
+          item_id: string
+          member_id: string
+          note: string
+        }
+        Insert: {
+          created_at?: string
+          item_id: string
+          member_id: string
+          note?: string
+        }
+        Update: {
+          created_at?: string
+          item_id?: string
+          member_id?: string
+          note?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_recusals_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "gov_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_recusals_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_settings: {
+        Row: {
+          circulation_days: number
+          decision_sla_days: number
+          id: boolean
+          majority_rule: string
+          notices_released: boolean
+          quorum_fixed: number
+          quorum_mode: string
+          requirements: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          circulation_days?: number
+          decision_sla_days?: number
+          id?: boolean
+          majority_rule?: string
+          notices_released?: boolean
+          quorum_fixed?: number
+          quorum_mode?: string
+          requirements?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          circulation_days?: number
+          decision_sla_days?: number
+          id?: boolean
+          majority_rule?: string
+          notices_released?: boolean
+          quorum_fixed?: number
+          quorum_mode?: string
+          requirements?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      gov_targets: {
+        Row: {
+          created_at: string
+          id: string
+          manual_value: number | null
+          metric: string
+          owner_member: string | null
+          period: string
+          target: number
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          manual_value?: number | null
+          metric: string
+          owner_member?: string | null
+          period: string
+          target: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          manual_value?: number | null
+          metric?: string
+          owner_member?: string | null
+          period?: string
+          target?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_targets_owner_member_fkey"
+            columns: ["owner_member"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gov_votes: {
+        Row: {
+          cast_at: string
+          channel: string
+          item_id: string
+          member_id: string
+          recorded_by: string | null
+          vote: string
+        }
+        Insert: {
+          cast_at?: string
+          channel: string
+          item_id: string
+          member_id: string
+          recorded_by?: string | null
+          vote: string
+        }
+        Update: {
+          cast_at?: string
+          channel?: string
+          item_id?: string
+          member_id?: string
+          recorded_by?: string | null
+          vote?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gov_votes_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "gov_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gov_votes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "gov_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_activity: {
         Row: {
           action: string
@@ -609,566 +1272,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
-      }
-      committee_actions: {
-        Row: {
-          agenda_item_id: string | null
-          created_at: string
-          description: string
-          due_date: string | null
-          id: string
-          meeting_id: string
-          owner_member_id: string | null
-          owner_name: string
-          status: string
-        }
-        Insert: {
-          agenda_item_id?: string | null
-          created_at?: string
-          description: string
-          due_date?: string | null
-          id?: string
-          meeting_id: string
-          owner_member_id?: string | null
-          owner_name?: string
-          status?: string
-        }
-        Update: {
-          agenda_item_id?: string | null
-          created_at?: string
-          description?: string
-          due_date?: string | null
-          id?: string
-          meeting_id?: string
-          owner_member_id?: string | null
-          owner_name?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_actions_agenda_item_id_fkey"
-            columns: ["agenda_item_id"]
-            isOneToOne: false
-            referencedRelation: "committee_agenda_items"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "committee_actions_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "committee_meetings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "committee_actions_owner_member_id_fkey"
-            columns: ["owner_member_id"]
-            isOneToOne: false
-            referencedRelation: "committee_members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_agenda_items: {
-        Row: {
-          applied_at: string | null
-          applied_by: string | null
-          applied_change_event_id: number | null
-          attachments: Json
-          created_at: string
-          decided_at: string | null
-          decided_by: string | null
-          decision: string | null
-          from_ring: string | null
-          id: string
-          item_id: string | null
-          meeting_id: string
-          outcome: string | null
-          override_reason: string | null
-          proposal: string | null
-          proposal_note: string
-          proposal_quadrant: string | null
-          proposal_ring: string | null
-          rationale: string
-          sort: number
-          source_kind: string
-          source_ref: string | null
-          source_snapshot: Json
-          target_quadrant: string | null
-          title: string
-          to_ring: string | null
-          vote_note: string
-          vote_result: string | null
-        }
-        Insert: {
-          applied_at?: string | null
-          applied_by?: string | null
-          applied_change_event_id?: number | null
-          attachments?: Json
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision?: string | null
-          from_ring?: string | null
-          id?: string
-          item_id?: string | null
-          meeting_id: string
-          outcome?: string | null
-          override_reason?: string | null
-          proposal?: string | null
-          proposal_note?: string
-          proposal_quadrant?: string | null
-          proposal_ring?: string | null
-          rationale?: string
-          sort?: number
-          source_kind: string
-          source_ref?: string | null
-          source_snapshot?: Json
-          target_quadrant?: string | null
-          title: string
-          to_ring?: string | null
-          vote_note?: string
-          vote_result?: string | null
-        }
-        Update: {
-          applied_at?: string | null
-          applied_by?: string | null
-          applied_change_event_id?: number | null
-          attachments?: Json
-          created_at?: string
-          decided_at?: string | null
-          decided_by?: string | null
-          decision?: string | null
-          from_ring?: string | null
-          id?: string
-          item_id?: string | null
-          meeting_id?: string
-          outcome?: string | null
-          override_reason?: string | null
-          proposal?: string | null
-          proposal_note?: string
-          proposal_quadrant?: string | null
-          proposal_ring?: string | null
-          rationale?: string
-          sort?: number
-          source_kind?: string
-          source_ref?: string | null
-          source_snapshot?: Json
-          target_quadrant?: string | null
-          title?: string
-          to_ring?: string | null
-          vote_note?: string
-          vote_result?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_agenda_items_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "committee_meetings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_attendance: {
-        Row: {
-          meeting_id: string
-          member_id: string
-          status: string
-        }
-        Insert: {
-          meeting_id: string
-          member_id: string
-          status: string
-        }
-        Update: {
-          meeting_id?: string
-          member_id?: string
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_attendance_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "committee_meetings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "committee_attendance_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "committee_members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_circulations: {
-        Row: {
-          agenda_item_id: string
-          closed_at: string | null
-          closed_by: string | null
-          deadline: string
-          id: string
-          opened_at: string
-          opened_by: string | null
-          status: string
-        }
-        Insert: {
-          agenda_item_id: string
-          closed_at?: string | null
-          closed_by?: string | null
-          deadline: string
-          id?: string
-          opened_at?: string
-          opened_by?: string | null
-          status?: string
-        }
-        Update: {
-          agenda_item_id?: string
-          closed_at?: string | null
-          closed_by?: string | null
-          deadline?: string
-          id?: string
-          opened_at?: string
-          opened_by?: string | null
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_circulations_agenda_item_id_fkey"
-            columns: ["agenda_item_id"]
-            isOneToOne: false
-            referencedRelation: "committee_agenda_items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_comments: {
-        Row: {
-          agenda_item_id: string
-          author_id: string | null
-          author_label: string
-          body: string
-          created_at: string
-          id: string
-        }
-        Insert: {
-          agenda_item_id: string
-          author_id?: string | null
-          author_label?: string
-          body: string
-          created_at?: string
-          id?: string
-        }
-        Update: {
-          agenda_item_id?: string
-          author_id?: string | null
-          author_label?: string
-          body?: string
-          created_at?: string
-          id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_comments_agenda_item_id_fkey"
-            columns: ["agenda_item_id"]
-            isOneToOne: false
-            referencedRelation: "committee_agenda_items"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_managers: {
-        Row: {
-          granted_at: string
-          granted_by: string | null
-          user_id: string
-        }
-        Insert: {
-          granted_at?: string
-          granted_by?: string | null
-          user_id: string
-        }
-        Update: {
-          granted_at?: string
-          granted_by?: string | null
-          user_id?: string
-        }
-        Relationships: []
-      }
-      committee_meetings: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          finalized_at: string | null
-          finalized_by: string | null
-          id: string
-          location: string
-          meets_at: string
-          period_label: string
-          status: string
-          summary: string
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          finalized_at?: string | null
-          finalized_by?: string | null
-          id?: string
-          location?: string
-          meets_at: string
-          period_label?: string
-          status?: string
-          summary?: string
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          finalized_at?: string | null
-          finalized_by?: string | null
-          id?: string
-          location?: string
-          meets_at?: string
-          period_label?: string
-          status?: string
-          summary?: string
-          title?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      committee_members: {
-        Row: {
-          active: boolean
-          created_at: string
-          email: string
-          full_name: string
-          id: string
-          is_sample: boolean
-          job_title: string
-          role: string
-          updated_at: string
-          updated_by: string | null
-          user_id: string | null
-        }
-        Insert: {
-          active?: boolean
-          created_at?: string
-          email: string
-          full_name: string
-          id?: string
-          is_sample?: boolean
-          job_title?: string
-          role?: string
-          updated_at?: string
-          updated_by?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          active?: boolean
-          created_at?: string
-          email?: string
-          full_name?: string
-          id?: string
-          is_sample?: boolean
-          job_title?: string
-          role?: string
-          updated_at?: string
-          updated_by?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
-      committee_minutes: {
-        Row: {
-          body_ar: string
-          body_en: string
-          meeting_id: string
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          body_ar?: string
-          body_en?: string
-          meeting_id: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          body_ar?: string
-          body_en?: string
-          meeting_id?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_minutes_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: true
-            referencedRelation: "committee_meetings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_pack_emails: {
-        Row: {
-          claimed_at: string
-          meeting_id: string
-          meets_on: string
-          recipients: number
-        }
-        Insert: {
-          claimed_at?: string
-          meeting_id: string
-          meets_on: string
-          recipients?: number
-        }
-        Update: {
-          claimed_at?: string
-          meeting_id?: string
-          meets_on?: string
-          recipients?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_pack_emails_meeting_id_fkey"
-            columns: ["meeting_id"]
-            isOneToOne: false
-            referencedRelation: "committee_meetings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_recusals: {
-        Row: {
-          agenda_item_id: string
-          declared_at: string
-          declared_by: string | null
-          kind: string
-          member_id: string
-          reason: string
-        }
-        Insert: {
-          agenda_item_id: string
-          declared_at?: string
-          declared_by?: string | null
-          kind?: string
-          member_id: string
-          reason?: string
-        }
-        Update: {
-          agenda_item_id?: string
-          declared_at?: string
-          declared_by?: string | null
-          kind?: string
-          member_id?: string
-          reason?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_recusals_agenda_item_id_fkey"
-            columns: ["agenda_item_id"]
-            isOneToOne: false
-            referencedRelation: "committee_agenda_items"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "committee_recusals_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "committee_members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      committee_settings: {
-        Row: {
-          cadence: string
-          email_released: boolean
-          id: number
-          majority_rule: string
-          minutes_per_item: number
-          notices_released: boolean
-          pack_days: number
-          quorum: number
-          quorum_mode: string
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          cadence?: string
-          email_released?: boolean
-          id?: number
-          majority_rule?: string
-          minutes_per_item?: number
-          notices_released?: boolean
-          pack_days?: number
-          quorum?: number
-          quorum_mode?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          cadence?: string
-          email_released?: boolean
-          id?: number
-          majority_rule?: string
-          minutes_per_item?: number
-          notices_released?: boolean
-          pack_days?: number
-          quorum?: number
-          quorum_mode?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
-      committee_votes: {
-        Row: {
-          agenda_item_id: string
-          cast_by: string
-          member_id: string
-          recorded_at: string
-          recorded_by: string | null
-          vote: string
-        }
-        Insert: {
-          agenda_item_id: string
-          cast_by?: string
-          member_id: string
-          recorded_at?: string
-          recorded_by?: string | null
-          vote: string
-        }
-        Update: {
-          agenda_item_id?: string
-          cast_by?: string
-          member_id?: string
-          recorded_at?: string
-          recorded_by?: string | null
-          vote?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "committee_votes_agenda_item_id_fkey"
-            columns: ["agenda_item_id"]
-            isOneToOne: false
-            referencedRelation: "committee_agenda_items"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "committee_votes_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "committee_members"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       demo_snapshots: {
         Row: {
@@ -4091,6 +4194,47 @@ export type Database = {
       }
     }
     Functions: {
+      gov_action_progress: { Args: { _id: string; _progress: number; _status: string }; Returns: undefined }
+      gov_action_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_agenda_order: { Args: { _ids: string[]; _meeting: string }; Returns: undefined }
+      gov_attendance_set: { Args: { _meeting: string; _member: string; _status: string }; Returns: undefined }
+      gov_can_read: { Args: { _u: string }; Returns: boolean }
+      gov_can_run: { Args: { _u: string }; Returns: boolean }
+      gov_circulation_open: { Args: { _days: number; _item: string }; Returns: undefined }
+      gov_decide: { Args: { _item: string; _p: Json }; Returns: string }
+      gov_decision_apply: { Args: { _id: string }; Returns: undefined }
+      gov_decision_review: { Args: { _id: string; _note: string; _status: string }; Returns: undefined }
+      gov_exception_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_fast_track: { Args: { _item: string; _p: Json }; Returns: string }
+      gov_is_manager: { Args: { _u: string }; Returns: boolean }
+      gov_is_recused: { Args: { _item: string; _member: string }; Returns: boolean }
+      gov_item_ai_summary: { Args: { _id: string; _text: string }; Returns: undefined }
+      gov_item_from_request: { Args: { _note: string; _request: string }; Returns: string }
+      gov_item_requirement: { Args: { _done: boolean; _id: string; _key: string }; Returns: undefined }
+      gov_item_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_item_schedule: { Args: { _id: string; _meeting: string }; Returns: undefined }
+      gov_item_set_status: { Args: { _id: string; _status: string }; Returns: undefined }
+      gov_meeting_advance: { Args: { _id: string; _to: string }; Returns: undefined }
+      gov_meeting_delete: { Args: { _id: string }; Returns: undefined }
+      gov_meeting_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_member_of: { Args: { _u: string }; Returns: string }
+      gov_member_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_metrics: { Args: { _from: string; _to: string }; Returns: Json }
+      gov_minutes_approve: { Args: { _meeting: string }; Returns: undefined }
+      gov_minutes_save: { Args: { _body: string; _meeting: string }; Returns: undefined }
+      gov_public_decisions: { Args: { _technology?: string }; Returns: { applied: boolean; channel: string; condition_expires: string; conditions: string; consequences: string; decided_at: string; decision: string; outcome: string; proposed_ring: string; ref: number; technology_id: string; title: string }[] }
+      gov_recusal_set: { Args: { _item: string; _member: string; _note: string; _on: boolean }; Returns: undefined }
+      gov_reminder_counts: { Args: never; Returns: Json }
+      gov_require: { Args: { _level: string }; Returns: string }
+      gov_requirements_done: { Args: { _r: Json }; Returns: boolean }
+      gov_requirements_template: { Args: never; Returns: Json }
+      gov_settings_save: { Args: { _p: Json }; Returns: undefined }
+      gov_tally: { Args: { _item: string }; Returns: Json }
+      gov_target_delete: { Args: { _id: string }; Returns: undefined }
+      gov_target_save: { Args: { _id: string; _p: Json }; Returns: string }
+      gov_vote_cast: { Args: { _item: string; _vote: string }; Returns: undefined }
+      gov_vote_open: { Args: { _item: string }; Returns: string }
+      gov_vote_record: { Args: { _item: string; _member: string; _vote: string }; Returns: undefined }
       active_admin_ids: { Args: never; Returns: string[] }
       admin_auth_events: {
         Args: { _limit?: number }
@@ -4369,336 +4513,6 @@ export type Database = {
           user_id: string
         }[]
       }
-      committee_access: { Args: never; Returns: boolean }
-      committee_action_remove: { Args: { _id: string }; Returns: undefined }
-      committee_action_save: {
-        Args: {
-          _description: string
-          _due: string
-          _id: string
-          _meeting: string
-          _owner_member: string
-          _owner_name: string
-          _status: string
-        }
-        Returns: string
-      }
-      committee_action_set_status: {
-        Args: { _id: string; _status: string }
-        Returns: undefined
-      }
-      committee_action_upsert: {
-        Args: {
-          _description: string
-          _due: string
-          _id: string
-          _item: string
-          _meeting: string
-          _owner_member: string
-          _owner_name: string
-          _status: string
-        }
-        Returns: string
-      }
-      committee_agenda_add: {
-        Args: {
-          _entry: number
-          _kind: string
-          _meeting: string
-          _ref: string
-          _title: string
-        }
-        Returns: string
-      }
-      committee_agenda_remove: { Args: { _id: string }; Returns: undefined }
-      committee_agenda_reorder: {
-        Args: { _ids: string[]; _meeting: string }
-        Returns: undefined
-      }
-      committee_agenda_sources: { Args: never; Returns: Json }
-      committee_apply_decision: {
-        Args: { _expected_revision: number; _id: string }
-        Returns: number
-      }
-      committee_assert_ready: { Args: never; Returns: undefined }
-      committee_attendance_mark: {
-        Args: { _meeting: string; _member: string; _status: string }
-        Returns: undefined
-      }
-      committee_attendance_set: {
-        Args: { _meeting: string; _member: string; _status: string }
-        Returns: undefined
-      }
-      committee_audit: {
-        Args: {
-          _action: string
-          _details: string
-          _outcome?: string
-          _target: string
-        }
-        Returns: undefined
-      }
-      committee_circulation_cancel: {
-        Args: { _item: string }
-        Returns: undefined
-      }
-      committee_circulation_open: {
-        Args: { _days: number; _item: string }
-        Returns: string
-      }
-      committee_circulation_state: { Args: { _item: string }; Returns: Json }
-      committee_comment_add: {
-        Args: { _body: string; _item: string }
-        Returns: string
-      }
-      committee_decision_save: {
-        Args: {
-          _decision: string
-          _id: string
-          _quadrant: string
-          _rationale: string
-          _to_ring: string
-          _vote_note: string
-        }
-        Returns: undefined
-      }
-      committee_email_deliverable: {
-        Args: { _email: string; _is_sample: boolean }
-        Returns: boolean
-      }
-      committee_is_manager: { Args: { _uid: string }; Returns: boolean }
-      committee_item_decide: {
-        Args: { _id: string; _outcome: string; _rationale: string }
-        Returns: undefined
-      }
-      committee_item_links_set: {
-        Args: { _id: string; _links: Json }
-        Returns: undefined
-      }
-      committee_item_propose: {
-        Args: {
-          _id: string
-          _note: string
-          _proposal: string
-          _quadrant: string
-          _ring: string
-        }
-        Returns: undefined
-      }
-      committee_item_record_decision: {
-        Args: {
-          _id: string
-          _outcome: string
-          _override_reason: string
-          _rationale: string
-        }
-        Returns: Json
-      }
-      committee_item_recusals: {
-        Args: { _items: string[] }
-        Returns: {
-          agenda_item_id: string
-          declared_at: string
-          kind: string
-          member_id: string
-          reason: string
-        }[]
-      }
-      committee_latest_decision: {
-        Args: { _item: string }
-        Returns: {
-          applied: boolean
-          decision: string
-          from_ring: string
-          meeting_title: string
-          meets_at: string
-          rationale: string
-          target_quadrant: string
-          to_ring: string
-        }[]
-      }
-      committee_manager_set: {
-        Args: { _grant: boolean; _user: string }
-        Returns: undefined
-      }
-      committee_managers_list: {
-        Args: never
-        Returns: {
-          email: string
-          granted_at: string
-          user_id: string
-        }[]
-      }
-      committee_meeting_advance: {
-        Args: { _id: string; _to: string }
-        Returns: undefined
-      }
-      committee_meeting_create: {
-        Args: {
-          _location: string
-          _meets_at: string
-          _members: string[]
-          _period: string
-          _title: string
-        }
-        Returns: string
-      }
-      committee_meeting_delete: { Args: { _id: string }; Returns: undefined }
-      committee_meeting_pack: { Args: { _meeting: string }; Returns: Json }
-      committee_meeting_prefs_save: {
-        Args: { _minutes_per_item: number; _pack_days: number }
-        Returns: undefined
-      }
-      committee_meeting_save: {
-        Args: {
-          _id: string
-          _location: string
-          _meets_at: string
-          _period: string
-          _summary: string
-          _title: string
-        }
-        Returns: string
-      }
-      committee_meeting_set_status: {
-        Args: { _id: string; _status: string }
-        Returns: undefined
-      }
-      committee_member_is_requester: {
-        Args: { _item: string; _member: string }
-        Returns: boolean
-      }
-      committee_member_link: {
-        Args: { _member: string; _user: string }
-        Returns: undefined
-      }
-      committee_member_recused: {
-        Args: { _item: string; _member: string }
-        Returns: boolean
-      }
-      committee_member_save: {
-        Args: {
-          _active: boolean
-          _email: string
-          _full_name: string
-          _id: string
-          _job_title: string
-        }
-        Returns: string
-      }
-      committee_member_upsert: {
-        Args: {
-          _active: boolean
-          _email: string
-          _full_name: string
-          _id: string
-          _job_title: string
-          _role: string
-        }
-        Returns: string
-      }
-      committee_minutes_save: {
-        Args: { _ar: string; _en: string; _meeting: string }
-        Returns: string
-      }
-      committee_mom_send_begin: {
-        Args: { _meeting: string }
-        Returns: {
-          active: boolean
-          attendance: string
-          email: string
-          full_name: string
-          member_id: string
-        }[]
-      }
-      committee_mom_send_finish: {
-        Args: {
-          _code: string
-          _meeting: string
-          _ok: boolean
-          _recipients: number
-        }
-        Returns: undefined
-      }
-      committee_my_ballot: { Args: never; Returns: Json }
-      committee_my_member: { Args: never; Returns: string }
-      committee_notify: {
-        Args: { _ar: string; _en: string; _key: string; _uids: string[] }
-        Returns: number
-      }
-      committee_pack_email_claim: {
-        Args: { _now?: string }
-        Returns: {
-          emails: string[]
-          location: string
-          meeting_id: string
-          meets_at: string
-          title: string
-        }[]
-      }
-      committee_present_voters: { Args: { _meeting: string }; Returns: number }
-      committee_public_decision: {
-        Args: { _item: string }
-        Returns: {
-          decided_on: string
-          decision: string
-          from_ring: string
-          outcome: string
-          to_ring: string
-        }[]
-      }
-      committee_quorum_required: {
-        Args: { _eligible: number }
-        Returns: number
-      }
-      committee_quorum_state: {
-        Args: { _item?: string; _meeting: string }
-        Returns: Json
-      }
-      committee_recusal_can_manage: {
-        Args: { _member: string }
-        Returns: boolean
-      }
-      committee_recusal_declare: {
-        Args: { _item: string; _member: string; _reason: string }
-        Returns: undefined
-      }
-      committee_recusal_withdraw: {
-        Args: { _item: string; _member: string }
-        Returns: undefined
-      }
-      committee_reminder_run: { Args: { _now?: string }; Returns: Json }
-      committee_require: { Args: never; Returns: undefined }
-      committee_rules_get: { Args: never; Returns: Json }
-      committee_rules_save: {
-        Args: {
-          _cadence: string
-          _majority_rule: string
-          _quorum: number
-          _quorum_mode: string
-        }
-        Returns: undefined
-      }
-      committee_sample_members_remove: { Args: never; Returns: Json }
-      committee_settings_save: {
-        Args: { _cadence: string }
-        Returns: undefined
-      }
-      committee_settings_update: {
-        Args: { _cadence: string; _quorum: number }
-        Returns: undefined
-      }
-      committee_valid_quadrant: { Args: { _q: string }; Returns: boolean }
-      committee_vote_cast_self: {
-        Args: { _item: string; _vote: string }
-        Returns: undefined
-      }
-      committee_vote_result: { Args: { _item: string }; Returns: Json }
-      committee_vote_set: {
-        Args: { _item: string; _member: string; _vote: string }
-        Returns: undefined
-      }
-      committee_voting_count: { Args: { _item?: string }; Returns: number }
       credential_request_decide: {
         Args: { _actor: string; _approve: boolean; _id: string }
         Returns: {

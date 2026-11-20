@@ -107,12 +107,8 @@ test("every direct finishAi caller passes usage fields", () => {
     expect(calls).toBeGreaterThan(0);
     expect(re.test(src)).toBe(true);
   }
-  // Insights, committee summary and monthly review go through the shared batch runner.
-  for (const f of [
-    "ai-insights.functions.ts",
-    "committee-reports.functions.ts",
-    "monthly-review.server.ts",
-  ]) {
+  // Insights, committee drafts and monthly review go through the shared batch runner.
+  for (const f of ["ai-insights.functions.ts", "gov.functions.ts", "monthly-review.server.ts"]) {
     const src = readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
     expect(/runProvider(Text|Batch)\(/.test(src)).toBe(true);
     expect(src.includes("finishAi(")).toBe(false);

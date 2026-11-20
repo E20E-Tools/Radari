@@ -261,7 +261,11 @@ function NotificationsPage() {
                   {r.title_en ?? ""}
                 </Link>
               ) : r.kind === "committee" ? (
-                <Link to="/committee-votes" className="hover:underline">
+                <Link
+                  to="/manage/committee"
+                  search={{ tab: "pipeline" }}
+                  className="hover:underline"
+                >
                   {r.title_en ?? ""}
                 </Link>
               ) : (

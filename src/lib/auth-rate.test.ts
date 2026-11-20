@@ -50,13 +50,11 @@ test("expensive signed-in actions call the per-account limit", async () => {
     staff: ["createStaffUser", "updateStaffAccount", "setStaffRole"],
     members: ["updateMember", "deleteMember"],
     "ai-provider": ["saveAiProvider"],
-    // Committee server functions are split across committee-*.functions.ts; keys stay "committee:<name>".
-    "committee-decisions": ["decideCommitteeItem"],
-    "committee-actions": ["sendCommitteeMom"],
-    "committee-meetings": ["createCommitteeMeeting"],
+    // Governance committee writes and AI drafts are keyed "governance:<name>".
+    gov: ["govMutate", "govAiItemSummary", "govAiMinutesDraft"],
   })) {
     const src = await Bun.file(`src/lib/${file}.functions.ts`).text();
-    const key = file.startsWith("committee-") ? "committee" : file;
+    const key = file === "gov" ? "governance" : file;
     for (const n of names) expect(src).toContain(`requireAuthRate(context.userId, "${key}:${n}")`);
   }
   for (const f of ["track", "client-error", "csp-report"])

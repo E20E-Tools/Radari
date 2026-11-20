@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — V2.1: governance committee rebuilt (owner request)
+
+- `/manage/committee` rebuilt from scratch (spec `spec/SPEC-committee-v2.md`) as eight screens: Overview (journey, what needs attention, next meeting), Pipeline (kanban with requirements and deadlines), Meetings (plan → prepare → session → minutes → closed), Decisions (decision records, apply to radar, impact reviews, exceptions), Execution (actions, owners, % done), Targets (quarterly, measured from the record), Team (roles, terms, activity, rules) and Reports (printable).
+- New: voting by circulation, decision records (context, options, decision, consequences), approvals with conditions and an end date, exceptions with expiry, impact review after a decision, fast track for low-risk items, the public decision log at `/decisions`, impact on dependent technologies before a move to Hold (also on the dependency map focus view), and AI drafts for item briefings and minutes through the shared AI gate.
+- Database: new `gov_*` engine (migration `0124_governance_v2`, hardening `0125_gov_hardening`); every write is an audited definer function; quorum, majority and recusal stay in SQL. Requests hand off with `gov_item_from_request` and get the committee outcome back as before. The old `committee_*` tables and functions are removed by `0126_remove_committee_v1`, run by the owner. Notices and email stay held.
+
 ## 2026-11-20 — V2.1: dependencies map
 
 - Dependencies page redesigned (owner choice B + C): technology cards grouped by quadrant with typed, coloured links that light up on hover; selecting a card opens a focus view (uses / used by / related). List view kept.

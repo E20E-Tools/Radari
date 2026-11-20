@@ -869,6 +869,27 @@
       "when": 1795189598143,
       "tag": "0123_relation_types",
       "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1795193535860,
+      "tag": "0124_governance_v2",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1795193595860,
+      "tag": "0125_gov_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1795193655860,
+      "tag": "0126_remove_committee_v1",
+      "breakpoints": true
     }
   ]
 }

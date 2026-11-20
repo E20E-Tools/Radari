@@ -135,7 +135,8 @@ export function NotificationBell() {
                 </Link>
               ) : r.kind === "committee" ? (
                 <Link
-                  to="/committee-votes"
+                  to="/manage/committee"
+                  search={{ tab: "pipeline" }}
                   onClick={() => markOne(r.id)}
                   className="hover:underline"
                 >

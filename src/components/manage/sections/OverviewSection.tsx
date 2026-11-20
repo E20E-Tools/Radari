@@ -12,8 +12,7 @@ import { useDependencyStatus } from "../use-dependency-status";
 import { dependencyCheck, ssoStatus } from "@/lib/security-checklist";
 import { UnmetSearchesKpi } from "@/components/insights/UnmetSearchesKpi";
 import { OverdueRequestsKpi } from "@/components/requests/OverdueRequestsKpi";
-import { CommitteeReadinessKpi } from "@/components/committee/CommitteeRules";
-import { CommitteeFollowupKpi } from "@/components/committee/CommitteeFollowupKpi";
+import { GovAttentionKpi } from "@/components/gov/GovRules";
 
 const ATTENTION: { kinds: IndicatorKind[]; ind: IndicatorKind; title: string }[] = [
   { kinds: ["review-overdue"], ind: "review-overdue", title: "Review overdue" },
@@ -106,8 +105,7 @@ export default function OverviewSection() {
 
       {isAdmin && features.allowed("unmet_searches") && <UnmetSearchesKpi />}
       {isAdmin && features.allowed("request_sla") && <OverdueRequestsKpi />}
-      {isAdmin && features.allowed("governance_committee") && <CommitteeReadinessKpi />}
-      {isAdmin && features.allowed("governance_committee") && <CommitteeFollowupKpi />}
+      {isAdmin && features.allowed("governance_committee") && <GovAttentionKpi />}
 
       <section aria-labelledby="ov-attention">
         <h3 id="ov-attention" className="mb-3 font-display text-base font-semibold">
