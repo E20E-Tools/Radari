@@ -322,9 +322,11 @@ export const LEVEL_FACTOR: Record<MotionLevel, number> = { low: 0.5, medium: 1, 
 
 /**
  * Runs before hydration (inline in <head>) so the saved theme is applied
- * before first paint. Kept tiny and self-contained.
+ * before first paint. Kept tiny and self-contained. Runs once per page load: the
+ * router re-renders head scripts on client navigation, and a second run would put
+ * Classic over the saved site theme (inner pages looked different from the home page).
  */
-export const PRE_PAINT_SCRIPT = `(function(){var d=document.documentElement;d.setAttribute("data-design-theme","classic");d.removeAttribute("data-design-signature");d.setAttribute("data-motion","on");d.setAttribute("data-motion-level","medium");})();`;
+export const PRE_PAINT_SCRIPT = `(function(){if(typeof window!=="undefined"){if(window.__radarPrePaint)return;window.__radarPrePaint=1;}var d=document.documentElement;d.setAttribute("data-design-theme","classic");d.removeAttribute("data-design-signature");d.setAttribute("data-motion","on");d.setAttribute("data-motion-level","medium");})();`;
 
 // ---- tiny external store ----
 let current: DesignPrefs = DEFAULT_PREFS;

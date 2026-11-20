@@ -3,6 +3,7 @@
 ## 2026-11-20 — V2.1: top menu redesign (owner request)
 
 - Header spans the full width: logo and title at the far left, then a divider and the menu; search and the icon buttons sit at the far right. Menu links carry icons; the open page is a filled pill.
+- Fix: inner pages showed the Classic look after moving away from the home page. The pre-paint theme script re-ran on every client navigation and reset the saved site theme; it now runs once per page load, so every page keeps the home page's colours.
 - Requests is a direct link (with its count) instead of a one-item submenu: any menu group holding a single page now renders as a link, at render time (stored menus unchanged).
 - New **GovCom** button (title "Governance committee") for every signed-in account with the committee feature: members, managers and admins open the committee workspace, everyone else the public decision log. The committee entry no longer repeats under Analyze.
 

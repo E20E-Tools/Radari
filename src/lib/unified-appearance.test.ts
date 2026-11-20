@@ -36,4 +36,20 @@ describe("saved site appearance for everyone", () => {
     expect(DEFAULT_PREFS.radarStyle).toBe("site");
     expect(DEFAULT_PREFS.detailStyle).toBe("site");
   });
+  test("the pre-paint script runs once per page load, so client navigation keeps the site theme", () => {
+    const attrs = new Map<string, string>();
+    const document = {
+      documentElement: {
+        setAttribute: (key: string, value: string) => attrs.set(key, value),
+        removeAttribute: (key: string) => attrs.delete(key),
+      },
+    };
+    const window = {} as Record<string, unknown>;
+    const run = () => new Function("document", "window", PRE_PAINT_SCRIPT)(document, window);
+    run();
+    expect(attrs.get("data-design-theme")).toBe("classic");
+    attrs.set("data-design-theme", "mission"); // the saved site theme, applied after hydration
+    run(); // head scripts re-rendered on navigation
+    expect(attrs.get("data-design-theme")).toBe("mission");
+  });
 });
