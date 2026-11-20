@@ -30,7 +30,7 @@
 
 ## root-29
 
-- Stewardship/reviews: writes only via `stewardship_upsert`/`review_*` functions; typed `relations` (depends_on/replaces/integrates_with) with `dependencies` kept in sync; append-only `review_events`.
+- Stewardship/reviews: writes only via `stewardship_upsert`/`review_*` functions; typed `relations` (seven types defined once in `RELATION_INFO`, `src/lib/relations.ts`; reason optional for relation changes, still logged) with `dependencies` kept in sync; append-only `review_events`.
 
 ## root-35
 

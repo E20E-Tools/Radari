@@ -3,10 +3,10 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
 import { loadStewardship } from "@/lib/relation-data";
-import { usedBy } from "@/lib/relations";
+import { RELATION_INFO, usedBy } from "@/lib/relations";
 export function UsedBy({ itemId }: { itemId: string }) {
   const { hasRole } = useAuth();
-  const { tx } = useI18n();
+  const { tx, tl } = useI18n();
   const { items } = useRadarStore();
   const query = useQuery({ queryKey: ["stewardship"], queryFn: loadStewardship, enabled: hasRole });
   if (!hasRole) return null;
@@ -24,16 +24,7 @@ export function UsedBy({ itemId }: { itemId: string }) {
             const item = items.find((i) => i.id === r.source);
             return (
               <li key={`${r.source}:${r.type}`} className="mt-2">
-                {(item?.name ?? "") || r.source} —{" "}
-                {tx(
-                  (
-                    {
-                      depends_on: "depends on it",
-                      replaces: "replaces it",
-                      integrates_with: "integrates with it",
-                    } as const
-                  )[r.type],
-                )}
+                {(item?.name ?? "") || r.source} — {tl(`${RELATION_INFO[r.type].word} it`)}
                 {r.note && ` · ${r.note}`}
               </li>
             );

@@ -1,4 +1,5 @@
 import {
+  RELATION_INFO,
   RELATION_TYPES,
   normalizeRelations,
   type RelationRow,
@@ -24,18 +25,14 @@ export interface HoverLink extends RadarLink {
 }
 
 /** Short wording for the line label, read from the hovered technology's point of view. */
-export const RELATION_LABEL: Record<RelationType, { out: UiText; in: UiText }> = {
-  depends_on: { out: "depends on", in: "needed by" },
-  replaces: { out: "replaces", in: "replaced by" },
-  integrates_with: { out: "integrates with", in: "integrates with" },
-};
+export const RELATION_LABEL: Record<RelationType, { out: UiText; in: UiText }> = Object.fromEntries(
+  RELATION_TYPES.map((t) => [t, { out: RELATION_INFO[t].word, in: RELATION_INFO[t].inverse }]),
+) as Record<RelationType, { out: UiText; in: UiText }>;
 
 /** Dash pattern per relation type, matching the dependency map legend. */
-export const RELATION_DASH: Record<RelationType, string | undefined> = {
-  depends_on: undefined,
-  replaces: "6 3",
-  integrates_with: "2 3",
-};
+export const RELATION_DASH: Record<RelationType, string | undefined> = Object.fromEntries(
+  RELATION_TYPES.map((t) => [t, RELATION_INFO[t].dash]),
+) as Record<RelationType, string | undefined>;
 
 /** Flatten stored relationship rows into unique links; self links are ignored. */
 export function radarLinks(rows: readonly RelationRow[]): RadarLink[] {

@@ -2,6 +2,7 @@
 const root = new URL("../", import.meta.url).pathname;
 const files = [
   ...new Bun.Glob("src/**/*.test.ts").scanSync(root),
+  ...new Bun.Glob("src/**/*.test.tsx").scanSync(root),
   ...new Bun.Glob("scripts/*.test.ts").scanSync(root),
 ]
   .filter((file) => !/\.(?:api|db|ingestion)\.test\.ts$/.test(file))
@@ -10,6 +11,8 @@ if (!files.length) throw new Error("No unit tests selected");
 // Files that must load the real framework/auth modules, which other files replace with module mocks;
 // they run in their own process so no mock leaks in either direction.
 const OWN_PROCESS = new Set([
+  // Renders real page components (router, Start), which other files replace with module mocks.
+  "src/components/dependencies/dependencies-render.test.tsx",
   "src/lib/assistant-run-budget.test.ts",
   "src/lib/ai-entry-points.test.ts",
   "src/lib/assistant-transport.test.ts",

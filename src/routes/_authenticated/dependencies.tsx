@@ -1,6 +1,6 @@
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRadarStore } from "@/lib/radar-store";
 import { useAuth } from "@/lib/auth";
@@ -8,15 +8,14 @@ import { useI18n } from "@/lib/i18n";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import {
   normalizeRelations,
+  RELATION_INFO,
   RELATION_TYPES,
   type Relation,
   type RelationType,
 } from "@/lib/relations";
 import { loadStewardship, relationClient } from "@/lib/relation-data";
 import { Button } from "@/components/ui/button";
-import { select } from "d3-selection";
-import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
-import { List, Minus, Network, Plus, RotateCcw, X } from "lucide-react";
+import { Focus, List, Network, Plus, X } from "lucide-react";
 import { EMPTY_FILTER, matchesFacets, type FacetFilter } from "@/lib/analyze";
 import {
   AnalyzeCard,
@@ -28,14 +27,10 @@ import {
   Kpi,
   RingPill,
 } from "@/components/analyze/AnalyzePage";
-import {
-  DEPENDENCY_CENTER,
-  dependencyEdgeLayout,
-  dependencyOrbitRadius,
-  fitDependencyMap,
-  layoutDependencyMap,
-  nodeLabelAnchor,
-} from "@/lib/dependency-map";
+import { layoutGroupedMap, type MapEdge } from "@/lib/dependency-map";
+import { GroupedMap } from "@/components/dependencies/GroupedMap";
+import { FocusView } from "@/components/dependencies/FocusView";
+import { RelationDialog, type NewRelation } from "@/components/dependencies/RelationDialog";
 export const Route = createFileRoute("/_authenticated/dependencies")({
   staticData: { sitemap: false },
   beforeLoad: () => guardFeatureRoute("dependencies"),
@@ -52,39 +47,36 @@ export const Route = createFileRoute("/_authenticated/dependencies")({
   component: Dependencies,
 });
 const control = "rounded-md border border-input bg-background p-2 text-foreground";
+type Mode = "map" | "focus" | "list";
+
 function Dependencies() {
   const { items, categories } = useRadarStore();
   const { hasRole, canEdit } = useAuth();
   const { t, tx, tl } = useI18n();
-  const relLabel = (type: RelationType) => tx(RELATION_WORD[type]);
+  const relLabel = (type: RelationType) => tl(RELATION_INFO[type].word);
   const qc = useQueryClient();
   const query = useQuery({ queryKey: ["stewardship"], queryFn: loadStewardship, enabled: hasRole });
   const [filter, setFilter] = useState<FacetFilter>(EMPTY_FILTER);
-  const [mode, setMode] = useState<"map" | "list">("map");
+  const [mode, setMode] = useState<Mode>("map");
   const [type, setType] = useState("");
   const [selected, setSelected] = useState("");
-  const [target, setTarget] = useState("");
-  const [newType, setNewType] = useState<RelationType>("depends_on");
-  const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [view, setView] = useState({ x: 0, y: 0, k: 1 });
-  const svg = useRef<SVGSVGElement>(null);
-  const [surfaceWidth, setSurfaceWidth] = useState(900);
-  const surfaceHeight = surfaceWidth < 600 ? 1100 : 720;
+  const [dialog, setDialog] = useState<{ source: string; target: string } | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const el = svg.current;
+    const el = wrap.current;
     if (!el) return;
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSurfaceWidth(entry.contentRect.width);
+      if (entry) setNarrow(entry.contentRect.width < 640);
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [mode]);
-  const zoomBehavior = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
-  const arrowId = useId().replaceAll(":", "");
-  const edges = useMemo(
+  }, []);
+
+  const edges: MapEdge[] = useMemo(
     () =>
       (query.data ?? []).flatMap((s) =>
         normalizeRelations(s.dependencies, s.relations).map((r) => ({ ...r, source: s.item_id })),
@@ -92,108 +84,111 @@ function Dependencies() {
     [query.data],
   );
   const visibleEdges = useMemo(() => edges.filter((e) => !type || e.type === type), [edges, type]);
-  const nodes = useMemo(
+  const shownItems = useMemo(
     () =>
-      layoutDependencyMap(
-        items.filter((i) =>
-          matchesFacets({ text: [i.name], quadrant: i.quadrant, ring: i.ring }, filter),
-        ),
-        visibleEdges,
+      items.filter((i) =>
+        matchesFacets({ text: [i.name], quadrant: i.quadrant, ring: i.ring }, filter),
       ),
-    [items, filter, visibleEdges],
+    [items, filter],
   );
-  const map = new Map(nodes.map((n) => [n.id, n]));
-  const displayedEdges = visibleEdges.filter((e) => map.has(e.source) && map.has(e.target));
-  const fittedView = useMemo(() => fitDependencyMap(nodes, surfaceHeight), [nodes, surfaceHeight]);
-  const labelSize = Math.max(12, 11 / ((Math.max(0.01, view.k) * surfaceWidth) / 900));
-  const renderedEdges = dependencyEdgeLayout(nodes, displayedEdges, labelSize);
+  const layout = useMemo(
+    () =>
+      layoutGroupedMap(
+        shownItems,
+        categories.map((c) => ({ id: c.id, label: c.name })),
+        narrow ? 1 : 2,
+      ),
+    [shownItems, categories, narrow],
+  );
+  const shownIds = new Set(shownItems.map((i) => i.id));
+  const displayedEdges = visibleEdges.filter(
+    (e) => shownIds.has(e.source) && shownIds.has(e.target),
+  );
   useEffect(() => {
-    const el = svg.current;
-    if (!el) return;
-    const behavior = zoom<SVGSVGElement, unknown>()
-      .extent([
-        [0, 0],
-        [900, surfaceHeight],
-      ])
-      .scaleExtent([0.2, 5])
-      .clickDistance(5)
-      .filter(
-        (event) =>
-          event.type === "wheel" || (!event.button && !event.target.closest('[role="button"]')),
-      )
-      .on("zoom", (event) =>
-        setView({ x: event.transform.x, y: event.transform.y, k: event.transform.k }),
-      );
-    zoomBehavior.current = behavior;
-    const surface = select(el);
-    surface.call(behavior).on("dblclick.zoom", null);
-    surface.call(
-      behavior.transform,
-      zoomIdentity.translate(fittedView.x, fittedView.y).scale(fittedView.k),
-    );
-    return () => {
-      surface.on(".zoom", null);
-      zoomBehavior.current = null;
-    };
-  }, [fittedView, surfaceHeight, mode]);
-  useEffect(() => {
-    if (selected && !nodes.some((n) => n.id === selected)) setSelected("");
-  }, [nodes, selected]);
-  const resetView = () => {
-    if (svg.current && zoomBehavior.current)
-      select(svg.current).call(
-        zoomBehavior.current.transform,
-        zoomIdentity.translate(fittedView.x, fittedView.y).scale(fittedView.k),
-      );
-  };
-  const changeZoom = (factor: number) => {
-    if (svg.current && zoomBehavior.current)
-      select(svg.current).call(zoomBehavior.current.scaleBy, factor, [450, surfaceHeight / 2]);
-  };
-  const row = query.data?.find((s) => s.item_id === selected);
-  const relations = normalizeRelations(row?.dependencies, row?.relations);
-  const save = async (next: Relation[]) => {
-    if (!canEdit || busy || query.isPending || query.isError) return;
-    setBusy(true);
-    setError("");
-    try {
-      const { error } = await relationClient.rpc("stewardship_upsert", {
-        _item: selected,
-        _p: { ...row, relations: next },
-        _expected_revision: row?.revision ?? 0,
-        _reason: reason.trim(),
-      });
-      if (error) throw error;
-      await qc.invalidateQueries({ queryKey: ["stewardship"] });
-      setReason("");
-    } catch (e) {
-      setError(e instanceof Error ? tl(e.message) : String(e));
-      await qc.invalidateQueries({ queryKey: ["stewardship"] });
-    } finally {
-      setBusy(false);
-    }
-  };
+    if (selected && !items.some((n) => n.id === selected)) setSelected("");
+  }, [items, selected]);
+
   const nameOf = (id: string) => {
     const it = items.find((i) => i.id === id);
     return (it?.name ?? "") || id;
   };
-  const incoming = edges.filter((e) => e.target === selected);
+  const rowOf = (id: string) => query.data?.find((s) => s.item_id === id);
+  /** Saves the full relation list stored on one technology (the edge's source). */
+  const saveFor = async (itemId: string, next: Relation[], why: string) => {
+    if (!canEdit || busy || query.isPending || query.isError) return false;
+    const row = rowOf(itemId);
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await relationClient.rpc("stewardship_upsert", {
+        _item: itemId,
+        _p: { ...row, relations: next },
+        _expected_revision: row?.revision ?? 0,
+        _reason: why,
+      });
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["stewardship"] });
+      setReason("");
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? tl(e.message) : String(e));
+      await qc.invalidateQueries({ queryKey: ["stewardship"] });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const addRelation = async (r: NewRelation) => {
+    const row = rowOf(r.source);
+    const current = normalizeRelations(row?.dependencies, row?.relations);
+    const ok = await saveFor(
+      r.source,
+      [...current, { target: r.target, type: r.type, note: r.note }],
+      r.reason,
+    );
+    if (ok) {
+      setDialog(null);
+      setSelected(r.source);
+    }
+  };
+  const removeEdge = (e: MapEdge) => {
+    const row = rowOf(e.source);
+    const current = normalizeRelations(row?.dependencies, row?.relations);
+    void saveFor(
+      e.source,
+      current.filter((r) => !(r.target === e.target && r.type === e.type)),
+      reason.trim(),
+    );
+  };
+  const open = (id: string) => {
+    setSelected(id);
+    setMode("focus");
+  };
+  const selItem = items.find((i) => i.id === selected);
+  const linked = displayedEdges.filter((e) => e.source === selected || e.target === selected);
+
   return (
     <AnalyzePage
       path="/dependencies"
       title={tx("Dependencies")}
-      description={tx("How technologies depend on, replace and integrate with each other.")}
+      description={tx(
+        "How technologies depend on, build on, replace and work with each other. Select a technology to focus on it.",
+      )}
       kpis={
         <>
-          <Kpi label={tx("Technologies shown")} value={nodes.length} />
+          <Kpi label={tx("Technologies shown")} value={shownItems.length} />
           <Kpi label={tx("Relationships")} value={displayedEdges.length} />
           <Kpi
-            label={tx("Depends on")}
-            value={displayedEdges.filter((e) => e.type === "depends_on").length}
+            label={tx("Dependency links")}
+            value={displayedEdges.filter((e) => RELATION_INFO[e.type].chain).length}
           />
           <Kpi
-            label={tx("Replaces")}
-            value={displayedEdges.filter((e) => e.type === "replaces").length}
+            label={tx("Not linked yet")}
+            value={
+              shownItems.filter(
+                (i) => !displayedEdges.some((e) => e.source === i.id || e.target === i.id),
+              ).length
+            }
           />
         </>
       }
@@ -226,6 +221,7 @@ function Dependencies() {
               {(
                 [
                   ["map", "Map", Network],
+                  ["focus", "Focus", Focus],
                   ["list", "List", List],
                 ] as const
               ).map(([id, text, Icon]) => (
@@ -238,10 +234,20 @@ function Dependencies() {
                   className={`inline-flex min-h-9 items-center gap-1 rounded-md px-3 text-sm ${mode === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   <Icon className="size-4" aria-hidden="true" />
-                  {tx(text)}
+                  {tl(text)}
                 </button>
               ))}
             </div>
+            {canEdit && (
+              <Button
+                type="button"
+                onClick={() => setDialog({ source: selected, target: "" })}
+                disabled={query.isPending || query.isError}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                {tx("Add relationship")}
+              </Button>
+            )}
           </>
         }
       />
@@ -253,163 +259,34 @@ function Dependencies() {
         />
       )}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-2">
-          {mode === "map" ? (
-            <div className="relative">
-              <div className="absolute end-2 top-2 z-10 flex gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => changeZoom(1.25)}
-                  aria-label={tx("Zoom in")}
-                  title={tx("Zoom in")}
-                >
-                  <Plus />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => changeZoom(0.8)}
-                  aria-label={tx("Zoom out")}
-                  title={tx("Zoom out")}
-                >
-                  <Minus />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={resetView}
-                  aria-label={tx("Reset view")}
-                  title={tx("Reset view")}
-                >
-                  <RotateCcw className="size-4" />
-                </Button>
-              </div>
-              <svg
-                ref={svg}
-                viewBox={`0 0 900 ${surfaceHeight}`}
-                role="group"
-                aria-label={tx("Technology dependency network")}
-                className="w-full touch-none rounded-lg border border-border bg-card"
-              >
-                <defs>
-                  {RINGS.map((ring) => (
-                    <marker
-                      key={ring}
-                      id={`${arrowId}-${ring}`}
-                      viewBox="0 0 10 10"
-                      refX="10"
-                      refY="5"
-                      markerWidth="6"
-                      markerHeight="6"
-                      orient="auto"
-                    >
-                      <path d="M 0 0 L 10 5 L 0 10 z" fill={RING_COLOR_VAR[ring]} />
-                    </marker>
-                  ))}
-                </defs>
-                <g transform={`translate(${view.x},${view.y}) scale(${view.k})`}>
-                  <circle
-                    cx={DEPENDENCY_CENTER.x}
-                    cy={DEPENDENCY_CENTER.y}
-                    r={dependencyOrbitRadius(nodes.length)}
-                    fill="none"
-                    stroke="var(--border)"
-                    strokeWidth="1"
-                    aria-hidden="true"
-                    pointerEvents="none"
-                  />
-                  {renderedEdges.map((e) => {
-                    const sourceRing = map.get(e.source)?.ring ?? "adopt";
-                    const active = selected === e.source || selected === e.target;
-                    return (
-                      <g key={`${e.source}:${e.target}:${e.type}`}>
-                        <path
-                          key={`${e.source}:${e.target}:${e.type}`}
-                          d={e.path}
-                          fill="none"
-                          stroke={RING_COLOR_VAR[sourceRing]}
-                          strokeWidth={active ? 2.5 : 1.2}
-                          strokeOpacity={!selected || active ? 0.55 : 0.08}
-                          strokeDasharray={
-                            e.type === "replaces"
-                              ? "6 3"
-                              : e.type === "integrates_with"
-                                ? "2 3"
-                                : undefined
-                          }
-                          markerEnd={`url(#${arrowId}-${sourceRing})`}
-                        >
-                          <title>
-                            {relLabel(e.type)}: {e.note}
-                          </title>
-                        </path>
-                        {(selected
-                          ? selected === e.source || selected === e.target
-                          : view.k >= 1.4) && (
-                          <text
-                            x={e.label.x}
-                            y={e.label.y}
-                            textAnchor="middle"
-                            fontSize={labelSize}
-                            fill="var(--foreground)"
-                            stroke="var(--card)"
-                            strokeWidth="4"
-                            paintOrder="stroke"
-                            strokeLinejoin="round"
-                          >
-                            {relLabel(e.type)}
-                          </text>
-                        )}
-                      </g>
-                    );
-                  })}
-                  {nodes.map((n) => (
-                    <g
-                      key={n.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={`${n.name ?? ""} · ${t(`ring.${n.ring}` as never)}`}
-                      aria-pressed={selected === n.id}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => setSelected(n.id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          setSelected(n.id);
-                        }
-                      }}
-                      className="cursor-pointer"
-                    >
-                      <title>{n.name ?? ""}</title>
-                      <circle
-                        cx={n.x}
-                        cy={n.y}
-                        r={selected === n.id ? 11 : 7}
-                        fill={RING_COLOR_VAR[n.ring]}
-                        stroke={selected === n.id ? "var(--foreground)" : "var(--background)"}
-                        strokeWidth="2"
-                      />
-                      <text
-                        x={nodeLabelAnchor(n, labelSize).x}
-                        y={nodeLabelAnchor(n, labelSize).y}
-                        textAnchor={nodeLabelAnchor(n, labelSize).anchor}
-                        fill="var(--foreground)"
-                        fontSize={labelSize}
-                        stroke="var(--card)"
-                        strokeWidth="4"
-                        paintOrder="stroke"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        {n.name ?? ""}
-                      </text>
-                    </g>
-                  ))}
-                </g>
-              </svg>
-            </div>
-          ) : (
+        <div ref={wrap} className="min-w-0 space-y-2">
+          {mode === "map" && (
+            <GroupedMap
+              layout={layout}
+              edges={displayedEdges}
+              selected={selected}
+              canLink={canEdit && !query.isError && !query.isPending}
+              onOpen={open}
+              onLink={(source, target) => setDialog({ source, target })}
+            />
+          )}
+          {mode === "focus" &&
+            (selItem ? (
+              <FocusView
+                item={selItem}
+                edges={visibleEdges}
+                nameOf={nameOf}
+                onFocus={setSelected}
+                onBack={() => setMode("map")}
+              />
+            ) : (
+              <EmptyState
+                icon={Focus}
+                title={tx("Choose a technology to focus on")}
+                body={tx("Select a card on the map or a name in the list.")}
+              />
+            ))}
+          {mode === "list" && (
             <AnalyzeCard title={tx("Relationships")}>
               {displayedEdges.length ? (
                 <ul className="divide-y divide-border text-sm">
@@ -421,17 +298,20 @@ function Dependencies() {
                       <button
                         type="button"
                         className="font-medium text-primary hover:underline"
-                        onClick={() => setSelected(e.source)}
+                        onClick={() => open(e.source)}
                       >
                         {nameOf(e.source)}
                       </button>
-                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-foreground">
+                      <span
+                        className="rounded-full border px-2 py-0.5 text-xs text-foreground"
+                        style={{ borderColor: RELATION_INFO[e.type].color }}
+                      >
                         {relLabel(e.type)}
                       </span>
                       <button
                         type="button"
                         className="font-medium text-primary hover:underline"
-                        onClick={() => setSelected(e.target)}
+                        onClick={() => open(e.target)}
                       >
                         {nameOf(e.target)}
                       </button>
@@ -456,11 +336,9 @@ function Dependencies() {
                     y1="4"
                     x2="28"
                     y2="4"
-                    stroke="var(--muted-foreground)"
-                    strokeWidth="2"
-                    strokeDasharray={
-                      r === "replaces" ? "6 3" : r === "integrates_with" ? "2 3" : undefined
-                    }
+                    stroke={RELATION_INFO[r].color}
+                    strokeWidth="2.5"
+                    strokeDasharray={RELATION_INFO[r].dash}
                   />
                 </svg>
                 {relLabel(r)}
@@ -472,11 +350,19 @@ function Dependencies() {
                 {t(`ring.${r}` as never)}
               </span>
             ))}
-            <span>{tx("Scroll or pinch to zoom · drag to pan · select a node to inspect")}</span>
           </div>
+          {mode === "map" && (
+            <p className="text-xs text-muted-foreground">
+              {canEdit
+                ? tx(
+                    "Hover a card to light up its links · select it to focus · drag from its dot to another card to link them · scroll to zoom",
+                  )
+                : tx("Hover a card to light up its links · select it to focus · scroll to zoom")}
+            </p>
+          )}
           <p role="status" className="sr-only">
             {tx("{n} technologies · {m} relationships", {
-              n: nodes.length,
+              n: shownItems.length,
               m: displayedEdges.length,
             })}
           </p>
@@ -487,19 +373,16 @@ function Dependencies() {
               )}
             </p>
           )}
-          {!nodes.length && (
-            <p className="text-sm text-muted-foreground">{tx("No matching technologies.")}</p>
-          )}
         </div>
         <aside className="space-y-3 self-start lg:sticky lg:top-24">
-          {!selected && (
+          {!selItem && (
             <EmptyState
               icon={Network}
               title={tx("Select a technology")}
-              body={tx("Choose a node on the map or a name in the list to see its relationships.")}
+              body={tx("Choose a card on the map or a name in the list to see its relationships.")}
             />
           )}
-          {selected && (
+          {selItem && (
             <section className="space-y-3 rounded-xl border border-border bg-card p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="font-semibold text-foreground">{nameOf(selected)}</h2>
@@ -512,122 +395,83 @@ function Dependencies() {
                   <X className="size-4" />
                 </Button>
               </div>
-              {(() => {
-                const it = items.find((i) => i.id === selected);
-                return it ? <RingPill ring={it.ring} /> : null;
-              })()}
-              <Button asChild variant="outline" size="sm">
-                <Link to="/tech/$itemId" params={{ itemId: selected }}>
-                  {tx("Open technology")}
-                </Link>
-              </Button>
-              {incoming.length > 0 && (
-                <div>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    {tx("Used by")}
-                  </h3>
-                  <ul className="mt-1 text-sm">
-                    {incoming.map((e) => (
-                      <li key={`${e.source}:${e.type}`}>
+              <RingPill ring={selItem.ring} />
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/tech/$itemId" params={{ itemId: selected }}>
+                    {tx("Open technology")}
+                  </Link>
+                </Button>
+                {canEdit && (
+                  <Button
+                    size="sm"
+                    onClick={() => setDialog({ source: selected, target: "" })}
+                    disabled={query.isPending || query.isError}
+                  >
+                    <Plus className="size-4" aria-hidden="true" />
+                    {tx("Link to…")}
+                  </Button>
+                )}
+              </div>
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {tx("Relationships")} ({linked.length})
+              </h3>
+              {!linked.length && (
+                <p className="text-sm text-muted-foreground">{tx("No relationships yet.")}</p>
+              )}
+              <ul className="space-y-1">
+                {linked.map((e) => {
+                  const out = e.source === selected;
+                  return (
+                    <li
+                      key={`${e.source}:${e.target}:${e.type}`}
+                      className="flex items-center justify-between gap-2 border-s-4 ps-2 text-sm"
+                      style={{ borderColor: RELATION_INFO[e.type].color }}
+                    >
+                      <span className="min-w-0 break-words">
+                        <span className="text-muted-foreground">
+                          {tl(out ? RELATION_INFO[e.type].word : RELATION_INFO[e.type].inverse)}
+                        </span>{" "}
                         <button
                           type="button"
-                          className="text-primary hover:underline"
-                          onClick={() => setSelected(e.source)}
+                          className="font-medium text-primary hover:underline"
+                          onClick={() => setSelected(out ? e.target : e.source)}
                         >
-                          {nameOf(e.source)}
-                        </button>{" "}
-                        <span className="text-xs text-muted-foreground">· {relLabel(e.type)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {tx("Outgoing")}
-              </h3>
-              {!relations.length && (
-                <p className="text-sm text-muted-foreground">{tx("No outgoing relationships.")}</p>
-              )}
-              <ul>
-                {relations.map((r, i) => (
-                  <li
-                    key={`${r.target}:${r.type}`}
-                    className="flex flex-wrap items-center gap-3 break-words py-1"
-                  >
-                    {nameOf(r.target)} · {relLabel(r.type)} · {r.note}
-                    {canEdit && (
-                      <Button
-                        variant="outline"
-                        disabled={busy || reason.trim().length < 5 || query.isError}
-                        onClick={() => void save(relations.filter((_, j) => i !== j))}
-                      >
-                        {tx("Remove")}
-                      </Button>
-                    )}
-                  </li>
-                ))}
+                          {nameOf(out ? e.target : e.source)}
+                        </button>
+                        {e.note && (
+                          <span className="block text-xs text-muted-foreground">{e.note}</span>
+                        )}
+                      </span>
+                      {canEdit && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={busy || query.isError}
+                          onClick={() => removeEdge(e)}
+                          aria-label={tx("Remove {rel} {name}", {
+                            rel: tl(RELATION_INFO[e.type].word),
+                            name: nameOf(out ? e.target : e.source),
+                          })}
+                        >
+                          {tx("Remove")}
+                        </Button>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
-              {canEdit && (
-                <div className="grid gap-2">
-                  <select
-                    aria-label={tx("Target technology")}
-                    className={`${control} max-w-full min-w-0`}
-                    value={target}
-                    onChange={(e) => setTarget(e.target.value)}
-                  >
-                    <option value="">{tx("Select target")}</option>
-                    {items
-                      .filter((i) => i.id !== selected)
-                      .map((i) => (
-                        <option key={i.id} value={i.id}>
-                          {i.name ?? ""}
-                        </option>
-                      ))}
-                  </select>
-                  <select
-                    className={`${control} max-w-full min-w-0`}
-                    aria-label={tx("New relation type")}
-                    value={newType}
-                    onChange={(e) => setNewType(e.target.value as RelationType)}
-                  >
-                    {RELATION_TYPES.map((r) => (
-                      <option key={r} value={r}>
-                        {relLabel(r)}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className={`${control} max-w-full min-w-0`}
-                    aria-label={tx("Note")}
-                    placeholder={tx("Note (280 characters)")}
-                    maxLength={280}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                  <input
-                    className={`${control} max-w-full min-w-0`}
-                    aria-label={tx("Reason")}
-                    placeholder={tx("Reason (required for add/remove)")}
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                  <Button
-                    disabled={
-                      busy ||
-                      query.isError ||
-                      !target ||
-                      reason.trim().length < 5 ||
-                      relations.length >= 50 ||
-                      relations.some((r) => r.target === target && r.type === newType)
-                    }
-                    onClick={() => void save([...relations, { target, type: newType, note }])}
-                  >
-                    {tx("Add relation")}
-                  </Button>
-                </div>
+              {canEdit && linked.length > 0 && (
+                <input
+                  className={`${control} w-full text-sm`}
+                  aria-label={tx("Reason for removing (optional)")}
+                  placeholder={tx("Reason for removing (optional)")}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
               )}
-              {error && (
-                <p role="alert" className="text-destructive">
+              {error && !dialog && (
+                <p role="alert" className="text-sm text-destructive">
                   {error}
                 </p>
               )}
@@ -635,11 +479,24 @@ function Dependencies() {
           )}
         </aside>
       </div>
+      {canEdit && (
+        <RelationDialog
+          open={!!dialog}
+          onOpenChange={(o) => {
+            if (!o) {
+              setDialog(null);
+              setError("");
+            }
+          }}
+          items={items}
+          edges={edges}
+          initialSource={dialog?.source ?? ""}
+          initialTarget={dialog?.target ?? ""}
+          busy={busy}
+          error={dialog ? error : ""}
+          onSave={(r) => void addRelation(r)}
+        />
+      )}
     </AnalyzePage>
   );
 }
-const RELATION_WORD = {
-  depends_on: "depends on",
-  replaces: "replaces",
-  integrates_with: "integrates with",
-} as const satisfies Record<RelationType, string>;

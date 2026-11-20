@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — V2.1: dependencies map
+
+- Dependencies page redesigned (owner choice B + C): technology cards grouped by quadrant with typed, coloured links that light up on hover; selecting a card opens a focus view (uses / used by / related). List view kept.
+- Editors link technologies by dragging from a card's dot to another card, or with "Add relationship" (searchable fields, grouped type buttons, sentence preview, loop and conflict warnings). The reason is now optional; every change is still logged.
+- Four new relation types: built on, part of, alternative to, conflicts with (migration `0123_relation_types`). Labels, colours and dashes come from one `RELATION_INFO` table used by the map, the radar and technology details.
+
 ## 2026-11-20 — V2.1: simple AI settings (owner request)
 
 - Settings > AI is one page with two cards: the provider/model/key, and the daily request limit for regular users with a token-only usage log. Admins and site services (AI Suggest, monthly review, AI Trends) are never limited.
