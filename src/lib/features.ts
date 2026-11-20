@@ -60,6 +60,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("search_palette", "explore", "Quick finder"),
   feature("compare", "explore", "Compare", ["/compare"]),
   feature("inspector", "explore", "Package inspector", ["/inspector"]),
+  feature("radar_updates", "explore", "What's new strip", [], {
+    descEn: "Strip under the main menu with recent changes, decisions and reviews due",
+  }),
   feature("follows", "explore", "Follows & notifications", ["/notifications"], {
     jobs: ["/api/public/jobs/notification-email"],
   }),
@@ -206,8 +209,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
     descEn: "Archy, welcome greeting, voice and assistant chat",
     dependsOn: ["ai"],
-    serverFns: ["askAssistant", "rateAnswer", "aiSearch", "proposeRadarChange"],
+    serverFns: ["askAssistant", "rateAnswer", "aiSearch"],
     apiRoutes: ["/api/assistant"],
+  }),
+  feature("ai_radar_changes", "ai", "Archy — change the radar", [], {
+    descEn: "Archy prepares additions, moves and edits from a chat message; people confirm them",
+    dependsOn: ["ai"],
+    serverFns: ["proposeRadarChange"],
   }),
   feature("ai_analyst", "ai", "AI Suggest", ["/ai-suggest"], {
     dependsOn: ["ai"],
@@ -370,6 +378,24 @@ export function isFeatureAllowed(
     (!def.dependsOnAny?.length ||
       def.dependsOnAny.some((k) => isFeatureAllowed(k, flags, role, chain)))
   );
+}
+/**
+ * Features that work now but would stop if `key` were switched off: every feature whose
+ * requirements (directly or through others) need it. Nothing else is affected.
+ */
+export function affectedBy(
+  key: string,
+  flags: FeatureFlags,
+  role: FeatureRole = "admin",
+): string[] {
+  const off: FeatureFlags = {
+    ...flags,
+    [key]: { ...featureState(key, flags), key, enabled: false },
+  };
+  return FEATURES.filter(
+    (f) =>
+      f.key !== key && isFeatureAllowed(f.key, flags, role) && !isFeatureAllowed(f.key, off, role),
+  ).map((f) => f.key);
 }
 export function featureForPath(path: string): FeatureDefinition | undefined {
   const clean = path === "/" ? path : path.replace(/\/$/, "");

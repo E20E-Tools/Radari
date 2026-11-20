@@ -25,6 +25,7 @@ import { useLocation } from "@tanstack/react-router";
 import { askAssistant, rateAnswer } from "@/lib/assistant.functions";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { useFeature } from "@/lib/feature-provider";
 import { Button } from "@/components/ui/button";
 import { AiUsagePolicy } from "@/components/AiUsagePolicy";
 import { ArchyGuide } from "@/components/archy/ArchyGuide";
@@ -228,7 +229,9 @@ function AssistantConversation({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new prefill should apply
   }, [prefill?.n]);
 
-  const [mode, setMode] = useState<"ask" | "change">("ask");
+  const changesOn = useFeature("ai_radar_changes").allowed;
+  const [modeRaw, setMode] = useState<"ask" | "change">("ask");
+  const mode = changesOn ? modeRaw : "ask";
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
   const propose = useServerFn(proposeRadarChange);
 
@@ -267,7 +270,8 @@ function AssistantConversation({
   const send = async (suggestion?: string) => {
     const text = (suggestion ?? input).trim();
     if (!text || busy || Date.now() < blockedUntil || remaining === 0) return;
-    if (!suggestion && (mode === "change" || looksLikeChange(text))) return sendChange(text);
+    if (changesOn && !suggestion && (mode === "change" || looksLikeChange(text)))
+      return sendChange(text);
     const gen = genRef.current;
     const recordKey = conv.key;
     const controller = new AbortController();
@@ -693,6 +697,7 @@ function AssistantConversation({
       {/* Composer: one rounded field with the send/stop control inside it. */}
       <div className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-2">
         <div
+          hidden={!changesOn}
           role="radiogroup"
           aria-label={tx("What do you want to do?")}
           className="mb-2 inline-flex rounded-lg bg-muted p-0.5 text-xs"

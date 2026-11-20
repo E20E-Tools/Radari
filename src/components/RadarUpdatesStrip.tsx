@@ -38,6 +38,7 @@ export function RadarUpdatesStrip() {
   const { user } = useAuth();
   const { items, loaded } = useRadarStore();
   const committee = useFeature("governance_committee").allowed;
+  const stripOn = useFeature("radar_updates").allowed;
   const fetchDecisions = useServerFn(getPublicDecisions);
   const decisions = useQuery({
     queryKey: ["radar-updates-decisions"],
@@ -70,7 +71,7 @@ export function RadarUpdatesStrip() {
     return () => clearInterval(t);
   }, [paused, updates.length]);
 
-  if (!loaded || !updates.length || dismissed === key) return null;
+  if (!stripOn || !loaded || !updates.length || dismissed === key) return null;
   if (pathname === "/auth" || pathname.startsWith("/reset") || pathname.startsWith("/embed"))
     return null;
   const u = updates[Math.min(at, updates.length - 1)]!;

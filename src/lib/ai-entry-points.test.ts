@@ -551,8 +551,8 @@ const ENTRIES: Entry[] = [
   {
     name: "proposeRadarChange",
     fn: mods.tools.proposeRadarChange as never,
-    feature: "ai_assistant",
-    guards: ["ai_assistant"],
+    feature: "ai_radar_changes",
+    guards: ["ai_radar_changes"],
     data: { requestId: rid, text: "Move Kubernetes to trial" },
     model: "configured",
   },

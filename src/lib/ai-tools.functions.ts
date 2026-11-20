@@ -325,7 +325,7 @@ export const aiMapImportColumns = createServerFn({ method: "POST" })
 
 // ---------- 12. Archy change proposal ----------
 export const proposeRadarChange = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, featureGuard("ai_assistant")])
+  .middleware([requireSupabaseAuth, featureGuard("ai_radar_changes")])
   .validator((d: unknown) => z.object({ requestId, text: text(2000).min(3) }).parse(d))
   .handler(
     async ({

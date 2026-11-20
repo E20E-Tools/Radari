@@ -16,6 +16,7 @@ import {
   isFeatureAllowed,
   type FeatureFlags,
   type FeatureAudience,
+  affectedBy,
 } from "@/lib/features";
 import { readFeatureAdministration, saveFeatureFlags } from "@/lib/features.functions";
 import { featureImpact } from "@/lib/feature-impact";
@@ -286,9 +287,7 @@ export function FeatureSwitches() {
                         const missing = (f.dependsOn ?? []).filter(
                           (k) => !isFeatureAllowed(k, staged, "admin"),
                         );
-                        const dependents = FEATURES.filter(
-                          (x) => x.dependsOn?.includes(f.key) || x.dependsOnAny?.includes(f.key),
-                        );
+                        const dependents = affectedBy(f.key, staged).map((k) => ({ key: k }));
                         if (
                           f.dependsOnAny?.length &&
                           !f.dependsOnAny.some((k) => isFeatureAllowed(k, staged, "admin"))
@@ -346,7 +345,7 @@ export function FeatureSwitches() {
                                     key={d.key}
                                     className="rounded border border-border px-2 py-0.5"
                                   >
-                                    {tx("Used by: {v}", { v: name(d.key) })}
+                                    {tx("Also stops: {v}", { v: name(d.key) })}
                                   </span>
                                 ))}
                               </div>

@@ -34,8 +34,8 @@ describe("service switch rules", () => {
     expect(saved).toEqual({});
   });
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
-    expect(FEATURES).toHaveLength(63);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(63);
+    expect(FEATURES).toHaveLength(65);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(65);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
