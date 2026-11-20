@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { siteUrl } from "@/lib/site-url";
 
 /**
  * Sends queued "Request updates" emails. Not scheduled: the owner adds a schedule only after
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/api/public/jobs/request-update-email")({
             return Response.json({ skipped: "feature_disabled" });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { sendRequestUpdateEmails } = await import("@/lib/request-update-email.server");
-          const site = (process.env["SITE_URL"] || "https://radar.e20e.tools").replace(/\/$/, "");
+          const site = siteUrl();
           try {
             return Response.json(
               await sendRequestUpdateEmails(supabaseAdmin as SupabaseClient, site),

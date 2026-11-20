@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { typedRpc } from "./typed-rpc";
 import { emailConfigured, sendEmail } from "./email-sender.server";
 import { riyadhDate } from "./evaluation-reminder";
+import { siteUrl } from "@/lib/site-url";
 export async function sendEvaluationEmails(db: SupabaseClient) {
   if (!emailConfigured()) return { skipped: "not_configured" };
   const { data, error } = await typedRpc(db, "evaluation_reminder_email_claim");
@@ -16,11 +17,9 @@ export async function sendEvaluationEmails(db: SupabaseClient) {
     const text = [
       "Monthly technology evaluation reminder",
       "",
-      ...row.items.map(
-        (i) => `${i.name}: https://radar.e20e.tools/tech/${encodeURIComponent(i.id)}`,
-      ),
+      ...row.items.map((i) => `${i.name}: ${siteUrl()}/tech/${encodeURIComponent(i.id)}`),
       "",
-      "Mark reviewed: https://radar.e20e.tools/reviews",
+      `Mark reviewed: ${siteUrl()}/reviews`,
       "You opted into email notifications. Turn them off in Notifications & preferences.",
     ]
       .join("\n")

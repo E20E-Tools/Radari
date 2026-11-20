@@ -1,4 +1,5 @@
 import { teamsCard } from "./teams-cards";
+import { siteUrl } from "@/lib/site-url";
 /** Pure helpers for Slack / Microsoft Teams channel webhooks: URL rules and ring-move cards. */
 
 export type WebhookKind = "slack" | "teams";
@@ -127,7 +128,7 @@ export function teamsRingMove(m: RingMove) {
   };
 }
 
-export function testPayload(kind: WebhookKind, site = "https://radar.e20e.tools") {
+export function testPayload(kind: WebhookKind, site = siteUrl()) {
   const text = "✅ Tech Radar test ping — webhook connection verified.";
   if (kind === "slack") return { text };
   return teamsCard({

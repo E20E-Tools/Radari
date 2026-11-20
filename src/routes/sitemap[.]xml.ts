@@ -7,8 +7,7 @@ import {
   sitemapXML,
   type SitemapEntry,
 } from "@/lib/sitemap";
-
-const BASE_URL = "https://radar.e20e.tools";
+import { siteUrl } from "@/lib/site-url";
 
 export const Route = createFileRoute("/sitemap.xml")({
   staticData: { sitemap: false },
@@ -25,7 +24,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         if (isSitemapRouteIncluded(techRoute) || isSitemapRouteIncluded(sectionRoute)) {
           const { createClient } = await import("@supabase/supabase-js");
           const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-          const supabase = createClient(process.env["SUPABASE_URL"]!, key, {
+          const supabase = createClient(process.env["SUPAsiteUrl()"]!, key, {
             auth: { persistSession: false, autoRefreshToken: false },
             global: {
               fetch: (input, init) => {
@@ -89,7 +88,7 @@ export const Route = createFileRoute("/sitemap.xml")({
             { status: 404, headers: { "Cache-Control": "no-store" } },
           );
         }
-        return new Response(sitemapXML(BASE_URL, entries), {
+        return new Response(sitemapXML(siteUrl(), entries), {
           headers: { "Content-Type": "application/xml", "Cache-Control": "public, max-age=3600" },
         });
       },

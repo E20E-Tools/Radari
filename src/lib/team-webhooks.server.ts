@@ -21,6 +21,7 @@ import {
   type WebhookEvent,
   type DeliveryState,
 } from "@/lib/team-webhooks";
+import { siteUrl } from "@/lib/site-url";
 
 /**
  * Isolated browser tests only: the disposable runner sets a loopback stub and a fake service key.
@@ -92,7 +93,7 @@ export async function flushTeamWebhooks(client: unknown, limit = 20): Promise<nu
     .select("value")
     .eq("key", "categories")
     .maybeSingle();
-  const site = (process.env["SITE_URL"] || "https://radar.e20e.tools").replace(/\/$/, "");
+  const site = siteUrl();
   let processed = 0;
   rowLoop: for (const row of rows ?? []) {
     const matching = (channels as WebhookChannel[]).filter(

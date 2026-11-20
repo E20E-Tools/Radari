@@ -16,6 +16,7 @@ import {
 } from "@/lib/team-webhooks";
 
 import { assertAdmin } from "./admin-guard";
+import { siteUrl } from "@/lib/site-url";
 export const getTeamWebhooks = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("webhooks")])
   .handler(async ({ context }) => {
@@ -177,14 +178,7 @@ export const testTeamWebhook = createServerFn({ method: "POST" })
     const { postWebhook, resolveTeamsUrl } = await import("@/lib/team-webhooks.server");
     const url = resolveTeamsUrl(channel.url_secret);
     const result = url
-      ? await postWebhook(
-          "teams",
-          url,
-          testPayload(
-            "teams",
-            (process.env["SITE_URL"] || "https://radar.e20e.tools").replace(/\/$/, ""),
-          ),
-        )
+      ? await postWebhook("teams", url, testPayload("teams", siteUrl()))
       : { ok: false, error: "missing_secret" };
     const now = new Date().toISOString();
     const { error: writeError } = await admin

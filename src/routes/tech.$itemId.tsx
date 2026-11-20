@@ -48,6 +48,7 @@ import {
 import { ManageMenu, RingSteps } from "@/components/item-detail/quick-parts";
 import { copyTechLink } from "@/lib/copy-tech-link";
 import { useI18n, type UiText } from "@/lib/i18n";
+import { siteUrl } from "@/lib/site-url";
 
 // Heavy panels load only when the page needs them.
 const AiInsightPanel = lazy(() =>
@@ -85,7 +86,7 @@ export const Route = createFileRoute("/tech/$itemId")({
       (loaderData?.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160) ||
       `Ring, guidance, licensing and change history for ${name}.`;
     const title = `${name} | Tech Radar`;
-    const canonical = `https://radar.e20e.tools/tech/${encodeURIComponent(params.itemId)}`;
+    const canonical = `${siteUrl()}/tech/${encodeURIComponent(params.itemId)}`;
     return {
       meta: [
         { title },
