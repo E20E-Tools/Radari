@@ -249,7 +249,7 @@
   --chart-6: oklch(0.88 0.12 120);
   --chart-7: oklch(0.55 0.08 180);
   --chart-8: oklch(0.72 0.12 60);
-  --font-display-active: "JetBrains Mono";
+  --font-display-active: "Space Grotesk";
   --sig-focus: var(--ring-assess);
   --sig-focus-dash: 6 4;
 }
@@ -1244,7 +1244,7 @@
   --chart-6: oklch(0.55 0.08 250);
   --chart-7: oklch(0.68 0.16 30);
   --chart-8: oklch(0.8 0.1 140);
-  --font-display-active: "JetBrains Mono";
+  --font-display-active: "Space Grotesk";
   --sig-focus: var(--tobe-b);
   --sig-focus-dash: 6 2 1 2;
 }
@@ -2772,7 +2772,7 @@
   --chart-6: oklch(0.6 0.04 155);
   --chart-7: oklch(0.7 0.12 190);
   --chart-8: oklch(0.65 0.18 330);
-  --font-display-active: "JetBrains Mono";
+  --font-display-active: "Space Grotesk";
   --sig-focus: var(--dp-phosphor);
   --sig-focus-dash: 3 2;
 }

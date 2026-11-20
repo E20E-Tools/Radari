@@ -81,6 +81,30 @@ export function FeatureGate({ feature, children }: { feature: string; children: 
   const { allowed, ready } = useFeatures();
   return ready && allowed(feature) ? children : null;
 }
+/** Page-shaped placeholder while access is checked, so the screen is never blank. */
+export function PageSkeleton() {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading"
+      className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6"
+    >
+      <div className="h-4 w-28 animate-pulse rounded bg-muted motion-reduce:animate-none" />
+      <div className="h-8 w-64 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
+      <div className="h-4 w-96 max-w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="h-32 animate-pulse rounded-xl border border-border bg-card motion-reduce:animate-none"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function FeatureRouteBoundary({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const ctx = useFeatures();
@@ -88,7 +112,7 @@ export function FeatureRouteBoundary({ children }: { children: ReactNode }) {
   const levels = useMyServiceLevels();
   if (isPathDenied(pathname, levels)) return <ServiceDenied />;
   if (!feature || feature.core) return children;
-  if (!ctx.ready) return null;
+  if (!ctx.ready) return <PageSkeleton />;
   // A failed read (often an expired session) is not proof the feature is off; let the sign-in gate act.
   if (ctx.loadFailed) return null;
   if (!ctx.allowed(feature.key))

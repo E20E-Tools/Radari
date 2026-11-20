@@ -161,13 +161,25 @@ export function ArchyGuide({ open, onToggle }: Props) {
       if (ric) idleId = ric(start);
       else fallback = setTimeout(start, 1500);
     };
-    if (document.readyState === "complete") idle();
-    else window.addEventListener("load", idle, { once: true });
+    // The ~3 MB 3D model waits for the visitor's first interaction (the still portrait shows
+    // meanwhile); phones and data-saver mode keep the still portrait only.
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+      ?.saveData;
+    if (saveData || window.matchMedia("(max-width: 639px)").matches) {
+      want3dRef.current = false;
+      return;
+    }
+    const events = ["pointerdown", "keydown", "scroll", "pointermove"] as const;
+    const first = () => {
+      events.forEach((e) => window.removeEventListener(e, first));
+      idle();
+    };
+    events.forEach((e) => window.addEventListener(e, first, { once: true, passive: true }));
     return () => {
       cancelled = true;
       clearTimeout(fallback);
       if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
-      window.removeEventListener("load", idle);
+      events.forEach((e) => window.removeEventListener(e, first));
     };
   }, []);
 
