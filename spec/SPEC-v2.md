@@ -1,6 +1,6 @@
 # Spec: Tech Radar — V2 (standalone edition)
 
-Status: proposed — awaiting owner approval (2026-11-20)
+Status: approved (2026-11-20) — phase 1 builds the current design as-is; design proposals come in phase 2
 Index of modules: [capability-map.md](capability-map.md)
 
 ## Objective
@@ -107,18 +107,11 @@ export const getReviewSummary = createServerFn({ method: "GET" })
 - Site how-to questions ("how do I request a technology?") are answered from the built-in help.
 - "Ask about this technology" entry point on the technology page.
 
-### `navigation` (organisation proposals — owner may veto any line)
+### `navigation` — phase 2 (design proposals)
 
-1. Top menu regrouped by task instead of one long "Analyze" list:
-   `Radar · Technologies · Insights (History, Timeline, Trends, Compare, Inspector) ·
-Governance (Requests, Committee, Review calendar) · Tools (AI Suggest, Dependencies — staff only)`.
-   The single-item "Requests" group disappears. Admins can still edit the menu.
-2. Technology page: an "at a glance" strip at the top of every detail style — ring, owner, last
-   approval, last update, next review (with overdue badge).
-3. "My work" hub for signed-in users: technologies I own, reviews due, my requests, votes waiting
-   for me, unread notifications — one page, linked from the account menu.
-4. Technologies list: quick filters "Owned by me", "Review overdue", "Changed in last 30 days".
-5. Home page: unchanged.
+Phase 1 keeps the current menu and pages exactly. In phase 2 the owner is shown design proposals
+(menu grouping, technology "at a glance" strip, "My work" hub, quick filters, visual refinements)
+and picks which to build. Nothing here is built before that choice.
 
 ### `polish`
 
@@ -159,7 +152,7 @@ Governance (Requests, Committee, Review calendar) · Tools (AI Suggest, Dependen
 - [ ] Home page on `localhost:8080` renders the radar with V2 data, zero console errors.
 - [ ] Assistant answers owner / last approval / last update / next review for any technology, with a
       citation, and refuses hidden fields for lower roles (tests per role pass).
-- [ ] New menu grouping, "at a glance" strip, "My work" hub and quick filters work for each role.
+- [ ] Phase 2: design proposals presented; chosen ones built and verified for each role.
 - [ ] Accessibility and performance targets above are met and recorded.
 - [ ] Vercel preview deployment returns 200 on `/`, `/api/public/health`, `/version.json`.
 
@@ -174,6 +167,4 @@ Governance (Requests, Committee, Review calendar) · Tools (AI Suggest, Dependen
 
 ## Open Questions
 
-1. Approve creating the Supabase project `tech-radar-v2` (free plan, $0, region Mumbai `ap-south-1`)?
-2. Approve the four organisation proposals in `navigation`, or drop some?
-3. Should the 12 test owner accounts be recreated in V2 so ownership stays visible?
+1. Should the 12 test owner accounts be recreated in V2 so ownership stays visible?

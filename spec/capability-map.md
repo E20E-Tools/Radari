@@ -1,6 +1,6 @@
 # Capability Map: Tech Radar V2 (standalone edition)
 
-Status: proposed — awaiting owner approval (2026-11-20)
+Status: approved (2026-11-20)
 
 | Module id    | Responsibility                                                                                              | Depends on                |
 | ------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------- |
