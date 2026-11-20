@@ -17,7 +17,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
-- **Remove the V1 committee tables** — run `drizzle/migrations/0126_remove_committee_v1.sql` in the Supabase SQL editor (destructive; the hosted tool's confirmation never reached the owner), then record it in `drizzle.__drizzle_migrations`.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI

@@ -5,6 +5,7 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Owner tasks done (2026-11-21): 0126 V1 committee removal run and recorded (128 migrations), SETUP_TOKEN removed from Vercel and redeployed, Supabase Auth Site URL set.
 - AI tools: check a request before sending (missing info, tips, similar technologies) and suggest missing items when returning one; reviewer brief fills "Approve with changes"; editors draft empty guidance and review notes on the technology page; Settings → AI tools (consistency check, executive briefing); committee impact analysis; "Ask AI" in the quick finder (Ctrl K); "What's new for me" on Notifications; AI column mapping in Excel import.
 - Archy "Change the radar" mode: Archy prepares one add/move/edit/remove; editors confirm and it is saved under their own permissions, others send it as a pre-filled request.
 - "What's new" strip under the header: recent additions/moves, committee decisions and reviews due within 14 days; dismissible until something new appears; no external sources.
