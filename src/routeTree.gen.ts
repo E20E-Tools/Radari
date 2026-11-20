@@ -57,6 +57,7 @@ import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedb
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicRadarRouteImport } from './routes/api/public/radar'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiSetupSchemaDotsqlRouteImport } from './routes/api/setup/schema[.]sql'
 import { Route as AuthenticatedManageCommitteeIndexRouteImport } from './routes/_authenticated/manage_.committee.index'
 import { Route as AuthenticatedManageCommitteeActionsRouteImport } from './routes/_authenticated/manage_.committee.actions'
 import { Route as AuthenticatedManageCommitteeDecisionsRouteImport } from './routes/_authenticated/manage_.committee.decisions'
@@ -330,6 +331,11 @@ const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   path: '/api/public/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSetupSchemaDotsqlRoute = ApiSetupSchemaDotsqlRouteImport.update({
+  id: '/api/setup/schema.sql',
+  path: '/api/setup/schema.sql',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedManageCommitteeIndexRoute =
   AuthenticatedManageCommitteeIndexRouteImport.update({
     id: '/',
@@ -502,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/setup/schema.sql': typeof ApiSetupSchemaDotsqlRoute
   '/manage/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
   '/manage/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
   '/manage/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
@@ -571,6 +578,7 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/setup/schema.sql': typeof ApiSetupSchemaDotsqlRoute
   '/manage/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
   '/manage/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
   '/manage/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
@@ -643,6 +651,7 @@ export interface FileRoutesById {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/setup/schema.sql': typeof ApiSetupSchemaDotsqlRoute
   '/_authenticated/manage_/committee/actions': typeof AuthenticatedManageCommitteeActionsRoute
   '/_authenticated/manage_/committee/decisions': typeof AuthenticatedManageCommitteeDecisionsRoute
   '/_authenticated/manage_/committee/meetings': typeof AuthenticatedManageCommitteeMeetingsRoute
@@ -715,6 +724,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/setup/schema.sql'
     | '/manage/committee/actions'
     | '/manage/committee/decisions'
     | '/manage/committee/meetings'
@@ -784,6 +794,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/setup/schema.sql'
     | '/manage/committee/actions'
     | '/manage/committee/decisions'
     | '/manage/committee/meetings'
@@ -855,6 +866,7 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/setup/schema.sql'
     | '/_authenticated/manage_/committee/actions'
     | '/_authenticated/manage_/committee/decisions'
     | '/_authenticated/manage_/committee/meetings'
@@ -907,6 +919,7 @@ export interface RootRouteChildren {
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicRadarRoute: typeof ApiPublicRadarRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
+  ApiSetupSchemaDotsqlRoute: typeof ApiSetupSchemaDotsqlRoute
   ApiPublicJobsAiMonthlyReviewRoute: typeof ApiPublicJobsAiMonthlyReviewRoute
   ApiPublicJobsAiTrendsRoute: typeof ApiPublicJobsAiTrendsRoute
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
@@ -1258,6 +1271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/setup/schema.sql': {
+      id: '/api/setup/schema.sql'
+      path: '/api/setup/schema.sql'
+      fullPath: '/api/setup/schema.sql'
+      preLoaderRoute: typeof ApiSetupSchemaDotsqlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/manage_/committee/': {
       id: '/_authenticated/manage_/committee/'
       path: '/'
@@ -1543,6 +1563,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicRadarRoute: ApiPublicRadarRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
+  ApiSetupSchemaDotsqlRoute: ApiSetupSchemaDotsqlRoute,
   ApiPublicJobsAiMonthlyReviewRoute: ApiPublicJobsAiMonthlyReviewRoute,
   ApiPublicJobsAiTrendsRoute: ApiPublicJobsAiTrendsRoute,
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
