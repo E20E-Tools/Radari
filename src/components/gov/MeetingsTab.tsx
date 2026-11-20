@@ -34,7 +34,38 @@ import {
 } from "@/lib/gov";
 import { DecisionForm, decisionPayload } from "./DecisionForm";
 import { useGovMutate } from "./query";
-import { Card, Empty, Field, OutcomeBadge, fieldClass, fmt, useNames } from "./ui";
+import {
+  Card,
+  Confirm,
+  Empty,
+  Field,
+  LoadError,
+  OutcomeBadge,
+  Pill,
+  Segmented,
+  fieldClass,
+  fmt,
+  useNames,
+  type Tone,
+} from "./ui";
+
+const STAGE_TONE: Record<GovMeeting["stage"], Tone> = {
+  planned: "neutral",
+  prepared: "info",
+  in_session: "warn",
+  minutes: "info",
+  closed: "good",
+};
+const ATTENDANCE = [
+  { value: "present" as const, label: "Present", tone: "good" as const },
+  { value: "absent" as const, label: "Absent", tone: "bad" as const },
+  { value: "excused" as const, label: "Excused", tone: "warn" as const },
+];
+const VOTES = [
+  { value: "approve" as const, label: "Approve", tone: "good" as const },
+  { value: "reject" as const, label: "Reject", tone: "bad" as const },
+  { value: "abstain" as const, label: "Abstain", tone: "neutral" as const },
+];
 
 export function MeetingsTab({
   board,
@@ -71,9 +102,9 @@ function MeetingList({ board }: { board: GovBoard }) {
               {m.location && ` · ${m.location}`} · {count} agenda items
             </span>
           </span>
-          <span className="text-xs">
-            Step {s + 1}/{MEETING_STEPS.length}: {MEETING_STEPS[s]?.label}
-          </span>
+          <Pill tone={STAGE_TONE[m.stage]}>
+            Step {s + 1} of {MEETING_STEPS.length}: {MEETING_STEPS[s]?.label}
+          </Pill>
         </Link>
       </li>
     );
@@ -263,11 +294,11 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
             </Button>
           )}
           {editable && acc.manager && (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={() =>
+            <Confirm
+              title="Delete this meeting?"
+              body="The meeting is removed and its agenda items go back to review. This cannot be undone."
+              confirmLabel="Delete meeting"
+              onConfirm={() =>
                 void run(
                   { op: "meeting_delete", id: meeting.id },
                   "Meeting deleted; its items went back to review",
@@ -277,9 +308,12 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
                     void navigate({ to: "/manage/committee", search: { tab: "meetings" } }),
                 )
               }
-            >
-              <Trash2 className="size-4" aria-hidden="true" /> Delete
-            </Button>
+              trigger={(open) => (
+                <Button variant="ghost" size="sm" disabled={busy} onClick={open}>
+                  <Trash2 className="size-4" aria-hidden="true" /> Delete
+                </Button>
+              )}
+            />
           )}
           <Button variant="ghost" size="sm" onClick={() => window.print()}>
             <Printer className="size-4" aria-hidden="true" /> Print
@@ -294,7 +328,7 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
             aria-current={i === step ? "step" : undefined}
             className={`rounded-lg border p-2 text-center text-xs ${
               i < step
-                ? "border-emerald-500/40 bg-emerald-500/10"
+                ? "border-success/35 bg-success/10"
                 : i === step
                   ? "border-primary bg-primary/10 font-semibold"
                   : "border-border text-muted-foreground"
@@ -334,6 +368,11 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title={`Agenda (${agenda.length})`}>
+            {detail.isError && (
+              <div className="mb-3">
+                <LoadError what="Votes and attendance" onRetry={() => void detail.refetch()} />
+              </div>
+            )}
             {agenda.length ? (
               <ol className="space-y-3">
                 {agenda.map((i, idx) => (
@@ -424,36 +463,24 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
                 return (
                   <li key={m.id} className="text-sm">
                     <span className="block">
-                      {m.name} <span className="text-xs text-muted-foreground">· {m.role}</span>
+                      {m.name}{" "}
+                      <span className="text-xs capitalize text-muted-foreground">· {m.role}</span>
                     </span>
-                    <span
-                      className="mt-1 flex gap-1"
-                      role="group"
-                      aria-label={`Attendance of ${m.name}`}
-                    >
-                      {(["present", "absent", "excused"] as const).map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          disabled={!canEdit || busy}
-                          aria-pressed={status === s}
-                          onClick={() =>
-                            void run({
-                              op: "attendance_set",
-                              meeting: meeting.id,
-                              member: m.id,
-                              status: s,
-                            })
-                          }
-                          className={`rounded border px-2 py-0.5 text-xs ${
-                            status === s
-                              ? "border-primary bg-primary/10 font-medium"
-                              : "border-border text-muted-foreground"
-                          } disabled:cursor-default`}
-                        >
-                          {s}
-                        </button>
-                      ))}
+                    <span className="mt-1 block">
+                      <Segmented
+                        label={`Attendance of ${m.name}`}
+                        value={status}
+                        options={ATTENDANCE}
+                        disabled={!canEdit || busy}
+                        onChange={(v) =>
+                          void run({
+                            op: "attendance_set",
+                            meeting: meeting.id,
+                            member: m.id,
+                            status: v,
+                          })
+                        }
+                      />
                     </span>
                   </li>
                 );
@@ -555,33 +582,31 @@ function AgendaRow({
       )}
       {live && (
         <div className="mt-3 space-y-3 border-t border-border pt-3">
-          {tally && <p className="text-sm">{tallyText(tally)}</p>}
+          {tally && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <Pill tone={!tally.quorum_met ? "warn" : tally.passed ? "good" : "bad"}>
+                {!tally.quorum_met ? "No quorum yet" : tally.passed ? "Passes" : "Does not pass"}
+              </Pill>
+              {tallyText(tally)}
+            </p>
+          )}
           {acc.canRun && (
             <ul className="space-y-1" aria-label="Votes">
               {voters.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="w-40 truncate">{m.name}</span>
                   {recused.has(m.id) || (m.user_id && m.user_id === item.requested_by) ? (
-                    <span className="text-xs text-muted-foreground">recused</span>
+                    <Pill>Recused</Pill>
                   ) : (
-                    (["approve", "reject", "abstain"] as const).map((v) => (
-                      <button
-                        key={v}
-                        type="button"
-                        disabled={busy}
-                        aria-pressed={votes.get(m.id) === v}
-                        onClick={() =>
-                          void run({ op: "vote_record", item: item.id, member: m.id, vote: v })
-                        }
-                        className={`rounded border px-2 py-0.5 text-xs ${
-                          votes.get(m.id) === v
-                            ? "border-primary bg-primary/10 font-medium"
-                            : "border-border text-muted-foreground"
-                        }`}
-                      >
-                        {v}
-                      </button>
-                    ))
+                    <Segmented
+                      label={`Vote of ${m.name}`}
+                      value={votes.get(m.id) as "approve" | "reject" | "abstain" | undefined}
+                      options={VOTES}
+                      disabled={busy}
+                      onChange={(v) =>
+                        void run({ op: "vote_record", item: item.id, member: m.id, vote: v })
+                      }
+                    />
                   )}
                 </li>
               ))}
@@ -657,9 +682,7 @@ function MinutesPanel({
       title="Minutes"
       action={
         locked ? (
-          <span className="text-xs text-emerald-700 dark:text-emerald-300">
-            Approved {fmt(minutes?.approved_at)}
-          </span>
+          <Pill tone="good">Approved {fmt(minutes?.approved_at)}</Pill>
         ) : canWrite ? (
           <Button
             size="sm"

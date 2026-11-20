@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, Clock, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,12 +15,15 @@ import {
   CHANNEL_LABEL,
   IMPACT_LABEL,
   OUTCOME_LABEL,
+  OUTCOME_TONE,
   daysUntil,
   decisionProgress,
   type GovDecision,
   type ImpactStatus,
 } from "@/lib/gov";
 import { useGovMutate } from "./query";
+
+const IMPACT_TONE = { achieved: "good", partly: "warn", not_achieved: "bad" } as const;
 import {
   Card,
   Empty,
@@ -32,6 +34,9 @@ import {
   fmt,
   todayIso,
   useNames,
+  Confirm,
+  Pill,
+  TONE_EDGE,
 } from "./ui";
 
 /** Decision record (ADR log), applying approvals to the radar, impact reviews and exceptions. */
@@ -119,8 +124,11 @@ function DecisionCard({ board, d }: { board: GovBoard; d: GovDecision }) {
   const [note, setNote] = useState("");
   const [action, setAction] = useState({ title: "", owner: "", due: "" });
   const reviewDue = approves && d.review_on && d.review_on <= todayIso() && !d.impact_status;
+  const [reviewing, setReviewing] = useState(false);
   return (
-    <li className="rounded-xl border border-border bg-card p-4">
+    <li
+      className={`rounded-xl border border-l-4 border-border bg-card p-4 shadow-sm ${TONE_EDGE[OUTCOME_TONE[d.outcome]]}`}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-xs text-muted-foreground">
@@ -135,27 +143,40 @@ function DecisionCard({ board, d }: { board: GovBoard; d: GovDecision }) {
           <OutcomeBadge outcome={d.outcome} />
           {approves &&
             (d.applied_at ? (
-              <Badge variant="outline">Applied {fmt(d.applied_at)}</Badge>
+              <Pill tone="good" icon={CheckCircle2}>
+                Applied {fmt(d.applied_at)}
+              </Pill>
             ) : (
-              <Badge variant="outline">Not applied</Badge>
+              <Pill tone="warn" icon={Clock}>
+                Not applied yet
+              </Pill>
             ))}
           {d.impact_status && (
-            <Badge variant="outline">Impact: {IMPACT_LABEL[d.impact_status]}</Badge>
+            <Pill tone={IMPACT_TONE[d.impact_status]}>Impact: {IMPACT_LABEL[d.impact_status]}</Pill>
+          )}
+          {reviewDue && (
+            <Pill tone="warn" icon={Clock}>
+              Impact review due
+            </Pill>
           )}
         </div>
       </div>
-      <p className="mt-2 whitespace-pre-wrap text-sm">{d.decision}</p>
+      <p className="mt-2 whitespace-pre-wrap text-base">{d.decision}</p>
       {d.conditions && (
         <p className="mt-1 text-sm">
           <span className="font-medium">Conditions:</span> {d.conditions}{" "}
           {d.condition_expires && (
-            <span
-              className={
-                daysUntil(d.condition_expires) < 0 ? "text-destructive" : "text-muted-foreground"
+            <Pill
+              tone={
+                daysUntil(d.condition_expires) < 0
+                  ? "bad"
+                  : daysUntil(d.condition_expires) <= 30
+                    ? "warn"
+                    : "neutral"
               }
             >
-              (until {fmt(d.condition_expires)})
-            </span>
+              {daysUntil(d.condition_expires) < 0 ? "Ended" : "Until"} {fmt(d.condition_expires)}
+            </Pill>
           )}
         </p>
       )}
@@ -283,9 +304,14 @@ function DecisionCard({ board, d }: { board: GovBoard; d: GovDecision }) {
               : "Mark as carried out"}
           </Button>
         )}
-        {approves && acc.canRun && (reviewDue || (!d.impact_status && d.applied_at)) && (
+        {approves && acc.canRun && d.applied_at && !d.impact_status && !reviewDue && !reviewing && (
+          <Button size="sm" variant="ghost" onClick={() => setReviewing(true)}>
+            Record the impact
+          </Button>
+        )}
+        {approves && acc.canRun && (reviewDue || (reviewing && !d.impact_status)) && (
           <div
-            className={`flex flex-wrap items-end gap-2 rounded-md p-2 ${reviewDue ? "border border-amber-500/50" : ""}`}
+            className={`flex flex-wrap items-end gap-2 rounded-md p-2 ${reviewDue ? "border border-warning/50 bg-warning/5" : ""}`}
           >
             <Field label={reviewDue ? "Impact review is due" : "Record the impact"}>
               <select
@@ -382,27 +408,40 @@ function ExceptionsCard({ board }: { board: GovBoard }) {
                   )}
                 </span>
                 <span className="flex items-center gap-2">
-                  <Badge variant={expired ? "destructive" : "outline"}>
+                  <Pill
+                    tone={
+                      e.status === "revoked"
+                        ? "neutral"
+                        : expired
+                          ? "bad"
+                          : left <= 30
+                            ? "warn"
+                            : "good"
+                    }
+                  >
                     {e.status === "revoked"
                       ? "Revoked"
                       : expired
                         ? `Expired ${fmt(e.expires_on)}`
                         : `Until ${fmt(e.expires_on)}`}
-                  </Badge>
+                  </Pill>
                   {board.access.manager && e.status === "active" && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={busy}
-                      onClick={() =>
+                    <Confirm
+                      title={`Revoke “${e.title}”?`}
+                      body="The exception ends now and the standard applies again. This cannot be undone; a new exception needs a new decision."
+                      confirmLabel="Revoke exception"
+                      onConfirm={() =>
                         void run(
                           { op: "exception_save", id: e.id, p: { status: "revoked" } },
                           "Exception revoked",
                         )
                       }
-                    >
-                      Revoke
-                    </Button>
+                      trigger={(open) => (
+                        <Button size="sm" variant="ghost" disabled={busy} onClick={open}>
+                          Revoke
+                        </Button>
+                      )}
+                    />
                   )}
                 </span>
               </li>

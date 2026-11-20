@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2, Circle, Pencil, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -19,7 +18,6 @@ import { RELATION_INFO, type RelationType } from "@/lib/relations";
 import {
   GOV_STATUS_LABEL,
   ITEM_KIND_LABEL,
-  RISK_LABEL,
   allowedOutcomes,
   daysUntil,
   dependentsOf,
@@ -33,7 +31,18 @@ import {
 import { DecisionForm, decisionPayload } from "./DecisionForm";
 import { ItemDialog } from "./ItemDialog";
 import { useGovMutate } from "./query";
-import { Field, OutcomeBadge, Progress, fieldClass, fmt, useNames } from "./ui";
+import {
+  Confirm,
+  DuePill,
+  Field,
+  OutcomeBadge,
+  Pill,
+  Progress,
+  RiskPill,
+  fieldClass,
+  fmt,
+  useNames,
+} from "./ui";
 
 /** Everything about one item, with the next step offered according to its status and the caller's role. */
 export function ItemSheet({
@@ -76,18 +85,9 @@ export function ItemSheet({
         </SheetHeader>
         <div className="mt-4 space-y-5 text-sm">
           <div className="flex flex-wrap gap-2">
-            <Badge variant="outline">Risk: {RISK_LABEL[item.risk]}</Badge>
-            {item.fast_track && <Badge variant="outline">Fast track</Badge>}
-            {due !== "closed" && (
-              <Badge
-                variant={due === "late" ? "destructive" : "outline"}
-                className={due === "soon" ? "border-amber-500/50" : ""}
-              >
-                {due === "late"
-                  ? `${-daysUntil(item.due_at)} days late`
-                  : `Decide by ${fmt(item.due_at)}`}
-              </Badge>
-            )}
+            <RiskPill risk={item.risk} />
+            {item.fast_track && <Pill tone="info">Fast track</Pill>}
+            {due !== "closed" && <DuePill item={item} long />}
             {item.technology_id && (
               <Link
                 to="/tech/$itemId"
@@ -105,7 +105,7 @@ export function ItemSheet({
             )}
           </div>
 
-          {item.summary && <p className="whitespace-pre-wrap">{item.summary}</p>}
+          {item.summary && <p className="whitespace-pre-wrap text-base">{item.summary}</p>}
           {item.presenter_member && (
             <p className="text-muted-foreground">
               Presenter: {names.member(item.presenter_member)}
@@ -140,7 +140,7 @@ export function ItemSheet({
                     aria-pressed={r.done}
                   >
                     {r.done ? (
-                      <CheckCircle2 className="size-4 text-emerald-600" aria-hidden="true" />
+                      <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
                     ) : (
                       <Circle className="size-4 text-muted-foreground" aria-hidden="true" />
                     )}
@@ -193,18 +193,22 @@ export function ItemSheet({
                 item.status === "in_review" ||
                 item.status === "scheduled") &&
                 acc.manager && (
-                  <Button
-                    variant="ghost"
-                    disabled={busy}
-                    onClick={() =>
+                  <Confirm
+                    title={`Withdraw GOV-${item.ref}?`}
+                    body="The item leaves the pipeline and any meeting agenda. A linked request goes back to its reviewers. This cannot be undone."
+                    confirmLabel="Withdraw item"
+                    onConfirm={() =>
                       void run(
                         { op: "item_status", id: item.id, status: "withdrawn" },
                         "Item withdrawn",
                       )
                     }
-                  >
-                    Withdraw
-                  </Button>
+                    trigger={(open) => (
+                      <Button variant="ghost" disabled={busy} onClick={open}>
+                        Withdraw
+                      </Button>
+                    )}
+                  />
                 )}
             </div>
             {fast && (
@@ -435,7 +439,7 @@ function ImpactCheck({ board, technologyId }: { board: GovBoard; technologyId: s
   return (
     <section
       aria-label="Impact on dependent technologies"
-      className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3"
+      className="space-y-2 rounded-lg border border-warning/45 bg-warning/10 p-3"
     >
       <h3 className="font-semibold">Impact check</h3>
       {q.isPending ? (

@@ -12,9 +12,10 @@ import {
   requirementsProgress,
   stepIndex,
 } from "@/lib/gov";
-import { Card, Empty, Progress, Stat, fmt, todayIso, useNames } from "./ui";
+import { Card, Empty, Pill, Progress, Stat, fmt, todayIso, useNames } from "./ui";
 
 type Attention = {
+  label: string;
   key: string;
   text: string;
   tab: string;
@@ -67,30 +68,35 @@ export function OverviewTab({ board }: { board: GovBoard }) {
       text: `GOV-${i.ref} “${i.title}” is ${-daysUntil(i.due_at, now)} days past its decision deadline`,
       tab: "pipeline",
       item: i.id,
+      label: "Past deadline",
       tone: "bad" as const,
     })),
     ...overdue.slice(0, 10).map((a) => ({
       key: `act-${a.id}`,
       text: `Action “${a.title}” (${names.member(a.owner_member)}) was due ${fmt(a.due_on)}`,
       tab: "execution",
+      label: "Overdue action",
       tone: "bad" as const,
     })),
     ...unapplied.map((d) => ({
       key: `apply-${d.id}`,
       text: `Approved but not yet applied: ${itemTitle(board, d.item_id)}`,
       tab: "decisions",
+      label: "Not applied",
       tone: "warn" as const,
     })),
     ...reviewsDue.map((d) => ({
       key: `rev-${d.id}`,
       text: `Impact review due: did “${itemTitle(board, d.item_id)}” achieve its aim?`,
       tab: "decisions",
+      label: "Review due",
       tone: "warn" as const,
     })),
     ...expiring.map((e, i) => ({
       key: `exp-${i}`,
       text: `${e.text} on ${fmt(e.when)}`,
       tab: "decisions",
+      label: "Expiring",
       tone: "warn" as const,
     })),
   ];
@@ -132,14 +138,16 @@ export function OverviewTab({ board }: { board: GovBoard }) {
             <Link
               to="/manage/committee"
               search={{ tab: j.tab as never }}
-              className="flex h-full items-center gap-3 rounded-xl border border-border bg-card p-3 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-full items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                 {i + 1}
               </span>
               <span>
                 <span className="block text-sm font-medium">{j.label}</span>
-                <span className="block text-xs text-muted-foreground">{j.count} now</span>
+                <span className="block font-display text-lg font-semibold tabular-nums leading-tight">
+                  {j.count}
+                </span>
               </span>
             </Link>
           </li>
@@ -177,12 +185,11 @@ export function OverviewTab({ board }: { board: GovBoard }) {
             {attention.length ? (
               <ul className="divide-y divide-border">
                 {attention.map((a) => (
-                  <li key={a.key} className="flex items-start gap-2 py-2 text-sm">
-                    <AlertTriangle
-                      aria-hidden="true"
-                      className={`mt-0.5 size-4 shrink-0 ${a.tone === "bad" ? "text-destructive" : "text-amber-600"}`}
-                    />
-                    <span className="flex-1">{a.text}</span>
+                  <li key={a.key} className="flex flex-wrap items-start gap-2 py-2.5 text-sm">
+                    <Pill tone={a.tone} icon={AlertTriangle} className="mt-0.5 w-32 justify-center">
+                      {a.label}
+                    </Pill>
+                    <span className="min-w-0 flex-1">{a.text}</span>
                     <Link
                       to="/manage/committee"
                       search={{ tab: a.tab as never, ...(a.item ? { item: a.item } : {}) }}

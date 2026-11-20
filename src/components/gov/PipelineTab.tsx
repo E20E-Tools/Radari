@@ -6,15 +6,13 @@ import type { GovBoard } from "@/lib/gov.functions";
 import {
   ITEM_KIND_LABEL,
   PIPELINE_COLUMNS,
-  daysUntil,
-  dueState,
   latestDecisionByItem,
   requirementsProgress,
   type GovItem,
 } from "@/lib/gov";
 import { ItemDialog } from "./ItemDialog";
 import { ItemSheet } from "./ItemSheet";
-import { OutcomeBadge, Progress, fieldClass, useNames } from "./ui";
+import { DuePill, OutcomeBadge, Pill, Progress, fieldClass, useNames } from "./ui";
 
 /** Kanban of every item by stage; one click opens the item with its next step. */
 export function PipelineTab({ board, itemId }: { board: GovBoard; itemId: string | undefined }) {
@@ -92,7 +90,6 @@ export function PipelineTab({ board, itemId }: { board: GovBoard; itemId: string
               </header>
               <ul className="space-y-2">
                 {shown.map((i) => {
-                  const due = dueState(i);
                   const req = requirementsProgress(i.requirements);
                   const d = latest.get(i.id);
                   return (
@@ -126,19 +123,9 @@ export function PipelineTab({ board, itemId }: { board: GovBoard; itemId: string
                                 <Progress value={req.pct} label={`Requirements for GOV-${i.ref}`} />
                               </span>
                             )}
-                            <span
-                              className={`mt-2 block text-xs ${
-                                due === "late"
-                                  ? "font-medium text-destructive"
-                                  : due === "soon"
-                                    ? "text-amber-700 dark:text-amber-300"
-                                    : "text-muted-foreground"
-                              }`}
-                            >
-                              {due === "late"
-                                ? `${-daysUntil(i.due_at)} days late`
-                                : `${daysUntil(i.due_at)} days left`}
-                              {i.fast_track ? " · fast track" : ""}
+                            <span className="mt-2 flex flex-wrap gap-1">
+                              <DuePill item={i} />
+                              {i.fast_track && <Pill tone="info">Fast track</Pill>}
                             </span>
                           </>
                         )}

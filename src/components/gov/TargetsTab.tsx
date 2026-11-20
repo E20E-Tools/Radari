@@ -15,7 +15,9 @@ import {
   type TargetMetric,
 } from "@/lib/gov";
 import { useGovMutate } from "./query";
-import { Card, Empty, Field, Progress, Stat, fieldClass, useNames } from "./ui";
+import { Card, Confirm, Empty, Field, Pill, Progress, Stat, fieldClass, useNames } from "./ui";
+
+const STATE_TONE = { met: "good", close: "warn", behind: "bad", no_data: "neutral" } as const;
 
 const STATE_TEXT = {
   met: "Met",
@@ -136,31 +138,29 @@ function TargetRow({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span
-            className={`text-xs font-medium ${
-              state === "met"
-                ? "text-emerald-700 dark:text-emerald-300"
-                : state === "behind"
-                  ? "text-destructive"
-                  : "text-muted-foreground"
-            }`}
-          >
-            {STATE_TEXT[state]}
-          </span>
+          <Pill tone={STATE_TONE[state]}>{STATE_TEXT[state]}</Pill>
           {board.access.manager && (
             <>
               <Button size="sm" variant="ghost" onClick={() => setEditing((v) => !v)}>
                 Edit
               </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={`Delete target ${t.title}`}
-                disabled={busy}
-                onClick={() => void run({ op: "target_delete", id: t.id }, "Target deleted")}
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-              </Button>
+              <Confirm
+                title={`Delete the target “${t.title}”?`}
+                body="The target and its history for this quarter are removed. This cannot be undone."
+                confirmLabel="Delete target"
+                onConfirm={() => void run({ op: "target_delete", id: t.id }, "Target deleted")}
+                trigger={(open) => (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Delete target ${t.title}`}
+                    disabled={busy}
+                    onClick={open}
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </Button>
+                )}
+              />
             </>
           )}
         </div>

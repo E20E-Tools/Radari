@@ -1,11 +1,86 @@
-import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
+import { useState, type ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { AlertTriangle, Clock, ShieldAlert } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button-variants";
 import type { GovBoard } from "@/lib/gov.functions";
-import { OUTCOME_LABEL, OUTCOME_TONE, type Outcome } from "@/lib/gov";
+import {
+  OUTCOME_LABEL,
+  OUTCOME_TONE,
+  RISK_LABEL,
+  daysUntil,
+  dueState,
+  type GovItem,
+  type Outcome,
+  type Risk,
+} from "@/lib/gov";
+
+// Committee design layer (design guide): one soft-pill palette on the app's semantic tokens
+// (success / warning / destructive / info / muted). Light-mode text uses darker shades of the
+// same hues so every pill passes WCAG AA (≥ 5.9:1 measured on the card colour); dark mode uses
+// the theme tokens directly (≥ 5.5:1). State is never shown by colour alone: pills carry text.
+
+export type Tone = "good" | "warn" | "bad" | "info" | "neutral";
+
+const PILL: Record<Tone, string> = {
+  good: "border-success/35 bg-success/12 text-[oklch(0.45_0.12_155)] dark:text-success",
+  warn: "border-warning/45 bg-warning/15 text-[oklch(0.45_0.1_75)] dark:text-warning",
+  bad: "border-destructive/35 bg-destructive/10 text-[oklch(0.48_0.19_27)] dark:text-destructive",
+  info: "border-info/35 bg-info/10 text-[oklch(0.45_0.11_240)] dark:text-info",
+  neutral: "border-border bg-muted text-muted-foreground",
+};
+
+/** Bar and accent colours per tone (decorative; the text next to them carries the meaning). */
+export const TONE_BAR: Record<Tone, string> = {
+  good: "bg-success",
+  warn: "bg-warning",
+  bad: "bg-destructive",
+  info: "bg-info",
+  neutral: "bg-muted-foreground/40",
+};
+
+export const TONE_EDGE: Record<Tone, string> = {
+  good: "border-l-success",
+  warn: "border-l-warning",
+  bad: "border-l-destructive",
+  info: "border-l-info",
+  neutral: "border-l-border",
+};
+
+export function Pill({
+  tone = "neutral",
+  icon: Icon,
+  children,
+  className = "",
+}: {
+  tone?: Tone;
+  icon?: LucideIcon;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${PILL[tone]} ${className}`}
+    >
+      {Icon && <Icon className="size-3" aria-hidden="true" />}
+      {children}
+    </span>
+  );
+}
 
 export const fieldClass =
   "mt-1 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground aria-[invalid=true]:border-destructive";
 
+/** Date-only for date fields; time only for real event times (meetings). */
 export const fmt = (v: string | null | undefined, withTime = false) =>
   v
     ? new Intl.DateTimeFormat(
@@ -28,43 +103,42 @@ export function useNames(board: GovBoard) {
   };
 }
 
+/** KPI tile in the same style as the Analyze pages' Kpi (font, shadow, tone dot). */
 export function Stat({
   label,
   value,
   hint,
   tone = "neutral",
+  icon: Icon,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
-  tone?: "neutral" | "good" | "warn" | "bad";
+  tone?: Tone;
+  icon?: LucideIcon;
 }) {
-  const ring = {
-    neutral: "border-border",
-    good: "border-emerald-500/40",
-    warn: "border-amber-500/50",
-    bad: "border-destructive/50",
-  }[tone];
   return (
-    <div className={`rounded-xl border bg-card p-4 ${ring}`}>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+        {Icon ? (
+          <Icon className="size-3.5" aria-hidden="true" />
+        ) : (
+          <span className={`size-2 rounded-full ${TONE_BAR[tone]}`} aria-hidden="true" />
+        )}
+        {label}
+      </p>
+      <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-foreground">
+        {value}
+      </p>
+      {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
 
-/** Accessible progress bar: the value is also given in words. */
+/** Accessible progress bar: the value is also given in words. Colour follows the semantic mapping. */
 export function Progress({ value, label }: { value: number | null; label: string }) {
   const v = value == null ? 0 : Math.max(0, Math.min(100, value));
-  const color =
-    value == null
-      ? "bg-muted"
-      : v >= 100
-        ? "bg-emerald-500"
-        : v >= 60
-          ? "bg-primary"
-          : "bg-amber-500";
+  const tone: Tone = value == null ? "neutral" : v >= 100 ? "good" : v >= 50 ? "info" : "warn";
   return (
     <div
       role="progressbar"
@@ -75,23 +149,45 @@ export function Progress({ value, label }: { value: number | null; label: string
       aria-valuetext={value == null ? "No data yet" : `${v}%`}
       className="h-2 w-full overflow-hidden rounded-full bg-muted"
     >
-      <div className={`h-full rounded-full ${color}`} style={{ width: `${v}%` }} />
+      <div className={`h-full rounded-full ${TONE_BAR[tone]}`} style={{ width: `${v}%` }} />
     </div>
   );
 }
 
 export function OutcomeBadge({ outcome }: { outcome: Outcome | string }) {
   const tone = OUTCOME_TONE[outcome as Outcome] ?? "neutral";
-  const cls = {
-    good: "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300",
-    warn: "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200",
-    bad: "border-destructive/40 bg-destructive/10 text-destructive",
-    neutral: "",
-  }[tone];
+  return <Pill tone={tone}>{OUTCOME_LABEL[outcome] ?? outcome}</Pill>;
+}
+
+/** Deadline of an open item: late (red), due within 3 days (amber) or days left (grey). */
+export function DuePill({
+  item,
+  long = false,
+}: {
+  item: Pick<GovItem, "due_at" | "status">;
+  long?: boolean;
+}) {
+  const due = dueState(item);
+  if (due === "closed") return null;
+  const d = daysUntil(item.due_at);
+  if (due === "late")
+    return (
+      <Pill tone="bad" icon={AlertTriangle}>
+        {-d} {-d === 1 ? "day" : "days"} late
+      </Pill>
+    );
   return (
-    <Badge variant="outline" className={cls}>
-      {OUTCOME_LABEL[outcome] ?? outcome}
-    </Badge>
+    <Pill tone={due === "soon" ? "warn" : "neutral"} icon={Clock}>
+      {long ? `Decide by ${fmt(item.due_at)}` : `${d} ${d === 1 ? "day" : "days"} left`}
+    </Pill>
+  );
+}
+
+export function RiskPill({ risk }: { risk: Risk }) {
+  return (
+    <Pill tone={risk === "high" ? "bad" : risk === "medium" ? "warn" : "good"} icon={ShieldAlert}>
+      {RISK_LABEL[risk]} risk
+    </Pill>
   );
 }
 
@@ -104,21 +200,49 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
+/** Shown instead of an empty view when a read fails, so a failure never looks like "no data". */
+export function LoadError({ what, onRetry }: { what: string; onRetry?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/35 bg-destructive/10 p-3 text-sm text-[oklch(0.48_0.19_27)] dark:text-destructive"
+    >
+      <AlertTriangle className="size-4" aria-hidden="true" />
+      <span>{what} could not be loaded.</span>
+      {onRetry && (
+        <button type="button" className="underline" onClick={onRetry}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Card in the same style as the Analyze pages' AnalyzeCard. */
 export function Card({
   title,
+  description,
   action,
   children,
   id,
 }: {
   title: string;
+  description?: string;
   action?: ReactNode;
   children: ReactNode;
   id?: string;
 }) {
   return (
-    <section id={id} aria-label={title} className="rounded-xl border border-border bg-card p-4">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{title}</h2>
+    <section
+      id={id}
+      aria-label={title}
+      className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5"
+    >
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="font-semibold text-card-foreground">{title}</h2>
+          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+        </div>
         {action}
       </div>
       {children}
@@ -141,5 +265,89 @@ export function Field({
       {children}
       {hint && <span className="mt-1 block text-xs font-normal text-muted-foreground">{hint}</span>}
     </label>
+  );
+}
+
+/**
+ * Destructive actions always confirm first: a warning dialog with a danger-coloured confirm
+ * button. `trigger` receives the function that opens the dialog.
+ */
+export function Confirm({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  trigger,
+}: {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  trigger: (open: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {trigger(() => setOpen(true))}
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
+              {title}
+            </AlertDialogTitle>
+            <AlertDialogDescription>{body}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              className={buttonVariants({ variant: "destructive" })}
+              onClick={() => {
+                setOpen(false);
+                onConfirm();
+              }}
+            >
+              {confirmLabel}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
+/** Segmented choice (attendance, votes): the pressed option shows its tone, the rest stay quiet. */
+export function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: T | undefined;
+  options: { value: T; label: string; tone: Tone }[];
+  disabled?: boolean;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <span role="group" aria-label={label} className="inline-flex flex-wrap gap-1">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          disabled={disabled}
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
+            value === o.value
+              ? PILL[o.tone]
+              : "border-border text-muted-foreground hover:bg-accent disabled:hover:bg-transparent"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </span>
   );
 }

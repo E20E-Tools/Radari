@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Pencil, UserPlus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +23,7 @@ import {
 } from "@/lib/gov";
 import { GovRulesForm } from "./GovRules";
 import { useGovMutate } from "./query";
-import { Card, Empty, Field, Stat, fieldClass, fmt, todayIso } from "./ui";
+import { Card, Empty, Field, Pill, Stat, fieldClass, fmt, todayIso } from "./ui";
 
 /** Committee members, roles, terms and activity; managers add people, admins grant the manager role. */
 export function TeamTab({ board }: { board: GovBoard }) {
@@ -112,17 +111,15 @@ export function TeamTab({ board }: { board: GovBoard }) {
                           <span className="block text-xs text-muted-foreground">{m.title}</span>
                         )}
                         <span className="mt-0.5 flex flex-wrap gap-1">
-                          {m.is_manager && <Badge variant="outline">Manager</Badge>}
+                          {m.is_manager && <Pill tone="info">Manager</Pill>}
                           {m.user_id ? (
-                            <Badge variant="outline">
-                              <Link2 className="mr-1 size-3" aria-hidden="true" /> Account linked
-                            </Badge>
+                            <Pill tone="good" icon={Link2}>
+                              Account linked
+                            </Pill>
                           ) : (
-                            <Badge variant="outline" className="text-muted-foreground">
-                              No account
-                            </Badge>
+                            <Pill>No account</Pill>
                           )}
-                          {!m.active && <Badge variant="secondary">Inactive</Badge>}
+                          {!m.active && <Pill>Inactive</Pill>}
                         </span>
                       </td>
                       <td className="py-2 pr-3">{ROLE_LABEL[m.role]}</td>
@@ -131,8 +128,8 @@ export function TeamTab({ board }: { board: GovBoard }) {
                           ? `${fmt(m.term_start)} – ${fmt(m.term_end)}`
                           : "Open-ended"}
                         {m.active && !inTerm(m) && (
-                          <span className="block text-amber-700 dark:text-amber-300">
-                            Outside term
+                          <span className="mt-1 block">
+                            <Pill tone="warn">Outside term</Pill>
                           </span>
                         )}
                       </td>
@@ -143,7 +140,9 @@ export function TeamTab({ board }: { board: GovBoard }) {
                       <td className="py-2 pr-3 tabular-nums">
                         {a?.open_actions ?? 0}
                         {a?.overdue_actions ? (
-                          <span className="text-destructive"> ({a.overdue_actions} overdue)</span>
+                          <Pill tone="bad" className="ml-1">
+                            {a.overdue_actions} overdue
+                          </Pill>
                         ) : null}
                       </td>
                       <td className="py-2 text-right">

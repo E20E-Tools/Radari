@@ -21,7 +21,18 @@ import {
   fmt,
   todayIso,
   useNames,
+  Confirm,
+  Pill,
+  type Tone,
 } from "./ui";
+
+const STATE_TONE: Record<keyof typeof STATE_LABEL, Tone> = {
+  late: "bad",
+  due_soon: "warn",
+  on_track: "info",
+  done: "good",
+  cancelled: "neutral",
+};
 
 const STATE_LABEL = {
   late: "Overdue",
@@ -168,18 +179,10 @@ function ActionRow({ board, a, ownerName }: { board: GovBoard; a: GovAction; own
         <p className="font-medium">{a.title}</p>
         <p className="text-xs text-muted-foreground">
           {ownerName} · {a.due_on ? `due ${fmt(a.due_on)}` : "no due date"}
-          {item && ` · GOV-${item.ref}`} ·{" "}
-          <span
-            className={
-              state === "late"
-                ? "font-medium text-destructive"
-                : state === "due_soon"
-                  ? "text-amber-700 dark:text-amber-300"
-                  : ""
-            }
-          >
-            {STATE_LABEL[state]}
-          </span>
+          {item && ` · GOV-${item.ref}`}
+        </p>
+        <p className="mt-1">
+          <Pill tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Pill>
         </p>
         <div className="mt-2 max-w-sm">
           <Progress
@@ -229,19 +232,22 @@ function ActionRow({ board, a, ownerName }: { board: GovBoard; a: GovAction; own
             Done
           </Button>
           {acc.canRun && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={busy}
-              onClick={() =>
+            <Confirm
+              title={`Cancel “${a.title}”?`}
+              body="The action stops counting towards execution. This cannot be undone; add a new action if the work resumes."
+              confirmLabel="Cancel action"
+              onConfirm={() =>
                 void run(
                   { op: "action_progress", id: a.id, progress: null, status: "cancelled" },
                   "Action cancelled",
                 )
               }
-            >
-              Cancel
-            </Button>
+              trigger={(open) => (
+                <Button size="sm" variant="ghost" disabled={busy} onClick={open}>
+                  Cancel
+                </Button>
+              )}
+            />
           )}
         </div>
       ) : (
