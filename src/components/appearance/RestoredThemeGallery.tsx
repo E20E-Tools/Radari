@@ -1,6 +1,8 @@
 import { useI18n } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
-import { Eye, RotateCcw } from "lucide-react";
+import { Eye, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { Confirm } from "@/components/gov/ui";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { SceneCanvas } from "@/components/design/SceneCanvas";
 import { SignatureThemeCard } from "@/components/design/SignatureThemeCard";
@@ -55,6 +57,48 @@ export function RestoredThemeGallery({ site }: { site: SiteLookApi }) {
       false,
     );
   };
+  const hidden = site.draft.hiddenDesignThemes;
+  const visible = DESIGN_THEMES.filter((t) => !hidden.includes(t.id));
+  const removed = DESIGN_THEMES.filter((t) => hidden.includes(t.id));
+  const remove = (id: DesignThemeId) => {
+    if (selected === id) preview(null);
+    site.set("hiddenDesignThemes", [...hidden, id]);
+  };
+  const restore = (id: DesignThemeId) =>
+    site.set(
+      "hiddenDesignThemes",
+      hidden.filter((h) => h !== id),
+    );
+  /** Classic (the fallback) and the theme the site uses now cannot be removed. */
+  const removable = (id: DesignThemeId) => id !== "classic" && id !== site.draft.designTheme;
+  const tile = (id: DesignThemeId, name: string, card: ReactNode) => (
+    <div key={id} className="relative">
+      {card}
+      {removable(id) && (
+        <Confirm
+          title={tx("Remove {name}?", { name })}
+          body={tx(
+            "It disappears from this gallery for every admin after you save. You can restore it from Removed themes.",
+          )}
+          confirmLabel={tx("Remove theme")}
+          onConfirm={() => remove(id)}
+          trigger={(open) => (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label={tx("Remove {name}", { name })}
+              title={tx("Remove theme")}
+              onClick={open}
+              className="absolute end-2 top-2 z-10 size-9 bg-background/90 text-destructive shadow-sm hover:bg-background"
+            >
+              <Trash2 className="size-4" />
+            </Button>
+          )}
+        />
+      )}
+    </div>
+  );
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -82,17 +126,22 @@ export function RestoredThemeGallery({ site }: { site: SiteLookApi }) {
           {tx("Signature — Radar experiences")}
         </h4>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {DESIGN_THEMES.filter((theme) => theme.signature).map((meta) => (
-            <SignatureThemeCard
-              key={meta.id}
-              meta={meta}
-              selected={(selected ?? site.draft.designTheme) === meta.id}
-              dark
-              animate={false}
-              factor={0.6}
-              onPick={() => preview(meta.id)}
-            />
-          ))}
+          {visible
+            .filter((theme) => theme.signature)
+            .map((meta) =>
+              tile(
+                meta.id,
+                meta.name,
+                <SignatureThemeCard
+                  meta={meta}
+                  selected={(selected ?? site.draft.designTheme) === meta.id}
+                  dark
+                  animate={false}
+                  factor={0.6}
+                  onPick={() => preview(meta.id)}
+                />,
+              ),
+            )}
         </div>
       </section>
       <section aria-labelledby="ambient-gallery-heading">
@@ -100,38 +149,68 @@ export function RestoredThemeGallery({ site }: { site: SiteLookApi }) {
           {tx("Classic & ambient")}
         </h4>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {DESIGN_THEMES.filter((theme) => !theme.signature).map((meta) => (
-            <Button
-              key={meta.id}
-              variant="outline"
-              aria-pressed={(selected ?? site.draft.designTheme) === meta.id}
-              onClick={() => preview(meta.id)}
-              className="h-auto min-w-0 flex-col items-stretch overflow-hidden p-0 text-start whitespace-normal"
-            >
-              <div
-                className="dt-scope relative h-32 w-full overflow-hidden bg-background"
-                data-design-theme={meta.id}
-              >
-                <SceneCanvas
-                  theme={meta.id}
-                  dark
-                  factor={0.6}
-                  animate={false}
-                  labels={false}
-                  className="absolute inset-0 size-full"
-                />
-              </div>
-              <div className="space-y-1 p-3">
-                <span className="flex items-center gap-2 font-semibold">
-                  <Eye className="size-4 shrink-0" />
-                  {meta.name}
-                </span>
-                <p className="text-xs text-muted-foreground">{tl(meta.description)}</p>
-              </div>
-            </Button>
-          ))}
+          {visible
+            .filter((theme) => !theme.signature)
+            .map((meta) =>
+              tile(
+                meta.id,
+                meta.name,
+                <Button
+                  variant="outline"
+                  aria-pressed={(selected ?? site.draft.designTheme) === meta.id}
+                  onClick={() => preview(meta.id)}
+                  className="h-auto min-w-0 flex-col items-stretch overflow-hidden p-0 text-start whitespace-normal"
+                >
+                  <div
+                    className="dt-scope relative h-32 w-full overflow-hidden bg-background"
+                    data-design-theme={meta.id}
+                  >
+                    <SceneCanvas
+                      theme={meta.id}
+                      dark
+                      factor={0.6}
+                      animate={false}
+                      labels={false}
+                      className="absolute inset-0 size-full"
+                    />
+                  </div>
+                  <div className="space-y-1 p-3">
+                    <span className="flex items-center gap-2 font-semibold">
+                      <Eye className="size-4 shrink-0" />
+                      {meta.name}
+                    </span>
+                    <p className="text-xs text-muted-foreground">{tl(meta.description)}</p>
+                  </div>
+                </Button>,
+              ),
+            )}
         </div>
       </section>
+      {removed.length > 0 && (
+        <section aria-labelledby="removed-themes-heading">
+          <h4 id="removed-themes-heading" className="mb-1 font-semibold">
+            {tx("Removed themes")}
+          </h4>
+          <p className="mb-3 text-sm text-muted-foreground">
+            {tx("Hidden from the gallery. Restore one to offer it again.")}
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {removed.map((meta) => (
+              <li key={meta.id}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="min-h-9"
+                  onClick={() => restore(meta.id)}
+                >
+                  <Undo2 className="size-4" />
+                  {tx("Restore {name}", { name: meta.name })}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

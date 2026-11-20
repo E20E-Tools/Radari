@@ -26,6 +26,8 @@ export interface RadarSettings {
   colorTheme?: "classic" | "emerald" | "rose" | "graphite" | "hub" | undefined;
   /** Shared visual design, independent of the site colour palette. */
   designTheme?: import("@/lib/design-theme").DesignThemeId | undefined;
+  /** Design themes an admin removed from the Appearance gallery (restorable; never the active one). */
+  hiddenDesignThemes?: import("@/lib/design-theme").DesignThemeId[] | undefined;
   /** Shared light/night mode; absent or auto preserves the theme's original mode. */
   siteMode?: "auto" | "light" | "dark" | undefined;
   /** Shared Settings-only visual style; never a personal browser override. */

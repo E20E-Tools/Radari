@@ -96,12 +96,19 @@ export interface SiteLook {
   about: AboutInfo;
   colorTheme: ColorTheme;
   designTheme: DesignThemeId;
+  hiddenDesignThemes: DesignThemeId[];
   siteMode: "auto" | "light" | "dark";
   settingsStyle: SettingsStyleId;
   fontTheme: FontTheme;
   radarStyle: RadarStyleId;
   detailStyle: DetailStyleId;
   indicators: IndicatorSettings;
+}
+
+/** Valid, unique theme ids; Classic is the fallback theme and can never be removed. */
+export function parseHiddenThemes(v: unknown): DesignThemeId[] {
+  if (!Array.isArray(v)) return [];
+  return [...new Set(v.filter(isDesignThemeId))].filter((id) => id !== "classic");
 }
 
 export function siteLookFrom(s: RadarSettings): SiteLook {
@@ -119,6 +126,7 @@ export function siteLookFrom(s: RadarSettings): SiteLook {
     about: aboutInfo(s),
     colorTheme: s.colorTheme ?? DEFAULT_COLOR_THEME,
     designTheme: isDesignThemeId(s.designTheme) ? s.designTheme : "classic",
+    hiddenDesignThemes: parseHiddenThemes(s.hiddenDesignThemes),
     siteMode: s.siteMode === "light" || s.siteMode === "dark" ? s.siteMode : "auto",
     settingsStyle: parseSettingsStyle(s.settingsStyle),
     fontTheme: s.fontTheme ?? DEFAULT_FONT_THEME,
@@ -161,6 +169,9 @@ export function applySiteLook(settings: RadarSettings, look: SiteLook): RadarSet
     logo: l.logo,
     arabicEnabled: l.arabicEnabled,
     designTheme: l.designTheme,
+    hiddenDesignThemes: parseHiddenThemes(l.hiddenDesignThemes).filter(
+      (id) => id !== l.designTheme,
+    ),
     siteMode: l.siteMode,
     settingsStyle: l.settingsStyle,
     footerPrefix: l.footerPrefix,
