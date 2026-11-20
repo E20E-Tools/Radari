@@ -29,6 +29,7 @@ import {
   EMPTY_REQUEST,
   LONG_MAX,
   REQUEST_KINDS,
+  REQUEST_TEMPLATES,
   SHORT_MAX,
   WIZARD_STEPS,
   draftKey,
@@ -329,6 +330,38 @@ export function NewRequestWizard({
                 </button>
               );
             })}
+          </div>
+          <div className="pt-2">
+            <h3 className="text-sm font-semibold">{tx("Or start from a template")}</h3>
+            <p className="text-xs text-muted-foreground">
+              {tx("Templates fill in a starting text with [PLACEHOLDERS] for you to replace.")}
+            </p>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+              {REQUEST_TEMPLATES.map((tpl) => (
+                <li key={tpl.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setD((p) => ({
+                        ...p,
+                        kind: tpl.kind,
+                        ring: tpl.ring ?? p.ring,
+                        reason: p.reason.trim() ? p.reason : tpl.reason,
+                        opportunities: p.opportunities.trim()
+                          ? p.opportunities
+                          : (tpl.opportunities ?? p.opportunities),
+                        changes: tpl.kind === p.kind ? p.changes : {},
+                      }));
+                      setStep(1);
+                    }}
+                    className="flex w-full flex-col items-start rounded-lg border border-dashed border-border bg-card p-3 text-start text-sm hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
+                  >
+                    <span className="font-medium">{tl(tpl.title)}</span>
+                    <span className="text-xs text-muted-foreground">{tl(tpl.line)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}

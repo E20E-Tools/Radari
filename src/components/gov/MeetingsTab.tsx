@@ -1,3 +1,4 @@
+import { CommitteeCalendar } from "./CommitteeCalendar";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -118,6 +119,7 @@ function MeetingList({ board }: { board: GovBoard }) {
           </Button>
         )}
       </div>
+      <CommitteeCalendar board={board} />
       <Card title="Upcoming and in progress">
         {upcoming.length ? (
           <ul className="space-y-2">{upcoming.map(row)}</ul>

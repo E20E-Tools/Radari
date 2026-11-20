@@ -333,6 +333,15 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     visible: adminWith("reports_activity"),
   },
   {
+    id: "change-log",
+    group: "system",
+    title: "Change log",
+    description:
+      "Who changed what and when: technologies, settings, people, requests, features and email.",
+    keywords: ["audit", "log", "history", "activity", "who changed", "changes"],
+    visible: admin,
+  },
+  {
     id: "insights",
     group: "system",
     title: "Search & feedback",

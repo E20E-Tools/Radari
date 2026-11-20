@@ -112,6 +112,9 @@ const makeSections = (): Record<string, ComponentType<SectionProps>> => ({
   ai: lazy(() => import("./sections/AiSection")),
   "ai-tools": lazy(() => import("./sections/AiToolsSection")),
   email: lazy(() => import("./sections/EmailSection")),
+  "change-log": lazy(() =>
+    import("@/components/ActivitySection").then((m) => ({ default: m.ActivitySection })),
+  ),
   integrations: lazy(() => import("./sections/IntegrationsSection")),
   features: named(() => import("./sections/SystemSections"), "FeaturesSection"),
   monitoring: named(() => import("./sections/SystemSections"), "MonitoringSection"),
@@ -138,6 +141,7 @@ const ICONS: Record<string, typeof Blocks> = {
   ai: Sparkles,
   "ai-tools": WandSparkles,
   email: Mail,
+  "change-log": History,
   integrations: Workflow,
   features: ToggleRight,
   monitoring: ScrollText,

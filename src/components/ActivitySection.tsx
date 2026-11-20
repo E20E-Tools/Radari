@@ -95,17 +95,36 @@ export function ActivitySection() {
       .then(({ data }) => setRows((data ?? []) as Row[]));
   }, []);
 
-  const shown = rows.filter((r) =>
-    filter === "all"
-      ? true
-      : filter === "sign_in"
-        ? r.action === "sign_in"
-        : filter === "items"
-          ? r.action.startsWith("radar_items")
-          : filter === "moves"
-            ? r.action === "radar_items.ring_move"
-            : r.action.startsWith("radar_config"),
-  );
+  const [q, setQ] = useState("");
+  const shown = rows.filter((r) => {
+    const a = r.action;
+    const area =
+      filter === "all"
+        ? true
+        : filter === "sign_in"
+          ? a === "sign_in"
+          : filter === "items"
+            ? a.startsWith("radar_items")
+            : filter === "moves"
+              ? a === "radar_items.ring_move"
+              : filter === "people"
+                ? /role|user|account|member|group|perm|credential|mfa|sso|guest/i.test(a)
+                : filter === "workflow"
+                  ? /request|gov|committee|decision/i.test(a)
+                  : filter === "system"
+                    ? /feature|email_topic|integration|webhook|api_key|ai_|git_sync|backup|restore|import/i.test(
+                        a,
+                      )
+                    : a.startsWith("radar_config");
+    const text = q.trim().toLowerCase();
+    return (
+      area &&
+      (!text ||
+        [r.email, r.action, r.target, r.details].some((v) =>
+          (v ?? "").toLowerCase().includes(text),
+        ))
+    );
+  });
 
   return (
     <section className="mt-8 rounded-xl border border-border bg-card/60 p-5">
@@ -113,7 +132,15 @@ export function ActivitySection() {
         <h2 className="font-display text-lg font-semibold text-foreground">
           {tx("Admin activity log")}
         </h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={tx("Search who, what or target")}
+            aria-label={tx("Search the activity log")}
+            className="h-9 rounded-md border border-border bg-background px-2 text-sm text-foreground"
+          />
           <Button variant="outline" size="sm" onClick={exportCsv}>
             {tx("Download CSV")}
           </Button>
@@ -128,6 +155,9 @@ export function ActivitySection() {
             <option value="items">{tx("Technologies")}</option>
             <option value="moves">{tx("Ring moves")}</option>
             <option value="config">{tx("Radar settings")}</option>
+            <option value="people">{tx("People & access")}</option>
+            <option value="workflow">{tx("Requests & committee")}</option>
+            <option value="system">{tx("Features, AI, email & integrations")}</option>
           </select>
         </div>
       </div>

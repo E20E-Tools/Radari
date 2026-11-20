@@ -709,3 +709,53 @@ export function requestStats(
     months,
   };
 }
+
+// ---------- Templates ----------
+/** Ready-made starting points for common requests; they only pre-fill text the person edits. */
+export const REQUEST_TEMPLATES: {
+  id: string;
+  title: string;
+  line: string;
+  kind: RequestKind;
+  ring?: RingId;
+  reason: string;
+  opportunities?: string;
+}[] = [
+  {
+    id: "replace",
+    title: "Replace a tool we use",
+    line: "A new technology to take over from an existing one.",
+    kind: "add",
+    ring: "assess",
+    reason:
+      "We use [CURRENT TOOL] for [PURPOSE]. It falls short because [PROBLEM]. [NEW TECHNOLOGY] would solve this by [HOW].",
+    opportunities:
+      "Teams that would use it: [TEAMS]. First project: [PROJECT]. Expected benefit: [BENEFIT].",
+  },
+  {
+    id: "promote",
+    title: "Promote after a successful trial",
+    line: "Move a technology to Adopt once it has proven itself.",
+    kind: "move",
+    ring: "adopt",
+    reason:
+      "Trialled in [PROJECTS] since [DATE]. Results: [RESULTS]. Support and licence are settled: [DETAILS]. We recommend it as the default for [USE CASE].",
+  },
+  {
+    id: "retire",
+    title: "Retire an outdated technology",
+    line: "Move a technology to Hold and plan its replacement.",
+    kind: "move",
+    ring: "hold",
+    reason:
+      "[TECHNOLOGY] is [OUTDATED / UNSUPPORTED / A SECURITY RISK] because [REASON]. Replace it with [ALTERNATIVE]. Teams still using it: [TEAMS].",
+  },
+  {
+    id: "guidance",
+    title: "Correct the guidance",
+    line: "Update the description or when-to-use advice.",
+    kind: "edit",
+    reason:
+      "The current guidance says [WHAT IT SAYS], but [WHAT HAS CHANGED]. Source: [LINK OR TEAM].",
+  },
+];
