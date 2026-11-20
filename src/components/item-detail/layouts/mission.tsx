@@ -39,10 +39,7 @@ function RingGauge({ m }: { m: ItemDetailModel }) {
         })}
         <circle r="4" fill="var(--color-primary)" />
       </svg>
-      <figcaption
-        className="mt-1 flex gap-2 text-[10px] font-mono uppercase tracking-wider"
-        dir="ltr"
-      >
+      <figcaption className="mt-2 flex gap-2 text-xs" dir="ltr">
         {RINGS.map((r) => (
           <span
             key={r}
@@ -56,16 +53,16 @@ function RingGauge({ m }: { m: ItemDetailModel }) {
   );
 }
 
-/** Mission Control: dark HUD dashboard with a radial ring gauge. */
+/** Mission Control: ring gauge beside the summary; follows the site theme like every layout. */
 export function MissionLayout({ m, onClose }: LayoutProps) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-background text-foreground">
-      <header className="flex items-start justify-between gap-3 border-b border-primary/30 px-5 py-4">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-card text-card-foreground">
+      <header
+        className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border px-6 pb-4 pt-5 backdrop-blur"
+        style={{ background: `color-mix(in oklab, ${m.ringColor} 12%, var(--card))` }}
+      >
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-primary">
-            {m.tx("Technology telemetry")}
-          </p>
-          <DetailTitle m={m} className="mt-1 font-mono text-2xl font-bold" />
+          <DetailTitle m={m} className="font-display text-2xl font-semibold" />
           <DetailDescription m={m} className="sr-only" />
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Chip>{m.quadrantLabel}</Chip>
@@ -77,11 +74,11 @@ export function MissionLayout({ m, onClose }: LayoutProps) {
         <CloseButton m={m} />
       </header>
       <DetailModals m={m} />
-      <div className="grid gap-4 p-5 md:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="grid gap-6 p-6 md:grid-cols-[auto_minmax(0,1fr)]">
         <div className="hidden md:block">
           <RingGauge m={m} />
         </div>
-        <QuickBody m={m} onClose={onClose} variant="hud" steps />
+        <QuickBody m={m} onClose={onClose} steps={false} />
       </div>
     </div>
   );

@@ -70,12 +70,48 @@ export function RingSteps({ m, className = "" }: { m: ItemDetailModel; className
   );
 }
 
+/** The ring decision in one tinted panel: sentence, Adopt→Hold position, attention chips. */
 export function VerdictLine({ m, steps = true }: { m: ItemDetailModel; steps?: boolean }) {
   return (
-    <section aria-label={m.tx("Verdict")}>
-      <p className="text-sm font-medium leading-snug text-card-foreground">{m.verdict}</p>
-      {steps && <RingSteps m={m} className="mt-2 max-w-sm" />}
+    <section
+      aria-label={m.tx("Verdict")}
+      className="rounded-xl p-4"
+      style={{ background: `color-mix(in oklab, ${m.ringColor} 10%, var(--card))` }}
+    >
+      <p className="text-base font-medium leading-snug text-card-foreground">{m.verdict}</p>
+      {steps && <RingSteps m={m} className="mt-3 max-w-sm" />}
+      <IndicatorBadges m={m} className="mt-3" />
     </section>
+  );
+}
+
+/** What the technology is: the overview as the lead line under the title, clamped to two lines. */
+export function OverviewLead({ m }: { m: ItemDetailModel }) {
+  const [open, setOpen] = useState(false);
+  const text = m.overview.text === "Not provided" ? "" : m.overview.text;
+  if (!text) return null;
+  const long = text.length > 160 || text.split("\n").length > 2;
+  return (
+    <div className="text-start">
+      <p
+        lang={m.overview.lang}
+        className={`whitespace-pre-line break-words text-base leading-relaxed text-muted-foreground ${
+          long && !open ? "line-clamp-2" : ""
+        } print:line-clamp-none`}
+      >
+        {text}
+      </p>
+      {long && (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="min-h-9 text-sm font-medium text-primary print:hidden"
+        >
+          {open ? m.tx("Show less") : m.tx("Show more")}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -86,10 +122,13 @@ export function ShouldUse({ m }: { m: ItemDetailModel }) {
     <section className="text-start">
       <h3 className={sectionHeading}>{m.tx("Should I use it?")}</h3>
       {fields.length ? (
-        <dl className="mt-2 space-y-2">
+        <dl className="mt-2 divide-y divide-border/70">
           {fields.map((f) => (
-            <div key={f.key}>
-              <dt className="text-xs font-semibold text-muted-foreground">{m.tx(f.label)}</dt>
+            <div
+              key={f.key}
+              className="grid gap-1 py-2 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4"
+            >
+              <dt className="text-sm text-muted-foreground">{m.tx(f.label)}</dt>
               <dd className="whitespace-pre-line break-words text-sm text-card-foreground">
                 {f.value}
               </dd>
@@ -112,17 +151,12 @@ export function CompactFacts({ m, tiles = false }: { m: ItemDetailModel; tiles?:
   if (!m.summaryFacts.length && !m.missingLine) return null;
   return (
     <section className="text-start">
-      <h3 className={sectionHeading}>{m.tx("Key facts")}</h3>
+      <h3 className={sectionHeading}>{m.tx("At a glance")}</h3>
       {m.summaryFacts.length > 0 && (
-        <dl
-          className={`mt-2 grid gap-x-4 gap-y-2 ${tiles ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-[auto_minmax(0,1fr)]"}`}
-        >
+        <dl className={`mt-2 grid gap-x-6 gap-y-3 ${tiles ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
           {m.summaryFacts.map((f) => (
-            <div
-              key={f.key}
-              className={tiles ? "min-w-0 rounded-lg border border-border/70 p-2" : "contents"}
-            >
-              <dt className="text-xs font-medium text-muted-foreground">{m.tx(f.label)}</dt>
+            <div key={f.key} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{m.tx(f.label)}</dt>
               <dd
                 className="min-w-0 truncate text-sm font-medium text-card-foreground"
                 title={f.value}
@@ -343,16 +377,10 @@ export function QuickActions({ m, onClose, stacked = false }: LayoutProps & { st
   );
 }
 
-const BOX: Record<QuickVariant, string> = {
-  plain: "",
-  hud: "rounded-lg border border-primary/30 bg-card/40 p-3",
-  glass: "rounded-xl border border-border/60 bg-background/30 p-3",
-  bento: "rounded-xl border border-border bg-background/50 p-3",
-};
-
 /**
- * Sections 2–8 of the quick panel in the fixed order: verdict, attention,
- * should-I-use, key facts, overview, last change, actions. Layouts provide the header.
+ * Quick panel body, in reading order: what it is → the ring verdict (with attention chips) →
+ * should I use it → at a glance → last change → actions. Layouts provide the header; every
+ * layout uses the site theme. `bento` only lays the same sections out in two columns.
  */
 export function QuickBody({
   m,
@@ -360,36 +388,33 @@ export function QuickBody({
   variant = "plain",
   steps = true,
 }: LayoutProps & { variant?: QuickVariant; steps?: boolean }) {
-  const box = BOX[variant];
-  const wrap = variant === "bento" ? "grid grid-cols-1 gap-3 md:grid-cols-2" : "space-y-5";
-  const full = variant === "bento" ? "md:col-span-2" : "";
+  const grid = variant === "bento" || variant === "hud";
+  const wrap = grid ? "grid grid-cols-1 gap-5 md:grid-cols-2" : "space-y-5";
+  const full = grid ? "md:col-span-2" : "";
   return (
     <div className={wrap}>
-      <div className={`${box} ${full}`}>
+      <div className={full}>
+        <OverviewLead m={m} />
+      </div>
+      <div className={full}>
         <VerdictLine m={m} steps={steps} />
-        <IndicatorBadges m={m} className="mt-3" />
       </div>
       {(m.should.fields.length > 0 || m.should.useRationale) && (
-        <div className={`${box} ${full}`}>
+        <div className={full}>
           <ShouldUse m={m} />
         </div>
       )}
       {(m.summaryFacts.length > 0 || m.missingLine) && (
-        <div className={box}>
-          <CompactFacts m={m} tiles={variant === "hud"} />
-        </div>
-      )}
-      {m.overview.text !== "Not provided" && (
-        <div className={box}>
-          <OverviewClamp m={m} />
+        <div className={full}>
+          <CompactFacts m={m} tiles={grid} />
         </div>
       )}
       {m.lastChange && (
-        <div className={`${box} ${full}`}>
+        <div className={full}>
           <LastChangeLine m={m} onClose={onClose} />
         </div>
       )}
-      <div className={`${variant === "plain" ? "border-t border-border pt-4" : ""} ${full}`}>
+      <div className={`border-t border-border pt-4 ${full}`}>
         <QuickActions m={m} onClose={onClose} />
       </div>
       {!m.frozen && <TechFeedback itemId={m.current.id} className={full} />}

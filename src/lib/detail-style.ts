@@ -21,7 +21,7 @@ export const DETAIL_STYLES: { id: DetailStyleId; name: string; description: stri
   {
     id: "mission",
     name: "Mission Control",
-    description: "Dark dashboard with ring gauge and KPI tiles.",
+    description: "Wide panel with a ring gauge beside the summary.",
   },
   {
     id: "glass",

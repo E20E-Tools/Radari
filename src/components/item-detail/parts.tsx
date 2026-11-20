@@ -12,8 +12,8 @@ export interface LayoutProps {
   onClose: () => void;
 }
 
-export const sectionHeading =
-  "text-xs font-semibold uppercase tracking-widest text-muted-foreground";
+/** Section titles: sentence case, quiet weight (no tracked-out capitals). */
+export const sectionHeading = "text-sm font-semibold text-foreground";
 
 /** Screen-reader title (visible name) — every layout renders exactly one. */
 export function DetailTitle({ m, className }: { m: ItemDetailModel; className: string }) {

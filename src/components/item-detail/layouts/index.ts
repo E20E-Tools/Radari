@@ -28,9 +28,8 @@ export const DETAIL_LAYOUTS: Record<
   },
   mission: {
     Layout: MissionLayout,
-    content: `${centred} ${print} w-[min(96vw,980px)] max-h-[92vh] rounded-xl border border-primary/40 bg-background shadow-2xl`,
+    content: `${centred} ${print} w-[min(96vw,980px)] max-h-[92vh] rounded-xl border border-border bg-card shadow-2xl`,
     overlay: "bg-background/80 backdrop-blur-sm",
-    dark: true,
   },
   glass: {
     Layout: GlassLayout,

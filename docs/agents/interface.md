@@ -22,7 +22,7 @@
 
 ## components-01
 
-- Item details: Radix Dialog; blips open on Enter/Space; no drag. Quick panel = fixed summary order (header → verdict → attention chips → should I use it → key facts → overview → last change → actions) via `item-detail/quick-parts.tsx` (QuickBody) for all layouts; long content (guidance groups, AI, assessments, usage, timeline, discussion) lives on /tech/$itemId (gradient hero + mini-radar; sticky nav lists only sections with content: Overview, Guidance, Details, Usage, Governance, Discussion), which reuses useItemDetailModel for gates and lazy-loads heavy panels. Pure rules in `lib/tech-summary.ts`.
+- Item details: Radix Dialog; blips open on Enter/Space; no drag. Every detail layout follows the site theme (no forced dark). Quick panel = fixed summary order (header → what it is → ring verdict with attention chips → should I use it → at a glance → last change → actions) via `item-detail/quick-parts.tsx` (QuickBody) for all layouts; long content (guidance, AI, assessments, usage, timeline, discussion) lives on /tech/$itemId (hero: name, what it is, chips, verdict panel, actions, mini-radar; main column + sticky "At a glance" sidebar for owner/licence/security/review/links/tags; sticky nav lists only sections with content: Overview, Guidance, Usage, Governance, Discussion), which reuses useItemDetailModel for gates and lazy-loads heavy panels. Section labels are sentence case. Pure rules in `lib/tech-summary.ts`.
 
 ## components-06
 
