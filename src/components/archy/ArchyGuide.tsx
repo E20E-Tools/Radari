@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Volume2, VolumeX } from "lucide-react";
-import modelAsset from "@/assets/archy/archy-rigged.glb.asset.json";
-import heroAsset from "@/assets/archy/archy-hero.png.asset.json";
+import { MEDIA } from "@/lib/media";
 import {
   ARCHY_HELLO,
   ARCHY_OPEN_LABEL,
@@ -388,7 +387,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
       >
         <div className="archy-float relative size-full">
           <img
-            src={heroAsset.url}
+            src={MEDIA.archyHero}
             alt=""
             draggable={false}
             className={`absolute inset-0 m-auto size-[72%] rounded-full border border-border bg-card object-cover shadow-lg transition-opacity duration-500 ${mode === "3d" && loaded ? "opacity-0" : "opacity-100"}`}
@@ -396,7 +395,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
           {mode === "3d" && (
             <model-viewer
               ref={viewerRef}
-              src={modelAsset.url}
+              src={MEDIA.archyModel}
               animation-name={anim}
               autoplay=""
               interaction-prompt="none"

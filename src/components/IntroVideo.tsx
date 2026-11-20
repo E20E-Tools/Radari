@@ -3,7 +3,7 @@ import { useFeature } from "@/lib/feature-provider";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import introVideo from "@/assets/videos/e20e-tech-radar-intro-60s.mp4.asset.json";
+import { MEDIA } from "@/lib/media";
 
 /** With `open`/`onOpenChange` the dialog is controlled by a menu item and renders no trigger button. */
 export function IntroVideo({
@@ -58,10 +58,10 @@ export function IntroVideo({
           onError={() => setFailed(true)}
           onCanPlay={() => setFailed(false)}
         >
-          <source src={introVideo.url} type="video/mp4" />
+          <source src={MEDIA.introVideo} type="video/mp4" />
         </video>
         {failed && (
-          <a href={introVideo.url} className="text-sm text-primary underline">
+          <a href={MEDIA.introVideo} className="text-sm text-primary underline">
             {"Playback unavailable; open the video directly"}
           </a>
         )}
