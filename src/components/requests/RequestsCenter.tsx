@@ -125,7 +125,7 @@ export function RequestsCenter({
       <div
         role="tablist"
         aria-label={tx("Request areas")}
-        className="flex w-full flex-wrap gap-1 rounded-lg border border-border bg-muted/40 p-1 sm:w-auto"
+        className="flex w-full gap-1 overflow-x-auto rounded-lg border border-border bg-muted/40 p-1 sm:w-auto"
       >
         {tabs.map(([id, label, count]) => (
           <button
@@ -136,7 +136,7 @@ export function RequestsCenter({
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
             onClick={() => go(id)}
-            className={`flex min-h-10 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium sm:flex-none ${tab === id ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium ${tab === id ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
           >
             {label}
             {count != null && (
