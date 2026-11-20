@@ -1,5 +1,6 @@
 import { PageHeading } from "@/components/PageHeading";
 import { FeatureGate, useFeatures } from "@/lib/feature-provider";
+import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ItemTeams } from "@/components/ItemTeams";
 import { AdrViewerButton } from "@/components/AdrViewer";
@@ -374,7 +375,12 @@ function TechPage() {
                 {tx("Copy link")}
               </Button>
               <QrAction id={c.id} />
-              <Button variant="outline" size="sm" className="min-h-11" onClick={() => window.print()}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={() => window.print()}
+              >
                 <Printer className="size-4" />
                 {tx("Print / PDF")}
               </Button>
@@ -494,6 +500,7 @@ function TechPage() {
                 </LazyBox>
               </FeatureGate>
             )}
+            <ItemAiHelpers item={c} />
           </Panel>
 
           {tabs.includes("guidance") && (

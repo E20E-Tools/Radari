@@ -278,6 +278,22 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     visible: adminWith("ai"),
   },
   {
+    id: "ai-tools",
+    group: "ai",
+    title: "AI tools",
+    description: "Radar consistency check and the executive briefing for leadership.",
+    keywords: [
+      "consistency",
+      "duplicates",
+      "briefing",
+      "executive",
+      "summary",
+      "report",
+      "leadership",
+    ],
+    visible: adminWith("ai_insights"),
+  },
+  {
     id: "integrations",
     group: "ai",
     title: "Integrations",

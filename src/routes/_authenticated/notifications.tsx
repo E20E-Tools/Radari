@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useFollows } from "@/lib/follows";
+import { FollowDigestCard } from "@/components/ai-tools/FollowDigestCard";
 import { useRadarStore } from "@/lib/radar-store";
 import { Button } from "@/components/ui/button";
 import { EvaluationDigestLinks } from "@/components/EvaluationDigestLinks";
@@ -165,6 +166,7 @@ function NotificationsPage() {
 
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="font-semibold">{tx("Technologies you follow")}</h2>
+        <FollowDigestCard ids={ids} />
         {!ids.length && (
           <p className="text-sm text-muted-foreground">
             {tx("You are not following any technology.")}

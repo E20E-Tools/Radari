@@ -278,12 +278,15 @@ export function Confirm({
   confirmLabel,
   onConfirm,
   trigger,
+  danger = true,
 }: {
   title: string;
   body: string;
   confirmLabel: string;
   onConfirm: () => void;
   trigger: (open: () => void) => ReactNode;
+  /** Warning icon and red confirm button (default); false for a safe, reversible confirm. */
+  danger?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -293,7 +296,7 @@ export function Confirm({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
+              {danger && <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />}
               {title}
             </AlertDialogTitle>
             <AlertDialogDescription>{body}</AlertDialogDescription>
@@ -301,7 +304,7 @@ export function Confirm({
           <AlertDialogFooter>
             <AlertDialogCancel>Keep it</AlertDialogCancel>
             <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
+              className={buttonVariants({ variant: danger ? "destructive" : "default" })}
               onClick={() => {
                 setOpen(false);
                 onConfirm();

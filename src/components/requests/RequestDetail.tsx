@@ -64,6 +64,8 @@ import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
 import { useI18n } from "@/lib/i18n";
+import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
+import { AdviceFill } from "@/components/ai-tools/AdviceFill";
 import { GOV_STATUS_LABEL, OUTCOME_LABEL } from "@/lib/gov";
 
 const errMsg = (e: unknown, fallback: string) =>
@@ -695,6 +697,18 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
             </p>
           )}
 
+          {choice === "approve_changes" && (r.kind === "add" || r.kind === "move") && (
+            <AdviceFill
+              requestId={r.id}
+              onApply={(ring, quadrant) =>
+                setEdits((e) => ({
+                  ...e,
+                  ring,
+                  ...(r.kind === "add" && quadrant ? { quadrant } : {}),
+                }))
+              }
+            />
+          )}
           {choice === "approve_changes" && (
             <div className="space-y-3">
               {changeable.includes("name") && (
@@ -766,6 +780,28 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
             </div>
           )}
 
+          {choice === "needs_info" && (
+            <RequestDraftCheck
+              compact
+              draft={{
+                kind: r.kind,
+                name: r.payload.name,
+                quadrant: r.payload.quadrant ?? "",
+                ring: r.payload.ring ?? "",
+                description: r.payload.description ?? "",
+                opportunities: r.payload.opportunities ?? "",
+                reason: r.payload.reason ?? "",
+                changes: JSON.stringify(
+                  (r.payload as { changes?: Record<string, string> }).changes ?? {},
+                ),
+              }}
+              onMissing={(items) =>
+                setMissing((all) =>
+                  [...new Set([...all, ...items.map((m) => m.slice(0, 150))])].slice(0, 15),
+                )
+              }
+            />
+          )}
           {choice === "needs_info" && (
             <fieldset className="space-y-2">
               <legend className="mb-1 text-sm font-medium">{tx("What is missing?")}</legend>

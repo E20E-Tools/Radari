@@ -13,6 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { MEDIA } from "@/lib/media";
+import { proposeRadarChange } from "@/lib/ai-tools.functions";
+import { looksLikeChange } from "@/lib/ai-tools";
+import { ProposalCard, type Proposal } from "@/components/ai-tools/ProposalCard";
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
@@ -220,9 +223,46 @@ function AssistantConversation({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new prefill should apply
   }, [prefill?.n]);
 
+  const [mode, setMode] = useState<"ask" | "change">("ask");
+  const [proposals, setProposals] = useState<Record<string, Proposal>>({});
+  const propose = useServerFn(proposeRadarChange);
+
+  /** "Change the radar": Archy prepares one change; nothing is saved until the person confirms. */
+  const sendChange = async (text: string) => {
+    const gen = genRef.current;
+    const recordKey = conv.key;
+    const next: Msg[] = [...messages, { id: crypto.randomUUID(), role: "user", content: text }];
+    setInput("");
+    setError("", recordKey);
+    setMessages(next, recordKey);
+    setBusy(true);
+    setPhase({ phase: "generating", via: "stream" });
+    atBottom.current = true;
+    try {
+      const r = await propose({ data: { text, requestId: `chg-${crypto.randomUUID()}` } });
+      if (!mounted.current || genRef.current !== gen) return;
+      if (!r.ok) {
+        setError(tl(r.error), recordKey);
+        return;
+      }
+      const id = crypto.randomUUID();
+      setProposals((p) => ({ ...p, [id]: r.value }));
+      setMessages([...next, { id, role: "assistant", content: r.value.reply }], recordKey);
+    } catch {
+      if (mounted.current && genRef.current === gen)
+        setError(tx("Could not reach the assistant. Please try again."), recordKey);
+    } finally {
+      if (mounted.current && genRef.current === gen) {
+        setBusy(false);
+        setPhase(null);
+      }
+    }
+  };
+
   const send = async (suggestion?: string) => {
     const text = (suggestion ?? input).trim();
     if (!text || busy || Date.now() < blockedUntil || remaining === 0) return;
+    if (!suggestion && (mode === "change" || looksLikeChange(text))) return sendChange(text);
     const gen = genRef.current;
     const recordKey = conv.key;
     const controller = new AbortController();
@@ -516,6 +556,7 @@ function AssistantConversation({
                 <div className="whitespace-pre-wrap break-words rounded-2xl rounded-ss-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
                   <BoldText text={m.content} />
                 </div>
+                {proposals[m.id] && <ProposalCard p={proposals[m.id]!} />}
                 {m.refs && m.refs.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground">{tx("Radar sources:")}</span>
@@ -645,7 +686,31 @@ function AssistantConversation({
       )}
 
       {/* Composer: one rounded field with the send/stop control inside it. */}
-      <div className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-3">
+      <div className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-2">
+        <div
+          role="radiogroup"
+          aria-label={tx("What do you want to do?")}
+          className="mb-2 inline-flex rounded-lg bg-muted p-0.5 text-xs"
+        >
+          {(
+            [
+              ["ask", tx("Ask a question")],
+              ["change", tx("Change the radar")],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={mode === k}
+              disabled={busy}
+              onClick={() => setMode(k)}
+              className={`rounded-md px-2.5 py-1 font-medium ${mode === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 ps-3 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
           <textarea
             ref={inputRef}
@@ -661,7 +726,11 @@ function AssistantConversation({
               }
             }}
             rows={1}
-            placeholder={tx("Ask Archy about the radar…")}
+            placeholder={
+              mode === "change"
+                ? tx("e.g. Add Apache Kafka to Trial in Data & AI")
+                : tx("Ask Archy about the radar…")
+            }
             className="max-h-28 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
           {busy ? (
@@ -692,9 +761,13 @@ function AssistantConversation({
           )}
         </div>
         <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-          {tx(
-            "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
-          )}
+          {mode === "change"
+            ? tx(
+                "Archy prepares the change; nothing is saved until you confirm. Your permissions decide whether it is saved or sent as a request.",
+              )
+            : tx(
+                "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
+              )}
         </p>
       </div>
     </section>

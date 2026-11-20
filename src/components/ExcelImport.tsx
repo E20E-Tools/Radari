@@ -20,11 +20,14 @@ import {
   RING_LABELS,
   STATUS_LABELS,
   buildTemplateRows,
+  remapRows,
   rowsToItems,
+  unmappedHeaders,
   type ImportResult,
 } from "@/lib/radar-import";
 import { SettingRow, SettingsCard } from "@/components/manage/settings-ui";
 import { asJson, typedRpc } from "@/lib/typed-rpc";
+import { ImportColumnMapper } from "@/components/ai-tools/ImportColumnMapper";
 
 /** SheetJS is loaded only when an admin actually touches a spreadsheet. */
 async function loadXLSX() {
@@ -45,11 +48,30 @@ export function ExcelImport() {
   const [mode, setMode] = useState<ImportMode>("add");
   const [done, setDone] = useState<string | null>(null);
   const [builtAt, setBuiltAt] = useState<string | null>(null);
+  /** Raw sheet rows kept so an AI column mapping can re-read them without re-uploading. */
+  const [rawRows, setRawRows] = useState<Record<string, unknown>[] | null>(null);
+  const unmapped = rawRows ? unmappedHeaders(Object.keys(rawRows[0] ?? {})) : [];
+  const parseRows = (rows: Record<string, unknown>[]) => {
+    const parsed = rowsToItems(rows, {
+      categories,
+      ringLabels: RING_LABELS,
+      statusLabels: STATUS_LABELS,
+      existing: items,
+      matchExisting: true,
+    });
+    const clean = sanitizeItems(parsed.items);
+    setResult({
+      ...parsed,
+      items: clean.items,
+      problems: [...parsed.problems, ...clean.problems],
+    });
+  };
 
   const reset = () => {
     setResult(null);
     setFileName("");
     setError(null);
+    setRawRows(null);
   };
 
   const downloadTemplate = async () => {
@@ -147,19 +169,8 @@ export function ExcelImport() {
       if (!rows.length) throw new Error("The file has no rows.");
       const tooMany = checkRowCount(rows.length);
       if (tooMany) throw new Error(tooMany);
-      const parsed = rowsToItems(rows, {
-        categories,
-        ringLabels: RING_LABELS,
-        statusLabels: STATUS_LABELS,
-        existing: items,
-        matchExisting: true,
-      });
-      const clean = sanitizeItems(parsed.items);
-      setResult({
-        ...parsed,
-        items: clean.items,
-        problems: [...parsed.problems, ...clean.problems],
-      });
+      setRawRows(rows);
+      parseRows(rows);
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "Could not read that file.");
     } finally {
@@ -327,6 +338,20 @@ export function ExcelImport() {
         </p>
       )}
 
+      {rawRows && unmapped.length > 0 && (
+        <div className="mt-3">
+          <ImportColumnMapper
+            headers={Object.keys(rawRows[0] ?? {})}
+            unmapped={unmapped}
+            sample={rawRows.slice(0, 3)}
+            onMapped={(mapping) => {
+              const next = remapRows(rawRows, mapping);
+              setRawRows(next);
+              parseRows(next);
+            }}
+          />
+        </div>
+      )}
       {result && (
         <div className="mt-3 rounded-lg border border-border bg-background/60 p-4">
           <div className="flex flex-wrap items-center gap-3">

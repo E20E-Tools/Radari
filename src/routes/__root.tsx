@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RadarUpdatesStrip } from "@/components/RadarUpdatesStrip";
 import {
   Outlet,
   useLocation,
@@ -202,7 +203,10 @@ function RootComponent() {
                   {!embed && <DeferredFonts />}
                   {!embed && <DesignBackground />}
                   <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
-                    <div className="print:hidden">{!embed && <SiteHeader />}</div>
+                    <div className="print:hidden">
+                      {!embed && <SiteHeader />}
+                      {!embed && <RadarUpdatesStrip />}
+                    </div>
                     {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
                     <main id="main-content" className="flex-1">
                       <FeatureRouteBoundary>

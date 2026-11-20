@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AiSearchGroup } from "@/components/ai-tools/AiSearchGroup";
 import { useNavigate } from "@tanstack/react-router";
 import {
   CommandDialog,
@@ -99,7 +100,7 @@ export function CommandPalette({
             placeholder={"Find technologies, pages, actions…"}
           />
           <CommandList>
-            <CommandEmpty>{"No results"}</CommandEmpty>
+            {query.trim().length < 3 && <CommandEmpty>{"No results"}</CommandEmpty>}
             <CommandGroup heading={"Technologies"}>
               {technologies.map((i) => (
                 <CommandItem
@@ -120,6 +121,15 @@ export function CommandPalette({
                 </CommandItem>
               ))}
             </CommandGroup>
+            <AiSearchGroup
+              query={query}
+              items={items}
+              onOpen={(id) =>
+                run(() => {
+                  void navigate({ to: "/tech/$itemId", params: { itemId: id } });
+                })
+              }
+            />
             <CommandGroup heading={"Go to"}>
               {destinations.map((d) => (
                 <CommandItem

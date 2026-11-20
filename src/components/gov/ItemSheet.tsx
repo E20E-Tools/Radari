@@ -13,6 +13,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { getGovCirculation, govAiItemSummary, type GovBoard } from "@/lib/gov.functions";
+import { ImpactAnalysisCard } from "@/components/ai-tools/ImpactAnalysisCard";
 import { loadPublicRelations } from "@/lib/relation-data";
 import { RELATION_INFO, type RelationType } from "@/lib/relations";
 import {
@@ -113,6 +114,7 @@ export function ItemSheet({
           )}
 
           <AiSummary item={item} canRun={acc.canRun} />
+          {acc.canRun && <ImpactAnalysisCard itemId={item.id} />}
 
           <section aria-label="Requirements" className="space-y-2">
             <div className="flex items-center justify-between">

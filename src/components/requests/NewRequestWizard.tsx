@@ -48,6 +48,7 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { FieldError } from "./RequestBits";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { useI18n, type UiText } from "@/lib/i18n";
+import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
 
 const RING_MEANING: Record<RingId, UiText> = {
   adopt: "Proven here; recommended for broad use.",
@@ -697,6 +698,21 @@ export function NewRequestWizard({
               }}
             />
           )}
+          <RequestDraftCheck
+            draft={{
+              kind: d.kind,
+              name: d.kind === "add" ? d.name : (current?.name ?? ""),
+              quadrant: d.kind === "add" ? d.quadrant : (current?.quadrant ?? ""),
+              ring: d.ring ?? "",
+              description: d.description,
+              opportunities: d.opportunities,
+              reason: d.reason,
+              changes: (Object.keys(EDIT_FIELDS) as EditField[])
+                .filter((k) => d.changes[k]?.trim())
+                .map((k) => `${EDIT_FIELDS[k]}: ${d.changes[k]}`)
+                .join("\n"),
+            }}
+          />
           {error && (
             <p role="alert" className="text-sm text-destructive">
               {error}

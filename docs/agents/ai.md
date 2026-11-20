@@ -12,6 +12,10 @@
 
 - AI: provider in locked `ai_provider_settings`; calls only via `safeProviderFetch`/`runProviderText` bracketed by `ai_begin`/`ai_finish`; batch/scheduled jobs take context only from `radar_items_public`; the interactive assistant uses `assistant-facts.server.ts` (see Assistant facts); outputs: `ai_suggestions` drafts or unstored insights, never radar edits.
 
+## root-19b
+
+- AI tools (`ai-tools.functions.ts`, `govAiImpact`): request check, item gap drafts/review note, consistency check, executive briefing, natural-language search, follow digest, import column mapping and Archy change proposals. All are on demand (no schedule, no email), one `runJsonAi` call each via `ai-tools.server.ts` (public radar context, scope guard on typed text), rate keyed `ai:<name>`, registered in `features.ts` and `ai-entry-points.test.ts`. Replies are unstored drafts; a person applies them through the normal permission-checked paths (`upsert`/`remove` under their own session, or a pre-filled request for non-editors). Archy never saves by itself.
+
 ## root-20
 
 - No secrets in DB (CHECKs): AI keys only from URL-matched env secrets, never cross-sent. Usage logs keep safe codes (`ai-provider-error.ts`).

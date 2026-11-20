@@ -145,6 +145,32 @@ export function mapHeaders(rawHeaders: string[]): Partial<Record<ImportColumn, s
   return out;
 }
 
+/** Headers that no known column name matches (shown so the person can map them with AI). */
+export function unmappedHeaders(rawHeaders: string[]): string[] {
+  return rawHeaders.filter((h) => h && !HEADER_ALIASES[normHeader(String(h))]);
+}
+
+/**
+ * Renames columns to canonical field names from a confirmed mapping; "ignore" drops a column.
+ * Columns already recognised and absent from the mapping are kept as they are.
+ */
+export function remapRows(
+  rows: Record<string, unknown>[],
+  mapping: { column: string; field: string }[],
+): Record<string, unknown>[] {
+  const to = new Map(mapping.map((m) => [m.column, m.field]));
+  return rows.map((r) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(r)) {
+      const f = to.get(k);
+      if (f === "ignore") continue;
+      const key = f && HEADER_ALIASES[normHeader(f)] ? f : k;
+      if (!(key in out) || out[key] === "") out[key] = v;
+    }
+    return out;
+  });
+}
+
 export interface ImportOptions {
   matchExisting?: boolean;
   categories: Category[];
