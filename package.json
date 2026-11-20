@@ -23,7 +23,9 @@
     "ci": "bun run lint && bun run typecheck && bun run test && bun run check:migrations && bun run build",
     "test:db": "bun scripts/db-test.ts",
     "test:db:snapshot": "bash scripts/db-snapshot.sh",
-    "start": "node .output/server/index.mjs"
+    "start": "node .output/server/index.mjs",
+    "setup:db": "bun scripts/setup-db.ts",
+    "setup:admin": "bun scripts/setup-db.ts admin"
   },
   "overrides": {
     "rolldown": "1.2.1",

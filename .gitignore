@@ -48,3 +48,6 @@ dep-scan/
 
 # Local type-check/dev cache
 .oj-cache/
+
+# Company data copied from live for setup — kept off git
+supabase/v2/data.sql
