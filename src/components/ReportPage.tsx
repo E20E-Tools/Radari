@@ -6,6 +6,7 @@ import { ReportOptions } from "@/components/ReportOptions";
 import { PageHeading } from "@/components/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ReadyReports } from "@/components/report/ReadyReports";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { ReportContentsPicker } from "@/components/report/ReportContentsPicker";
 import { TechnologyPicker } from "@/components/report/TechnologyPicker";
@@ -227,11 +228,12 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
           {tx("{n} technologies", { n: items.length })}
         </span>
       </div>
-      <Tabs defaultValue="builder">
+      <Tabs defaultValue="ready">
         <TabsList
           className="mb-5 flex h-auto flex-wrap justify-start gap-1 print:hidden"
           aria-label={tx("Report views")}
         >
+          <TabsTrigger value="ready">{tx("Ready reports")}</TabsTrigger>
           <TabsTrigger value="builder">{tx("Report builder")}</TabsTrigger>
           <TabsTrigger value="analytics">{tx("Radar analysis")}</TabsTrigger>
           <TabsTrigger value="activity">{tx("Activity & sign-ins")}</TabsTrigger>
@@ -242,6 +244,9 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
             <TabsTrigger value="visitors">{tx("Visitors & searches")}</TabsTrigger>
           )}
         </TabsList>
+        <TabsContent value="ready">
+          <ReadyReports />
+        </TabsContent>
         <TabsContent value="builder">
           <section
             aria-label={tx("Report filters")}
