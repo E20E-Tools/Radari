@@ -115,7 +115,7 @@ export function MembersSection() {
       layout="stack"
       title={
         <>
-          {tx("Registered visitors")}{" "}
+          {tx("Activity per person")}{" "}
           {rows && <span className="text-sm font-normal text-muted-foreground">({total})</span>}
         </>
       }

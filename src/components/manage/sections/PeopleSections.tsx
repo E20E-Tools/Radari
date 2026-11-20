@@ -23,10 +23,10 @@ export function UsersSection() {
   if (!isAdmin) return null;
   return (
     <div className="manage-cards space-y-6">
-      <GuestAccessSettings />
-      <PendingCredentialsSection />
       <StaffSection />
       <MembersSection />
+      <PendingCredentialsSection />
+      <GuestAccessSettings />
     </div>
   );
 }
