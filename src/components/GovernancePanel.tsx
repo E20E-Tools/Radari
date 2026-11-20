@@ -8,7 +8,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
-import { FeatureGate } from "@/lib/feature-provider";
 import { SettingRow, SettingsActions, SettingsCard } from "@/components/manage/settings-ui";
 import { useUnsavedForm } from "@/components/manage/unsaved-context";
 import { useAuth } from "@/lib/auth";
@@ -381,14 +380,12 @@ export function GovernancePolicyEditor() {
           </SettingsActions>
         )}
       </SettingsCard>
-      <FeatureGate feature="git_sync">
-        <GitSyncModeSetting />
-      </FeatureGate>
     </div>
   );
 }
 
-function GitSyncModeSetting() {
+/** Git sync mode; lives in Settings → Integrations → API & Git sync. */
+export function GitSyncModeSetting() {
   const { tx } = useI18n();
   const qc = useQueryClient();
   const getStatus = useServerFn(getGitSyncStatus);

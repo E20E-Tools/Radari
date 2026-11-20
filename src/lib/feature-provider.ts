@@ -1,6 +1,7 @@
 export {
   FeatureProvider,
   FeatureGate,
+  FeatureOffNote,
   FeatureRouteBoundary,
   UnavailableContent,
 } from "./feature-components";

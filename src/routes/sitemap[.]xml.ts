@@ -24,7 +24,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         if (isSitemapRouteIncluded(techRoute) || isSitemapRouteIncluded(sectionRoute)) {
           const { createClient } = await import("@supabase/supabase-js");
           const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-          const supabase = createClient(process.env["SUPAsiteUrl()"]!, key, {
+          const supabase = createClient(process.env["SUPABASE_URL"]!, key, {
             auth: { persistSession: false, autoRefreshToken: false },
             global: {
               fetch: (input, init) => {

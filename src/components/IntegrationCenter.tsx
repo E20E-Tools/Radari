@@ -1,4 +1,5 @@
-import { FeatureGate } from "@/lib/feature-provider";
+import { FeatureGate, FeatureOffNote } from "@/lib/feature-provider";
+import { GitSyncModeSetting } from "@/components/GovernancePanel";
 import { safeUrl } from "@/lib/item-guidance";
 import { WeeklyDigestCard } from "./WeeklyDigest";
 import { EmbedWidget } from "./EmbedWidget";
@@ -164,7 +165,15 @@ function IntegrationCenterBody({
           </div>
         </TabsContent>
         <TabsContent value="notify" className="space-y-6">
-          <FeatureGate feature="webhooks">
+          <FeatureGate
+            feature="webhooks"
+            fallback={
+              <FeatureOffNote
+                name="Webhooks"
+                why="Team channels and outgoing webhooks for radar changes are not sent."
+              />
+            }
+          >
             <TeamWebhooksSection />
           </FeatureGate>
           <FeatureGate feature="weekly_digest">
@@ -196,8 +205,27 @@ function IntegrationCenterBody({
           </FeatureGate>
         </TabsContent>
         <TabsContent value="api" className="space-y-6">
-          <FeatureGate feature="api_keys">
+          <FeatureGate
+            feature="api_keys"
+            fallback={
+              <FeatureOffNote
+                name="API keys"
+                why="Other systems cannot read the radar through the API until this is on."
+              />
+            }
+          >
             <ApiKeysSection />
+          </FeatureGate>
+          <FeatureGate
+            feature="git_sync"
+            fallback={
+              <FeatureOffNote
+                name="Git sync"
+                why="Radar changes are not mirrored to a Git repository."
+              />
+            }
+          >
+            <GitSyncModeSetting />
           </FeatureGate>
         </TabsContent>
         <TabsContent value="refs" className="space-y-6">

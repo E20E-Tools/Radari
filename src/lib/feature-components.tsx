@@ -77,9 +77,36 @@ export function FeatureProvider({ children }: { children: ReactNode }) {
     </FeatureContext.Provider>
   );
 }
-export function FeatureGate({ feature, children }: { feature: string; children: ReactNode }) {
+export function FeatureGate({
+  feature,
+  children,
+  fallback = null,
+}: {
+  feature: string;
+  children: ReactNode;
+  /** Shown when the feature is off (e.g. an admin note); nothing by default. */
+  fallback?: ReactNode;
+}) {
   const { allowed, ready } = useFeatures();
-  return ready && allowed(feature) ? children : null;
+  if (!ready) return null;
+  return allowed(feature) ? children : fallback;
+}
+
+/** Admin note for a switched-off service, with the way to turn it on. */
+export function FeatureOffNote({ name, why }: { name: string; why: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-muted/30 p-4 text-sm">
+      <div className="min-w-0">
+        <p className="font-semibold text-foreground">{name} is switched off</p>
+        <p className="text-muted-foreground">{why}</p>
+      </div>
+      <Button asChild variant="outline" size="sm">
+        <Link to="/manage" search={{ section: "features" }}>
+          Turn on in Features
+        </Link>
+      </Button>
+    </div>
+  );
 }
 /** Page-shaped placeholder while access is checked, so the screen is never blank. */
 export function PageSkeleton() {
