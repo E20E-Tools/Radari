@@ -33,7 +33,7 @@ function AdminGate() {
         </p>
         <button
           onClick={signOut}
-          className="mt-6 rounded-md border border-border px-4 py-2 text-sm text-foreground hover:bg-accent"
+          className="mt-6 rounded-[var(--radius-button)] border border-border px-4 py-2 text-sm text-foreground hover:bg-accent"
         >
           {"Sign out"}
         </button>

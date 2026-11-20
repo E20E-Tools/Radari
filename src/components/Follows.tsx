@@ -45,7 +45,7 @@ export function FollowReport() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
+        <button className="inline-flex items-center gap-1.5 rounded-[var(--radius-button)] border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent">
           <ClipboardList className="size-3.5" />
           {tx("Following report")}
         </button>

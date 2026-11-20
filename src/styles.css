@@ -452,6 +452,8 @@
 
 :root {
   --radius: 0.625rem;
+  /* Buttons stay soft even when a design theme uses sharp corners (e.g. Mission). */
+  --radius-button: max(0.625rem, calc(var(--radius) - 2px));
   --background: oklch(0.99 0.004 165);
   --foreground: oklch(0.17 0.02 165);
   --card: oklch(1 0 0);

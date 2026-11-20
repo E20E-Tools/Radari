@@ -98,7 +98,7 @@ export function AiSuggest({
           type="button"
           disabled={loading || text.length < 3}
           onClick={go}
-          className="mt-2 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          className="mt-2 inline-flex items-center gap-2 rounded-[var(--radius-button)] bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -193,7 +193,7 @@ export function AiSuggest({
             <button
               type="button"
               onClick={() => setConfirming(true)}
-              className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+              className="rounded-[var(--radius-button)] border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
             >
               {tx("Apply to form")}
             </button>
@@ -233,14 +233,14 @@ export function AiSuggest({
                   type="button"
                   disabled={!securityReviewed || !licenceReviewed}
                   onClick={confirmApply}
-                  className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                  className="rounded-[var(--radius-button)] bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50"
                 >
                   {tx("Confirm and apply")}
                 </button>
                 <button
                   type="button"
                   onClick={resetReview}
-                  className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                  className="rounded-[var(--radius-button)] border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
                 >
                   {tx("Cancel")}
                 </button>
