@@ -57,9 +57,10 @@ describe("Settings section resolution", () => {
   });
 
   test("sub-tabs fall back to the first tab", () => {
-    const ai = resolveSection("ai", admin);
-    expect(resolveTab(ai, "usage")).toBe("usage");
-    expect(resolveTab(ai, "nope")).toBe("budget");
+    const integrations = resolveSection("integrations", admin);
+    expect(resolveTab(integrations, "dev")).toBe("dev");
+    expect(resolveTab(integrations, "nope")).toBe("notify");
+    expect(resolveTab(resolveSection("ai", admin), "usage")).toBeUndefined();
     expect(resolveTab(resolveSection("appearance", admin), "x")).toBeUndefined();
   });
 });
@@ -192,9 +193,8 @@ describe("Settings groups and setting search", () => {
   });
 
   test("setting search jumps to the right place and respects role", () => {
-    expect(searchSettings(visibleSections(admin), "budget")[0]).toMatchObject({
+    expect(searchSettings(visibleSections(admin), "daily limit")[0]).toMatchObject({
       section: "ai",
-      tab: "budget",
     });
     expect(searchSettings(visibleSections(admin), "logo")[0]?.section).toBe("branding");
     expect(searchSettings(visibleSections(viewer), "logo")).toEqual([]);

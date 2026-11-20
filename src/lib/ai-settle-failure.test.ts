@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { runProviderBatch } from "./ai-batch.server";
-import { beginAi, finishAi, raiseHold, USAGE_UNRECORDED_MESSAGE } from "./ai-budget";
+import { beginAi, finishAi, USAGE_UNRECORDED_MESSAGE } from "./ai-budget";
 import { guardAiText } from "./ai-protection.server";
 
-// Step 6: failed AI usage/cost writes are logged (safe codes only) and never silently dropped.
+// Step 6: failed AI usage writes are logged (safe codes only) and never silently dropped.
 
 const SECRET_MSG = "boom gsk_abcdefghijklmnop for khaled@example.com prompt=tell me secrets";
 const dbErr = { message: SECRET_MSG, code: "XX000" };
@@ -86,18 +86,6 @@ test("unsafe database error codes are reduced to db_error", async () => {
   const db = rpcDb(() => ({ data: null, error: { message: SECRET_MSG, code: SECRET_MSG } }));
   await finishAi(db, "u3", usage);
   expect(events()[0]!["code"]).toBe("db_error");
-  expectNoSecrets();
-});
-
-test("raiseHold failure is logged and refuses the job", async () => {
-  const db = rpcDb(() => ({ data: null, error: dbErr }));
-  const r = await raiseHold(db, "u4", 100, 3);
-  expect(r.ok).toBe(false);
-  expect(events()[0]).toMatchObject({
-    event: "ai.hold_raise_failed",
-    usage_id: "u4",
-    code: "XX000",
-  });
   expectNoSecrets();
 });
 

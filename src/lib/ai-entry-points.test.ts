@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 
 // Step 8: every AI entry point is registered, guarded (auth + its own service switch), reaches the
-// provider only through a budget reservation priced for the model it actually calls, records usage
-// exactly once (estimated + flagged when the provider reports nothing) and honours the unpriced-model
-// policy. The real middleware (requireSupabaseAuth, featureGuard → requireFeature) and the real
+// provider only through one admission that names the model it actually calls, and records usage
+// exactly once (estimated + flagged when the provider reports nothing). The real middleware (requireSupabaseAuth, featureGuard → requireFeature) and the real
 // budgeted paths run; only the transport (fetch), the Start request accessor and the database are faked.
 
 type Mw = { server: (o: Record<string, unknown>) => Promise<unknown> };
@@ -43,8 +42,6 @@ mock.module("@tanstack/react-router", () => ({
 type Call = { fn: string; args: Record<string, unknown> };
 const S = {
   configuredModel: "llama-test",
-  prices: new Set<string>(),
-  monthlyUsd: 0,
   disabled: new Set<string>(),
   provider: "ok" as "ok" | "nousage" | "fail",
   admin: [] as Call[],
@@ -119,8 +116,6 @@ function builder(table: string) {
 function begin(args: Record<string, unknown>) {
   // Mirrors ai_begin_budget_core: _model NULL = configured provider model.
   const model = (args["_model"] as string | undefined) ?? S.configuredModel;
-  if (S.monthlyUsd > 0 && !S.prices.has(model))
-    return { ok: false, code: "model_unpriced", retry_after: 0, model };
   return {
     ok: true,
     id: `g${S.admin.length}`,
@@ -128,7 +123,6 @@ function begin(args: Record<string, unknown>) {
     timeout_ms: 5000,
     log_prompts: false,
     remaining_today: 5,
-    priced: S.prices.has(model),
     model,
   };
 }
@@ -139,7 +133,6 @@ const supabaseAdmin = {
     S.admin.push({ fn, args });
     if (fn === "ai_begin" || fn === "ai_begin_scheduled" || fn === "ai_begin_attributed")
       return { data: begin(args), error: null };
-    if (fn === "ai_hold_raise") return { data: { ok: true, hold_usd: 0 }, error: null };
     return { data: null, error: null };
   },
 };
@@ -239,8 +232,6 @@ async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> 
 beforeEach(() => {
   Object.assign(S, {
     configuredModel: "llama-test",
-    prices: new Set<string>(),
-    monthlyUsd: 0,
     disabled: new Set<string>(),
     provider: "ok",
     admin: [],
@@ -307,7 +298,7 @@ describe("streamed assistant shared lifecycle", () => {
     expect(finishes()[0]?.args["_output_chars"]).toBeGreaterThan(0);
     expect(finishes()[0]?.args["_estimated"]).toBe(true);
   });
-  test("already-disconnected request releases its admitted hold", async () => {
+  test("already-disconnected request releases its admission", async () => {
     const abort = new AbortController();
     abort.abort();
     const result = await runAssistant(input, ctx as never, { signal: abort.signal });
@@ -428,7 +419,7 @@ const AI = ENTRIES.filter((e) => e.model);
 const calledModel = (e: Entry) => (e.model === "advice" ? ADVICE_MODEL : S.configuredModel);
 const begins = () => S.admin.filter((c) => c.fn.startsWith("ai_begin"));
 const finishes = () => S.admin.filter((c) => c.fn === "ai_finish_observed");
-const pricedModel = (c: Call) => (c.args["_model"] as string | undefined) ?? S.configuredModel;
+const admittedModel = (c: Call) => (c.args["_model"] as string | undefined) ?? S.configuredModel;
 
 describe("a. registration", () => {
   test.each(ENTRIES.map((e) => [e.name, e] as const))("%s", (name, e) => {
@@ -496,20 +487,19 @@ describe("b. guards", () => {
 
 describe("c+d. budgeted provider call, usage recorded once per reservation", () => {
   test.each(AI.map((e) => [e.name, e] as const))(
-    "%s: success → reservation priced for the called model, one ok usage row with reported tokens",
+    "%s: success → admission names the called model, one ok usage row with reported tokens",
     async (_n, e) => {
       const r = (await invoke(e.fn, e.data)) as { ok: boolean; error?: string };
       expect(r).toMatchObject({ ok: true });
       expect(S.fetched.length).toBeGreaterThan(0);
       expect(new Set(S.calledModels)).toEqual(new Set([calledModel(e)]));
       expect(begins().length).toBeGreaterThan(0);
-      expect(begins().map(pricedModel)).toEqual(begins().map(() => calledModel(e)));
+      expect(begins().map(admittedModel)).toEqual(begins().map(() => calledModel(e)));
       // One settlement per reservation; every provider call happened inside one.
       expect(finishes().length).toBe(begins().length);
       for (const f of finishes()) {
         expect(f.args["_status"]).toBe("ok");
         expect(f.args["_estimated"]).toBe(false);
-        expect(f.args["_cost"]).toBeNull();
       }
       const fetchesPerJob = S.fetched.length / begins().length;
       expect(finishes()[0]!.args["_tokens_in"]).toBe(11 * fetchesPerJob);
@@ -528,7 +518,6 @@ describe("c+d. budgeted provider call, usage recorded once per reservation", () 
         expect(f.args["_estimated"]).toBe(true);
         expect(f.args["_tokens_in"] as number).toBeGreaterThan(0);
         expect(f.args["_tokens_out"] as number).toBeGreaterThan(0);
-        expect(f.args["_cost"]).toBeNull();
       }
     },
   );
@@ -548,51 +537,8 @@ describe("c+d. budgeted provider call, usage recorded once per reservation", () 
   );
 });
 
-describe("e. unpriced-model policy", () => {
-  test.each(AI.map((e) => [e.name, e] as const))(
-    "%s: dollar limit + unpriced → refused naming the model, no provider call",
-    async (_n, e) => {
-      S.monthlyUsd = 50;
-      S.prices.add(e.model === "advice" ? S.configuredModel : ADVICE_MODEL); // the *other* model is priced
-      const r = (await invoke(e.fn, e.data)) as {
-        ok: boolean;
-        error?: string;
-        results?: { status: string }[];
-      };
-      expect(S.fetched).toEqual([]);
-      expect(finishes()).toEqual([]);
-      expect(begins().map(pricedModel)).toEqual([calledModel(e)]);
-      if (e.name === "runMonthlyReviewNow")
-        expect(r.results?.at(-1)?.status).toBe("model_unpriced");
-      else {
-        expect(r.ok).toBe(false);
-        expect(r.error).toContain(`"${calledModel(e)}" has no price set`);
-      }
-    },
-  );
-
-  test.each(AI.map((e) => [e.name, e] as const))(
-    "%s: called model priced under a dollar limit → proceeds",
-    async (_n, e) => {
-      S.monthlyUsd = 50;
-      S.prices.add(calledModel(e));
-      await invoke(e.fn, e.data);
-      expect(S.fetched.length).toBeGreaterThan(0);
-      expect(finishes().length).toBe(begins().length);
-    },
-  );
-
-  test.each(AI.map((e) => [e.name, e] as const))(
-    "%s: no dollar limit + unpriced → proceeds, cost left NULL",
-    async (_n, e) => {
-      const r = (await invoke(e.fn, e.data)) as { ok: boolean };
-      expect(r.ok).toBe(true);
-      expect(S.fetched.length).toBeGreaterThan(0);
-      for (const f of finishes()) expect(f.args["_cost"]).toBeNull();
-    },
-  );
-
-  test("cron run is scheduled-budgeted and priced for the configured model it calls", async () => {
+describe("e. scheduled runs record the model they call", () => {
+  test("cron run is admitted as a scheduled service and names the configured model it calls", async () => {
     const post = cron.options.server.handlers.POST;
     await post({
       request: new Request("https://x.test/job", {
@@ -604,8 +550,8 @@ describe("e. unpriced-model policy", () => {
     expect(
       begins().every((c) => c.fn === "ai_begin_attributed" && c.args["_scheduled"] === true),
     ).toBe(true);
-    // The scheduled reservation must NAME the model the job actually sends, so the hold is
-    // priced for that model instead of re-reading the configured one inside the database.
+    // The scheduled admission must NAME the model the job actually sends, so the usage log
+    // records that model instead of re-reading the configured one inside the database.
     expect(begins().every((c) => c.args["_model"] === S.configuredModel)).toBe(true);
     expect(new Set(S.calledModels)).toEqual(new Set([S.configuredModel]));
     expect(finishes().length).toBe(begins().length);

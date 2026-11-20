@@ -26,3 +26,5 @@ One line per gate that is still open. Details stay in the linked document. Close
 ## Content
 
 - **Public holidays** — reminder "working day" ignores Saudi public holidays until an agreed calendar exists. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
+
+- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests.

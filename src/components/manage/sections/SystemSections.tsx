@@ -6,7 +6,6 @@ import { SettingRow, SettingsCard, SettingsLinkCard } from "../settings-ui";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { FeatureSwitches } from "@/components/FeatureSwitches";
 import { ReportPage } from "@/components/ReportPage";
-import { AiCostAnalytics } from "@/components/AiCostAnalytics";
 import { useSecurityLink } from "@/hooks/useSecurityLink";
 import { useMonitoringLink } from "@/hooks/useMonitoringLink";
 import { FeatureGate, useFeatures } from "@/lib/feature-provider";
@@ -95,9 +94,6 @@ export function ReportsActivitySection() {
     <FeatureGate feature="reports_activity">
       <AdminMfaRequired>
         <ReportPage embedded />
-        <FeatureGate feature="ai">
-          <AiCostAnalytics reportOnly />
-        </FeatureGate>
       </AdminMfaRequired>
     </FeatureGate>
   );

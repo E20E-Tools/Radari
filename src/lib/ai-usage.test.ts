@@ -9,7 +9,6 @@ test("standard format: prompt_tokens / completion_tokens", () => {
   expect(readUsage({ prompt_tokens: 120, completion_tokens: 30, total_tokens: 150 })).toEqual({
     tokensIn: 120,
     tokensOut: 30,
-    cost: null,
   });
 });
 
@@ -17,7 +16,6 @@ test("alternative format: input_tokens / output_tokens", () => {
   expect(readUsage({ input_tokens: 80, output_tokens: 20 })).toEqual({
     tokensIn: 80,
     tokensOut: 20,
-    cost: null,
   });
 });
 
@@ -55,7 +53,6 @@ test("missing usage is estimated from characters and flagged", () => {
   expect(usageFields(null, 400, 41)).toEqual({
     tokensIn: 100,
     tokensOut: 11,
-    cost: null,
     tokensEstimated: true,
     requestIds: [],
     calls: 1,
@@ -64,10 +61,9 @@ test("missing usage is estimated from characters and flagged", () => {
 });
 
 test("reported usage is recorded as-is and not flagged", () => {
-  expect(usageFields({ tokensIn: 7, tokensOut: 8, cost: 0.01 }, 9999, 9999)).toEqual({
+  expect(usageFields({ tokensIn: 7, tokensOut: 8 }, 9999, 9999)).toEqual({
     tokensIn: 7,
     tokensOut: 8,
-    cost: 0.01,
     tokensEstimated: false,
     requestIds: [],
     calls: 1,
@@ -76,12 +72,11 @@ test("reported usage is recorded as-is and not flagged", () => {
 
 test("a tally mixing reported and missing calls sums both and flags the total", () => {
   const t = new UsageTally();
-  t.add({ tokensIn: 10, tokensOut: 5, cost: null }, 0, 0);
+  t.add({ tokensIn: 10, tokensOut: 5 }, 0, 0);
   t.add(null, 40, 8);
   expect(t.fields()).toEqual({
     tokensIn: 20,
     tokensOut: 7,
-    cost: null,
     tokensEstimated: true,
     requestIds: [],
     calls: 2,
@@ -96,7 +91,7 @@ test("assistant stream keeps usage in either format", () => {
   ]) {
     const r: StreamResult = { out: "", finish: "", usage: null, failure: "" };
     applySseLine(`data: ${JSON.stringify({ choices: [], usage })}`, r);
-    expect(readUsage(r.usage)).toEqual({ tokensIn: 11, tokensOut: 3, cost: null });
+    expect(readUsage(r.usage)).toEqual({ tokensIn: 11, tokensOut: 3 });
   }
 });
 
@@ -150,9 +145,8 @@ test("JSON runner extracts an object from fenced or chatty replies", () => {
   expect(() => extractJson("no json")).toThrow();
 });
 
-test("unpriced-model refusal names the model", () => {
-  const m = budgetMessage("model_unpriced", 0, "vendor/new-model");
-  expect(m).toContain("vendor/new-model");
-  expect(m).toContain("no price");
-  expect(budgetMessage("model_unpriced")).toContain("no price");
+test("the daily limit message says when it resets", () => {
+  expect(budgetMessage("user_daily_quota", 7200)).toBe(
+    "You reached your daily AI limit. Resets in about 2h.",
+  );
 });

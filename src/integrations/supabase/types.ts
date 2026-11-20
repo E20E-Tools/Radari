@@ -191,135 +191,6 @@ export type Database = {
         }
         Relationships: []
       }
-      ai_budget_settings: {
-        Row: {
-          alert_pct: number
-          breaker_cooldown_s: number
-          breaker_failures: number
-          breaker_open_until: string | null
-          consecutive_failures: number
-          id: number
-          log_prompts: boolean
-          max_input_chars: number
-          max_output_tokens: number
-          org_concurrent: number
-          org_daily: number
-          org_monthly: number
-          org_monthly_usd: number
-          timeout_ms: number
-          updated_at: string
-          updated_by: string | null
-          user_concurrent: number
-          user_daily: number
-          user_monthly: number
-          user_per_minute: number
-          warning_thresholds: number[]
-        }
-        Insert: {
-          alert_pct?: number
-          breaker_cooldown_s?: number
-          breaker_failures?: number
-          breaker_open_until?: string | null
-          consecutive_failures?: number
-          id?: number
-          log_prompts?: boolean
-          max_input_chars?: number
-          max_output_tokens?: number
-          org_concurrent?: number
-          org_daily?: number
-          org_monthly?: number
-          org_monthly_usd?: number
-          timeout_ms?: number
-          updated_at?: string
-          updated_by?: string | null
-          user_concurrent?: number
-          user_daily?: number
-          user_monthly?: number
-          user_per_minute?: number
-          warning_thresholds?: number[]
-        }
-        Update: {
-          alert_pct?: number
-          breaker_cooldown_s?: number
-          breaker_failures?: number
-          breaker_open_until?: string | null
-          consecutive_failures?: number
-          id?: number
-          log_prompts?: boolean
-          max_input_chars?: number
-          max_output_tokens?: number
-          org_concurrent?: number
-          org_daily?: number
-          org_monthly?: number
-          org_monthly_usd?: number
-          timeout_ms?: number
-          updated_at?: string
-          updated_by?: string | null
-          user_concurrent?: number
-          user_daily?: number
-          user_monthly?: number
-          user_per_minute?: number
-          warning_thresholds?: number[]
-        }
-        Relationships: []
-      }
-      ai_model_prices: {
-        Row: {
-          input_usd_per_mtok: number
-          model: string
-          output_usd_per_mtok: number
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          input_usd_per_mtok: number
-          model: string
-          output_usd_per_mtok: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          input_usd_per_mtok?: number
-          model?: string
-          output_usd_per_mtok?: number
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
-      ai_price_versions: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          effective_at: string
-          id: string
-          input_usd_per_mtok: number
-          model: string
-          output_usd_per_mtok: number
-          reason: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          effective_at: string
-          id?: string
-          input_usd_per_mtok: number
-          model: string
-          output_usd_per_mtok: number
-          reason: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          effective_at?: string
-          id?: string
-          input_usd_per_mtok?: number
-          model?: string
-          output_usd_per_mtok?: number
-          reason?: string
-        }
-        Relationships: []
-      }
       ai_provider_settings: {
         Row: {
           api_key: string
@@ -535,9 +406,6 @@ export type Database = {
       ai_usage: {
         Row: {
           call_count: number | null
-          cost_basis: string
-          cost_hold_usd: number
-          cost_usd: number | null
           error_code: string | null
           finished_at: string | null
           id: string
@@ -546,9 +414,6 @@ export type Database = {
           latency_ms: number | null
           model: string | null
           output_chars: number | null
-          price_in_per_mtok: number | null
-          price_out_per_mtok: number | null
-          price_version_id: string | null
           provider: string | null
           provider_request_ids: string[]
           request_key: string
@@ -561,9 +426,6 @@ export type Database = {
         }
         Insert: {
           call_count?: number | null
-          cost_basis?: string
-          cost_hold_usd?: number
-          cost_usd?: number | null
           error_code?: string | null
           finished_at?: string | null
           id?: string
@@ -572,9 +434,6 @@ export type Database = {
           latency_ms?: number | null
           model?: string | null
           output_chars?: number | null
-          price_in_per_mtok?: number | null
-          price_out_per_mtok?: number | null
-          price_version_id?: string | null
           provider?: string | null
           provider_request_ids?: string[]
           request_key: string
@@ -587,9 +446,6 @@ export type Database = {
         }
         Update: {
           call_count?: number | null
-          cost_basis?: string
-          cost_hold_usd?: number
-          cost_usd?: number | null
           error_code?: string | null
           finished_at?: string | null
           id?: string
@@ -598,9 +454,6 @@ export type Database = {
           latency_ms?: number | null
           model?: string | null
           output_chars?: number | null
-          price_in_per_mtok?: number | null
-          price_out_per_mtok?: number | null
-          price_version_id?: string | null
           provider?: string | null
           provider_request_ids?: string[]
           request_key?: string
@@ -611,31 +464,26 @@ export type Database = {
           tokens_out?: number | null
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "ai_usage_price_version_fk"
-            columns: ["price_version_id"]
-            isOneToOne: false
-            referencedRelation: "ai_price_versions"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
-      ai_usage_blocked: {
+      ai_user_limits: {
         Row: {
-          code: string
-          day: string
-          hits: number
+          daily_requests: number
+          id: boolean
+          updated_at: string
+          updated_by: string | null
         }
         Insert: {
-          code: string
-          day: string
-          hits?: number
+          daily_requests?: number
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          code?: string
-          day?: string
-          hits?: number
+          daily_requests?: number
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -4354,58 +4202,9 @@ export type Database = {
         Args: { _input_chars: number; _key: string; _model: string }
         Returns: Json
       }
-      ai_committed_spend: { Args: { _exclude: string }; Returns: number }
-      ai_cost_report: {
-        Args: {
-          _from: string
-          _grain?: string
-          _limit?: number
-          _model?: string
-          _offset?: number
-          _provider?: string
-          _status?: string
-          _to: string
-          _user?: string
-        }
-        Returns: Json
-      }
-      ai_cost_require: { Args: never; Returns: undefined }
-      ai_cost_thresholds_set: {
-        Args: { _thresholds: number[] }
-        Returns: undefined
-      }
-      ai_finish:
-        | {
-            Args: {
-              _cost: number
-              _error: string
-              _id: string
-              _latency: number
-              _output_chars: number
-              _status: string
-              _tokens_in: number
-              _tokens_out: number
-            }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              _cost: number
-              _error: string
-              _estimated: boolean
-              _id: string
-              _latency: number
-              _output_chars: number
-              _status: string
-              _tokens_in: number
-              _tokens_out: number
-            }
-            Returns: undefined
-          }
       ai_finish_observed: {
         Args: {
           _calls: number
-          _cost: number
           _error: string
           _estimated: boolean
           _id: string
@@ -4418,33 +4217,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      ai_hold_cost: {
-        Args: {
-          _calls: number
-          _input_chars: number
-          _max_out: number
-          _pin: number
-          _pout: number
-        }
-        Returns: number
-      }
-      ai_hold_raise: {
-        Args: { _calls: number; _id: string; _input_chars: number }
-        Returns: Json
-      }
-      ai_price_save: {
-        Args: {
-          _effective: string
-          _input: number
-          _model: string
-          _output: number
-          _reason: string
-        }
-        Returns: string
-      }
-      ai_prices_list: { Args: never; Returns: Json }
+      ai_limits_set: { Args: { _daily: number }; Returns: undefined }
       ai_release_block: { Args: { _user: string }; Returns: undefined }
-      ai_save_budget: { Args: { _s: Json }; Returns: undefined }
       ai_security_record: {
         Args: { _code: string; _confidence?: string; _user: string }
         Returns: Json
@@ -4482,13 +4256,6 @@ export type Database = {
         Returns: boolean
       }
       ai_trends_read: { Args: never; Returns: Json }
-      ai_unpriced_models: {
-        Args: { _models: string[] }
-        Returns: {
-          configured: boolean
-          model: string
-        }[]
-      }
       ai_usage_policy: { Args: never; Returns: Json }
       ai_usage_summary: { Args: never; Returns: Json }
       api_key_create: {

@@ -30,7 +30,6 @@ const db = {
         },
         error: null,
       };
-    if (fn === "ai_hold_raise") return { data: { ok: true, hold_usd: 0.5 }, error: null };
     return { data: null, error: null };
   },
 };
@@ -81,14 +80,10 @@ test("three chunk calls share one reservation: one ai_begin, one ai_finish", asy
   expect(seenLimit).toBe(1000);
   expect(bodies.length).toBe(3);
   expect(bodies.every((b) => b.max_tokens === 1000)).toBe(true);
-  expect(rpcs.map((x) => x.fn)).toEqual([
-    "ai_begin_attributed",
-    "ai_hold_raise",
-    "ai_finish_observed",
-  ]);
+  expect(rpcs.map((x) => x.fn)).toEqual(["ai_begin_attributed", "ai_finish_observed"]);
   expect(rpcs[1]!.args["_calls"]).toBe(3);
-  expect(rpcs[2]!.args["_status"]).toBe("ok");
-  expect(rpcs[2]!.args["_output_chars"]).toBe(3);
+  expect(rpcs[1]!.args["_status"]).toBe("ok");
+  expect(rpcs[1]!.args["_output_chars"]).toBe(3);
 });
 
 test("a truncated chunk fails the whole batch and stops further calls", async () => {
@@ -101,8 +96,8 @@ test("a truncated chunk fails the whole batch and stops further calls", async ()
   expect(!r.ok && r.code).toBe("truncated");
   expect(bodies.length).toBe(2);
   expect(rpcs.filter((x) => x.fn === "ai_finish_observed").length).toBe(1);
-  expect(rpcs[2]!.args["_status"]).toBe("error");
-  expect(String(rpcs[2]!.args["_error"])).toBe("truncated chunk=2/3");
+  expect(rpcs[1]!.args["_status"]).toBe("error");
+  expect(String(rpcs[1]!.args["_error"])).toBe("truncated chunk=2/3");
 });
 
 test("a provider error on a later chunk returns no partial texts", async () => {
@@ -113,11 +108,7 @@ test("a provider error on a later chunk returns no partial texts", async () => {
   });
   expect(r.ok).toBe(false);
   expect("texts" in r).toBe(false);
-  expect(rpcs.map((x) => x.fn)).toEqual([
-    "ai_begin_attributed",
-    "ai_hold_raise",
-    "ai_finish_observed",
-  ]);
+  expect(rpcs.map((x) => x.fn)).toEqual(["ai_begin_attributed", "ai_finish_observed"]);
 });
 
 test("a blocked gate makes no provider call", async () => {
@@ -125,7 +116,7 @@ test("a blocked gate makes no provider call", async () => {
     ...db,
     rpc: async (fn: string, args: Record<string, unknown>) => {
       rpcs.push({ fn, args });
-      return { data: { ok: false, code: "org_monthly_quota", retry_after: 0 }, error: null };
+      return { data: { ok: false, code: "user_daily_quota", retry_after: 0 }, error: null };
     },
   };
   const r = await runProviderBatch({
@@ -134,7 +125,7 @@ test("a blocked gate makes no provider call", async () => {
     plan: () => [{ system: "a", user: "go" }],
     fetcher: fetcher([() => sse("A")]),
   });
-  expect(!r.ok && r.code).toBe("org_monthly_quota");
+  expect(!r.ok && r.code).toBe("user_daily_quota");
   expect(bodies.length).toBe(0);
 });
 
@@ -198,90 +189,19 @@ test("a failed run still records the usage of calls already made", async () => {
   expect(f["_estimated"]).toBe(true);
 });
 
-test("a single-call run raises its hold to include shared scope instructions", async () => {
-  await runProviderBatch({
-    ...base,
-    plan: () => [{ system: "a", user: "go" }],
-    fetcher: fetcher([() => sse("A")]),
-  });
-  expect(rpcs.map((x) => x.fn)).toEqual([
-    "ai_begin_attributed",
-    "ai_hold_raise",
-    "ai_finish_observed",
-  ]);
-  expect(rpcs.find((x) => x.fn === "ai_hold_raise")?.args).toMatchObject({
-    _input_chars: AI_SCOPE_INSTRUCTIONS.length + 4,
-    _calls: 1,
-  });
-});
-
-test("a multi-call hold covering every planned chunk is raised before any provider call", async () => {
-  let callsBeforeRaise = -1;
-  const watch = {
-    ...db,
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      if (fn === "ai_hold_raise") callsBeforeRaise = bodies.length;
-      return db.rpc(fn, args);
-    },
-  };
-  await runProviderBatch({
-    ...base,
-    supabaseAdmin: watch,
-    plan: () => ["aa", "bb"].map((s) => ({ system: s, user: "go" })),
-    fetcher: fetcher([() => sse("A"), () => sse("B")]),
-  });
-  expect(callsBeforeRaise).toBe(0);
-  const raise = rpcs.find((x) => x.fn === "ai_hold_raise")!.args;
-  expect(raise["_id"]).toBe("g1");
-  expect(raise["_calls"]).toBe(2);
-  expect(Number(raise["_input_chars"])).toBeGreaterThan(8);
-});
-
-test("a refused hold raise makes no provider call and releases the reservation", async () => {
-  const refuse = {
-    ...db,
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      if (fn === "ai_hold_raise") {
-        rpcs.push({ fn, args });
-        return { data: { ok: false, code: "org_spend_limit", retry_after: 60 }, error: null };
-      }
-      return db.rpc(fn, args);
-    },
-  };
-  const r = await runProviderBatch({
-    ...base,
-    supabaseAdmin: refuse,
-    plan: () => ["a", "b"].map((s) => ({ system: s, user: "go" })),
-    fetcher: fetcher([() => sse("A"), () => sse("B")]),
-  });
-  expect(!r.ok && r.code).toBe("org_spend_limit");
-  expect(bodies.length).toBe(0);
-  const f = rpcs.find((x) => x.fn === "ai_finish_observed")!.args;
-  expect([f["_status"], f["_error"]]).toEqual(["cancelled", "hold_refused:org_spend_limit"]);
-  // No provider call happened: known-zero usage, never an estimate from input_chars.
-  expect(f).toMatchObject({
-    _tokens_in: 0,
-    _tokens_out: 0,
-    _cost: 0,
-    _calls: 0,
-    _estimated: false,
-  });
-});
-
 test("an empty plan settles with known-zero usage (no provider request)", async () => {
   const r = await runProviderBatch({ ...base, plan: () => [], fetcher: fetcher([]) });
   expect(r.ok).toBe(false);
   expect(bodies.length).toBe(0);
   const f = rpcs.find((x) => x.fn === "ai_finish_observed")!.args;
-  expect(f).toMatchObject({ _tokens_in: 0, _tokens_out: 0, _cost: 0, _calls: 0 });
+  expect(f).toMatchObject({ _tokens_in: 0, _tokens_out: 0, _calls: 0 });
 });
 
-for (const where of ["plan", "raiseHold"] as const) {
+for (const where of ["plan"] as const) {
   test(`thrown ${where} after admission settles once with explicit zero usage`, async () => {
     const throws = {
       ...db,
       rpc: async (fn: string, args: Record<string, unknown>) => {
-        if (where === "raiseHold" && fn === "ai_hold_raise") throw new Error("synthetic");
         return db.rpc(fn, args);
       },
     };
@@ -301,7 +221,6 @@ for (const where of ["plan", "raiseHold"] as const) {
     expect(finishes[0]?.args).toMatchObject({
       _tokens_in: 0,
       _tokens_out: 0,
-      _cost: 0,
       _calls: 0,
       _estimated: false,
     });
@@ -329,7 +248,6 @@ test("first success then network failure records both attempts exactly once and 
     _tokens_out: 3,
     _calls: 2,
     _estimated: true,
-    _cost: null,
   });
 });
 
@@ -363,50 +281,4 @@ test("scheduled batch passes the model it actually calls into the reservation", 
   const begin = rpcs.find((x) => x.fn === "ai_begin_attributed")!.args;
   expect(begin["_model"]).toBe("m");
   expect(bodies[0]!.model).toBe("m");
-});
-
-test("unpriced refusal returns a clear English message naming the model", async () => {
-  const unpriced = {
-    ...db,
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      rpcs.push({ fn, args });
-      return {
-        data: { ok: false, code: "model_unpriced", retry_after: 0, model: "vendor/no-price" },
-        error: null,
-      };
-    },
-  };
-  const r = await runProviderBatch({
-    ...base,
-    supabaseAdmin: unpriced,
-    plan: () => [{ system: "s", user: "u" }],
-    fetcher: fetcher([]),
-  });
-  expect(r.ok).toBe(false);
-  if (r.ok) return;
-  expect(r.code).toBe("model_unpriced");
-  expect(r.error).toContain('"vendor/no-price" has no price');
-  expect(bodies.length).toBe(0);
-});
-
-test("a refused single-call full-payload hold settles zero and never fetches", async () => {
-  const refuse = {
-    ...db,
-    rpc: async (fn: string, args: Record<string, unknown>) => {
-      if (fn === "ai_hold_raise")
-        return { data: { ok: false, code: "org_spend_limit" }, error: null };
-      return db.rpc(fn, args);
-    },
-  };
-  const result = await runProviderBatch({
-    ...base,
-    supabaseAdmin: refuse,
-    plan: () => [{ system: "scope", user: "question" }],
-    fetcher: fetcher([]),
-  });
-  expect(result).toMatchObject({ ok: false, code: "org_spend_limit" });
-  expect(bodies).toHaveLength(0);
-  const finishes = rpcs.filter((x) => x.fn === "ai_finish_observed");
-  expect(finishes).toHaveLength(1);
-  expect(finishes[0]?.args).toMatchObject({ _tokens_in: 0, _tokens_out: 0, _cost: 0, _calls: 0 });
 });

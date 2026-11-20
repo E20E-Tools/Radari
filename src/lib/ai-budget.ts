@@ -1,9 +1,9 @@
 import { log } from "@/lib/logger";
 import { typedRpc, type RpcCapable } from "@/lib/typed-rpc";
-/** Server-side AI budget gate shared by the assistant and classification. Usage is counted only in the database. */
+/** Server-side AI gate shared by the assistant, classification and site services. Usage is counted only in the database. */
 
 import { CancelledError, deadline, raceAbort } from "@/lib/http-guard";
-import type { AiProvider } from "@/lib/ai-cost";
+import type { AiProvider } from "@/lib/ai-providers";
 
 export type BudgetCode =
   | "account_required"
@@ -17,11 +17,6 @@ export type BudgetCode =
   | "busy"
   | "rate_limited"
   | "user_daily_quota"
-  | "user_monthly_quota"
-  | "org_daily_quota"
-  | "org_monthly_quota"
-  | "org_spend_limit"
-  | "model_unpriced"
   | "timeout"
   | "provider_error";
 
@@ -31,20 +26,15 @@ export interface Begin {
   max_output_tokens: number;
   timeout_ms: number;
   log_prompts: boolean;
+  /** Requests left today for regular users; -1 for admins and site services (no limit). */
   remaining_today: number;
-  /** Worst-case USD reserved atomically against the monthly dollar limit (0 when the model is unpriced). */
-  hold_usd?: number;
-  /** Model the reservation was priced for. */
+  /** Model recorded for this call. */
   model?: string | null;
-  /** False when the model has no price row (allowed only without a dollar limit; cost stays unrecorded, never 0). */
-  priced?: boolean;
 }
 export interface Blocked {
   ok: false;
   code: BudgetCode;
   retry_after: number;
-  /** Set for model_unpriced: the model that has no price. */
-  model?: string;
 }
 
 /**
@@ -68,11 +58,7 @@ const wait = (s: number) => {
   return ` Resets in about ${h}h.`;
 };
 
-export function budgetMessage(code: BudgetCode, retryAfter = 0, model?: string): string {
-  if (code === "model_unpriced") {
-    const m = model ? `"${model.slice(0, 200)}"` : "this AI model";
-    return `AI is unavailable: ${m} has no price set while a monthly spend limit is on. An admin must add its price in AI settings.`;
-  }
+export function budgetMessage(code: BudgetCode, retryAfter = 0): string {
   const m: Record<BudgetCode, [string, string]> = {
     account_required: [
       "AI requires an active signed-in account.",
@@ -97,8 +83,8 @@ export function budgetMessage(code: BudgetCode, retryAfter = 0, model?: string):
       "Your conversation is too long — start a new chat.",
     ],
     provider_unavailable: [
-      "The AI service is temporarily paused after repeated failures.",
-      "The AI service is temporarily paused after repeated failures.",
+      "The AI service is temporarily unavailable.",
+      "The AI service is temporarily unavailable.",
     ],
     busy: [
       "Another answer is still running. Wait for it to finish.",
@@ -106,23 +92,6 @@ export function budgetMessage(code: BudgetCode, retryAfter = 0, model?: string):
     ],
     rate_limited: ["Too many questions in a minute.", "Too many questions in a minute."],
     user_daily_quota: ["You reached your daily AI limit.", "You reached your daily AI limit."],
-    user_monthly_quota: [
-      "You reached your monthly AI limit.",
-      "You reached your monthly AI limit.",
-    ],
-    org_daily_quota: [
-      "The organisation's daily AI limit was reached.",
-      "The organisation's daily AI limit was reached.",
-    ],
-    org_monthly_quota: [
-      "The organisation's monthly AI limit was reached.",
-      "The organisation's monthly AI limit was reached.",
-    ],
-    model_unpriced: ["", ""],
-    org_spend_limit: [
-      "The monthly AI spending limit was reached.",
-      "The monthly AI spending limit was reached.",
-    ],
     timeout: ["The AI took too long to answer.", "The AI took too long to answer."],
     provider_error: ["The AI service failed.", "The AI service failed."],
   };
@@ -151,7 +120,7 @@ export async function beginAi(
   key: string,
   inputChars: number,
   scheduled = false,
-  /** Model actually called when it differs from the configured provider model; prices the hold and settlement. */
+  /** Model actually called when it differs from the configured provider model. */
   model?: string,
   provider?: AiProvider,
 ): Promise<Begin | Blocked> {
@@ -186,34 +155,9 @@ export async function beginAi(
 }
 
 /**
- * Raise the ONE reservation of a multi-call job so it covers every planned call (input + output cap each),
- * checked atomically against the monthly dollar limit. Never lowers the hold; finishAi settles it.
- */
-export async function raiseHold(
-  db: Rpc,
-  id: string,
-  inputChars: number,
-  calls: number,
-): Promise<{ ok: true; hold_usd: number } | Blocked> {
-  const { data, error } = await typedRpc(db, "ai_hold_raise", {
-    _id: id,
-    _input_chars: Math.max(0, Math.floor(inputChars)),
-    _calls: Math.max(1, Math.floor(calls)),
-  });
-  if (error || !data) {
-    log.error("ai.hold_raise_failed", {
-      usage_id: id,
-      code: error ? dbErrorCode(error) : "no_data",
-    });
-    return { ok: false, code: "provider_unavailable", retry_after: 30 };
-  }
-  return data as { ok: true; hold_usd: number } | Blocked;
-}
-
-/**
  * Settle a reservation. Returns false when the settlement could not be written after one retry;
  * the failure is logged with safe codes only and an audited `ai.usage_unsettled` marker is written so
- * admins can see it (the held amount stays counted until the stale-hold sweep releases it).
+ * admins can see it.
  * Callers must not hand out a successful AI result when this returns false.
  */
 export async function finishAi(
@@ -225,7 +169,6 @@ export async function finishAi(
     outputChars?: number;
     tokensIn?: number | null;
     tokensOut?: number | null;
-    cost?: number | null;
     /** True when the counts are an estimate; missing counts are estimated by the database. */
     tokensEstimated?: boolean;
     requestIds?: string[];
@@ -240,7 +183,6 @@ export async function finishAi(
     _output_chars: r.outputChars ?? 0,
     _tokens_in: r.tokensIn ?? null,
     _tokens_out: r.tokensOut ?? null,
-    _cost: r.cost ?? null,
     _error: r.error ?? null,
     _estimated: r.tokensEstimated === true,
     _request_ids: r.requestIds ?? [],

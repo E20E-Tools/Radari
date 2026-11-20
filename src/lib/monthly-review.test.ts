@@ -91,7 +91,7 @@ test("requests English drafts only: two provider calls, no Arabic", async () => 
   expect(calls.every((c) => c.requestKey.includes("-en-"))).toBe(true);
   expect(r.results.every((x) => x.lang === "en")).toBe(true);
 });
-for (const code of ["budget", "breaker_open"]) {
+for (const code of ["provider_unavailable", "timeout"]) {
   test(`${code} failure on the first call makes no second provider call`, async () => {
     reply = () => ({ ok: false, code });
     const r = await runMonthlyReview(fakeDb(), opts);
@@ -219,15 +219,19 @@ test("mergeReviews keeps one review per ref and joins summaries", () => {
   expect(m.summary).toBe("a");
 });
 
-test("unpriced model refusal surfaces the English message naming the model and stops the run", async () => {
+test("a refusal surfaces its English message and stops the run", async () => {
   radarRows = makeItems(4);
-  const msg =
-    'AI is unavailable: "vendor/no-price" has no price set while a monthly spend limit is on.';
-  reply = () => ({ ok: false, code: "model_unpriced", error: msg });
+  const msg = "The AI service is temporarily unavailable.";
+  reply = () => ({ ok: false, code: "provider_unavailable", error: msg });
   const db = fakeDb();
   const res = await runMonthlyReview(db as never, opts);
   expect(res.results).toEqual([
-    { kind: expect.any(String), lang: expect.any(String), status: "model_unpriced", message: msg },
+    {
+      kind: expect.any(String),
+      lang: expect.any(String),
+      status: "provider_unavailable",
+      message: msg,
+    },
   ]);
   expect(db.inserts.length).toBe(0);
 });

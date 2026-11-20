@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { beginAi, budgetMessage, fetchWithBudget, isTimeout } from "./ai-budget";
-import { budgetAlerts, type UsageSummary } from "./ai-budget-view";
 
 describe("budget gate", () => {
   test("blocked requests never reach the provider", async () => {
@@ -62,13 +61,4 @@ describe("fetchWithBudget", () => {
     await expect(p).rejects.toBeDefined();
     expect(isTimeout(new Error("x"), sig)).toBe(true);
   });
-});
-
-test("admin alerts fire at the configured threshold", () => {
-  const s = {
-    settings: { alert_pct: 80, org_daily: 100, org_monthly: 1000, org_monthly_usd: 10 },
-    today: { requests: 85, errors: 0 },
-    month: { requests: 100, cost_usd: 9 },
-  } as unknown as UsageSummary;
-  expect(budgetAlerts(s).map((a) => a.key)).toEqual(["daily", "spend"]);
 });

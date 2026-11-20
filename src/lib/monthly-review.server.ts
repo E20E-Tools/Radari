@@ -118,12 +118,8 @@ export async function runMonthlyReview(
         failOnTruncation: true,
       });
       if (!r.ok) {
-        if (r.code === "model_unpriced") {
-          // Clear English reason naming the model (budgetMessage); model names carry no secrets.
-          log.warn("ai.monthly_review_unpriced", { kind, lang, message: r.error });
-          results.push({ kind, lang, status: r.code, message: r.error });
-        } else results.push({ kind, lang, status: r.code, message: r.error });
-        // Budget, breaker or provider failures stop the whole run; the next run tries again.
+        results.push({ kind, lang, status: r.code, message: r.error });
+        // Limit or provider failures stop the whole run; the next run tries again.
         if (r.code !== "duplicate") break run;
         continue;
       }

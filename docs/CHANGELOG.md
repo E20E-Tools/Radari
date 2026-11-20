@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — V2.1: simple AI settings (owner request)
+
+- Settings > AI is one page with two cards: the provider/model/key, and the daily request limit for regular users with a token-only usage log. Admins and site services (AI Suggest, monthly review, AI Trends) are never limited.
+- Removed prices, spend caps, cost holds, organisation quotas, the failure breaker, warning thresholds, cost analytics/exports and the configurable reply length (now fixed at 8000 tokens, which also fixes AI Suggest truncation on reasoning models). Migration `0122_ai_simplify`; usage rows keep token counts, cost columns dropped.
+- Automatic abuse protection stays (2 running answers, 6 per minute, temporary AI-only suspensions) without a settings screen.
+
 ## 2026-11-20 — V2 (standalone): build, database baseline, assistant facts
 
 - Build no longer depends on Lovable: explicit Vite/TanStack Start/Nitro config, Node and Vercel outputs; `.env` untracked; every variable documented in `.env.example`.

@@ -29,9 +29,9 @@ describe("runOutcome", () => {
 
   it("uses the server message when no specific hint exists", () => {
     const out = runOutcome([
-      { kind: "monthly_candidates", status: "model_unpriced", message: "Add a price first." },
+      { kind: "monthly_candidates", status: "provider_unavailable", message: "Try later." },
     ]);
-    expect(out).toEqual({ tone: "error", text: "Add a price first." });
+    expect(out).toEqual({ tone: "error", text: "Try later." });
   });
 
   it("treats an already completed month as up to date, not as a failure", () => {

@@ -223,15 +223,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
     },
   ),
   feature("ai", "ai", "AI services", [], {
-    serverFns: [
-      "getAiProvider",
-      "saveAiProvider",
-      "aiProviderSecretStatus",
-      "getAiCostReport",
-      "getAiPrices",
-      "saveAiPrice",
-      "saveAiCostThresholds",
-    ],
+    serverFns: ["getAiProvider", "saveAiProvider", "aiProviderSecretStatus"],
   }),
   feature("ai_insights", "ai", "AI insights", [], {
     dependsOn: ["ai"],
@@ -277,7 +269,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
     serverFns: ["getGitSyncStatus", "setGitSyncMode"],
   }),
   feature("reports_activity", "content", "Reports & activity", ["/manage/report"], {
-    serverFns: ["downloadFullCsv", "exportAiCosts"],
+    serverFns: ["downloadFullCsv"],
   }),
   feature("appearance", "content", "Appearance", [], {
     core: true,

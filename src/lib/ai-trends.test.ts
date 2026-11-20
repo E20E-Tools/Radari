@@ -93,7 +93,7 @@ test("busy lease does not generate twice", async () => {
   expect(h.calls).toEqual([]);
 });
 test("unpriced or unsettled provider response retains last good data without retry", async () => {
-  for (const code of ["model_unpriced", "usage_unrecorded", "network", "truncated"]) {
+  for (const code of ["user_daily_quota", "usage_unrecorded", "network", "truncated"]) {
     const h = harness();
     let count = 0;
     h.deps.generate = async () => {

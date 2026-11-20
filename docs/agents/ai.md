@@ -18,11 +18,11 @@
 
 ## root-21
 
-- AI: lifecycle/usage/breaker writes service-only; staff bypass personal count quotas only. Scope refusal, expiring AI-only blocks; admin release uses `is_active_admin`; cron has a separate current-month gate. Policy reads safe live limits via `ai_usage_policy`.
+- AI: lifecycle/usage writes service-only. Only active non-admins are limited: one daily request count (`ai_user_limits`, set by `ai_limits_set`) plus fixed abuse guards (2 running, 6/minute) that feed automatic protection. Admins and the system user (AI Suggest, monthly review, AI Trends) are never limited. Scope refusal, expiring AI-only blocks; admin release uses `is_active_admin`; cron has a separate current-month gate. Policy reads the live limit via `ai_usage_policy`.
 
 ## root-22
 
-- AI spend: atomic worst-case hold (`ai_model_prices`, called model passed to `beginAi`; `ai-entry-points.test.ts`) vs monthly dollar limit; `ai_finish` settles/releases; batches use `ai_hold_raise`. Unpriced: refused (`model_unpriced`) under a dollar limit, else cost NULL, never 0.
+- AI usage is counted in requests and tokens only (no prices, spend caps or holds; owner decision 2026-11-20, `spec/SPEC-ai-simplify.md`). The admission names the called model (`beginAi`; `ai-entry-points.test.ts`); `ai_finish_observed` settles once. Reply length (8000 tokens) and timeout (120 s) are fixed in the gate, not settings.
 
 ## root-50
 
@@ -30,7 +30,7 @@
 
 ## lib-06
 
-- AI financial analytics use the existing usage ledger and holds; attributed admission/observed settlement capture provenance, and immutable price revisions bind on admission. Never recalculate historical rows from current prices; dashboard and Reports share server aggregates.
+- The admin AI page shows the daily limit and the latest requests with token counts from `ai_usage_summary` (admin-only); there are no cost reports or exports.
 
 ## lib-07
 
@@ -54,7 +54,7 @@
 
 ## lib-19
 
-- Single AI model: every AI feature (incl. placement + request advice via `runJsonAi` → `runProviderText`) uses the admin-configured provider model; no hosted AI gateway calls, so one price/limit governs all.
+- Single AI model: every AI feature (incl. placement + request advice via `runJsonAi` → `runProviderText`) uses the admin-configured provider model; no hosted AI gateway calls, so one limit governs all.
 
 ## components-16
 
@@ -64,11 +64,11 @@
 
 - Complete RPC and authenticated same-origin SSE share `assistant-run.server.ts`; the SSE boundary repeats authentication, feature and service permission checks, keeps settlement alive with the runtime Request lifetime hook, and awaits cancellation cleanup. Why: transport changes must not fork budget, scope or public-context safeguards.
 - Retrieval caches only normalized public item search fields by item identity; aliases and bounded fuzzy tokens are deterministic and never become technology facts. Why: repeated searches stay fast without external calls or private context.
-- Pre-provider exits (refused hold, abort or error before the provider request) settle with explicit zero tokens/cost/calls; after the request was issued, unknown usage stays NULL/estimated. Why: NULL counts make `ai_finish` estimate spend for a call that never happened.
-- Batch admission owns one cached settlement covering planning/hold exceptions; tally each issued request (including retries and failed headers) once, retaining unknown-usage estimates. Why: a later failed attempt must not disappear behind earlier reported usage.
-- All planned batches, including single-call text/JSON/trends jobs, raise their hold to include shared scope instructions before calling the provider; assistant retries accumulate usage with the same tally rule. Why: hidden prompt overhead and retry attempts must not escape accounting.
+- Pre-provider exits (abort or error before the provider request) settle with explicit zero tokens/calls; after the request was issued, unknown usage stays NULL/estimated. Why: NULL counts make `ai_finish_observed` estimate tokens for a call that never happened.
+- Batch admission owns one cached settlement covering planning exceptions; tally each issued request (including retries and failed headers) once, retaining unknown-usage estimates. Why: a later failed attempt must not disappear behind earlier reported usage.
+- Assistant retries accumulate usage with the same tally rule. Why: retry attempts must not escape the usage log.
 - Assistant strict settlement: no generated answer text crosses either transport (SSE or the complete RPC fallback) before `finishAi` succeeds; SSE carries only `status` phases (`checking`/`generating`/`finalizing`) and the terminal `done` result. Both transports pass the client abort signal into `runAssistant` (SSE via stream cancel/`request.signal`, RPC via `getRequest().signal`), and explicit Stop never retries. Why: an unrecorded answer must never be shown.
-- Assistant admission is priced on the user turns (keeps the per-turn size limit); before the provider call the same reservation is raised with `raiseHold` to the full bounded payload (instructions + retrieved context + turns). A refused raise settles the hold as cancelled without contacting the provider. Why: holds must cover the worst-case paid input.
+- Assistant admission counts the user turns (keeps the per-turn size limit for regular users); there is no second reservation before the provider call.
 - Browser-stored assistant history is untrusted: parse with `parseStoredHistory` (bounded counts/lengths, known roles, `/tech/*` citation links only) and keep all per-account chat state in a component keyed by the history storage key (switch/sign-out remounts it); async callbacks are fenced by mount, generation and request controller, and a request is dropped if the session user changed. Why: one account's text must never render or persist under another account.
 - Assistant history storage: each conversation is bound to one record (account × browser-kept/session-only) through the conversation helpers in `assistant-history.ts`; opening or switching never writes, switching shows the destination's own history and copies nothing, the choice is locked while a request runs and late answers are fenced to their record, and unreadable/damaged records are never overwritten. Transient Stop/error notes carry the record key they describe and are cleared on a switch, so they never appear on another record. Why: a mode change once overwrote the destination history and could copy session-only messages into browser storage.
 - Assistant panel layout: header, status lines and the question row never shrink; the message list keeps a minimum height and the storage `<details>` is the only block that shrinks and scrolls. Why: on short phone screens expanded storage help previously pushed the input and Send/Stop out of the panel.

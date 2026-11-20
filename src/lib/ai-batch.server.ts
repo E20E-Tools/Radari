@@ -8,13 +8,12 @@ import {
   fetchWithBudget,
   finishAi,
   USAGE_UNRECORDED_MESSAGE,
-  raiseHold,
   isTimeout,
 } from "@/lib/ai-budget";
 import { AI_SCOPE_INSTRUCTIONS } from "@/lib/ai-protection";
 import { httpErrorLogCode, streamErrorLogCode } from "@/lib/ai-provider-error";
 import { NO_PROVIDER_USAGE, UsageTally, usageFromEvent, type TokenUsage } from "@/lib/ai-usage";
-import { providerFromUrl } from "@/lib/ai-cost";
+import { providerFromUrl } from "@/lib/ai-providers";
 
 type Admin = Parameters<typeof beginAi>[0];
 export type Fail = { ok: false; error: string; code: string };
@@ -80,7 +79,7 @@ export async function runProviderBatch(o: {
     return {
       ok: false,
       code: gate.code,
-      error: budgetMessage(gate.code, gate.retry_after, gate.model),
+      error: budgetMessage(gate.code, gate.retry_after),
     };
   const started = Date.now();
   let prompts: Prompt[] = [];
@@ -111,29 +110,6 @@ export async function runProviderBatch(o: {
     const maxTokens = capOutputTokens(gate, o.maxTokens);
     prompts = o.plan(maxTokens);
     if (prompts.length === 0) return await fail("error", "empty", budgetMessage("provider_error"));
-    // One shared reservation: raise it to the worst case of every planned call before any provider call.
-    if (prompts.length > 0) {
-      const planned = prompts.reduce(
-        (n, p) => n + AI_SCOPE_INSTRUCTIONS.length + 1 + p.system.length + p.user.length,
-        0,
-      );
-      const held = await raiseHold(o.supabaseAdmin as Admin, gate.id, planned, prompts.length);
-      if (!held.ok) {
-        const recorded = await settle({
-          status: "cancelled",
-          latencyMs: Date.now() - started,
-          ...NO_PROVIDER_USAGE,
-          error: `hold_refused:${held.code}`,
-        });
-        if (!recorded)
-          return { ok: false, code: "usage_unrecorded", error: USAGE_UNRECORDED_MESSAGE };
-        return {
-          ok: false,
-          code: held.code,
-          error: budgetMessage(held.code, held.retry_after, held.model),
-        };
-      }
-    }
     for (const p of prompts) {
       let out = "";
       let finish = "";

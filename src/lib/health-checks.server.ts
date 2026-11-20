@@ -88,7 +88,7 @@ export async function checkAi(svc: DueService, deps: HealthDeps): Promise<CheckR
     error_code: string | null;
     latency_ms: number | null;
   }[];
-  // Budget/quota refusals are our own policy, not provider health.
+  // Limit/quota refusals are our own policy, not provider health.
   const provider = rows.filter(
     (r) =>
       r.status === "ok" || !/quota|limit|blocked|budget|unpriced|disabled/.test(r.error_code ?? ""),

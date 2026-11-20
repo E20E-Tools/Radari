@@ -1,12 +1,11 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 
-// Shared assistant runner: full-payload hold before any paid call, provider abort on Stop/disconnect,
+// Shared assistant runner: one admission before any paid call, provider abort on Stop/disconnect,
 // settlement exactly once, and no answer text before settlement. Database, provider and guards are faked.
 type Call = { fn: string; args: Record<string, unknown> };
 const S = {
   admin: [] as Call[],
   fetched: 0,
-  raise: true,
   providerAborted: false,
   mode: "ok" as "ok" | "hang" | "retry" | "retry-network",
   finishFails: false,
@@ -51,13 +50,6 @@ const supabaseAdmin = {
           log_prompts: false,
           remaining_today: 4,
         },
-        error: null,
-      };
-    if (fn === "ai_hold_raise")
-      return {
-        data: S.raise
-          ? { ok: true, hold_usd: 0.01 }
-          : { ok: false, code: "org_spend_limit", retry_after: 60 },
         error: null,
       };
     if (fn === "ai_finish_observed")
@@ -128,7 +120,6 @@ beforeEach(() =>
   Object.assign(S, {
     admin: [],
     fetched: 0,
-    raise: true,
     providerAborted: false,
     mode: "ok",
     finishFails: false,
@@ -136,27 +127,16 @@ beforeEach(() =>
   }),
 );
 
-test("hold is raised to the full provider payload (instructions + context + turns) before the paid call", async () => {
+test("one admission for the user turns, then exactly one settlement after the paid call", async () => {
   const res = await runAssistant(data, ctx);
   expect(res.ok).toBe(true);
   const begin = S.admin.find((c) => c.fn.startsWith("ai_begin"));
-  const raise = S.admin.find((c) => c.fn === "ai_hold_raise");
-  const userChars = data.messages[0]!.content.length;
-  expect(begin?.args["_input_chars"]).toBe(userChars);
-  expect(Number(raise?.args["_input_chars"])).toBeGreaterThan(userChars + 200);
-  expect(S.admin.findIndex((c) => c.fn === "ai_hold_raise")).toBeLessThan(
+  expect(begin?.args["_input_chars"]).toBe(data.messages[0]!.content.length);
+  expect(S.admin.findIndex((c) => c.fn.startsWith("ai_begin"))).toBeLessThan(
     S.admin.findIndex((c) => c.fn === "ai_finish_observed"),
   );
+  expect(S.admin.some((c) => c.fn === "ai_hold_raise")).toBe(false);
   expect(finishes()).toHaveLength(1);
-});
-
-test("a refused reservation increase makes no paid call and releases the hold once", async () => {
-  S.raise = false;
-  const res = await runAssistant(data, ctx);
-  expect(res).toMatchObject({ ok: false, code: "org_spend_limit" });
-  expect(S.fetched).toBe(0);
-  expect(finishes()).toHaveLength(1);
-  expect(finishes()[0]?.args["_status"]).toBe("cancelled");
 });
 
 test("Stop/disconnect aborts the provider and settles exactly once as cancelled; no text crosses", async () => {
@@ -178,29 +158,22 @@ test("Stop/disconnect aborts the provider and settles exactly once as cancelled;
   expect(phases).toEqual(["checking", "generating"]);
 });
 
-/** Known-zero usage: explicit zeros stop ai_finish estimating tokens/spend from input_chars. */
+/** Known-zero usage: explicit zeros stop ai_finish estimating tokens from input_chars. */
 const ZERO = {
   _tokens_in: 0,
   _tokens_out: 0,
-  _cost: 0,
   _calls: 0,
   _estimated: false,
   _output_chars: 0,
 };
 
-test("refused hold records explicit zero tokens, cost and calls", async () => {
-  S.raise = false;
-  await runAssistant(data, ctx);
-  expect(finishes()[0]?.args).toMatchObject({ ...ZERO, _error: "hold_refused:org_spend_limit" });
-});
-
 test("abort before the provider fetch records known-zero usage and never fetches", async () => {
   const stop = new AbortController();
-  // Abort after admission (when the hold is raised) but before the paid request.
+  // Abort right after admission, before the paid request.
   const orig = supabaseAdmin.rpc;
   supabaseAdmin.rpc = async (fn, args) => {
     const r = await orig(fn, args);
-    if (fn === "ai_hold_raise") stop.abort();
+    if (fn.startsWith("ai_begin")) stop.abort();
     return r;
   };
   try {
@@ -239,7 +212,6 @@ test("once the provider was contacted, unknown usage stays estimated (never fabr
   });
   const a = finishes()[0]!.args;
   expect(a["_calls"]).toBe(1);
-  expect(a["_cost"]).toBeNull();
   expect(Number(a["_tokens_in"])).toBeGreaterThan(0);
 });
 
@@ -262,7 +234,7 @@ for (const mode of ["retry", "retry-network"] as const) {
     expect(S.fetched).toBe(2);
     expect(result.ok).toBe(mode === "retry");
     expect(finishes()).toHaveLength(1);
-    expect(finishes()[0]?.args).toMatchObject({ _calls: 2, _estimated: true, _cost: null });
+    expect(finishes()[0]?.args).toMatchObject({ _calls: 2, _estimated: true });
     expect(Number(finishes()[0]?.args["_tokens_in"])).toBeGreaterThan(5);
     if (!result.ok) expect("reply" in result).toBe(false);
   });

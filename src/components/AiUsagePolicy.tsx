@@ -10,14 +10,13 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import type { UsageSummary } from "@/lib/ai-budget-view";
 import { useI18n } from "@/lib/i18n";
 
-type Limits = UsageSummary["settings"];
+/** Shape returned by ai_usage_policy(). */
+type Limits = { user_daily: number; applies_to: "non_admins" };
 
 export function AiUsagePolicy() {
   const { tx } = useI18n();
-  const num = (n: number) => n.toLocaleString("en-US");
   const [limits, setLimits] = useState<Limits | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -78,12 +77,7 @@ export function AiUsagePolicy() {
             </p>
           </section>
           <section className="space-y-2">
-            <h3 className="font-semibold">{tx("Current usage limits")}</h3>
-            <p>
-              {tx(
-                "Admins and editors have no personal per-minute, daily or monthly request-count quota. Site-wide limits, concurrency, request-size limits and acceptable-use safeguards still apply to them.",
-              )}
-            </p>
+            <h3 className="font-semibold">{tx("Current usage limit")}</h3>
             {loading && <p role="status">{tx("Loading current limits…")}</p>}
             {failed && (
               <div role="alert">
@@ -99,49 +93,16 @@ export function AiUsagePolicy() {
               </div>
             )}
             {limits && (
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
-                <div>
-                  <dt className="text-muted-foreground">{tx("Other signed-in users")}</dt>
-                  <dd>
-                    {tx("{a} requests/minute · {b} daily · {c} monthly", {
-                      a: limits.user_per_minute,
-                      b: limits.user_daily,
-                      c: num(limits.user_monthly),
-                    })}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{tx("Whole site, including staff")}</dt>
-                  <dd>
-                    {tx("{a} daily · {b} monthly", {
-                      a: num(limits.org_daily),
-                      b: num(limits.org_monthly),
-                    })}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{tx("Simultaneous requests")}</dt>
-                  <dd>
-                    {tx("{a} per account · {b} site-wide", {
-                      a: limits.user_concurrent,
-                      b: limits.org_concurrent,
-                    })}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">{tx("Request size & time")}</dt>
-                  <dd>
-                    {tx("{a} characters at admission · {b}s timeout", {
-                      a: num(limits.max_input_chars),
-                      b: limits.timeout_ms / 1000,
-                    })}
-                  </dd>
-                </div>
-              </dl>
+              <p>
+                {tx(
+                  "Each signed-in user who is not an admin can make {n} AI requests per day. Admins and the site's own AI services have no limit.",
+                  { n: limits.user_daily.toLocaleString("en-US") },
+                )}
+              </p>
             )}
             <p>
               {tx(
-                "Daily and monthly counters reset at the database's day and month boundaries. Admitted requests count even if the provider fails; retries can also consume provider credits. Different AI tools may have smaller input limits or different answer sizes.",
+                "The daily counter resets at the database's day boundary. Admitted requests count even if the provider fails.",
               )}
             </p>
           </section>
@@ -149,7 +110,7 @@ export function AiUsagePolicy() {
             <h3 className="font-semibold">{tx("Temporary pauses & suspensions")}</h3>
             <p>
               {tx(
-                "5 scope or unsafe-use violations within 10 minutes, or 10 rate/concurrency denials within one minute, suspend AI access for 15 minutes. Low-confidence scope detections count half as much. The suspension affects AI only, not the rest of the site.",
+                "To stop abuse, one account can run at most two answers at once and six per minute. 5 scope or unsafe-use violations within 10 minutes, or 10 of these denials within one minute, suspend AI access for 15 minutes. The suspension affects AI only, not the rest of the site.",
               )}
             </p>
             <p>
@@ -157,44 +118,13 @@ export function AiUsagePolicy() {
                 "Detection is automated and may be wrong. Wait for expiry or ask an administrator to review the suspension; early releases are audited.",
               )}
             </p>
-            {limits && (
-              <p>
-                {tx(
-                  "The provider is paused after {n} consecutive failures for {s} seconds. Quota pauses last until the relevant counter resets.",
-                  { n: limits.breaker_failures, s: limits.breaker_cooldown_s },
-                )}
-              </p>
-            )}
           </section>
           <section className="space-y-2">
-            <h3 className="font-semibold">{tx("Cost & privacy limitations")}</h3>
-            {limits && (
-              <p>
-                {limits.org_monthly_usd > 0
-                  ? tx(
-                      "The site stops new admissions once recorded monthly provider costs reach ${amount}.",
-                      { amount: Number(limits.org_monthly_usd).toFixed(2) },
-                    )
-                  : tx(
-                      "The recorded-dollar spending gate is disabled; request-count and safety limits still apply.",
-                    )}
-              </p>
-            )}
+            <h3 className="font-semibold">{tx("Privacy")}</h3>
             <p>
               {tx(
-                "This is not a guaranteed invoice cap: only costs reported and recorded by the provider are counted. AI Gateway credits and unreported provider costs may be absent; requests already running can exceed the recorded threshold. Manage provider credits and billing separately.",
-              )}
-            </p>
-            <p>
-              {tx(
-                "AI receives your submitted text and relevant public radar context. Security events store violation codes and times, not question text.",
-              )}
-              {limits &&
-                ` ${
-                  limits.log_prompts
-                    ? tx("Question-text logging is currently enabled.")
-                    : tx("Question-text logging is currently disabled.")
-                }`}{" "}
+                "AI receives your submitted text and relevant radar context. The site records that a request was made and how many tokens it used, never the question text. Security events store violation codes and times only.",
+              )}{" "}
               {tx("Conversation history may remain in your browser until cleared or you sign out.")}
             </p>
           </section>

@@ -1,6 +1,6 @@
 import { NO_PROVIDER_USAGE, readUsage, UsageTally } from "@/lib/ai-usage";
 export { NO_PROVIDER_USAGE };
-import { providerFromUrl } from "@/lib/ai-cost";
+import { providerFromUrl } from "@/lib/ai-providers";
 import { readCappedText } from "@/lib/http-guard";
 import { providerEnv, providerRequestFields, resolveProviderKey } from "@/lib/ai-provider-key";
 import { type assistantRequestSchema } from "./assistant-request";
@@ -20,7 +20,6 @@ import {
   capOutputTokens,
   fetchWithBudget,
   finishAi,
-  raiseHold,
   USAGE_UNRECORDED_MESSAGE,
   isTimeout,
 } from "@/lib/ai-budget";
@@ -119,7 +118,7 @@ export async function runAssistant(
       ok: false,
       code: gate.code,
       retryAfter: gate.retry_after,
-      error: budgetMessage(gate.code, gate.retry_after, gate.model),
+      error: budgetMessage(gate.code, gate.retry_after),
     };
 
   let settlementAttempted = false;
@@ -169,25 +168,6 @@ export async function runAssistant(
       hasEvidence: relevant.length > 0,
     });
     inputForUsage = instructions.length + inputChars;
-    // The admission hold was priced on the user turns (keeps the per-turn size limit). Raise the same
-    // reservation to the full bounded provider payload (instructions + retrieved context + turns)
-    // before any paid call; a refusal releases the hold without contacting the provider.
-    const held = await raiseHold(supabaseAdmin as never, gate.id, inputForUsage, 1);
-    if (!held.ok) {
-      settlementAttempted = true;
-      await finishAi(supabaseAdmin as never, gate.id, {
-        status: "cancelled",
-        latencyMs: Date.now() - started,
-        ...NO_PROVIDER_USAGE,
-        error: `hold_refused:${held.code}`,
-      });
-      return {
-        ok: false,
-        code: held.code,
-        retryAfter: held.retry_after,
-        error: budgetMessage(held.code, held.retry_after, held.model),
-      };
-    }
     if (options.signal?.aborted) {
       settlementAttempted = true;
       await finishAi(supabaseAdmin as never, gate.id, {

@@ -6,7 +6,6 @@
 export type TokenUsage = {
   tokensIn: number;
   tokensOut: number;
-  cost: number | null;
   requestId?: string;
 };
 
@@ -23,11 +22,7 @@ export function readUsage(raw: unknown): TokenUsage | null {
   if (tin === null && tout !== null && total !== null) tin = Math.max(0, total - tout);
   if (tout === null && tin !== null && total !== null) tout = Math.max(0, total - tin);
   if (tin === null || tout === null) return null;
-  const cost =
-    typeof u["cost"] === "number" && Number.isFinite(u["cost"]) && u["cost"] >= 0
-      ? u["cost"]
-      : null;
-  return { tokensIn: tin, tokensOut: tout, cost };
+  return { tokensIn: tin, tokensOut: tout };
 }
 
 /** Usage carried by one streamed event: chat chunks put it on `usage`, Responses on `response.usage`. */
@@ -49,7 +44,6 @@ export const estimateTokens = (chars: number) => Math.ceil(Math.max(0, chars) / 
 export class UsageTally {
   tokensIn = 0;
   tokensOut = 0;
-  cost: number | null = 0;
   estimated = false;
   calls = 0;
   requestIds: string[] = [];
@@ -59,19 +53,16 @@ export class UsageTally {
       if (usage.requestId && this.requestIds.length < 1000) this.requestIds.push(usage.requestId);
       this.tokensIn += usage.tokensIn;
       this.tokensOut += usage.tokensOut;
-      this.cost = this.cost !== null && usage.cost !== null ? this.cost + usage.cost : null;
     } else {
       this.tokensIn += estimateTokens(inputChars);
       this.tokensOut += estimateTokens(outputChars);
       this.estimated = true;
-      this.cost = null;
     }
   }
   /** Fields for finishAi; empty when no call was made (the database then estimates). */
   fields(): {
     tokensIn?: number;
     tokensOut?: number;
-    cost?: number | null;
     tokensEstimated?: boolean;
     requestIds?: string[];
     calls?: number;
@@ -80,7 +71,6 @@ export class UsageTally {
     return {
       tokensIn: this.tokensIn,
       tokensOut: this.tokensOut,
-      cost: this.cost,
       tokensEstimated: this.estimated,
       requestIds: this.requestIds,
       calls: this.calls,
@@ -90,13 +80,12 @@ export class UsageTally {
 
 /**
  * Known-zero usage for exits before any provider request was issued: without explicit zeros the
- * database estimates tokens from input_chars and could record spend for a call that never happened.
+ * database estimates tokens from input_chars for a call that never happened.
  */
 export const NO_PROVIDER_USAGE = {
   outputChars: 0,
   tokensIn: 0,
   tokensOut: 0,
-  cost: 0,
   tokensEstimated: false,
   calls: 0,
 } as const;
