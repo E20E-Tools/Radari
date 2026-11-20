@@ -1,0 +1,66 @@
+import { useI18n } from "@/lib/i18n";
+import { Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeading } from "@/components/PageHeading";
+import { AdminMfaRequired } from "@/components/AdminMfaRequired";
+import { ERROR_RETENTION_DAYS } from "@/lib/error-monitoring";
+import { getMonitoringAccess } from "@/lib/monitoring.functions";
+import { Errors } from "./monitoring/Errors";
+import { Services } from "./monitoring/Services";
+
+export function MonitoringPage() {
+  const { tx } = useI18n();
+  const loadAccess = useServerFn(getMonitoringAccess);
+  const access = useQuery({ queryKey: ["monitoring-access"], queryFn: () => loadAccess() });
+  return (
+    <AdminMfaRequired>
+      <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
+        <div className="space-y-1">
+          <PageHeading>{tx("Monitoring")}</PageHeading>
+          <p className="text-sm text-muted-foreground">
+            {tx(
+              "Application errors and the health of the services the radar depends on. Error records and check history are kept for {ERROR_RETENTION_DAYS} days. Sensitive values are removed before anything is stored.",
+              { ERROR_RETENTION_DAYS },
+            )}
+          </p>
+        </div>
+        {access.isLoading && (
+          <p className="text-sm text-muted-foreground">{tx("Checking access…")}</p>
+        )}
+        {access.error && (
+          <p className="text-sm text-destructive">{tx("Unable to check access.")}</p>
+        )}
+        {access.data && !access.data.allowed && (
+          <p className="text-sm text-muted-foreground">
+            {tx(
+              "You do not have access to monitoring. Ask an administrator to add you as a security viewer.",
+            )}
+          </p>
+        )}
+        {access.data?.admin && (
+          <p className="text-sm">
+            <Link to="/dependency-monitoring" className="text-primary underline">
+              {tx("View dependency scan results")}
+            </Link>
+          </p>
+        )}
+        {access.data?.allowed && (
+          <Tabs defaultValue="services">
+            <TabsList>
+              <TabsTrigger value="services">{tx("Services")}</TabsTrigger>
+              <TabsTrigger value="errors">{tx("Errors")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="services">
+              <Services admin={access.data.admin} />
+            </TabsContent>
+            <TabsContent value="errors">
+              <Errors admin={access.data.admin} />
+            </TabsContent>
+          </Tabs>
+        )}
+      </div>
+    </AdminMfaRequired>
+  );
+}

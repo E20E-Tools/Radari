@@ -1,0 +1,45 @@
+# Interface — agent rules
+
+## root-04
+
+- Keyboard: shared Buttons, aria-pressed filters, Radix dialogs/tabs.
+
+## root-05
+
+- Root owns main around Outlet and the non-embed footer; pages never duplicate main/footer.
+
+## root-06
+
+- Content pages use PageHeading.
+
+## root-25
+
+- English-only UI (owner decision 2026-11-18): no language switch, always `<html lang="en" dir="ltr">`; stored or URL language values are ignored. `useI18n()` `t()`/`tx()` are English pass-through helpers; There is no `lang`/`dir` in the context; `tp()`/`pick()` only read stored [English, Arabic] content. Do not add Arabic text, `*Ar` UI, RTL variants or Arabic fonts. Arabic DB columns stay but are unused. Why: owner removed Arabic support.
+
+## root-51
+
+- Legacy browser data download-only; components never write radar items.
+
+## components-01
+
+- Item details: Radix Dialog; blips open on Enter/Space; no drag. Quick panel = fixed summary order (header → verdict → attention chips → should I use it → key facts → overview → last change → actions) via `item-detail/quick-parts.tsx` (QuickBody) for all layouts; long content (guidance groups, AI, assessments, usage, timeline, discussion) lives on /tech/$itemId (gradient hero + mini-radar; sticky nav lists only sections with content: Overview, Guidance, Details, Usage, Governance, Discussion), which reuses useItemDetailModel for gates and lazy-loads heavy panels. Pure rules in `lib/tech-summary.ts`.
+
+## components-06
+
+- Charts: screen-reader tables/summaries; decorative SVG hit regions stay out of the accessibility tree.
+
+## components-07
+
+- Reports use progressive disclosure for advanced options; keep the preview mounted for print and Word capture even when hidden on screen.
+
+## components-09
+
+- SiteHeader layout: brand start, nav middle (route-active pills, mega-menus with icon/description), utilities end (quick-finder search with Ctrl K hint, Help menu, theme toggle, account avatar menu); mobile uses one sheet. Items come only from `visibleMenu` (settings.navMenu); icons/descriptions are a display map in `lib/nav-meta.ts` with fallback; retired pages are hidden at render via `stripRemovedPages`, never by editing stored menus; MenuEditor strips them the same way when loading a saved menu so it stays editable instead of falling back to the default. Header site name: phones clamp it to two lines, `sm`+ uses one line with an ellipsis, the full name stays in the link text and `title`, and the brand column is width-capped from `lg` so a long admin-set name never pushes navigation or utilities off-screen. Why: a fixed-height brand column previously cut wrapped names mid-line.
+
+## components-11
+
+- Analyze pages (/ai-suggest, /trends, /history, /timeline, /compare, /inspector, /dependencies) share `analyze/AnalyzePage.tsx` (header, sub-nav, KPIs, cards, FilterToolbar, empty/error/skeleton states); pure filter/period/diff/Sankey rules live in `lib/analyze.ts`. Sub-nav is display only — each route keeps its own feature/role gates.
+
+## arabic-switch
+
+- Retired 2026-11-18 with Arabic support; `settings.arabicEnabled`/`arabicEnabled` in the public config remain stored but unused.

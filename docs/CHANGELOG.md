@@ -1,0 +1,122 @@
+# Changelog
+
+## 2026-11-18 — Batch B4: demo-import check, new-version notice, typed RPC, final regression
+
+- Demo-import browser check now opens the Demo data panel in Manage > Import (real panel verified read-only in the preview: load, preview, cancel).
+- New-version notice: build ID at `/version.json` (opaque, no-store); tabs re-check on focus, at most every 10 minutes while visible, and after failed server calls; dismissible English banner with Reload, never auto-reloads; skipped offline, 5 s request timeout; no CSP change. Unit + browser tests (guest and admin).
+- Typed RPC finished: `scripts/rpc-inventory.ts` (TypeScript checker) reports 0 unsafe calls; 3 documented loose calls for functions absent from generated types (legacy `ai_begin`/`ai_begin_scheduled`, staged `member_activity_stats`, staged `request_workspace_*`).
+- Regression scripts aligned with English-only (batch-f Teams card) and the reviewed guest relationship-links function added to the e2e anon allowlist. OPEN-ITEMS: Arabic stored-text item closed; publish decision added. No publishing, flags, email or schema changes.
+
+## 2026-11-18 — Batch B3: Arabic removed from data, minutes, notices, AI and exports
+
+- Editors no longer show Arabic inputs; saves pass stored `*Ar`/`*_ar` values through unchanged (criteria, minutes `body_ar`, sheet updates). Live read-only check: no visible record had empty English with Arabic text, so all Arabic display fallbacks were removed.
+- Minutes, print page and pre-read pack email are English only. Notifications show `title_en`; account, weekly and recovery notices pass the English text where a DB function still requires an Arabic argument. Teams cards are English only.
+- AI prompts, assistant context/retrieval/starters, insights, placement suggestions and monthly review are English only; Arabic typed input is not blocked. Unused Arabic switches removed from AI message helpers.
+- Sheet import ignores Arabic columns/headers (old files still import); full/compare exports and public API v1/radar export omit Arabic fields (noted in API docs). Help booklet has no Arabic text but mentions an "Arabic edition" (report only).
+- Non-test `src` files with Arabic script: 0. No schema changes, Arabic data deletion, publishing, flags or email.
+
+## 2026-11-18 — Batch B2: Arabic interface branches removed
+
+- Every Arabic/RTL branch in `src/components` and `src/routes` reduced to its English path (Arabic literals, `dir` flips, `ar` props and two-language label helpers removed); Signature theme cards, ADR viewer, Strata decor, settings search and period labels are English-only.
+- i18n compatibility removed: `Lang` is `"en"` only, `lang`/`dir` left the context, and `pairLang`/`pickLang`/`dirArrow`/`dateLocale`/`AR_LOCALE`/`translateUi` deleted. `tp()`/`pick()` stay only to read stored [English, Arabic] content (B3).
+- Browser scripts test English only. Remaining Arabic is limited to B3 areas (minutes/print, AI, notifications/emails/webhooks/credentials, import, stored data fields). No DB, publishing, flags or email changes.
+
+## 2026-11-18 — Batch B1: review baseline hardening + English-only foundation
+
+- Part 0: migration 0121 backfills missing review baselines (first change event, Riyadh), records a baseline on every item creation path, and skips re-validating a stewardship insert that only mirrors the item date. Live: 24/24 baselines, 0 date mismatches.
+- Part 1: Arabic removed from the interface — no language switch, `<html lang="en" dir="ltr">`, stored/URL `ar` ignored, Arabic dictionaries, RTL variants/rules and the Arabic font removed. `lang`/`dir` stay as constants until B2.
+- Arabic-only tests removed; Home visual/font and builder suites now cover LTR only; new English-only browser acceptance. Arabic DB columns untouched; no publishing, flags or email.
+
+## 2026-11-18 — Batch A follow-up
+
+- Owner-approved review-date synchronization applied as 0120; live dates and private helper grants verified.
+- Non-admin owner regression added on disposable database; email protection and incremental RPC work tracked separately.
+- No publishing, feature-flag changes, or email activation. [Evidence](archive/FIXES-2026-11-18-A-FOLLOWUP.md).
+
+One entry per batch or review, newest first. Detail lives in the linked archived record; open gates are in [OPEN-ITEMS](OPEN-ITEMS.md).
+
+## 2026-11-18 — Owner fixes batch A
+
+- Analytics CSP permits same-origin scripts while retaining inline nonces and denied inline handlers.
+- Work proceeds in six separately checked commits; review-date SQL awaits owner approval before application.
+- No publishing, feature changes or email activation. [Per-item evidence](archive/FIXES-2026-11-18-A.md).
+
+## 2026-11-17 — Radar screen: Local time panel removed
+
+- The Mission radar no longer draws the decorative "Local time" clock/date panel; Rings, Technologies, System status and Target lock are unchanged (all decorative and `aria-hidden`).
+- Code only: `src/components/radar/stage/MissionDecor.tsx`, no migration, no data change. The corner "Over time" link stays as it was — the owner picked the clock panel as the box to hide.
+- Checks: typecheck 0, lint 0, test:unit 0, check:migrations 0; home-layout DB 12/12, home-layout pixel/font parity, home builder browser and radar relations all pass.
+
+## 2026-11-17 — Improvement batch 3 (maintainability, no behaviour change)
+
+- Committee server functions split from one 1,802-line file into a private shared helper plus seven modules; export names, middleware, feature guards, admin checks and rate-limit keys unchanged (69e3ab7d). Server-function IDs follow file paths, so publish at a quiet time; open tabs need a reload.
+- Committee and monitoring database calls are typed against the generated schema (`src/lib/typed-rpc.ts`); a wrong function, argument name or type now fails the typecheck. Documented per-function nullable overrides only (c173abf9).
+- AgendaItemPage, MeetingWorkspace, SiteHeader, RadarChart and HomePageBuilder split into sibling components and hooks with identical markup, ARIA, keyboard behaviour and test ids; the translation-coverage test now scans the new files.
+- Checks: typecheck 0, lint 0, test:unit 0, check:migrations 0; committee DB/browser suites, ops-monitoring 13/13, settings/header/customer-UX/about browser checks, radar relations, theme save, home-layout browser and pixel/font parity all pass.
+
+## 2026-11-17 — Improvement batch 2
+
+- Monthly evaluation reminder fixed and switched on: month-only history dates (`2026-10`) now read as the first of the month, unreadable dates are ignored (migration 0118, `history_date`).
+- Owner lifted the live-notification hold for the evaluation reminder only (in-app); delivery released, feature on (audited), schedule `evaluation-reminder` resumed. First send: Tue 1 Dec 2026 ~09:00 Riyadh.
+- Dry run 2026-12-01 / 180 days: 2 recipients (both editors), 12 overdue technologies; outbox unchanged (54, none today).
+- Documentation consolidated: this changelog, [OPEN-ITEMS](OPEN-ITEMS.md), batch/review/closed readiness docs archived, agent rules trimmed, one-off scripts moved to `scripts/archive/`.
+- Checks: typecheck 0, lint 0, test:unit 0 (1,815 pass), check:migrations 0; reminder suite 11/11, date rehearsal 4/4.
+
+## 2026-11-17 — Improvement batch 1
+
+- "New" badge expires after 90 days or the first completed review (`effectiveStatus`, migration 0117 status dates); stored data unchanged.
+- Performance: 91 policies use `(select auth.uid())`, 19 foreign-key indexes (0116); committee meeting detail loads in parallel.
+- Unused features turned off (api_keys, team_usage, saved_views, discussion, tech_feedback); data kept. [Detail](archive/REVIEW-2026-11-17.md#improvement-batch-1-17-nov-2026-after-5f59f24d)
+
+## 2026-11-17 — Final review fixes (code and database)
+
+- Committee rate-limit keys, governance policy editor restored, unused code removed, sitemap and CSP narrowed (c5a45d59).
+- Least-privilege anonymous grants, editions/citations retired, data cleanup, health-check schedule (0115); health checks answer within the scheduler limit. [Detail](archive/REVIEW-2026-11-17.md)
+
+## 2026-11-15 — Code, security and UX review
+
+- Home Builder tests, sorting, undo/redo, pixel and font-glyph acceptance restored; customer UX fixes for favorites, assistant storage and Stop/Close.
+- Disposable test lifecycle and authorization fixes; full-suite accounting with real exit codes. [Detail](archive/REVIEW-2026-11-15.md)
+
+## 2026-11-10 — Code, technical and security review
+
+- Prioritised findings fixed, code/asset removals, retention alignment (0093).
+- Follow-ups from the external reviews of 12 and 14 Nov. [Detail](archive/REVIEW-2026-11-10.md)
+
+## 2026-11-14/17 — Improvement batch G: governance committee
+
+- Quorum and majority rules tied to votes, set-up wizard, sample members, self-approval off.
+- Conflicts of interest, linked accounts, e-voting, circulation, register and follow-up; pack/minutes (0111–0113). Notices stay held. [Detail](archive/IMPROVEMENT-BATCH-G.md)
+
+## 2026-11-14 — Improvement batch F: request transparency and Teams
+
+- Request SLA targets (working days), stage tracker, overdue-first queues and per-stage in-app notices.
+- Microsoft Teams channel queue (secret-name only); email and Teams delivery await owner actions (0109). [Detail](archive/IMPROVEMENT-BATCH-F.md)
+
+## 2026-11-14 — Improvement batch E: unmet searches and page feedback
+
+- Private unmet-search insights and page feedback with admin views and monthly summary (0108). [Detail](archive/IMPROVEMENT-BATCH-E.md)
+
+## 2026-11-14 — Improvement batch D: bilingual interface
+
+- English/Arabic coverage across shared UI with RTL; database-stored notices fall back to Arabic templates. [Detail](archive/IMPROVEMENT-BATCH-D.md)
+
+## 2026-11-14 — Improvement batch C: adoption
+
+- Home-only first-visit tour with Help replay; monthly evaluation reminder planner, preview and opt-in email (0107), held until owner release. [Detail](archive/IMPROVEMENT-BATCH-C.md)
+
+## 2026-11-14 — Improvement batch B: radar assistant
+
+- Progressive authenticated answers with settled Stop, safe citations, public-data starters and deterministic retrieval. [Detail](archive/IMPROVEMENT-BATCH-B.md)
+
+## 2026-11-14 — Improvement batch A: tooling and agent context
+
+- Cached ESLint and Prettier CI steps; instruction rules relocated into topic docs; completed notes archived. [Detail](archive/IMPROVEMENT-BATCH-A.md)
+
+## 2026-11-18 — OpenAI (ChatGPT) model provider
+
+- Settings → AI model: OpenAI added to the approved provider list (key read only from `OPENAI_API_KEY`), OpenAI presets, and an admin-only "Load latest OpenAI models" list. OpenAI requests use `max_completion_tokens` and reasoning effort for GPT-5+/o-series. No DB change; not published.
+
+## 2026-11-18 — Expired sessions go to sign-in; security suite green
+- Protected pages clear an expired/revoked stored session and redirect to sign-in (not home or "unavailable"); a failed feature-flag read no longer redirects to "unavailable". Guests unchanged.
+- Security e2e: viewer import step no longer waits for /manage (viewers land on home); suite 73/73.

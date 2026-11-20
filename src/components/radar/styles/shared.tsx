@@ -1,0 +1,87 @@
+import { RING_OUTER } from "@/lib/radar-geometry";
+import type { QuadrantLabelProps } from "./types";
+import { fitLabel, labelRoom } from "./geometry";
+
+export function PlainQuadrantLabel({
+  x,
+  y,
+  anchor,
+  label,
+  active,
+  mono,
+}: QuadrantLabelProps & { mono?: boolean }) {
+  const shown = fitLabel(label, labelRoom(x, anchor), mono ? 6.7 : 6.2);
+  return (
+    <text
+      x={x}
+      y={y}
+      textAnchor={anchor}
+      className={`text-[11px] font-semibold ${mono ? "font-mono" : ""} ${active ? "underline" : ""}`}
+      style={active ? { textUnderlineOffset: 4 } : undefined}
+      fill="var(--color-foreground)"
+    >
+      {shown !== label && <title>{label}</title>}
+      {shown}
+    </text>
+  );
+}
+
+export function RingCircles({
+  fill,
+  stroke = "var(--color-border)",
+  dash,
+  width = 1,
+  className = "radar-ring-line",
+}: {
+  fill: (i: number) => string;
+  stroke?: string;
+  dash?: string;
+  width?: number;
+  className?: string;
+}) {
+  return (
+    <>
+      {[3, 2, 1, 0].map((i) => (
+        <circle
+          key={i}
+          r={RING_OUTER[i]}
+          fill={fill(i)}
+          stroke={stroke}
+          strokeWidth={width}
+          strokeDasharray={dash}
+          strokeLinecap="round"
+          className={`${className} radar-intro-ring`}
+          style={{ "--ring-i": i } as React.CSSProperties}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Rotating group via SMIL so all styles share the 8s sweep clock. */
+export function Rotating({
+  dur = "8s",
+  children,
+  className = "",
+}: {
+  dur?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <g
+      aria-hidden="true"
+      className={`radar-animation pointer-events-none motion-reduce:hidden print:hidden ${className}`}
+    >
+      {children}
+      <animateTransform
+        attributeName="transform"
+        type="rotate"
+        from="0 0 0"
+        to="360 0 0"
+        dur={dur}
+        repeatCount="indefinite"
+      />
+    </g>
+  );
+}

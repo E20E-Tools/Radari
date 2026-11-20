@@ -1,0 +1,211 @@
+import { useMemo } from "react";
+import { Link } from "@tanstack/react-router";
+import { ADMIN_MFA_ANCHOR } from "@/lib/sign-in-cards";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleDashed } from "lucide-react";
+import { useRadarStore } from "@/lib/radar-store";
+import { useI18n } from "@/lib/i18n";
+import { useAuth } from "@/lib/auth";
+import { useFeatures } from "@/lib/feature-provider";
+import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
+import { computeIndicators, countIndicators, type IndicatorKind } from "@/lib/radar-indicators";
+import { useDependencyStatus } from "../use-dependency-status";
+import { dependencyCheck, ssoStatus } from "@/lib/security-checklist";
+import { UnmetSearchesKpi } from "@/components/insights/UnmetSearchesKpi";
+import { OverdueRequestsKpi } from "@/components/requests/OverdueRequestsKpi";
+import { CommitteeReadinessKpi } from "@/components/committee/CommitteeRules";
+import { CommitteeFollowupKpi } from "@/components/committee/CommitteeFollowupKpi";
+
+const ATTENTION: { kinds: IndicatorKind[]; ind: IndicatorKind; title: string }[] = [
+  { kinds: ["review-overdue"], ind: "review-overdue", title: "Review overdue" },
+  { kinds: ["security-blocked"], ind: "security-blocked", title: "Security not approved" },
+  { kinds: ["security-pending"], ind: "security-pending", title: "Security pending review" },
+  { kinds: ["licence-review"], ind: "licence-review", title: "Licence needs review" },
+];
+
+type Check = {
+  ok: boolean | null;
+  title: string;
+  detail: string;
+  section: string;
+  hash?: string;
+};
+
+export default function OverviewSection() {
+  const { items, settings } = useRadarStore();
+  const { t, tx, tl } = useI18n();
+  const { isAdmin } = useAuth();
+  const features = useFeatures();
+  const counts = useMemo(() => {
+    const today = new Date();
+    return countIndicators(items.map((i) => computeIndicators(i, today)));
+  }, [items]);
+  const depsOn = isAdmin && features.allowed("dependency_monitoring");
+  const deps = useDependencyStatus(depsOn);
+
+  const checks: Check[] = [
+    {
+      ok: settings.requireAdminMfa === true,
+      title: tx("Admin MFA required"),
+      detail: settings.requireAdminMfa
+        ? tx("Admins confirm a second factor before using Settings.")
+        : tx("Off — admins can use Settings without a second factor."),
+      section: "sign-in",
+      hash: ADMIN_MFA_ANCHOR,
+    },
+    {
+      ok: !!(settings.ssoEnabled && settings.ssoDomain) || !!settings.allowedDomains?.length,
+      title: tx("SSO or allowed domains"),
+      detail:
+        settings.ssoEnabled && settings.ssoDomain
+          ? `${ssoStatus(settings)}.`
+          : settings.allowedDomains?.length
+            ? tx("Sign-up limited to {v}.", { v: settings.allowedDomains.join(", ") })
+            : tx("Not configured — any email can request access."),
+      section: "sign-in",
+    },
+  ];
+  if (depsOn) {
+    const dep = dependencyCheck(deps);
+    checks.push({
+      ok: dep.state === "unknown" ? null : dep.state === "ok",
+      title: tx("Dependency scan — {label}", { label: tl(dep.label) }),
+      detail: dep.detail,
+      section: "monitoring",
+    });
+  }
+
+  const recent = items
+    .flatMap((it) => (it.history ?? []).map((h) => ({ it, h })))
+    .sort((a, b) => String(b.h.date).localeCompare(String(a.h.date)))
+    .slice(0, 8);
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby="ov-rings" className="rounded-xl border border-border bg-card p-5">
+        <h3 id="ov-rings" className="font-display text-base font-semibold">
+          {tx("{length} technologies by ring", { length: items.length })}
+        </h3>
+        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {RINGS.map((r) => (
+            <li key={r} className="rounded-lg border border-border p-3">
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ backgroundColor: RING_COLOR_VAR[r] }}
+                  aria-hidden="true"
+                />
+                {t(`ring.${r}` as never)}
+              </span>
+              <span className="mt-1 block font-display text-2xl font-semibold">
+                {items.filter((i) => i.ring === r).length}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {isAdmin && features.allowed("unmet_searches") && <UnmetSearchesKpi />}
+      {isAdmin && features.allowed("request_sla") && <OverdueRequestsKpi />}
+      {isAdmin && features.allowed("governance_committee") && <CommitteeReadinessKpi />}
+      {isAdmin && features.allowed("governance_committee") && <CommitteeFollowupKpi />}
+
+      <section aria-labelledby="ov-attention">
+        <h3 id="ov-attention" className="mb-3 font-display text-base font-semibold">
+          {tx("Needs attention")}
+        </h3>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {ATTENTION.map((a) => {
+            const n = a.kinds.reduce((sum, k) => sum + counts[k], 0);
+            return (
+              <li key={a.ind}>
+                <Link
+                  to="/manage"
+                  search={{ section: "technologies", ind: a.ind }}
+                  className="flex h-full flex-col gap-1 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary"
+                >
+                  <span className="text-sm text-muted-foreground">{tl(a.title)}</span>
+                  <span
+                    className={`font-display text-2xl font-semibold ${n ? "text-destructive" : "text-foreground"}`}
+                  >
+                    {n}
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-1 text-xs font-medium text-primary">
+                    {tx("Show technologies")} <ArrowRight className="size-3.5" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section
+        aria-labelledby="ov-security"
+        className="rounded-xl border border-border bg-card p-5"
+      >
+        <h3 id="ov-security" className="font-display text-base font-semibold">
+          {tx("Security checklist")}
+        </h3>
+        <ul className="mt-3 divide-y divide-border">
+          {checks.map((c) => (
+            <li key={c.title} className="flex flex-wrap items-center gap-3 py-3">
+              {c.ok === null ? (
+                <CircleDashed className="size-5 text-muted-foreground" aria-hidden="true" />
+              ) : c.ok ? (
+                <CheckCircle2 className="size-5 text-primary" aria-hidden="true" />
+              ) : (
+                <AlertTriangle className="size-5 text-destructive" aria-hidden="true" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium text-foreground">
+                  {tl(c.title)}
+                  <span className="sr-only">
+                    {c.ok === null ? tx(" — unknown") : c.ok ? " — OK" : tx(" — needs attention")}
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">{tl(c.detail)}</p>
+              </div>
+              {c.ok !== true && (
+                <Link
+                  to="/manage"
+                  search={{ section: c.section }}
+                  {...(c.hash ? { hash: c.hash } : {})}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border px-3 text-sm font-medium hover:bg-accent"
+                >
+                  {tx("Fix")} <ArrowRight className="size-4" />
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="ov-recent" className="rounded-xl border border-border bg-card p-5">
+        <h3 id="ov-recent" className="font-display text-base font-semibold">
+          {tx("Recent updates")}
+        </h3>
+        {recent.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tx("No ring changes recorded yet.")}
+          </p>
+        ) : (
+          <ul className="mt-2 divide-y divide-border">
+            {recent.map(({ it, h }, i) => (
+              <li key={`${it.id}-${i}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                <span className="w-24 shrink-0 text-xs text-muted-foreground">{h.date}</span>
+                <Link
+                  to="/tech/$itemId"
+                  params={{ itemId: it.id }}
+                  className="min-w-0 flex-1 truncate text-foreground hover:underline"
+                >
+                  {it.name} · {t(`ring.${h.ring}` as never)} —{" "}
+                  <span className="text-muted-foreground">{tl(h.note)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

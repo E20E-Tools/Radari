@@ -1,0 +1,102 @@
+import { useI18n } from "@/lib/i18n";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useRadarStore } from "@/lib/radar-store";
+import { ownedBrandFile, unsavedUpload } from "@/lib/brand-logo";
+import { applySiteLook, siteLookFrom, validateSiteLook, type SiteLook } from "@/lib/site-look";
+import { useUnsavedForm } from "@/components/manage/unsaved-context";
+import { removeBrandFile, uploadLogo } from "./brand-storage";
+
+export interface SiteLookApi {
+  draft: SiteLook;
+  saved: SiteLook;
+  error: string;
+  uploading: boolean;
+  set: <K extends keyof SiteLook>(key: K, value: SiteLook[K]) => void;
+  replace: (next: SiteLook) => void;
+  upload: (file: File) => Promise<void>;
+  removeLogo: () => void;
+}
+
+/**
+ * Admin draft of the whole site look. Registers with the Settings shell, whose
+ * single Save writes it in one settings update.
+ */
+export function useSiteLook(): SiteLookApi {
+  const { tx } = useI18n();
+  const { settings, setSettings } = useRadarStore();
+  const saved = useMemo(() => siteLookFrom(settings), [settings]);
+  const savedKey = JSON.stringify(saved);
+  const [draft, setDraft] = useState(saved);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const latest = useRef({ draft, saved, settings });
+  latest.current = { draft, saved, settings };
+  // A stored change (save, realtime) restarts the draft from what is stored.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setDraft(saved), [savedKey]);
+  const dirty = JSON.stringify(draft) !== savedKey;
+
+  const set = <K extends keyof SiteLook>(key: K, value: SiteLook[K]) => {
+    setDraft((cur) => ({ ...cur, [key]: value }));
+    setError("");
+  };
+  const save = async () => {
+    const { draft: d, saved: s, settings: current } = latest.current;
+    const msg = validateSiteLook(d);
+    if (msg) {
+      setError(msg);
+      toast.error(msg);
+      return false;
+    }
+    setBusy(true);
+    try {
+      const ok = await setSettings(applySiteLook(current, d));
+      if (ok && s.logo !== d.logo) await removeBrandFile(ownedBrandFile(s.logo));
+      if (!ok) toast.error(tx("Site look not saved — try again."));
+      return ok;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const discard = () => {
+    const { draft: d, saved: s } = latest.current;
+    void removeBrandFile(unsavedUpload(d.logo, s.logo));
+    setDraft(s);
+    setError("");
+  };
+  useUnsavedForm("site-look", { dirty, busy: busy || uploading, save, discard });
+
+  return {
+    draft,
+    saved,
+    error,
+    uploading,
+    set,
+    replace: (next) => {
+      setDraft(next);
+      setError("");
+    },
+    upload: async (file) => {
+      setUploading(true);
+      try {
+        const path = await uploadLogo(file);
+        // A replaced, never-saved upload is ours to clean up.
+        void removeBrandFile(unsavedUpload(latest.current.draft.logo, latest.current.saved.logo));
+        set("logo", path);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : tx("Upload failed.");
+        setError(msg);
+        toast.error(msg);
+      } finally {
+        setUploading(false);
+      }
+    },
+    removeLogo: () => {
+      // A just-uploaded, never-saved file is removed now; the saved one only after Save.
+      void removeBrandFile(unsavedUpload(latest.current.draft.logo, latest.current.saved.logo));
+      set("logo", "");
+    },
+  };
+}

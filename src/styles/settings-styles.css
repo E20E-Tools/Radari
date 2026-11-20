@@ -1,0 +1,285 @@
+/*
+ * Settings styles (visual layer only), applied with data-settings-style on the
+ * Settings wrapper. Tokens override the inherited theme inside Settings only.
+ * "classic" keeps the current theme colours.
+ */
+@theme inline {
+  --color-ss-page: var(--ss-page);
+  --color-ss-sidebar: var(--ss-sidebar);
+  --color-ss-sidebar-foreground: var(--ss-sidebar-fg);
+  --color-ss-sidebar-muted: var(--ss-sidebar-muted);
+  --color-ss-sidebar-active: var(--ss-sidebar-active);
+  --color-ss-sidebar-active-foreground: var(--ss-sidebar-active-fg);
+  --shadow-ss-card: var(--ss-shadow);
+}
+
+[data-settings-style] {
+  --ss-page: var(--background);
+  --ss-sidebar: transparent;
+  --ss-sidebar-fg: var(--foreground);
+  --ss-sidebar-muted: var(--muted-foreground);
+  --ss-sidebar-active: var(--accent);
+  --ss-sidebar-active-fg: var(--accent-foreground);
+  --ss-shadow: 0 1px 2px color-mix(in oklab, var(--foreground) 6%, transparent);
+  background: var(--ss-page);
+  color: var(--foreground);
+}
+
+/* ---------- Ocean Teal ---------- */
+[data-settings-style="ocean"] {
+  --background: oklch(0.975 0.012 200);
+  --ss-page: linear-gradient(180deg, oklch(0.965 0.02 200), oklch(0.985 0.008 200));
+  --foreground: oklch(0.24 0.04 220);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.04 220);
+  --muted: oklch(0.95 0.015 200);
+  --muted-foreground: oklch(0.45 0.04 215);
+  --primary: oklch(0.5 0.1 200);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.93 0.035 195);
+  --accent-foreground: oklch(0.25 0.06 210);
+  --border: oklch(0.88 0.03 200);
+  --input: oklch(0.85 0.03 200);
+  --ring: oklch(0.55 0.1 200);
+  --ss-sidebar: oklch(0.95 0.025 200);
+  --ss-sidebar-active: oklch(0.5 0.1 200);
+  --ss-sidebar-active-fg: oklch(0.99 0 0);
+  --ss-shadow: 0 6px 18px -10px oklch(0.45 0.1 200 / 0.35);
+}
+:root.dark [data-settings-style="ocean"] {
+  --background: oklch(0.18 0.03 220);
+  --ss-page: linear-gradient(180deg, oklch(0.17 0.035 220), oklch(0.2 0.03 205));
+  --foreground: oklch(0.95 0.012 200);
+  --card: oklch(0.22 0.035 215);
+  --card-foreground: oklch(0.95 0.012 200);
+  --muted: oklch(0.26 0.035 212);
+  --muted-foreground: oklch(0.74 0.03 200);
+  --primary: oklch(0.76 0.12 195);
+  --primary-foreground: oklch(0.18 0.04 220);
+  --accent: oklch(0.3 0.05 205);
+  --accent-foreground: oklch(0.96 0.01 200);
+  --border: oklch(0.34 0.04 210);
+  --input: oklch(0.36 0.04 210);
+  --ring: oklch(0.7 0.12 195);
+  --ss-sidebar: oklch(0.2 0.035 218);
+  --ss-sidebar-active: oklch(0.76 0.12 195);
+  --ss-sidebar-active-fg: oklch(0.18 0.04 220);
+  --ss-shadow: 0 8px 22px -12px oklch(0 0 0 / 0.6);
+}
+
+/* ---------- Midnight Indigo ---------- */
+[data-settings-style="midnight"] {
+  --background: oklch(0.97 0.012 280);
+  --ss-page: oklch(0.97 0.012 280);
+  --foreground: oklch(0.22 0.06 280);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.06 280);
+  --muted: oklch(0.95 0.015 280);
+  --muted-foreground: oklch(0.46 0.06 280);
+  --primary: oklch(0.47 0.19 280);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.93 0.04 285);
+  --accent-foreground: oklch(0.28 0.1 282);
+  --border: oklch(0.88 0.03 280);
+  --input: oklch(0.85 0.04 280);
+  --ring: oklch(0.55 0.18 285);
+  --ss-sidebar: oklch(0.24 0.08 280);
+  --ss-sidebar-fg: oklch(0.95 0.02 280);
+  --ss-sidebar-muted: oklch(0.78 0.05 285);
+  --ss-sidebar-active: oklch(0.72 0.15 290);
+  --ss-sidebar-active-fg: oklch(0.18 0.06 280);
+  --ss-shadow: 0 8px 22px -12px oklch(0.4 0.18 280 / 0.35);
+}
+:root.dark [data-settings-style="midnight"] {
+  --background: oklch(0.15 0.04 280);
+  --ss-page: radial-gradient(ellipse at top, oklch(0.22 0.07 285), oklch(0.14 0.04 280) 60%);
+  --foreground: oklch(0.95 0.015 280);
+  --card: oklch(0.2 0.05 280);
+  --card-foreground: oklch(0.95 0.015 280);
+  --muted: oklch(0.25 0.05 280);
+  --muted-foreground: oklch(0.76 0.05 285);
+  --primary: oklch(0.74 0.14 290);
+  --primary-foreground: oklch(0.17 0.05 280);
+  --accent: oklch(0.3 0.08 285);
+  --accent-foreground: oklch(0.96 0.015 280);
+  --border: oklch(0.33 0.06 282);
+  --input: oklch(0.36 0.06 282);
+  --ring: oklch(0.7 0.15 290);
+  --ss-sidebar: oklch(0.12 0.04 280);
+  --ss-sidebar-fg: oklch(0.94 0.02 280);
+  --ss-sidebar-muted: oklch(0.74 0.05 285);
+  --ss-sidebar-active: oklch(0.74 0.14 290);
+  --ss-sidebar-active-fg: oklch(0.17 0.05 280);
+  --ss-shadow: 0 10px 26px -12px oklch(0 0 0 / 0.7);
+}
+
+/* ---------- Emerald Glass ---------- */
+[data-settings-style="emerald"] {
+  --background: oklch(0.96 0.025 165);
+  --ss-page: linear-gradient(
+    135deg,
+    oklch(0.93 0.05 165),
+    oklch(0.97 0.02 190) 55%,
+    oklch(0.94 0.04 150)
+  );
+  --foreground: oklch(0.24 0.05 165);
+  --card: oklch(1 0 0 / 0.7);
+  --card-foreground: oklch(0.24 0.05 165);
+  --muted: oklch(0.95 0.02 165 / 0.7);
+  --muted-foreground: oklch(0.42 0.05 165);
+  --primary: oklch(0.48 0.12 160);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.92 0.05 160 / 0.8);
+  --accent-foreground: oklch(0.25 0.07 162);
+  --border: oklch(0.55 0.08 160 / 0.25);
+  --input: oklch(0.55 0.08 160 / 0.35);
+  --ring: oklch(0.55 0.13 160);
+  --ss-sidebar: oklch(1 0 0 / 0.55);
+  --ss-sidebar-active: oklch(0.48 0.12 160);
+  --ss-sidebar-active-fg: oklch(0.99 0 0);
+  --ss-shadow: 0 8px 30px -12px oklch(0.4 0.1 160 / 0.35), inset 0 1px 0 oklch(1 0 0 / 0.6);
+}
+:root.dark [data-settings-style="emerald"] {
+  --background: oklch(0.17 0.03 165);
+  --ss-page: linear-gradient(
+    135deg,
+    oklch(0.16 0.04 170),
+    oklch(0.2 0.05 160) 50%,
+    oklch(0.15 0.03 190)
+  );
+  --foreground: oklch(0.95 0.02 160);
+  --card: oklch(0.26 0.04 165 / 0.55);
+  --card-foreground: oklch(0.95 0.02 160);
+  --muted: oklch(0.28 0.04 165 / 0.6);
+  --muted-foreground: oklch(0.78 0.04 160);
+  --primary: oklch(0.78 0.15 160);
+  --primary-foreground: oklch(0.18 0.04 165);
+  --accent: oklch(0.32 0.06 162 / 0.7);
+  --accent-foreground: oklch(0.96 0.02 160);
+  --border: oklch(0.8 0.1 160 / 0.18);
+  --input: oklch(0.8 0.1 160 / 0.25);
+  --ring: oklch(0.72 0.15 160);
+  --ss-sidebar: oklch(0.24 0.04 165 / 0.5);
+  --ss-sidebar-active: oklch(0.78 0.15 160);
+  --ss-sidebar-active-fg: oklch(0.18 0.04 165);
+  --ss-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.6), inset 0 1px 0 oklch(1 0 0 / 0.08);
+}
+[data-settings-style="emerald"] .bg-card {
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* ---------- Sunset Amber ---------- */
+[data-settings-style="sunset"] {
+  --background: oklch(0.975 0.015 75);
+  --ss-page: linear-gradient(180deg, oklch(0.97 0.025 70), oklch(0.985 0.01 85));
+  --foreground: oklch(0.26 0.05 50);
+  --card: oklch(1 0.004 80);
+  --card-foreground: oklch(0.26 0.05 50);
+  --muted: oklch(0.95 0.02 75);
+  --muted-foreground: oklch(0.46 0.05 55);
+  --primary: oklch(0.52 0.15 45);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.93 0.05 75);
+  --accent-foreground: oklch(0.3 0.08 50);
+  --border: oklch(0.88 0.04 70);
+  --input: oklch(0.85 0.05 70);
+  --ring: oklch(0.65 0.15 60);
+  --ss-sidebar: oklch(0.94 0.04 72);
+  --ss-sidebar-active: oklch(0.52 0.15 45);
+  --ss-sidebar-active-fg: oklch(0.99 0 0);
+  --ss-shadow: 0 8px 20px -12px oklch(0.55 0.15 50 / 0.4);
+}
+:root.dark [data-settings-style="sunset"] {
+  --background: oklch(0.18 0.025 55);
+  --ss-page: linear-gradient(180deg, oklch(0.2 0.035 50), oklch(0.16 0.02 60));
+  --foreground: oklch(0.95 0.02 80);
+  --card: oklch(0.23 0.03 55);
+  --card-foreground: oklch(0.95 0.02 80);
+  --muted: oklch(0.27 0.03 55);
+  --muted-foreground: oklch(0.77 0.04 70);
+  --primary: oklch(0.79 0.14 70);
+  --primary-foreground: oklch(0.2 0.04 50);
+  --accent: oklch(0.31 0.05 55);
+  --accent-foreground: oklch(0.96 0.02 80);
+  --border: oklch(0.35 0.04 55);
+  --input: oklch(0.38 0.04 55);
+  --ring: oklch(0.75 0.14 65);
+  --ss-sidebar: oklch(0.21 0.03 52);
+  --ss-sidebar-active: oklch(0.79 0.14 70);
+  --ss-sidebar-active-fg: oklch(0.2 0.04 50);
+  --ss-shadow: 0 10px 26px -12px oklch(0 0 0 / 0.65);
+}
+
+/* ---------- Royal Slate ---------- */
+[data-settings-style="royal"] {
+  --background: oklch(0.965 0.008 255);
+  --ss-page: oklch(0.965 0.008 255);
+  --foreground: oklch(0.24 0.05 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.05 260);
+  --muted: oklch(0.95 0.01 255);
+  --muted-foreground: oklch(0.45 0.04 258);
+  --primary: oklch(0.33 0.08 262);
+  --primary-foreground: oklch(0.97 0.03 90);
+  --accent: oklch(0.94 0.05 90);
+  --accent-foreground: oklch(0.3 0.06 75);
+  --border: oklch(0.87 0.02 255);
+  --input: oklch(0.84 0.02 255);
+  --ring: oklch(0.72 0.13 85);
+  --ss-sidebar: oklch(0.27 0.065 262);
+  --ss-sidebar-fg: oklch(0.96 0.015 90);
+  --ss-sidebar-muted: oklch(0.8 0.08 88);
+  --ss-sidebar-active: oklch(0.8 0.13 88);
+  --ss-sidebar-active-fg: oklch(0.22 0.05 262);
+  --ss-shadow: 0 1px 0 oklch(0.8 0.13 88 / 0.5), 0 8px 20px -12px oklch(0.25 0.07 262 / 0.45);
+}
+:root.dark [data-settings-style="royal"] {
+  --background: oklch(0.17 0.035 262);
+  --ss-page: oklch(0.17 0.035 262);
+  --foreground: oklch(0.95 0.015 90);
+  --card: oklch(0.22 0.045 262);
+  --card-foreground: oklch(0.95 0.015 90);
+  --muted: oklch(0.26 0.045 262);
+  --muted-foreground: oklch(0.77 0.04 88);
+  --primary: oklch(0.82 0.13 88);
+  --primary-foreground: oklch(0.2 0.05 262);
+  --accent: oklch(0.3 0.05 262);
+  --accent-foreground: oklch(0.92 0.08 90);
+  --border: oklch(0.36 0.05 262);
+  --input: oklch(0.38 0.05 262);
+  --ring: oklch(0.8 0.13 88);
+  --ss-sidebar: oklch(0.13 0.03 262);
+  --ss-sidebar-fg: oklch(0.95 0.015 90);
+  --ss-sidebar-muted: oklch(0.78 0.08 88);
+  --ss-sidebar-active: oklch(0.82 0.13 88);
+  --ss-sidebar-active-fg: oklch(0.2 0.05 262);
+  --ss-shadow: 0 1px 0 oklch(0.82 0.13 88 / 0.25), 0 10px 26px -12px oklch(0 0 0 / 0.7);
+}
+
+/*
+ * Uniform section bodies: every top-level panel inside a Settings section gets the same card,
+ * spacing and heading size as SettingsCard, whatever layout the older panel used. Unlayered so it
+ * outranks the panels' own margin/border utilities; visual only.
+ */
+#manage-section .manage-cards {
+  display: grid;
+  gap: 1.5rem;
+}
+#manage-section .manage-cards > * {
+  margin: 0;
+}
+#manage-section .manage-cards > section:not([aria-labelledby]) {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  padding: 1.25rem;
+  box-shadow: var(--ss-shadow);
+}
+#manage-section .manage-cards > section > h2:first-of-type,
+#manage-section .manage-cards > section > h3:first-of-type {
+  font-family: var(--font-display, inherit);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+}

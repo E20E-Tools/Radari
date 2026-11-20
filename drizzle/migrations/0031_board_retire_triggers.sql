@@ -1,0 +1,16 @@
+DROP TRIGGER IF EXISTS board_decisions_append_only ON public.board_decisions;
+DROP TRIGGER IF EXISTS board_decisions_notify ON public.board_decisions;
+DROP TRIGGER IF EXISTS board_events_append_only ON public.board_events;
+DROP TRIGGER IF EXISTS board_meetings_notify ON public.board_meetings;
+ALTER TABLE public.decision_citations DROP CONSTRAINT IF EXISTS decision_citations_board_decision_id_fkey;
+COMMENT ON COLUMN public.decision_citations.board_decision_id IS 'DEPRECATED: Board review removed 2026-10-30';
+COMMENT ON COLUMN public.technology_requests.board_required IS 'DEPRECATED: Board review removed 2026-10-30';
+COMMENT ON TABLE public.board_members IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_meetings IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_agenda_items IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_attendance IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_decisions IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_decision_summaries IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_actions IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_directions IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';
+COMMENT ON TABLE public.board_events IS 'DEPRECATED: Board review removed 2026-10-30; drop after publish';

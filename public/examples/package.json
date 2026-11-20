@@ -1,0 +1,15 @@
+{
+  "name": "example-web-portal",
+  "version": "1.0.0",
+  "dependencies": {
+    "langchain": "^0.3.0",
+    "keycloak-js": "^25.0.0",
+    "mongodb": "^4.17.0",
+    "express": "^4.19.2",
+    "react": "^19.0.0"
+  },
+  "devDependencies": {
+    "renovate": "^38.0.0",
+    "jest": "^29.7.0"
+  }
+}

@@ -1,0 +1,1723 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+@import "./styles/design-themes.css";
+@import "./styles/signature-themes.css";
+@import "./styles/home-layout.css";
+@import "./styles/settings-styles.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Login surfaces derive exclusively from the active palette. */
+.login-frame {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2rem;
+  overflow: hidden;
+  padding: 2rem 1.25rem;
+  color: var(--foreground);
+  background: var(--background);
+}
+.login-brand-panel,
+.login-card-area {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  width: 100%;
+  max-width: 28rem;
+}
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
+}
+.login-logo {
+  width: 14rem;
+  max-width: 100%;
+  max-height: 12rem;
+  object-fit: contain;
+}
+.login-title {
+  font-size: 2rem;
+  line-height: 1.2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.login-tagline,
+.login-trust {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.login-card {
+  position: relative;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  background: var(--card);
+  color: var(--card-foreground);
+}
+.login-card input,
+.login-card button,
+.login-card a {
+  min-height: 2.75rem;
+}
+.login-trust {
+  text-align: center;
+  margin-top: 1rem;
+}
+.login-split .login-brand-panel {
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--primary) 12%, var(--background)),
+    var(--background)
+  );
+  padding: 2rem;
+  border-inline-end: 1px solid var(--border);
+  max-width: none;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.login-mini-radar {
+  width: 15rem;
+  max-width: 100%;
+  margin: 1rem auto;
+  color: var(--primary);
+}
+.login-mini-sweep {
+  transform-origin: 120px 120px;
+  animation: login-rotate 18s linear infinite;
+}
+.login-value-points {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1.5rem;
+  font-size: 0.875rem;
+}
+.login-value-points li::before {
+  content: "✓ ";
+  color: var(--primary);
+}
+.login-split .login-card-area {
+  padding: 1.25rem;
+  max-width: 32rem;
+}
+.login-split {
+  padding: 0 !important;
+  gap: 0;
+}
+.login-aurora {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background: linear-gradient(
+    30deg,
+    color-mix(in oklab, var(--primary) 22%, var(--background)),
+    var(--background) 40%,
+    color-mix(in oklab, var(--accent) 70%, var(--background)) 70%,
+    color-mix(in oklab, var(--primary) 18%, var(--background))
+  );
+  background-size: 200% 200%;
+  animation: login-aurora-drift 30s ease-in-out infinite alternate;
+}
+.login-glass .login-card {
+  background: var(--card);
+}
+@supports (backdrop-filter: blur(16px)) {
+  .login-glass .login-card {
+    background: color-mix(in oklab, var(--card) 96%, transparent);
+    backdrop-filter: blur(16px);
+  }
+}
+.login-glass .login-card:focus-within {
+  box-shadow: 0 0 32px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+.login-minimal .login-brand-panel {
+  align-self: stretch;
+  max-width: none;
+}
+.login-minimal .login-brand {
+  align-items: flex-start;
+  text-align: start;
+}
+.login-minimal .login-logo {
+  width: 7rem;
+  max-height: 5rem;
+}
+.login-minimal .login-title {
+  font-size: 1.25rem;
+}
+.login-minimal .login-card {
+  border-top: 3px solid var(--primary);
+}
+.login-blueprint-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: space-between;
+  gap: 2rem;
+  padding: 3rem;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--primary) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--primary) 9%, transparent) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+}
+.login-blueprint-bg span {
+  color: var(--primary);
+  opacity: 0.2;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.login-blueprint .login-title,
+.login-blueprint h1 {
+  font-family: ui-monospace, monospace;
+}
+.login-blueprint .login-card::before,
+.login-blueprint .login-card::after {
+  content: "";
+  position: absolute;
+  width: 1rem;
+  height: 1rem;
+  border-color: var(--primary);
+}
+.login-blueprint .login-card::before {
+  top: -4px;
+  inset-inline-start: -4px;
+  border-top: 2px solid;
+  border-inline-start: 2px solid;
+}
+.login-blueprint .login-card::after {
+  bottom: -4px;
+  inset-inline-end: -4px;
+  border-bottom: 2px solid;
+  border-inline-end: 2px solid;
+}
+.login-orbit-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+  contain: paint;
+  pointer-events: none;
+}
+.login-orbits {
+  position: absolute;
+  z-index: -1;
+  width: 70%;
+  max-width: 100%;
+  height: auto;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.login-orbits g {
+  transform-box: view-box;
+}
+.login-orbit-ring {
+  transform-origin: 400px 400px;
+  animation: login-rotate 80s linear infinite;
+}
+.login-orbit-1 {
+  animation-duration: 100s;
+  animation-direction: reverse;
+}
+.login-orbit-2 {
+  animation-duration: 120s;
+}
+.login-orbit-3 {
+  animation-duration: 140s;
+  animation-direction: reverse;
+}
+.login-orbit .login-card {
+  background: var(--card);
+}
+.login-thumbnail {
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  position: relative;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.login-thumbnail-stage {
+  position: absolute;
+  width: 960px;
+  height: 720px;
+  transform: scale(calc(100cqw / 960px));
+  transform-origin: top left;
+  pointer-events: none;
+}
+.login-thumbnail-stage .crt-scope {
+  min-height: 720px !important;
+  height: 720px;
+}
+.login-thumbnail-stage .login-split .login-mini-radar {
+  display: block;
+}
+.login-thumbnail-stage .login-split .login-value-points {
+  display: flex;
+}
+.login-thumbnail-stage .login-split {
+  display: grid;
+  grid-template-columns: 55% 45%;
+}
+.login-preview-choice[aria-pressed="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.login-preview-light {
+  --background: oklch(0.99 0.004 165);
+  --foreground: oklch(0.17 0.02 165);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.02 165);
+  --muted-foreground: oklch(0.45 0.02 165);
+  --border: oklch(0.88 0.01 165);
+}
+.login-thumbnail.dark {
+  --background: oklch(0.16 0.01 165);
+  --foreground: oklch(0.96 0.01 165);
+  --card: oklch(0.2 0.01 165);
+  --card-foreground: oklch(0.96 0.01 165);
+  --muted-foreground: oklch(0.76 0.01 165);
+  --border: oklch(0.35 0.01 165);
+}
+@keyframes login-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes login-aurora-drift {
+  to {
+    background-position: 100% 100%;
+  }
+}
+@media (min-width: 768px) {
+  .login-split {
+    display: grid;
+    grid-template-columns: 55% 45%;
+    align-items: center;
+  }
+  .login-split .login-brand-panel {
+    height: 100%;
+  }
+  .login-split .login-title {
+    font-size: 2.75rem;
+  }
+  .login-split .login-logo {
+    width: 18rem;
+  }
+}
+@media (max-width: 767px) {
+  .login-split .login-brand-panel {
+    padding: 1rem;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .login-split .login-mini-radar,
+  .login-split .login-value-points {
+    display: none;
+  }
+  .login-split .login-logo {
+    max-height: 5rem;
+    width: 8rem;
+  }
+  .login-split .login-title {
+    font-size: 1.5rem;
+  }
+  .login-frame {
+    gap: 1.5rem;
+  }
+  .login-card {
+    padding: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-frame *,
+  .login-frame *::before,
+  .login-frame *::after,
+  .login-thumbnail * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.app-shell .login-frame {
+  overflow: clip;
+}
+.app-shell .login-minimal .login-brand-panel {
+  position: absolute;
+  top: 1.5rem;
+  inset-inline: 1.5rem;
+  width: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root.design-theme-transition:has(.login-frame),
+  :root.design-theme-transition:has(.crt-scope) *,
+  :root.design-theme-transition:has(.crt-scope) *::before,
+  :root.design-theme-transition:has(.crt-scope) *::after {
+    transition: none !important;
+  }
+}
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-attention: var(--attention);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+
+  --font-brand: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans-active, "DM Sans"), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-active, "Space Grotesk"), ui-sans-serif, system-ui, sans-serif;
+  --color-ring-adopt: var(--ring-adopt);
+  --color-ring-trial: var(--ring-trial);
+  --color-ring-assess: var(--ring-assess);
+  --color-ring-hold: var(--ring-hold);
+  --color-blip-label: var(--blip-label);
+  --color-focus-indicator: var(--focus-indicator);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.99 0.004 165);
+  --foreground: oklch(0.17 0.02 165);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.02 165);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.02 165);
+  --primary: oklch(0.52 0.12 165);
+  --primary-foreground: oklch(0.985 0.005 165);
+  --secondary: oklch(0.955 0.012 165);
+  --secondary-foreground: oklch(0.3 0.04 165);
+  --muted: oklch(0.965 0.008 165);
+  --muted-foreground: oklch(0.5 0.025 165);
+  --accent: oklch(0.945 0.02 165);
+  --accent-foreground: oklch(0.25 0.035 165);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.905 0.012 165);
+  --input: oklch(0.905 0.012 165);
+  --ring: oklch(0.6 0.12 165);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+  --ring-adopt: oklch(0.68 0.15 165);
+  --ring-trial: oklch(0.7 0.15 230);
+  --ring-assess: oklch(0.75 0.15 80);
+  --ring-hold: oklch(0.63 0.19 20);
+  --blip-label: oklch(0.16 0.03 260);
+  --focus-indicator: var(--foreground);
+  --success: oklch(0.55 0.13 155);
+  --success-foreground: oklch(0.985 0.005 165);
+  --warning: oklch(0.68 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.55 0.11 240);
+  --attention: oklch(0.58 0.2 300);
+  --info-foreground: oklch(0.985 0.005 165);
+  --print-paper: oklch(1 0 0);
+  --print-ink: oklch(0.17 0.02 165);
+  --print-rule: oklch(0.8 0.01 165);
+  --print-heading: oklch(0.95 0.012 165);
+}
+
+.dark {
+  --background: oklch(0.15 0.015 165);
+  --foreground: oklch(0.95 0.01 165);
+  --card: oklch(0.2 0.018 165);
+  --card-foreground: oklch(0.95 0.01 165);
+  --popover: oklch(0.2 0.018 165);
+  --popover-foreground: oklch(0.95 0.01 165);
+  --primary: oklch(0.76 0.13 165);
+  --primary-foreground: oklch(0.18 0.02 165);
+  --secondary: oklch(0.26 0.02 165);
+  --secondary-foreground: oklch(0.95 0.01 165);
+  --muted: oklch(0.26 0.02 165);
+  --muted-foreground: oklch(0.74 0.025 165);
+  --accent: oklch(0.28 0.02 165);
+  --accent-foreground: oklch(0.95 0.01 165);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.17 0.02 22);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.7 0.12 165);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.208 0.042 265.755);
+  --sidebar-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.279 0.041 260.031);
+  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.551 0.027 264.364);
+  --ring-adopt: oklch(0.78 0.16 165);
+  --ring-trial: oklch(0.74 0.15 230);
+  --ring-assess: oklch(0.82 0.15 85);
+  --ring-hold: oklch(0.7 0.19 22);
+  --blip-label: oklch(0.95 0.01 165);
+  --success: oklch(0.72 0.13 155);
+  --success-foreground: oklch(0.18 0.02 165);
+  --warning: oklch(0.8 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.74 0.11 240);
+  --attention: oklch(0.74 0.16 300);
+  --info-foreground: oklch(0.18 0.02 165);
+}
+
+.theme-preview[data-color-theme="classic"] {
+  --background: oklch(0.99 0.004 165);
+  --foreground: oklch(0.17 0.02 165);
+  --card: oklch(1 0 0);
+  --primary: oklch(0.52 0.12 165);
+  --accent: oklch(0.945 0.02 165);
+  --border: oklch(0.905 0.012 165);
+  --primary-foreground: oklch(0.985 0.005 165);
+  --secondary: oklch(0.955 0.012 165);
+  --secondary-foreground: oklch(0.3 0.04 165);
+  --muted: oklch(0.965 0.008 165);
+  --muted-foreground: oklch(0.5 0.025 165);
+  --accent-foreground: oklch(0.25 0.035 165);
+  --input: oklch(0.905 0.012 165);
+  --ring: oklch(0.6 0.12 165);
+  --card-foreground: oklch(0.17 0.02 165);
+  --popover-foreground: oklch(0.17 0.02 165);
+  --success: oklch(0.55 0.13 155);
+  --success-foreground: oklch(0.985 0.005 165);
+  --warning: oklch(0.68 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.55 0.11 240);
+  --attention: oklch(0.58 0.2 300);
+  --info-foreground: oklch(0.985 0.005 165);
+}
+.dark .theme-preview[data-color-theme="classic"] {
+  --background: oklch(0.15 0.015 165);
+  --foreground: oklch(0.95 0.01 165);
+  --card: oklch(0.2 0.018 165);
+  --primary: oklch(0.76 0.13 165);
+  --accent: oklch(0.28 0.02 165);
+  --border: oklch(1 0 0 / 12%);
+  --popover: oklch(0.2 0.018 165);
+  --card-foreground: oklch(0.95 0.01 165);
+  --popover-foreground: oklch(0.95 0.01 165);
+  --primary-foreground: oklch(0.18 0.02 165);
+  --secondary: oklch(0.26 0.02 165);
+  --secondary-foreground: oklch(0.95 0.01 165);
+  --muted: oklch(0.26 0.02 165);
+  --muted-foreground: oklch(0.74 0.025 165);
+  --accent-foreground: oklch(0.95 0.01 165);
+  --input: oklch(1 0 0 / 12%);
+  --ring: oklch(0.7 0.12 165);
+  --blip-label: oklch(0.95 0.01 165);
+  --success: oklch(0.72 0.13 155);
+  --success-foreground: oklch(0.18 0.02 165);
+  --warning: oklch(0.8 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.74 0.11 240);
+  --attention: oklch(0.74 0.16 300);
+  --info-foreground: oklch(0.18 0.02 165);
+}
+[data-color-theme="emerald"] {
+  --background: oklch(0.985 0.008 160);
+  --foreground: oklch(0.23 0.025 160);
+  --card: oklch(0.998 0.003 160);
+  --popover: var(--card);
+  --primary: oklch(0.46 0.115 165);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.94 0.025 160);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.87 0.025 160);
+  --ring: var(--primary);
+}
+[data-color-theme="rose"] {
+  --background: oklch(0.987 0.006 5);
+  --foreground: oklch(0.25 0.025 5);
+  --card: oklch(0.998 0.002 5);
+  --popover: var(--card);
+  --primary: oklch(0.49 0.16 5);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.95 0.025 5);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.88 0.025 5);
+  --ring: var(--primary);
+}
+[data-color-theme="graphite"] {
+  --background: oklch(0.975 0 0);
+  --foreground: oklch(0.22 0 0);
+  --card: oklch(1 0 0);
+  --popover: var(--card);
+  --primary: oklch(0.36 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --accent: oklch(0.91 0 0);
+  --accent-foreground: var(--foreground);
+  --border: oklch(0.84 0 0);
+  --ring: var(--primary);
+}
+[data-color-theme="hub"] {
+  --background: oklch(0.877 0.01 106);
+  --foreground: oklch(0.205 0.009 48);
+  --card: oklch(1 0 0);
+  --popover: var(--card);
+  --primary: oklch(0.205 0.009 48);
+  --primary-foreground: oklch(0.966 0.017 106);
+  --accent: oklch(0.92 0.006 106);
+  --accent-foreground: var(--foreground);
+  --muted-foreground: oklch(0.48 0.012 70);
+  --border: oklch(0.205 0.009 48 / 15%);
+  --ring: oklch(0.704 0.04 256.788);
+}
+:root.dark[data-color-theme="emerald"],
+.dark .theme-preview[data-color-theme="emerald"] {
+  --background: oklch(0.17 0.017 160);
+  --foreground: oklch(0.96 0.006 160);
+  --card: oklch(0.23 0.02 160);
+  --primary: oklch(0.76 0.14 165);
+  --primary-foreground: oklch(0.19 0.025 160);
+  --accent: oklch(0.29 0.025 160);
+  --border: oklch(0.36 0.025 160);
+}
+:root.dark[data-color-theme="rose"],
+.dark .theme-preview[data-color-theme="rose"] {
+  --background: oklch(0.18 0.014 5);
+  --foreground: oklch(0.96 0.006 5);
+  --card: oklch(0.24 0.022 5);
+  --primary: oklch(0.77 0.125 5);
+  --primary-foreground: oklch(0.2 0.025 5);
+  --accent: oklch(0.3 0.025 5);
+  --border: oklch(0.37 0.025 5);
+}
+:root.dark[data-color-theme="graphite"],
+.dark .theme-preview[data-color-theme="graphite"] {
+  --background: oklch(0.17 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.23 0 0);
+  --primary: oklch(0.87 0 0);
+  --primary-foreground: oklch(0.2 0 0);
+  --accent: oklch(0.3 0 0);
+  --border: oklch(0.37 0 0);
+}
+:root.dark[data-color-theme="hub"],
+.dark .theme-preview[data-color-theme="hub"] {
+  --background: oklch(0.129 0.042 264.695);
+  --foreground: oklch(0.984 0.003 247.858);
+  --card: oklch(0.208 0.042 265.755);
+  --primary: oklch(0.929 0.013 255.508);
+  --primary-foreground: oklch(0.208 0.042 265.755);
+  --accent: oklch(0.279 0.041 260.031);
+  --border: oklch(1 0 0 / 10%);
+  --ring: oklch(0.551 0.027 264.364);
+  --muted-foreground: oklch(0.74 0.02 256);
+}
+:root[data-color-theme="emerald"],
+:root[data-color-theme="rose"],
+:root[data-color-theme="graphite"],
+:root[data-color-theme="hub"] {
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--accent);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--accent);
+  --input: var(--border);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body,
+  .pdf-report {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+  svg {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .radar-animation {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  .pdf-report svg {
+    overflow: visible;
+  }
+  .pdf-report {
+    background: var(--print-paper);
+    color: var(--print-ink);
+    width: 100%;
+    max-width: none;
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+  body:has(.pdf-report) {
+    page: radar-report;
+    background: var(--print-paper);
+    color: var(--print-ink);
+  }
+  body:has(.pdf-report) main,
+  body:has(.pdf-report) main > div {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    background: var(--print-paper);
+  }
+  .pdf-report .text-muted-foreground {
+    color: var(--print-ink);
+  }
+  .pdf-report .report-print-records {
+    display: block;
+  }
+  .report-print-record {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+  .report-print-record + .report-print-record {
+    break-before: page;
+  }
+  .report-print-label-column {
+    width: 28%;
+  }
+  .report-print-record th,
+  .report-print-record td {
+    padding: 2.5mm 3mm;
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    border-bottom: 0.25mm solid var(--print-rule);
+  }
+  .report-print-record thead {
+    display: table-header-group;
+    background: var(--print-heading);
+  }
+  .report-print-record thead th {
+    font-size: 12pt;
+  }
+  .report-print-record tbody th {
+    font-weight: 600;
+  }
+  .report-print-record tr {
+    break-inside: avoid;
+  }
+  .pdf-report .report-table {
+    font-size: 10pt;
+    border-collapse: collapse;
+  }
+  .pdf-report .report-section > h3 {
+    break-after: avoid;
+  }
+  .report-section + .report-section {
+    break-before: page;
+  }
+  .report-table {
+    table-layout: fixed;
+  }
+  .report-table th,
+  .report-table td {
+    overflow-wrap: anywhere;
+  }
+  .report-table tr {
+    break-inside: avoid;
+  }
+  .report-table thead {
+    display: table-header-group;
+  }
+  @page {
+    margin: 12mm;
+  }
+  @page radar-report {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+}
+
+/* Font themes — applied to the site title, technology names, sections and ring labels. */
+:root[data-font-theme="classic"] {
+  --font-sans-active: "Segoe UI", ui-sans-serif;
+  --font-display-active: Georgia, "Times New Roman", serif;
+}
+:root[data-font-theme="rounded"] {
+  --font-sans-active: "Nunito";
+  --font-display-active: "Nunito";
+}
+:root[data-font-theme="mono"] {
+  --font-sans-active: "IBM Plex Mono", ui-monospace;
+  --font-display-active: "IBM Plex Mono", ui-monospace;
+}
+:root[data-font-theme="elegant"] {
+  --font-sans-active: "DM Sans";
+  --font-display-active: "Playfair Display", Georgia, serif;
+}
+:root[data-font-theme="hub"] {
+  --font-sans-active: "Alexandria", "Geist", ui-sans-serif;
+  --font-display-active: "Alexandria", "Geist", ui-sans-serif;
+}
+
+/*
+ * Sign-in screens (.crt-scope) follow the active theme: they inherit the
+ * site's light/dark mode, colour theme and personal design theme tokens, and
+ * every accent below is mixed from --primary so the shades always match.
+ */
+.crt-scope {
+  --crt-accent: var(--primary);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@keyframes crt-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  4% {
+    opacity: 0.9;
+  }
+  8% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.94;
+  }
+  57% {
+    opacity: 1;
+  }
+}
+@keyframes crt-scan {
+  from {
+    top: -8rem;
+  }
+  to {
+    top: 100%;
+  }
+}
+@keyframes cursor-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    text-shadow: 0 0 8px color-mix(in oklab, var(--crt-accent) 50%, transparent);
+  }
+  50% {
+    text-shadow: 0 0 18px color-mix(in oklab, var(--crt-accent) 90%, transparent);
+  }
+}
+
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    oklch(1 0 0 / 0.03) 0px,
+    oklch(1 0 0 / 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.crt-beam {
+  position: absolute;
+  inset-inline: 0;
+  top: -8rem;
+  height: 8rem;
+  z-index: 5;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--crt-accent) 9%, transparent),
+    transparent
+  );
+  animation: crt-scan 7s linear infinite;
+}
+
+.crt-flicker {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  animation: crt-flicker 4s infinite;
+}
+
+.crt-glow {
+  color: var(--crt-accent);
+  animation: glow-pulse 2.5s ease-in-out infinite;
+}
+
+.crt-terminal {
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  border-radius: 0.6rem;
+  padding: 1rem 1.1rem;
+  font-size: 0.8rem;
+  line-height: 1.75;
+  box-shadow: 0 0 50px color-mix(in oklab, var(--crt-accent) 10%, transparent);
+  overflow: hidden;
+}
+
+.crt-line-ok {
+  color: var(--crt-accent);
+}
+.crt-line-info {
+  color: var(--info, var(--foreground));
+}
+.crt-line-cmd {
+  color: var(--muted-foreground);
+}
+
+.crt-cursor {
+  display: inline-block;
+  width: 0.5rem;
+  height: 1rem;
+  margin-inline-start: 0.25rem;
+  vertical-align: text-bottom;
+  background: var(--crt-accent);
+  animation: cursor-blink 1s step-end infinite;
+}
+
+.crt-dot {
+  display: inline-block;
+  height: 0.7rem;
+  width: 0.7rem;
+  border-radius: 9999px;
+}
+.crt-dot-red {
+  background: oklch(0.63 0.19 25 / 0.8);
+}
+.crt-dot-yellow {
+  background: oklch(0.8 0.16 85 / 0.8);
+}
+.crt-dot-green {
+  background: oklch(0.72 0.17 145 / 0.8);
+}
+
+/* One continuous theme background across the entire shell, including gutters.
+   The frame and attribution share one viewport rather than each adding height.
+   Not while the Home Page Builder previews the entry screen: its canvas keeps
+   the palette inside .crt-scope, and the Settings page keeps its own colours. */
+.app-shell:has(.crt-scope):not(:has(.home-builder-preview)) {
+  min-height: 100dvh;
+  background: var(--background);
+}
+.app-shell:has(.crt-scope):not(:has(.home-builder-preview)) > main {
+  display: flex;
+  flex-direction: column;
+}
+.app-shell:has(.crt-scope) .crt-scope {
+  flex: 1;
+  min-height: 0;
+  padding-block: 1rem;
+}
+.app-shell:has(.crt-scope):not(:has(.home-builder-preview)) > footer {
+  margin: 0;
+  border: 0;
+  padding: 0.75rem 1rem;
+  background: var(--background);
+}
+.crt-brand-lift > img {
+  width: 12rem;
+  max-height: min(26dvh, 17rem);
+}
+/* Entry-screen tagline: one compact line under the title, sized down on short
+   windows so the sign-in column never needs a scroll to reach the footer. */
+.crt-entry-tagline {
+  letter-spacing: 0.04em;
+}
+@media (max-height: 600px) {
+  .crt-entry-tagline {
+    font-size: 0.8rem;
+    line-height: 1.25;
+    margin-top: 0.25rem;
+  }
+}
+@media (min-width: 640px) {
+  .crt-brand-lift > img {
+    width: 17rem;
+  }
+}
+@media (max-height: 740px) {
+  .app-shell:has(.crt-scope) .crt-panel {
+    padding: 1rem;
+  }
+}
+
+/* Reduce spare space, not legibility or touch targets, on compact entry screens.
+   Natural page height remains available for errors, zoom and the keyboard. */
+.crt-auth-content input {
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+.crt-panel button,
+.crt-panel a {
+  min-height: 2.75rem;
+}
+@media (max-height: 600px) {
+  .app-shell:has(.crt-scope) .crt-scope {
+    padding-block: 0.5rem;
+  }
+  .app-shell:has(.crt-scope):not(:has(.home-builder-preview)) > footer {
+    padding-block: 0.5rem;
+  }
+  .crt-brand-lift > img {
+    max-height: 4rem;
+  }
+  .crt-entry-title {
+    font-size: 1.75rem;
+    line-height: 1.2;
+  }
+}
+@media (max-height: 500px) {
+  .crt-auth-content form {
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+}
+@media (min-width: 568px) and (max-height: 450px) {
+  .crt-entry-content {
+    display: grid;
+    grid-template-columns: minmax(0, 0.65fr) minmax(0, 1fr);
+    gap: 1rem;
+    align-content: center;
+  }
+  .crt-brand-lift {
+    min-width: 0;
+    margin-bottom: 0;
+  }
+  .crt-auth-content form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .crt-auth-content form > label {
+    min-width: 0;
+  }
+  .crt-auth-content form > button {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Radar backdrop for the sign-in frame only: rings, axes and a slow sweep beam. */
+.crt-radar-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.crt-radar-bg::before,
+.crt-radar-bg::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(170vw, 115rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.crt-radar-bg::before {
+  background:
+    repeating-radial-gradient(
+      circle at center,
+      transparent 0 3.4rem,
+      color-mix(in oklab, var(--crt-accent) 16%, transparent) 3.4rem calc(3.4rem + 1px)
+    ),
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.5px),
+      color-mix(in oklab, var(--crt-accent) 20%, transparent) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.5px),
+      color-mix(in oklab, var(--crt-accent) 20%, transparent) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 0.5px)
+    );
+  mask-image: radial-gradient(circle at center, #000 0 52%, transparent 76%);
+}
+.crt-radar-bg::after {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0%,
+    transparent 62%,
+    color-mix(in oklab, var(--crt-accent) 6%, transparent) 74%,
+    color-mix(in oklab, var(--crt-accent) 24%, transparent) 100%
+  );
+  mask-image: radial-gradient(circle at center, #000 0 48%, transparent 70%);
+  animation: crt-radar-spin 9s linear infinite;
+}
+/* Light themes: a softer sweep so dark accents never read as a grey wedge. */
+:root:not(.dark) .crt-radar-bg::after,
+.home-builder-preview[data-preview-dark="false"] .crt-radar-bg::after {
+  opacity: 0.5;
+}
+.home-builder-preview[data-preview-dark="true"] .crt-radar-bg::after {
+  opacity: 1;
+}
+@keyframes crt-radar-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Softens the backdrop behind the login controls so text stays readable. */
+.crt-radar-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 46% 40% at 50% 50%,
+    var(--background) 0%,
+    color-mix(in oklab, var(--background) 76%, transparent) 55%,
+    transparent 80%
+  );
+}
+/* The single console surface that holds the sign-in controls. */
+.crt-panel {
+  position: relative;
+  z-index: 10;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--card) 90%, transparent);
+  color: var(--card-foreground);
+  padding: 1.5rem;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 0 60px color-mix(in oklab, var(--crt-accent) 12%, transparent);
+}
+
+/*
+ * Nudge the sign-in brand toward the top of the screen. The lift is a
+ * transform, so the console panel and the footer stay exactly where they were,
+ * and the header brand on the app pages is untouched. Each tier needs enough
+ * measured slack above the logo, so the brand is never pushed off the top edge
+ * on short windows where the sign-in column is already flush with it.
+ */
+.crt-brand-lift {
+  transform: none;
+}
+@media (max-width: 639px) and (min-height: 800px) {
+  .crt-brand-lift {
+    transform: translateY(-0.75rem);
+  }
+}
+@media (max-width: 639px) and (min-height: 900px) {
+  .crt-brand-lift {
+    transform: translateY(-1.5rem);
+  }
+}
+@media (min-width: 640px) and (min-height: 880px) {
+  .crt-brand-lift {
+    transform: translateY(-1.5rem);
+  }
+}
+@media (min-width: 640px) and (min-height: 900px) {
+  .crt-brand-lift {
+    transform: translateY(-2.25rem);
+  }
+}
+
+/* Subtle, theme-aware brand motion on internal page headers only. */
+@keyframes brand-title-tone {
+  0%,
+  100% {
+    color: var(--foreground);
+    text-shadow: none;
+  }
+  50% {
+    color: color-mix(in oklab, var(--foreground) 70%, var(--ring-trial));
+    text-shadow: 0 0 16px color-mix(in oklab, var(--ring-trial) 22%, transparent);
+  }
+}
+@keyframes brand-logo-float {
+  0%,
+  100% {
+    transform: translateY(0);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  50% {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 6px color-mix(in oklab, var(--ring-trial) 28%, transparent));
+  }
+}
+.brand-title-motion {
+  animation: brand-title-tone 7s ease-in-out infinite;
+}
+.brand-logo-motion {
+  animation: brand-logo-float 7s ease-in-out infinite;
+}
+
+/* Compact radar controls: shared feedback, ring-specific accents, no layout shift. */
+.radar-nav-control,
+.radar-filter-control {
+  --control-tone: var(--ring-trial);
+  --control-tint: color-mix(in oklab, var(--control-tone) 12%, var(--card));
+  --control-selected: color-mix(in oklab, var(--control-tone) 20%, var(--card));
+  --control-border: color-mix(in oklab, var(--control-tone) 55%, var(--border));
+  --control-shadow: 0 3px 12px color-mix(in oklab, var(--control-tone) 12%, transparent);
+  position: relative;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+.radar-filter-control {
+  background: var(--card);
+  border-color: var(--border);
+}
+.radar-filter-control[data-ring="adopt"] {
+  --control-tone: var(--ring-adopt);
+}
+.radar-filter-control[data-ring="trial"] {
+  --control-tone: var(--ring-trial);
+}
+.radar-filter-control[data-ring="assess"] {
+  --control-tone: var(--ring-assess);
+}
+.radar-filter-control[data-ring="hold"] {
+  --control-tone: var(--ring-hold);
+}
+.radar-nav-control[data-status="active"],
+.radar-filter-control[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--control-selected);
+  box-shadow: inset 0 -2px 0 var(--control-tone);
+  font-weight: 600;
+}
+.radar-filter-control[aria-pressed="true"] {
+  border-color: var(--control-border);
+}
+.radar-control-dot {
+  background: var(--control-tone);
+  transition: box-shadow 180ms ease;
+}
+.radar-filter-control[aria-pressed="true"] .radar-control-dot {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--control-tone) 18%, transparent);
+}
+.radar-nav-control:focus-visible,
+.radar-filter-control:focus-visible {
+  outline: 2px solid var(--control-tone);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .radar-nav-control:hover,
+  .radar-filter-control:hover {
+    background: var(--control-tint);
+    color: var(--foreground);
+    border-color: var(--control-border);
+    transform: translateY(-1px);
+    box-shadow: var(--control-shadow);
+  }
+  .radar-nav-control[data-status="active"]:hover,
+  .radar-filter-control[aria-pressed="true"]:hover {
+    background: var(--control-selected);
+    box-shadow:
+      inset 0 -2px 0 var(--control-tone),
+      var(--control-shadow);
+  }
+}
+.radar-nav-control:active,
+.radar-filter-control:active {
+  transform: translateY(0) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-nav-control,
+  .radar-filter-control,
+  .radar-control-dot {
+    transition: none;
+  }
+  .radar-nav-control:hover,
+  .radar-filter-control:hover,
+  .radar-nav-control:active,
+  .radar-filter-control:active {
+    transform: none;
+  }
+}
+
+@media print, (prefers-reduced-motion: reduce) {
+  .brand-title-motion,
+  .brand-logo-motion {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crt-scope * {
+    animation: none !important;
+  }
+  .crt-radar-bg::after {
+    animation: none !important;
+  }
+}
+
+/* Global keyboard focus indicator (command 16, accessibility). */
+:focus-visible {
+  outline: 2px solid var(--focus-indicator);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Keep keyboard outlines above component-level outline resets. */
+.ui-button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  border-color: var(--primary);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+.ui-button:focus-visible {
+  outline: 2px solid var(--focus-indicator);
+  outline-offset: 3px;
+}
+
+/* Small desktop controls remain comfortable touch targets without changing navigation. */
+@media (pointer: coarse) {
+  .ui-button,
+  .radar-nav-control {
+    min-height: 44px;
+  }
+  .ui-button:has(> svg:only-child) {
+    min-width: 44px;
+  }
+}
+
+/* Section/ring captions: same chip as the controls they introduce, with a slow colour drift. */
+.radar-filter-label {
+  --label-tone-1: var(--ring-adopt);
+  --label-tone-2: var(--ring-trial);
+  --label-tone-3: var(--ring-assess);
+  --label-tone-4: var(--ring-hold);
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--label-tone-2) 10%, var(--card));
+  border-color: color-mix(in oklab, var(--label-tone-2) 40%, var(--border));
+  animation: radar-label-tone 10s ease-in-out infinite;
+}
+.radar-filter-label[data-tone="quadrant"] {
+  animation-delay: -5s;
+}
+@keyframes radar-label-tone {
+  0%,
+  100% {
+    color: color-mix(in oklab, var(--foreground) 90%, var(--label-tone-1));
+    background: color-mix(in oklab, var(--label-tone-1) 12%, var(--card));
+    border-color: color-mix(in oklab, var(--label-tone-1) 45%, var(--border));
+    text-shadow: 0 0 12px color-mix(in oklab, var(--label-tone-1) 25%, transparent);
+  }
+  25% {
+    color: color-mix(in oklab, var(--foreground) 90%, var(--label-tone-2));
+    background: color-mix(in oklab, var(--label-tone-2) 12%, var(--card));
+    border-color: color-mix(in oklab, var(--label-tone-2) 45%, var(--border));
+    text-shadow: 0 0 12px color-mix(in oklab, var(--label-tone-2) 25%, transparent);
+  }
+  50% {
+    color: color-mix(in oklab, var(--foreground) 90%, var(--label-tone-3));
+    background: color-mix(in oklab, var(--label-tone-3) 12%, var(--card));
+    border-color: color-mix(in oklab, var(--label-tone-3) 45%, var(--border));
+    text-shadow: 0 0 12px color-mix(in oklab, var(--label-tone-3) 25%, transparent);
+  }
+  75% {
+    color: color-mix(in oklab, var(--foreground) 90%, var(--label-tone-4));
+    background: color-mix(in oklab, var(--label-tone-4) 12%, var(--card));
+    border-color: color-mix(in oklab, var(--label-tone-4) 45%, var(--border));
+    text-shadow: 0 0 12px color-mix(in oklab, var(--label-tone-4) 25%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-filter-label {
+    animation: none;
+  }
+  .radar-filter-label:hover {
+    transform: none;
+  }
+}
+
+/* ADR reader: markdown + token-based code highlighting */
+.adr-md {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+.adr-md h1,
+.adr-md h2,
+.adr-md h3 {
+  font-weight: 600;
+  margin: 1.2em 0 0.5em;
+}
+.adr-md h1 {
+  font-size: 1.4rem;
+}
+.adr-md h2 {
+  font-size: 1.15rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25em;
+}
+.adr-md h3 {
+  font-size: 1rem;
+}
+.adr-md p,
+.adr-md ul,
+.adr-md ol,
+.adr-md pre,
+.adr-md table,
+.adr-md blockquote {
+  margin: 0.7em 0;
+}
+.adr-md ul {
+  list-style: disc;
+  padding-inline-start: 1.4em;
+}
+.adr-md ol {
+  list-style: decimal;
+  padding-inline-start: 1.4em;
+}
+.adr-md a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.adr-md blockquote {
+  border-inline-start: 3px solid var(--border);
+  padding-inline-start: 0.8em;
+  color: var(--muted-foreground);
+}
+.adr-md table {
+  width: 100%;
+  border-collapse: collapse;
+  display: block;
+  overflow-x: auto;
+}
+.adr-md th,
+.adr-md td {
+  border: 1px solid var(--border);
+  padding: 0.35em 0.6em;
+  text-align: start;
+}
+.adr-md th {
+  background: var(--muted);
+}
+.adr-md code {
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  background: var(--muted);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+}
+.adr-md pre {
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8em;
+  overflow-x: auto;
+}
+.adr-md pre code {
+  background: none;
+  padding: 0;
+}
+.adr-md .hljs-keyword,
+.adr-md .hljs-selector-tag,
+.adr-md .hljs-built_in {
+  color: var(--primary);
+  font-weight: 600;
+}
+.adr-md .hljs-string,
+.adr-md .hljs-attr,
+.adr-md .hljs-symbol {
+  color: var(--chart-2, var(--primary));
+}
+.adr-md .hljs-number,
+.adr-md .hljs-literal,
+.adr-md .hljs-type {
+  color: var(--chart-4, var(--primary));
+}
+.adr-md .hljs-comment,
+.adr-md .hljs-quote {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.adr-md .hljs-title,
+.adr-md .hljs-function,
+.adr-md .hljs-section {
+  color: var(--chart-1, var(--primary));
+}
+
+/* Light mode: ring-coloured text needs a darker tone to meet 4.5:1; dots and fills keep the bright ring colour. */
+:root:not(.dark) .text-ring-adopt {
+  color: color-mix(in oklab, var(--ring-adopt) 55%, var(--foreground));
+}
+:root:not(.dark) .text-ring-trial {
+  color: color-mix(in oklab, var(--ring-trial) 55%, var(--foreground));
+}
+:root:not(.dark) .text-ring-assess {
+  color: color-mix(in oklab, var(--ring-assess) 45%, var(--foreground));
+}
+:root:not(.dark) .text-ring-hold {
+  color: color-mix(in oklab, var(--ring-hold) 65%, var(--foreground));
+}
+
+/* Site header: translucent bar with a thin accent glow along the bottom edge. */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--primary) 70%, transparent) 50%,
+    transparent
+  );
+  box-shadow: 0 0 12px color-mix(in oklab, var(--primary) 45%, transparent);
+  opacity: 0.6;
+  transition: opacity 200ms ease;
+}
+.site-header[data-scrolled="true"] {
+  box-shadow: 0 6px 24px -12px color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+.site-header[data-scrolled="true"]::after {
+  opacity: 1;
+}
+.site-nav-link[data-status="active"] {
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 12%, transparent);
+  box-shadow: inset 0 -2px 0 var(--primary);
+}
+
+/* Archy floating assistant */
+.archy-dock {
+  bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.archy-body {
+  width: 150px;
+  height: 150px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@media (max-width: 639px) {
+  .archy-body {
+    width: 110px;
+    height: 110px;
+  }
+}
+.archy-body:hover,
+.archy-body:focus-visible {
+  transform: scale(1.06);
+}
+.archy-viewer {
+  background: transparent;
+  pointer-events: none;
+  --poster-color: transparent;
+}
+.archy-float {
+  animation: archy-float 3.5s ease-in-out infinite;
+}
+.archy-tilt .archy-float {
+  animation:
+    archy-float 3.5s ease-in-out infinite,
+    archy-tilt 1.2s ease-in-out 1;
+}
+@keyframes archy-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes archy-tilt {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  30% {
+    rotate: -6deg;
+  }
+  65% {
+    rotate: 4deg;
+  }
+}
+.archy-sparkles i {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  color: var(--primary);
+  font-style: normal;
+  animation: archy-spark 0.7s ease-out forwards;
+}
+.archy-sparkles i:nth-child(1) {
+  --dx: -38px;
+  --dy: -34px;
+}
+.archy-sparkles i:nth-child(2) {
+  --dx: 6px;
+  --dy: -52px;
+}
+.archy-sparkles i:nth-child(3) {
+  --dx: 40px;
+  --dy: -28px;
+}
+@keyframes archy-spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .archy-float,
+  .archy-tilt .archy-float,
+  .archy-sparkles i {
+    animation: none;
+  }
+  .archy-body {
+    transition: none;
+  }
+}
+@media print {
+  .archy-dock {
+    display: none;
+  }
+}
+
+/* Committee pre-read pack and minutes: plain paper output from the browser's Save as PDF. */
+@media print {
+  .committee-print {
+    background: var(--print-paper);
+    color: var(--print-ink);
+    max-width: none;
+    font-size: 10.5pt;
+  }
+  .committee-print .text-muted-foreground {
+    color: var(--print-ink);
+  }
+  .committee-print section {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  body:has(.committee-print) main,
+  body:has(.committee-print) main > div {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+}

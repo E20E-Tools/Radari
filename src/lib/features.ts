@@ -1,0 +1,448 @@
+/** Service registry: display gates never replace the existing authorization rules. */
+export type FeatureRole = "guest" | "signed_in" | "viewer" | "editor" | "admin";
+export const AUDIENCES = ["everyone", "signed_in", "staff", "admins"] as const;
+export type FeatureAudience = (typeof AUDIENCES)[number];
+export interface FeatureDefinition {
+  key: string;
+  group: string;
+  nameEn: string;
+  descEn: string;
+  routes: string[];
+  serverFns: string[];
+  apiRoutes: string[];
+  jobs: string[];
+  dependsOn?: string[];
+  dependsOnAny?: string[];
+  core?: boolean;
+  defaultOn: boolean;
+}
+export const FEATURE_GROUPS = [
+  ["explore", "Explore", "explore"],
+  ["history", "History", "history"],
+  ["governance", "Governance", "governance"],
+  ["ai", "AI", "ai"],
+  ["content", "Content & administration", "content"],
+  ["integrations", "Integrations & sharing", "integrations"],
+  ["identity", "Identity & access", "identity"],
+  ["extras", "Extras", "extras"],
+] as const;
+const feature = (
+  key: string,
+  group: string,
+  nameEn: string,
+  routes: string[] = [],
+  extra: Partial<FeatureDefinition> = {},
+): FeatureDefinition => ({
+  key,
+  group,
+  nameEn,
+  descEn: nameEn,
+  routes,
+  serverFns: [],
+  apiRoutes: [],
+  jobs: [],
+  defaultOn: true,
+  ...extra,
+});
+export const FEATURES: readonly FeatureDefinition[] = [
+  feature("radar_home", "explore", "Radar", ["/"], { core: true }),
+  feature("tech_detail", "explore", "Technology details", ["/tech/$itemId"], {
+    core: true,
+    serverFns: [
+      "getTechnologyPolicy",
+      "getTechnologyPermissionAdmin",
+      "setTechnologyOwner",
+      "setCybersecurityApprover",
+    ],
+  }),
+  feature("technologies_list", "explore", "Technologies", ["/technologies"]),
+  feature("sections", "explore", "Sections", ["/sections/$sectionId"]),
+  feature("search_palette", "explore", "Quick finder"),
+  feature("compare", "explore", "Compare", ["/compare"]),
+  feature("inspector", "explore", "Package inspector", ["/inspector"]),
+  feature("follows", "explore", "Follows & notifications", ["/notifications"]),
+  feature("discussion", "explore", "Questions & discussion", [], {
+    serverFns: [
+      "listItemComments",
+      "addItemComment",
+      "editItemComment",
+      "hideItemComment",
+      "unhideItemComment",
+    ],
+  }),
+  feature("team_usage", "explore", "Team usage & Hold report", [], {
+    serverFns: [
+      "listItemTeams",
+      "listTeams",
+      "saveTeam",
+      "setTeamUsage",
+      "listTeamSuggestions",
+      "getHoldReport",
+    ],
+  }),
+  feature("history", "history", "History", ["/history"]),
+  feature("timeline", "history", "Timeline", ["/timeline"]),
+  feature("trends", "history", "Trends", ["/trends"]),
+  feature(
+    "requests",
+    "governance",
+    "Requests",
+    ["/requests", "/requests/$requestId", "/manage/requests"],
+    {
+      serverFns: [
+        "listTechnologyRequests",
+        "withdrawRequest",
+        "updateRequest",
+        "listOpenCommitteeMeetings",
+        "sendRequestToCommittee",
+        "getRequestCommittee",
+        "submitTechnologyRequest",
+        "reviewTechnologyRequest",
+        "replyTechnologyRequest",
+        "getGovernance",
+        "actOnRequest",
+        "listReviewers",
+        "getRequestWorkspaceAccess",
+        "saveRequestWorkspaceDraft",
+        "decideRequestWorkspace",
+        "getRequestDepartmentGrants",
+        "setRequestDepartmentGrants",
+      ],
+    },
+  ),
+  feature("assessments", "governance", "Assessments", [], {
+    serverFns: [
+      "listCriteria",
+      "listAssessments",
+      "saveAssessment",
+      "setAssessmentStatus",
+      "saveCriteria",
+      "listApprovedForCompare",
+    ],
+  }),
+  feature("reviews", "governance", "Team workspace & reviews", ["/reviews"]),
+  feature("dashboard", "governance", "Dashboard", ["/dashboard"]),
+  feature("saved_views", "explore", "Saved views", [], { dependsOn: ["dashboard"] }),
+  feature("dependencies", "governance", "Dependency map", ["/dependencies"]),
+  feature("governance_center", "governance", "Governance center", ["/manage/governance"], {
+    core: true,
+    serverFns: ["listAdminActions", "decideAdminAction", "aiKeyStatus"],
+  }),
+  feature(
+    "governance_committee",
+    "governance",
+    "Governance committee",
+    ["/manage/committee", "/manage/committee/*", "/committee-votes", "/committee-pack/*"],
+    {
+      jobs: ["/api/public/jobs/committee-reminders"],
+      serverFns: [
+        "getCommitteeAccess",
+        "getCommitteeHome",
+        "getCommitteeMeeting",
+        "getCommitteeItem",
+        "listCommitteeDecisions",
+        "getItemCommitteeDecision",
+        "getCommitteeSummary",
+        "upsertCommitteeMember",
+        "updateCommitteeSettings",
+        "createCommitteeMeeting",
+        "saveCommitteeMeeting",
+        "advanceCommitteeMeeting",
+        "deleteCommitteeMeeting",
+        "markCommitteeAttendance",
+        "getCommitteeAgendaSources",
+        "addCommitteeAgendaItem",
+        "removeCommitteeAgendaItem",
+        "reorderCommitteeAgenda",
+        "proposeCommitteeItem",
+        "setCommitteeItemLinks",
+        "addCommitteeComment",
+        "setCommitteeVote",
+        "decideCommitteeItem",
+        "applyCommitteeDecision",
+        "upsertCommitteeAction",
+        "removeCommitteeAction",
+        "setCommitteeActionStatus",
+        "committeeEmailStatus",
+        "sendCommitteeMom",
+        "draftCommitteeSummary",
+        "listCommitteeManagers",
+        "setCommitteeManager",
+        "getCommitteeRules",
+        "saveCommitteeRules",
+        "getCommitteeAttention",
+        "linkCommitteeMember",
+        "searchCommitteeLinkUsers",
+        "declareCommitteeRecusal",
+        "withdrawCommitteeRecusal",
+        "castMyCommitteeVote",
+        "openCommitteeCirculation",
+        "cancelCommitteeCirculation",
+        "getMyCommitteeBallot",
+        "getItemPublicCommitteeDecision",
+        "setupCommittee",
+        "removeSampleMembers",
+        "saveCommitteeMeetingPrefs",
+        "saveCommitteeMinutes",
+        "getCommitteePack",
+        "getCommitteeKpis",
+      ],
+    },
+  ),
+  feature("security_audit", "identity", "Security audit", ["/security"], {
+    serverFns: [
+      "getSecurityAccess",
+      "getSecuritySummary",
+      "searchSecurityEvents",
+      "listSecurityViewers",
+      "setSecurityViewer",
+    ],
+  }),
+  feature("ops_monitoring", "identity", "Error & service monitoring", ["/monitoring"], {
+    serverFns: [
+      "getMonitoringAccess",
+      "getErrorSummary",
+      "searchErrors",
+      "setErrorStatus",
+      "getHealthSummary",
+      "setServiceConfig",
+      "runHealthChecksNow",
+      "previewMonitoringPrune",
+    ],
+    apiRoutes: ["/api/public/client-error"],
+    jobs: ["/api/public/jobs/health-checks"],
+  }),
+  feature(
+    "dependency_monitoring",
+    "identity",
+    "Dependency vulnerability monitoring",
+    ["/dependency-monitoring"],
+    {
+      serverFns: ["getDependencySummary"],
+      apiRoutes: ["/api/public/dependency-scan"],
+    },
+  ),
+  feature("ai", "ai", "AI services", [], {
+    serverFns: [
+      "getAiProvider",
+      "saveAiProvider",
+      "aiProviderSecretStatus",
+      "getAiCostReport",
+      "getAiPrices",
+      "saveAiPrice",
+      "saveAiCostThresholds",
+    ],
+  }),
+  feature("ai_insights", "ai", "AI insights", [], {
+    dependsOn: ["ai"],
+    serverFns: ["requestTechInsight"],
+  }),
+  feature("ai_trends", "ai", "AI technology trends", [], {
+    dependsOn: ["ai", "trends"],
+    defaultOn: false,
+    serverFns: ["getAiTrends", "refreshAiTrendsNow"],
+    jobs: ["/api/public/jobs/ai-trends"],
+  }),
+  feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
+    descEn: "Archy, welcome greeting, voice and assistant chat",
+    dependsOn: ["ai"],
+    serverFns: ["askAssistant", "rateAnswer"],
+    apiRoutes: ["/api/assistant"],
+  }),
+  feature("ai_analyst", "ai", "AI Suggest", ["/ai-suggest"], {
+    dependsOn: ["ai"],
+    serverFns: [
+      "listAiSuggestions",
+      "reviewSuggestItem",
+      "approveSuggestedCandidate",
+      "approveSuggestedMove",
+    ],
+  }),
+  feature("ai_monthly_review", "ai", "Monthly AI review", [], {
+    dependsOn: ["ai"],
+    serverFns: ["runMonthlyReviewNow"],
+    jobs: ["/api/public/jobs/ai-monthly-review"],
+  }),
+  feature("ai_suggest_email", "ai", "AI Suggest monthly email", [], {
+    dependsOn: ["ai_monthly_review"],
+    defaultOn: false,
+  }),
+  feature("ai_classify", "ai", "Smart classification", [], {
+    dependsOn: ["ai"],
+    serverFns: ["suggestPlacement", "adviseOnRequest", "adviseOnDraft"],
+  }),
+  feature("excel_import", "content", "Excel import"),
+  feature("demo_data", "content", "Demo data snapshots & import"),
+  feature("git_sync", "content", "Git sync", [], {
+    serverFns: ["getGitSyncStatus", "setGitSyncMode"],
+  }),
+  feature("reports_activity", "content", "Reports & activity", ["/manage/report"], {
+    serverFns: ["downloadFullCsv", "exportAiCosts"],
+  }),
+  feature("appearance", "content", "Appearance", [], {
+    core: true,
+    apiRoutes: ["/brand/$file"],
+    serverFns: ["getHomeLayout", "saveHomeLayout"],
+  }),
+  feature("backups", "content", "Backups", [], { core: true }),
+  feature("settings_access", "content", "Settings & menu administration", ["/manage"], {
+    core: true,
+  }),
+  feature(
+    "identity_security",
+    "identity",
+    "Sign-in, permissions & security protection",
+    ["/auth", "/reset-password"],
+    { core: true },
+  ),
+  feature("help", "extras", "Help", ["/manage/help"], { core: true }),
+  feature("first_visit_tour", "extras", "Show first-visit tour"),
+  feature("evaluation_reminder", "governance", "Monthly evaluation reminder", [], {
+    defaultOn: false,
+    dependsOn: ["reviews", "follows"],
+    serverFns: ["getEvaluationReminder", "previewEvaluationReminder", "saveEvaluationReminder"],
+    jobs: ["/api/public/jobs/evaluation-reminder"],
+  }),
+  feature("public_api", "integrations", "Public API", ["/api-docs"], {
+    apiRoutes: ["/api/public/v1/*"],
+  }),
+  feature("public_export_feed", "integrations", "Public export & feed", [], {
+    apiRoutes: ["/api/public/radar"],
+  }),
+  feature("embed", "integrations", "Embed", ["/embed"]),
+  feature("integrations_center", "integrations", "Integration center", ["/manage/integrations"], {
+    serverFns: ["connectorSecretStatus", "saveConnector", "testConnector"],
+  }),
+  feature("webhooks", "integrations", "Webhooks", [], {
+    serverFns: [
+      "getTeamWebhooks",
+      "saveTeamWebhook",
+      "deleteTeamWebhook",
+      "flushTeamWebhooksNow",
+      "retryDeadWebhook",
+      "testTeamWebhook",
+    ],
+    jobs: ["/api/public/jobs/team-webhooks"],
+  }),
+  feature("adr_viewer", "integrations", "ADR viewer", [], {
+    serverFns: ["fetchAdr", "adrSourceInfo"],
+  }),
+  feature("sso", "identity", "Single sign-on", [], {
+    serverFns: ["getSsoDomain"],
+  }),
+  feature("api_keys", "identity", "API keys", [], {
+    dependsOnAny: ["public_api", "git_sync"],
+    serverFns: ["listApiKeys", "createApiKey", "revokeApiKey"],
+  }),
+  feature("weekly_digest", "identity", "Weekly digest", [], {
+    dependsOn: ["follows"],
+    jobs: ["/api/public/jobs/weekly-digest"],
+    serverFns: ["previewWeeklyDigest", "testWeeklyDigest", "weeklyDigestEmailAvailable"],
+  }),
+  feature("qr_share", "extras", "QR sharing"),
+  feature("print_pdf", "extras", "Print & PDF"),
+  feature("intro_video", "extras", "Introduction video"),
+  feature("help_booklet", "extras", "Help booklet", [], {
+    apiRoutes: ["/downloads/e20e-tech-radar-help-booklet.pdf"],
+  }),
+  feature("visitor_analytics", "extras", "Visitor analytics", [], {
+    apiRoutes: ["/api/public/track"],
+  }),
+  feature("unmet_searches", "extras", "Unmet searches report", [], {
+    dependsOn: ["visitor_analytics"],
+    serverFns: ["getUnmetSearches", "dismissUnmetSearch", "restoreUnmetSearch"],
+  }),
+  feature("tech_feedback", "explore", "Technology page feedback widget", [], {
+    apiRoutes: ["/api/public/feedback"],
+    serverFns: ["getFeedbackReport", "getFeedbackSummaryPreview"],
+  }),
+  feature("tech_feedback_summary", "governance", "Monthly feedback summary", [], {
+    defaultOn: false,
+    dependsOn: ["tech_feedback", "follows"],
+    jobs: ["/api/public/jobs/evaluation-reminder"],
+  }),
+  feature("request_sla", "governance", "Request response-time targets", [], {
+    dependsOn: ["requests"],
+    serverFns: ["getRequestSla", "saveRequestSla"],
+  }),
+  feature("request_update_email", "governance", "Request update emails", [], {
+    defaultOn: false,
+    dependsOn: ["requests"],
+    jobs: ["/api/public/jobs/request-update-email"],
+  }),
+  feature("teams_notifications", "integrations", "Microsoft Teams notifications", [], {
+    defaultOn: false,
+    dependsOn: ["webhooks"],
+  }),
+];
+export interface FeatureFlag {
+  key: string;
+  enabled: boolean;
+  audience: FeatureAudience;
+}
+export type FeatureFlags = Record<string, FeatureFlag>;
+export const FEATURE_DISABLED = "This service is currently disabled by the administrator";
+export function featureState(key: string, flags: FeatureFlags): FeatureFlag {
+  const def = FEATURES.find((f) => f.key === key);
+  if (def?.core) return { key, enabled: true, audience: "everyone" };
+  return flags[key] ?? { key, enabled: def?.defaultOn ?? false, audience: "everyone" };
+}
+export function isFeatureAllowed(
+  key: string,
+  flags: FeatureFlags,
+  role: FeatureRole,
+  seen: string[] = [],
+): boolean {
+  const def = FEATURES.find((f) => f.key === key);
+  if (!def || seen.includes(key)) return false;
+  if (def.core) return true;
+  const state = featureState(key, flags);
+  if (!state.enabled) return false;
+  const audienceOk =
+    state.audience === "everyone" ||
+    (state.audience === "signed_in" && role !== "guest" && role !== "signed_in") ||
+    (state.audience === "staff" && (role === "editor" || role === "admin")) ||
+    (state.audience === "admins" && role === "admin");
+  if (!audienceOk) return false;
+  const chain = [...seen, key];
+  return (
+    (def.dependsOn ?? []).every((k) => isFeatureAllowed(k, flags, role, chain)) &&
+    (!def.dependsOnAny?.length ||
+      def.dependsOnAny.some((k) => isFeatureAllowed(k, flags, role, chain)))
+  );
+}
+export function featureForPath(path: string): FeatureDefinition | undefined {
+  const clean = path === "/" ? path : path.replace(/\/$/, "");
+  return FEATURES.find((f) =>
+    [...f.routes, ...f.apiRoutes, ...f.jobs].some((pattern) => {
+      const regex = pattern
+        .split("/")
+        .map((part) =>
+          part === "*"
+            ? ".*"
+            : part.startsWith("$")
+              ? "[^/]+"
+              : part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        )
+        .join("/");
+      return new RegExp(`^${regex}$`).test(clean);
+    }),
+  );
+}
+export function stageFeature(
+  flags: FeatureFlags,
+  key: string,
+  patch: Partial<FeatureFlag>,
+): FeatureFlags {
+  const def = FEATURES.find((f) => f.key === key);
+  if (!def || def.core) return flags;
+  return { ...flags, [key]: { ...featureState(key, flags), ...patch, key } };
+}
+export function changedFeatures(saved: FeatureFlags, staged: FeatureFlags): FeatureFlag[] {
+  return FEATURES.filter((f) => !f.core)
+    .map((f) => featureState(f.key, staged))
+    .filter((f) => {
+      const old = featureState(f.key, saved);
+      return old.enabled !== f.enabled || old.audience !== f.audience;
+    });
+}

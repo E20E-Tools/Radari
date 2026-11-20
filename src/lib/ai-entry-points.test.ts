@@ -1,0 +1,613 @@
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+
+// Step 8: every AI entry point is registered, guarded (auth + its own service switch), reaches the
+// provider only through a budget reservation priced for the model it actually calls, records usage
+// exactly once (estimated + flagged when the provider reports nothing) and honours the unpriced-model
+// policy. The real middleware (requireSupabaseAuth, featureGuard → requireFeature) and the real
+// budgeted paths run; only the transport (fetch), the Start request accessor and the database are faked.
+
+type Mw = { server: (o: Record<string, unknown>) => Promise<unknown> };
+type Fn = ((...a: unknown[]) => unknown) & {
+  middleware: Mw[];
+  validator?: (d: unknown) => unknown;
+  handlerFn: (o: { data: unknown; context: unknown }) => Promise<unknown>;
+};
+
+let currentRequest: Request | undefined;
+mock.module("@tanstack/react-start/server", () => ({ getRequest: () => currentRequest }));
+mock.module("@tanstack/react-start", () => {
+  // Records the real middleware array each server function is built with; the runtime builder
+  // does not expose it on the exported function, so this is the narrowest readable seam.
+  const createServerFn = () => {
+    const st: { mw: Mw[]; validator?: (d: unknown) => unknown } = { mw: [] };
+    const chain = {
+      middleware: (m: Mw[]) => ((st.mw = [...st.mw, ...m]), chain),
+      inputValidator: (v: (d: unknown) => unknown) => ((st.validator = v), chain),
+      handler: (h: Fn["handlerFn"]) =>
+        Object.assign(() => undefined, {
+          middleware: st.mw,
+          validator: st.validator,
+          handlerFn: h,
+        }),
+    };
+    return chain;
+  };
+  const createMiddleware = () => ({ server: (fn: Mw["server"]) => ({ server: fn }) });
+  return { createServerFn, createMiddleware };
+});
+mock.module("@tanstack/react-router", () => ({
+  createFileRoute: (path: string) => (options: unknown) => ({ path, options }),
+}));
+
+// ---------- fake database ----------
+type Call = { fn: string; args: Record<string, unknown> };
+const S = {
+  configuredModel: "llama-test",
+  prices: new Set<string>(),
+  monthlyUsd: 0,
+  disabled: new Set<string>(),
+  provider: "ok" as "ok" | "nousage" | "fail",
+  admin: [] as Call[],
+  user: [] as Call[],
+  guardKeys: [] as string[],
+  calledModels: [] as string[],
+  fetched: [] as string[],
+};
+
+const items = [
+  { id: "t1", data: { name: "Kubernetes", quadrant: "tools", ring: "adopt" } },
+  { id: "t2", data: { name: "Terraform", quadrant: "tools", ring: "trial" } },
+];
+const tables: Record<string, unknown[]> = {
+  radar_items_public: items,
+  radar_items: items,
+  radar_config: [{ value: [{ id: "tools", name: "Tools" }] }],
+  ai_provider_settings: [{ base_url: "https://api.groq.com/openai/v1", model: "" }],
+  ai_suggestions: [],
+  user_roles: [{ role: "editor" }],
+  technology_requests: [
+    { kind: "add", payload: { name: "Kubernetes", quadrant: "tools", ring: "adopt" } },
+  ],
+  assistant_logs: [{ id: "00000000-0000-4000-8000-000000000001" }],
+  committee_meetings: [
+    {
+      id: "00000000-0000-4000-8000-0000000000aa",
+      title: "November board",
+      status: "held",
+      meeting_date: "2026-11-01",
+    },
+  ],
+  committee_agenda_items: [
+    {
+      id: "a1",
+      sort: 1,
+      source_kind: "manual",
+      item_id: "t1",
+      title: "Kubernetes",
+      decision: "approve",
+      to_ring: "adopt",
+      rationale: "Proven",
+    },
+  ],
+};
+
+function builder(table: string) {
+  const rows = () =>
+    table === "ai_provider_settings"
+      ? [{ base_url: "https://api.groq.com/openai/v1", model: S.configuredModel }]
+      : table === "ai_suggestions"
+        ? []
+        : (tables[table] ?? []);
+  const q: Record<string, unknown> = {};
+  for (const m of ["select", "eq", "limit", "order", "in", "gte", "lte", "is", "neq", "update"])
+    q[m] = () => q;
+  q["insert"] = () => ({
+    ...q,
+    then: (r: (v: unknown) => unknown) => Promise.resolve({ data: null, error: null }).then(r),
+    select: () => ({
+      maybeSingle: async () => ({ data: { id: "s1" }, error: null }),
+      single: async () => ({ data: { id: "s1" }, error: null }),
+    }),
+  });
+  q["maybeSingle"] = async () => ({ data: rows()[0] ?? null, error: null });
+  q["single"] = q["maybeSingle"];
+  q["then"] = (r: (v: unknown) => unknown, j?: (e: unknown) => unknown) =>
+    Promise.resolve({ data: rows(), error: null }).then(r, j);
+  return q;
+}
+
+function begin(args: Record<string, unknown>) {
+  // Mirrors ai_begin_budget_core: _model NULL = configured provider model.
+  const model = (args["_model"] as string | undefined) ?? S.configuredModel;
+  if (S.monthlyUsd > 0 && !S.prices.has(model))
+    return { ok: false, code: "model_unpriced", retry_after: 0, model };
+  return {
+    ok: true,
+    id: `g${S.admin.length}`,
+    max_output_tokens: 800,
+    timeout_ms: 5000,
+    log_prompts: false,
+    remaining_today: 5,
+    priced: S.prices.has(model),
+    model,
+  };
+}
+
+const supabaseAdmin = {
+  from: (t: string) => builder(t),
+  rpc: async (fn: string, args: Record<string, unknown>) => {
+    S.admin.push({ fn, args });
+    if (fn === "ai_begin" || fn === "ai_begin_scheduled" || fn === "ai_begin_attributed")
+      return { data: begin(args), error: null };
+    if (fn === "ai_hold_raise") return { data: { ok: true, hold_usd: 0 }, error: null };
+    return { data: null, error: null };
+  },
+};
+mock.module("@/integrations/supabase/client.server", () => ({ supabaseAdmin }));
+
+const userDb = {
+  from: (t: string) => builder(t),
+  rpc: async (fn: string, args: Record<string, unknown>) => {
+    S.user.push({ fn, args });
+    if (fn === "feature_allowed") {
+      S.guardKeys.push(String(args["_key"]));
+      return { data: !S.disabled.has(String(args["_key"])), error: null };
+    }
+    if (fn === "radar_config_public")
+      return {
+        data: [{ key: "categories", value: [{ id: "tools", name: "Tools" }] }],
+        error: null,
+      };
+    return { data: true, error: null };
+  },
+};
+const ctx = { supabase: userDb, userId: "11111111-1111-4111-8111-111111111111", claims: {} };
+
+// ---------- fake transport ----------
+const REPLY = JSON.stringify({
+  summary: "Kubernetes stays in adopt.",
+  overview: "Kubernetes is the standard container orchestrator.",
+  fit: "fit",
+  quadrant: "tools",
+  ring: "adopt",
+  reason: "Proven.",
+  confidence: 0.5,
+  evidence: [],
+});
+// Strict-schema (Responses) features validate replies at runtime, so each gets a schema-valid body.
+const SCHEMA_REPLY: Record<string, string> = {
+  radar_suggestion: JSON.stringify({
+    name: "Kubernetes",
+    quadrant: "tools",
+    ring: "adopt",
+    descriptionEn: "Container orchestrator.",
+    rationaleEn: "Proven.",
+    tags: ["containers"],
+  }),
+  request_advice: JSON.stringify({
+    fit: "fit",
+    quadrant: "tools",
+    ring: "adopt",
+    reason: "Proven.",
+  }),
+};
+const sse = (events: unknown[]) =>
+  new Response(events.map((e) => `data: ${JSON.stringify(e)}\n`).join("") + "data: [DONE]\n", {
+    status: 200,
+  });
+const realFetch = globalThis.fetch;
+async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> {
+  const url = String(input instanceof Request ? input.url : input);
+  if (url.includes("dns-query") || url.includes("dns.google"))
+    return Response.json({ Status: 0, Answer: [{ type: 1, data: "8.8.8.8" }] });
+  if (url.startsWith("https://db.test/rest/v1/feature_flags_public"))
+    return Response.json(
+      ["ai", "ai_monthly_review"].map((key) => ({
+        key,
+        enabled: !S.disabled.has(key),
+        audience: "everyone",
+      })),
+    );
+  S.fetched.push(url);
+  S.calledModels.push(String(JSON.parse(String(init?.body))["model"]));
+  if (S.provider === "fail") return new Response("down", { status: 500 });
+  const withUsage = S.provider === "ok";
+  if (url === "https://api.groq.com/openai/v1/chat/completions") {
+    const sys = String(JSON.stringify(JSON.parse(String(init?.body))?.messages ?? ""));
+    const schemaName = Object.keys(SCHEMA_REPLY).find((k) => sys.includes(`Schema id: ${k}.`));
+    const content = schemaName ? SCHEMA_REPLY[schemaName] : REPLY;
+    return sse([
+      { choices: [{ delta: { content } }] },
+      { choices: [{ delta: {}, finish_reason: "stop" }] },
+      ...(withUsage ? [{ choices: [], usage: { prompt_tokens: 11, completion_tokens: 7 } }] : []),
+    ]);
+  }
+  if (url === "https://ai.gateway.lovable.dev/v1/responses")
+    return sse([
+      {
+        type: "response.output_text.delta",
+        delta: SCHEMA_REPLY[String(JSON.parse(String(init?.body))?.text?.format?.name)] ?? REPLY,
+      },
+      {
+        type: "response.completed",
+        response: withUsage ? { usage: { input_tokens: 11, output_tokens: 7 } } : {},
+      },
+    ]);
+  throw new Error(`unexpected fetch ${url}`);
+}
+
+beforeEach(() => {
+  Object.assign(S, {
+    configuredModel: "llama-test",
+    prices: new Set<string>(),
+    monthlyUsd: 0,
+    disabled: new Set<string>(),
+    provider: "ok",
+    admin: [],
+    user: [],
+    guardKeys: [],
+    calledModels: [],
+    fetched: [],
+  });
+  currentRequest = undefined;
+  Object.assign(process.env, {
+    SUPABASE_URL: "https://db.test",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    GROQ_API_KEY: "gsk_test",
+    LOVABLE_API_KEY: "lov_test",
+    LOVABLE_CRON_SECRET: "cron-secret-test",
+  });
+  globalThis.fetch = fakeFetch as typeof fetch;
+});
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+const { requireSupabaseAuth } = await import("@/integrations/supabase/auth-middleware");
+const { FEATURES } = await import("./features");
+const { ADVICE_MODEL } = await import("./ai-models");
+const mods = {
+  assistant: await import("./assistant.functions"),
+  insights: await import("./ai-insights.functions"),
+  classify: await import("./ai-classify.functions"),
+  advice: await import("./request-advice.functions"),
+  committee: await import("./committee-reports.functions"),
+};
+const { runAssistant } = await import("./assistant-run.server");
+
+describe("streamed assistant shared lifecycle", () => {
+  const input = {
+    lang: "en" as const,
+    requestId: "stream-test-id",
+    messages: [{ role: "user" as const, content: "Which ring is Kubernetes in?" }],
+  };
+  test("progress phases arrive before settlement; answer text only after it", async () => {
+    const seen: string[] = [];
+    const result = await runAssistant(input, ctx as never, {
+      onProgress: (phase) => {
+        seen.push(phase);
+        expect(finishes()).toHaveLength(0);
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(seen).toEqual(["checking", "generating", "finalizing"]);
+    expect(finishes()).toHaveLength(1);
+  });
+  test("Stop after first token settles partial estimated usage once", async () => {
+    const abort = new AbortController();
+    const result = await runAssistant(input, ctx as never, {
+      signal: abort.signal,
+      onProgress: (phase) => {
+        if (phase === "generating") abort.abort();
+      },
+    });
+    expect(result.ok).toBe(false);
+    expect(finishes()).toHaveLength(1);
+    expect(finishes()[0]?.args["_status"]).toBe("cancelled");
+    expect(finishes()[0]?.args["_output_chars"]).toBeGreaterThan(0);
+    expect(finishes()[0]?.args["_estimated"]).toBe(true);
+  });
+  test("already-disconnected request releases its admitted hold", async () => {
+    const abort = new AbortController();
+    abort.abort();
+    const result = await runAssistant(input, ctx as never, { signal: abort.signal });
+    expect(result.ok).toBe(false);
+    expect(finishes()).toHaveLength(1);
+    expect(finishes()[0]?.args["_status"]).toBe("cancelled");
+  });
+});
+const cron = (await import("@/routes/api/public/jobs/ai-monthly-review")).Route as unknown as {
+  path: string;
+  options: { server: { handlers: { POST: (o: { request: Request }) => Promise<Response> } } };
+};
+
+/** Runs the real middleware chain then the real handler; `skipAuth` injects a signed-in context. */
+async function invoke(fn: Fn, data: unknown, skipAuth = true): Promise<unknown> {
+  const parsed = fn.validator ? fn.validator(data) : data;
+  const chain = skipAuth ? fn.middleware.filter((m) => m !== requireSupabaseAuth) : fn.middleware;
+  const run = async (i: number, context: unknown): Promise<unknown> => {
+    if (i === chain.length) return fn.handlerFn({ data: parsed, context });
+    let out: unknown;
+    await chain[i]!.server({
+      context,
+      data: parsed,
+      next: async (o?: { context?: object }) => {
+        out = await run(i + 1, { ...(context as object), ...(o?.context ?? {}) });
+        return out;
+      },
+    });
+    return out;
+  };
+  return run(0, skipAuth ? ctx : {});
+}
+
+const rid = "req-abcdef12";
+type Entry = {
+  name: string;
+  fn: Fn;
+  feature: string;
+  guards: string[];
+  data: unknown;
+  /** Model the entry point calls: the admin-configured one or the code-fixed advice model. */
+  model?: "configured" | "advice";
+};
+const ENTRIES: Entry[] = [
+  {
+    name: "askAssistant",
+    fn: mods.assistant.askAssistant as never,
+    feature: "ai_assistant",
+    guards: ["ai_assistant"],
+    data: {
+      lang: "en",
+      requestId: rid,
+      messages: [{ role: "user", content: "Which ring is Kubernetes in?" }],
+    },
+    model: "configured",
+  },
+  {
+    name: "rateAnswer",
+    fn: mods.assistant.rateAnswer as never,
+    feature: "ai_assistant",
+    guards: ["ai_assistant"],
+    data: { logId: "00000000-0000-4000-8000-000000000001", rating: 1 },
+  },
+  {
+    name: "requestTechInsight",
+    fn: mods.insights.requestTechInsight as never,
+    feature: "ai_insights",
+    guards: ["ai_insights"],
+    data: { itemId: "t1", lang: "en", requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "suggestPlacement",
+    fn: mods.classify.suggestPlacement as never,
+    feature: "ai_classify",
+    guards: ["ai_classify"],
+    data: { text: "Kubernetes container orchestration", requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "adviseOnRequest",
+    fn: mods.advice.adviseOnRequest as never,
+    feature: "ai_classify",
+    guards: ["ai_classify"],
+    data: { id: "00000000-0000-4000-8000-0000000000bb", requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "adviseOnDraft",
+    fn: mods.advice.adviseOnDraft as never,
+    feature: "ai_classify",
+    guards: ["ai_classify"],
+    data: {
+      requestId: rid,
+      draft: { kind: "add", name: "Kubernetes", quadrant: "tools", ring: "adopt" },
+    },
+    model: "configured",
+  },
+  {
+    name: "draftCommitteeSummary",
+    fn: mods.committee.draftCommitteeSummary as never,
+    // Registered with the committee feature; also requires the AI master switch.
+    feature: "governance_committee",
+    guards: ["ai", "governance_committee"],
+    data: { meetingId: "00000000-0000-4000-8000-0000000000aa", requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "runMonthlyReviewNow",
+    fn: mods.insights.runMonthlyReviewNow as never,
+    feature: "ai_monthly_review",
+    guards: ["ai_monthly_review"],
+    data: { requestId: rid },
+    model: "configured",
+  },
+];
+const AI = ENTRIES.filter((e) => e.model);
+const calledModel = (e: Entry) => (e.model === "advice" ? ADVICE_MODEL : S.configuredModel);
+const begins = () => S.admin.filter((c) => c.fn.startsWith("ai_begin"));
+const finishes = () => S.admin.filter((c) => c.fn === "ai_finish_observed");
+const pricedModel = (c: Call) => (c.args["_model"] as string | undefined) ?? S.configuredModel;
+
+describe("a. registration", () => {
+  test.each(ENTRIES.map((e) => [e.name, e] as const))("%s", (name, e) => {
+    const f = FEATURES.find((x) => x.key === e.feature)!;
+    expect(f.serverFns).toContain(name);
+    if (e.feature.startsWith("ai_")) {
+      expect(f.group).toBe("ai");
+      expect(f.dependsOn).toEqual(["ai"]);
+    }
+  });
+  test("monthly review cron route is registered and is the real route file", () => {
+    expect(FEATURES.find((f) => f.key === "ai_monthly_review")!.jobs).toEqual([
+      "/api/public/jobs/ai-monthly-review",
+    ]);
+    expect(cron.path).toBe("/api/public/jobs/ai-monthly-review");
+  });
+});
+
+describe("b. guards", () => {
+  test.each(ENTRIES.map((e) => [e.name, e] as const))(
+    "%s: auth first, then its own feature guard(s)",
+    async (_n, e) => {
+      expect(e.fn.middleware[0]).toBe(requireSupabaseAuth);
+      // Run only the remaining real middleware; feature_allowed reveals the exact keys guarded.
+      for (const m of e.fn.middleware.slice(1))
+        await m.server({ context: ctx, data: {}, next: async () => ({}) });
+      expect(S.guardKeys).toEqual(e.guards);
+    },
+  );
+
+  test.each(ENTRIES.map((e) => [e.name, e] as const))(
+    "%s: signed-out visitor is refused before any AI spend",
+    async (_n, e) => {
+      await expect(invoke(e.fn, e.data, false)).rejects.toThrow("Unauthorized");
+      expect(S.admin).toEqual([]);
+      expect(S.fetched).toEqual([]);
+    },
+  );
+
+  test.each(
+    ENTRIES.flatMap((e) => e.guards.map((g) => [`${e.name} with ${g} off`, e, g] as const)),
+  )("%s is refused before any AI spend", async (_n, e, g) => {
+    S.disabled.add(g);
+    await expect(invoke(e.fn, e.data)).rejects.toThrow("feature_disabled");
+    expect(begins()).toEqual([]);
+    expect(S.fetched).toEqual([]);
+  });
+
+  test("cron: no secret → 401, disabled → skipped, both without AI spend", async () => {
+    const post = cron.options.server.handlers.POST;
+    const anon = await post({ request: new Request("https://x.test/job", { method: "POST" }) });
+    expect(anon.status).toBe(401);
+    S.disabled.add("ai_monthly_review");
+    const off = await post({
+      request: new Request("https://x.test/job", {
+        method: "POST",
+        headers: { authorization: "Bearer cron-secret-test" },
+      }),
+    });
+    expect(await off.json()).toEqual({ success: true, skipped: "feature_disabled" });
+    expect(S.admin).toEqual([]);
+    expect(S.fetched).toEqual([]);
+  });
+});
+
+describe("c+d. budgeted provider call, usage recorded once per reservation", () => {
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: success → reservation priced for the called model, one ok usage row with reported tokens",
+    async (_n, e) => {
+      const r = (await invoke(e.fn, e.data)) as { ok: boolean; error?: string };
+      expect(r).toMatchObject({ ok: true });
+      expect(S.fetched.length).toBeGreaterThan(0);
+      expect(new Set(S.calledModels)).toEqual(new Set([calledModel(e)]));
+      expect(begins().length).toBeGreaterThan(0);
+      expect(begins().map(pricedModel)).toEqual(begins().map(() => calledModel(e)));
+      // One settlement per reservation; every provider call happened inside one.
+      expect(finishes().length).toBe(begins().length);
+      for (const f of finishes()) {
+        expect(f.args["_status"]).toBe("ok");
+        expect(f.args["_estimated"]).toBe(false);
+        expect(f.args["_cost"]).toBeNull();
+      }
+      const fetchesPerJob = S.fetched.length / begins().length;
+      expect(finishes()[0]!.args["_tokens_in"]).toBe(11 * fetchesPerJob);
+      expect(finishes()[0]!.args["_tokens_out"]).toBe(7 * fetchesPerJob);
+    },
+  );
+
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: missing token counts → one row, estimated and flagged, never zero",
+    async (_n, e) => {
+      S.provider = "nousage";
+      await invoke(e.fn, e.data);
+      expect(begins().length).toBeGreaterThan(0);
+      expect(finishes().length).toBe(begins().length);
+      for (const f of finishes()) {
+        expect(f.args["_estimated"]).toBe(true);
+        expect(f.args["_tokens_in"] as number).toBeGreaterThan(0);
+        expect(f.args["_tokens_out"] as number).toBeGreaterThan(0);
+        expect(f.args["_cost"]).toBeNull();
+      }
+    },
+  );
+
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: provider failure → refused, still exactly one error row",
+    async (_n, e) => {
+      S.provider = "fail";
+      const r = (await invoke(e.fn, e.data)) as { ok: boolean };
+      if (e.name !== "runMonthlyReviewNow") expect(r.ok).toBe(false);
+      // A failed job stops the run: one reservation, one settlement.
+      expect(begins().length).toBe(1);
+      expect(finishes().length).toBe(1);
+      expect(finishes()[0]!.args["_status"]).toBe("error");
+      expect(finishes()[0]!.args["_error"]).toBe("http_500");
+    },
+  );
+});
+
+describe("e. unpriced-model policy", () => {
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: dollar limit + unpriced → refused naming the model, no provider call",
+    async (_n, e) => {
+      S.monthlyUsd = 50;
+      S.prices.add(e.model === "advice" ? S.configuredModel : ADVICE_MODEL); // the *other* model is priced
+      const r = (await invoke(e.fn, e.data)) as {
+        ok: boolean;
+        error?: string;
+        results?: { status: string }[];
+      };
+      expect(S.fetched).toEqual([]);
+      expect(finishes()).toEqual([]);
+      expect(begins().map(pricedModel)).toEqual([calledModel(e)]);
+      if (e.name === "runMonthlyReviewNow")
+        expect(r.results?.at(-1)?.status).toBe("model_unpriced");
+      else {
+        expect(r.ok).toBe(false);
+        expect(r.error).toContain(`"${calledModel(e)}" has no price set`);
+      }
+    },
+  );
+
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: called model priced under a dollar limit → proceeds",
+    async (_n, e) => {
+      S.monthlyUsd = 50;
+      S.prices.add(calledModel(e));
+      await invoke(e.fn, e.data);
+      expect(S.fetched.length).toBeGreaterThan(0);
+      expect(finishes().length).toBe(begins().length);
+    },
+  );
+
+  test.each(AI.map((e) => [e.name, e] as const))(
+    "%s: no dollar limit + unpriced → proceeds, cost left NULL",
+    async (_n, e) => {
+      const r = (await invoke(e.fn, e.data)) as { ok: boolean };
+      expect(r.ok).toBe(true);
+      expect(S.fetched.length).toBeGreaterThan(0);
+      for (const f of finishes()) expect(f.args["_cost"]).toBeNull();
+    },
+  );
+
+  test("cron run is scheduled-budgeted and priced for the configured model it calls", async () => {
+    const post = cron.options.server.handlers.POST;
+    await post({
+      request: new Request("https://x.test/job", {
+        method: "POST",
+        headers: { authorization: "Bearer cron-secret-test" },
+      }),
+    });
+    expect(begins().length).toBeGreaterThan(0);
+    expect(
+      begins().every((c) => c.fn === "ai_begin_attributed" && c.args["_scheduled"] === true),
+    ).toBe(true);
+    // The scheduled reservation must NAME the model the job actually sends, so the hold is
+    // priced for that model instead of re-reading the configured one inside the database.
+    expect(begins().every((c) => c.args["_model"] === S.configuredModel)).toBe(true);
+    expect(new Set(S.calledModels)).toEqual(new Set([S.configuredModel]));
+    expect(finishes().length).toBe(begins().length);
+  });
+});

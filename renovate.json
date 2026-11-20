@@ -1,0 +1,91 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":disableDependencyDashboard"],
+  "enabledManagers": ["bun", "npm", "github-actions"],
+  "automerge": false,
+  "platformAutomerge": false,
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "rangeStrategy": "update-lockfile",
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "schedule": ["before 6am on monday"],
+  "timezone": "Asia/Riyadh",
+  "labels": ["dependencies", "review-required"],
+  "commitMessagePrefix": "deps:",
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "automerge": false,
+    "labels": ["dependencies", "security"]
+  },
+  "osvVulnerabilityAlerts": true,
+  "fetchChangeLogs": "pr",
+  "packageRules": [
+    {
+      "description": "Never automerge anything.",
+      "matchPackageNames": ["*"],
+      "automerge": false
+    },
+    {
+      "description": "Conservative compatible patch updates, grouped.",
+      "matchUpdateTypes": ["patch"],
+      "matchCurrentVersion": "!/^0/",
+      "groupName": "compatible patch updates"
+    },
+    {
+      "description": "Compatible minor updates, grouped separately from patches.",
+      "matchUpdateTypes": ["minor"],
+      "matchCurrentVersion": "!/^0/",
+      "groupName": "compatible minor updates"
+    },
+    {
+      "description": "Majors are always individual PRs.",
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "labels": ["dependencies", "major", "review-required"]
+    },
+    {
+      "description": "Sensitive framework/toolchain packages: separate PRs, never grouped.",
+      "matchPackageNames": [
+        "vite",
+        "@vitejs/**",
+        "@tanstack/**",
+        "react",
+        "react-dom",
+        "typescript",
+        "@typescript/native-preview",
+        "tailwindcss",
+        "@tailwindcss/**",
+        "@cloudflare/**",
+        "wrangler",
+        "@supabase/**",
+        "drizzle-kit",
+        "drizzle-orm",
+        "eslint",
+        "typescript-eslint",
+        "@eslint/**",
+        "bun-types",
+        "@types/bun"
+      ],
+      "groupName": null,
+      "labels": ["dependencies", "toolchain", "review-required"]
+    },
+    {
+      "description": "Packages pinned through overrides or URL tarballs are not updated by Renovate.",
+      "matchPackageNames": ["esbuild", "xlsx", "minimatch", "rolldown"],
+      "enabled": false
+    },
+    {
+      "description": "Bun runtime is pinned to 1.4.4 in CI; change only by a reviewed manual PR.",
+      "matchDepNames": ["bun", "oven-sh/setup-bun"],
+      "enabled": false
+    },
+    {
+      "description": "GitHub Actions: keep SHA pins, separate PRs.",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true,
+      "groupName": null
+    }
+  ]
+}

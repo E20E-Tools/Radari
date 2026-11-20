@@ -1,0 +1,1 @@
+REVOKE ALL ON public.item_comments FROM anon, PUBLIC;

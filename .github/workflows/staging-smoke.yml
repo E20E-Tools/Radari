@@ -1,0 +1,28 @@
+# Hosted reads are separate from merge checks and require independent operator approval.
+name: Approved staging read-only check
+on:
+  workflow_dispatch:
+    inputs:
+      approved_read:
+        description: "Read the separately approved staging site only"
+        type: boolean
+        default: false
+permissions: { contents: read }
+jobs:
+  smoke:
+    if: ${{ inputs.approved_read == true && vars.STAGING_SMOKE_ENABLED == 'true' && github.ref == 'refs/heads/main' }}
+    environment: staging-read-approved
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.4" }
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Approved GET-only site checks
+        env:
+          SMOKE_APPROVED: "true"
+          SMOKE_URL: ${{ vars.STAGING_APPROVED_URL }}
+          SMOKE_APPROVED_URL: ${{ vars.STAGING_APPROVED_URL }}
+        run: bun --no-env-file scripts/smoke.ts

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 280" style="font-family: var(--font-sans)">
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L6 3.5 L0 7" fill="none" stroke="var(--fg-secondary)" />
+    </marker>
+  </defs>
+  <g fill="none" stroke="var(--fg-secondary)" stroke-width="1">
+    <rect x="12" y="24" width="180" height="60" rx="8" />
+    <rect x="232" y="24" width="180" height="60" rx="8" />
+    <rect x="452" y="24" width="176" height="60" rx="8" />
+    <path d="M192 54 H232 M412 54 H452" marker-end="url(#arrow)" />
+    <path d="M322 84 V124" marker-end="url(#arrow)" />
+  </g>
+  <g fill="var(--fg-primary)" font-size="14" font-weight="480" text-anchor="middle">
+    <text x="102" y="50">Existing admission</text>
+    <text x="102" y="69">One budget hold</text>
+    <text x="322" y="50">Provider call(s)</text>
+    <text x="322" y="69">Safe usage metadata</text>
+    <text x="540" y="50">Existing settlement</text>
+    <text x="540" y="69">Hold released once</text>
+  </g>
+  <rect
+    x="132"
+    y="124"
+    width="380"
+    height="60"
+    rx="8"
+    fill="var(--bg-accent-translucent)"
+    stroke="var(--fg-accent)"
+    stroke-width="1"
+  />
+  <text x="322" y="149" fill="var(--fg-accent)" font-size="14" text-anchor="middle">
+    Server-calculated cost analytics
+  </text>
+  <text x="322" y="169" fill="var(--fg-accent)" font-size="12" text-anchor="middle">
+    Actual · Estimated · Unknown · Legacy basis
+  </text>
+  <path d="M322 184 V216" stroke="var(--fg-secondary)" marker-end="url(#arrow)" />
+  <rect
+    x="132"
+    y="216"
+    width="380"
+    height="52"
+    rx="8"
+    fill="var(--bg-muted)"
+    stroke="var(--border-translucent)"
+  />
+  <text x="322" y="246" fill="var(--fg-primary)" font-size="14" text-anchor="middle">
+    Admin dashboard + Settings Reports CSV
+  </text>
+</svg>

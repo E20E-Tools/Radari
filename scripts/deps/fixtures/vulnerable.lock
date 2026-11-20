@@ -1,0 +1,25 @@
+{
+  "lockfileVersion": 3,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "fixture-app",
+      "dependencies": {
+        "web-lib": "^1.0.0",
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.2/xlsx-0.20.2.tgz",
+      },
+      "devDependencies": {
+        "lint-tool": "^2.0.0",
+      },
+    },
+  },
+  "packages": {
+    "web-lib": ["web-lib@1.2.0", "", { "dependencies": { "shared-util": "^1.0.0", "evil-parse": "^0.9.0" } }, "sha512-x"],
+    "shared-util": ["shared-util@1.0.0", "", {}, "sha512-x"],
+    "evil-parse": ["evil-parse@0.9.1", "", {}, "sha512-x"],
+    "lint-tool": ["lint-tool@2.0.0", "", { "dependencies": { "shared-util": "^1.0.0", "glob-match": "^3.0.0", "evil-parse": "^0.8.0" } }, "sha512-x"],
+    "glob-match": ["glob-match@3.0.4", "", {}, "sha512-x"],
+    "lint-tool/evil-parse": ["evil-parse@0.8.0", "", {}, "sha512-x"],
+    "xlsx": ["xlsx@https://cdn.sheetjs.com/xlsx-0.20.2/xlsx-0.20.2.tgz", {}, "sha512-x"],
+  }
+}

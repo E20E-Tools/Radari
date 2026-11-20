@@ -1,0 +1,36 @@
+{
+  "evil-parse": [
+    {
+      "id": 1000001,
+      "url": "https://github.com/advisories/GHSA-2222-3333-4444",
+      "title": "Fixture: evil-parse prototype pollution",
+      "severity": "critical",
+      "vulnerable_versions": "<0.9.5",
+      "cwe": ["CWE-1321"]
+    }
+  ],
+  "glob-match": [
+    {
+      "id": 1000002,
+      "url": "https://github.com/advisories/GHSA-5555-6666-7777",
+      "title": "Fixture: glob-match ReDoS",
+      "severity": "high",
+      "vulnerable_versions": ">=3.0.0 <3.0.5"
+    }
+  ],
+  "shared-util": [
+    {
+      "id": 1000003,
+      "url": "https://github.com/advisories/GHSA-8888-9999-cccc",
+      "title": "Fixture: shared-util weird",
+      "severity": "moderate",
+      "vulnerable_versions": "<0.5.0"
+    },
+    {
+      "id": 1000004,
+      "url": "https://evil.example/advisory",
+      "title": "Fixture: no range",
+      "severity": "bogus"
+    }
+  ]
+}

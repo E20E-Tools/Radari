@@ -1,0 +1,3079 @@
+/*
+ * Signature design themes (visual layer only): tokens, the home radar stage,
+ * entrance choreography and blip "life". Everything is scoped to a Signature
+ * theme attribute, a `.radar-stage[data-stage]` (only rendered for Signature
+ * themes) or a `.dt-scope` preview, so Classic and the original five themes
+ * are untouched. Decorative motion runs only with motion on and no
+ * reduced-motion request.
+ */
+
+/* ======================= Tokens ======================= */
+
+/* ---------- Architecture Strata ---------- */
+:root:not(#dt)[data-design-theme="strata"],
+.dt-scope[data-design-theme="strata"] {
+  --background: oklch(0.985 0.006 255);
+  --foreground: oklch(0.22 0.07 268);
+  --card: oklch(1 0 0 / 0.86);
+  --card-foreground: oklch(0.22 0.07 268);
+  --popover: oklch(0.99 0.004 255);
+  --popover-foreground: oklch(0.22 0.07 268);
+  --primary: oklch(0.5 0.19 262);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.03 250);
+  --secondary-foreground: oklch(0.28 0.08 265);
+  --muted: oklch(0.95 0.015 255);
+  --muted-foreground: oklch(0.44 0.05 262);
+  --accent: oklch(0.93 0.06 85);
+  --accent-foreground: oklch(0.32 0.07 70);
+  --border: oklch(0.5 0.15 262 / 0.22);
+  --input: oklch(0.5 0.15 262 / 0.3);
+  --ring: oklch(0.55 0.17 250);
+  --dt-glow: oklch(0.55 0.18 262 / 0.22);
+  --dt-heading: linear-gradient(90deg, oklch(0.42 0.19 264), oklch(0.5 0.12 220));
+  --dt-radius: 0.75rem;
+  --ring-adopt: oklch(0.64 0.12 215);
+  --ring-trial: oklch(0.62 0.17 262);
+  --ring-assess: oklch(0.74 0.15 75);
+  --ring-hold: oklch(0.63 0.2 25);
+}
+:root.dark:not(#dt)[data-design-theme="strata"],
+:root.dark .dt-scope[data-design-theme="strata"] {
+  --background: oklch(0.17 0.065 274);
+  --foreground: oklch(0.95 0.02 245);
+  --card: oklch(0.22 0.07 272 / 0.7);
+  --card-foreground: oklch(0.95 0.02 245);
+  --popover: oklch(0.21 0.07 272);
+  --popover-foreground: oklch(0.95 0.02 245);
+  --primary: oklch(0.76 0.14 230);
+  --primary-foreground: oklch(0.17 0.065 274);
+  --secondary: oklch(0.3 0.08 268);
+  --secondary-foreground: oklch(0.94 0.02 245);
+  --muted: oklch(0.25 0.06 272);
+  --muted-foreground: oklch(0.77 0.05 245);
+  --accent: oklch(0.36 0.08 80);
+  --accent-foreground: oklch(0.96 0.05 85);
+  --border: oklch(0.75 0.12 230 / 0.22);
+  --input: oklch(0.75 0.12 230 / 0.26);
+  --ring: oklch(0.8 0.13 215);
+  --dt-glow: oklch(0.7 0.16 240 / 0.3);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.84 0.12 210),
+    oklch(0.74 0.15 255) 55%,
+    oklch(0.85 0.13 82)
+  );
+  --ring-adopt: oklch(0.82 0.13 210);
+  --ring-trial: oklch(0.7 0.17 260);
+  --ring-assess: oklch(0.83 0.14 80);
+  --ring-hold: oklch(0.71 0.19 25);
+}
+:root:not(#dt)[data-design-theme="strata"],
+:root.dark:not(#dt)[data-design-theme="strata"],
+.dt-scope[data-design-theme="strata"] {
+  --blip-label: oklch(0.16 0.05 270);
+  --dq-1: oklch(0.62 0.19 262);
+  --dq-2: oklch(0.78 0.13 210);
+  --dq-3: oklch(0.82 0.14 80);
+  --dq-4: oklch(0.55 0.17 285);
+  --strata-l1: oklch(0.83 0.14 80);
+  --strata-l2: oklch(0.8 0.13 210);
+  --strata-l3: oklch(0.64 0.19 260);
+  --strata-l4: oklch(0.58 0.18 290);
+  --success: oklch(0.72 0.15 165);
+  --warning: oklch(0.82 0.14 80);
+  --destructive: oklch(0.63 0.21 25);
+  --chart-1: oklch(0.62 0.19 262);
+  --chart-2: oklch(0.78 0.13 210);
+  --chart-3: oklch(0.82 0.14 80);
+  --chart-4: oklch(0.55 0.17 285);
+  --chart-5: oklch(0.7 0.15 165);
+  --chart-6: oklch(0.66 0.2 25);
+  --chart-7: oklch(0.72 0.1 240);
+  --chart-8: oklch(0.6 0.12 200);
+  --font-display-active: "Sora";
+  --sig-focus-dash: none;
+}
+
+/* ---------- Warp Transformation ---------- */
+:root:not(#dt)[data-design-theme="warp"],
+.dt-scope[data-design-theme="warp"] {
+  --background: oklch(0.97 0.018 300);
+  --foreground: oklch(0.22 0.09 295);
+  --card: oklch(1 0 0 / 0.82);
+  --card-foreground: oklch(0.22 0.09 295);
+  --popover: oklch(0.99 0.008 300);
+  --popover-foreground: oklch(0.22 0.09 295);
+  --primary: oklch(0.5 0.24 300);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.93 0.04 300);
+  --secondary-foreground: oklch(0.3 0.1 300);
+  --muted: oklch(0.94 0.025 300);
+  --muted-foreground: oklch(0.45 0.07 300);
+  --accent: oklch(0.93 0.05 350);
+  --accent-foreground: oklch(0.35 0.12 350);
+  --border: oklch(0.5 0.2 300 / 0.22);
+  --input: oklch(0.5 0.2 300 / 0.3);
+  --ring: oklch(0.55 0.22 330);
+  --dt-glow: oklch(0.55 0.24 330 / 0.22);
+  --dt-heading: linear-gradient(90deg, oklch(0.5 0.24 350), oklch(0.45 0.22 295));
+  --dt-radius: 1rem;
+  --ring-adopt: oklch(0.64 0.12 210);
+  --ring-trial: oklch(0.62 0.2 295);
+  --ring-assess: oklch(0.64 0.23 350);
+  --ring-hold: oklch(0.7 0.16 45);
+}
+:root.dark:not(#dt)[data-design-theme="warp"],
+:root.dark .dt-scope[data-design-theme="warp"] {
+  --background: oklch(0.12 0.055 295);
+  --foreground: oklch(0.95 0.025 300);
+  --card: oklch(0.17 0.07 295 / 0.66);
+  --card-foreground: oklch(0.95 0.025 300);
+  --popover: oklch(0.17 0.07 295);
+  --popover-foreground: oklch(0.95 0.025 300);
+  --primary: oklch(0.72 0.21 345);
+  --primary-foreground: oklch(0.12 0.055 295);
+  --secondary: oklch(0.27 0.1 295);
+  --secondary-foreground: oklch(0.95 0.02 300);
+  --muted: oklch(0.22 0.07 295);
+  --muted-foreground: oklch(0.77 0.06 300);
+  --accent: oklch(0.3 0.12 300);
+  --accent-foreground: oklch(0.96 0.03 300);
+  --border: oklch(0.72 0.2 330 / 0.24);
+  --input: oklch(0.72 0.2 330 / 0.28);
+  --ring: oklch(0.78 0.13 210);
+  --dt-glow: oklch(0.7 0.24 340 / 0.3);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.76 0.2 345),
+    oklch(0.72 0.18 295) 50%,
+    oklch(0.82 0.12 210)
+  );
+  --ring-adopt: oklch(0.8 0.13 210);
+  --ring-trial: oklch(0.7 0.19 295);
+  --ring-assess: oklch(0.73 0.21 350);
+  --ring-hold: oklch(0.78 0.15 50);
+}
+:root:not(#dt)[data-design-theme="warp"],
+:root.dark:not(#dt)[data-design-theme="warp"],
+.dt-scope[data-design-theme="warp"] {
+  --blip-label: oklch(0.14 0.05 295);
+  --dq-1: oklch(0.65 0.24 350);
+  --dq-2: oklch(0.6 0.22 295);
+  --dq-3: oklch(0.78 0.13 210);
+  --dq-4: oklch(0.55 0.2 275);
+  --success: oklch(0.75 0.14 175);
+  --warning: oklch(0.8 0.15 70);
+  --destructive: oklch(0.65 0.23 15);
+  --chart-1: oklch(0.65 0.24 350);
+  --chart-2: oklch(0.6 0.22 295);
+  --chart-3: oklch(0.78 0.13 210);
+  --chart-4: oklch(0.78 0.15 50);
+  --chart-5: oklch(0.55 0.2 275);
+  --chart-6: oklch(0.75 0.14 175);
+  --chart-7: oklch(0.7 0.18 320);
+  --chart-8: oklch(0.62 0.12 240);
+  --font-display-active: "Orbitron";
+  --sig-focus-dash: 2 3;
+}
+
+/* ---------- Mission Control ---------- */
+:root:not(#dt)[data-design-theme="mission"],
+.dt-scope[data-design-theme="mission"] {
+  --background: oklch(0.955 0.006 160);
+  --foreground: oklch(0.24 0.06 160);
+  --card: oklch(0.985 0.004 160 / 0.9);
+  --card-foreground: oklch(0.24 0.06 160);
+  --popover: oklch(0.98 0.004 160);
+  --popover-foreground: oklch(0.24 0.06 160);
+  --primary: oklch(0.45 0.12 160);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.92 0.02 160);
+  --secondary-foreground: oklch(0.28 0.06 160);
+  --muted: oklch(0.93 0.01 160);
+  --muted-foreground: oklch(0.42 0.05 160);
+  --accent: oklch(0.93 0.05 80);
+  --accent-foreground: oklch(0.35 0.08 70);
+  --border: oklch(0.45 0.1 160 / 0.28);
+  --input: oklch(0.45 0.1 160 / 0.34);
+  --ring: oklch(0.5 0.12 160);
+  --dt-glow: oklch(0.5 0.12 160 / 0.2);
+  --dt-heading: none;
+  --dt-radius: 0.25rem;
+  --ring-adopt: oklch(0.62 0.14 158);
+  --ring-trial: oklch(0.64 0.1 195);
+  --ring-assess: oklch(0.72 0.15 70);
+  --ring-hold: oklch(0.62 0.21 20);
+}
+:root.dark:not(#dt)[data-design-theme="mission"],
+:root.dark .dt-scope[data-design-theme="mission"] {
+  --background: oklch(0.11 0.015 160);
+  --foreground: oklch(0.93 0.07 160);
+  --card: oklch(0.15 0.02 160 / 0.86);
+  --card-foreground: oklch(0.93 0.07 160);
+  --popover: oklch(0.15 0.02 160);
+  --popover-foreground: oklch(0.93 0.07 160);
+  --primary: oklch(0.87 0.17 160);
+  --primary-foreground: oklch(0.12 0.02 160);
+  --secondary: oklch(0.22 0.03 160);
+  --secondary-foreground: oklch(0.92 0.07 160);
+  --muted: oklch(0.19 0.025 160);
+  --muted-foreground: oklch(0.75 0.07 160);
+  --accent: oklch(0.3 0.06 75);
+  --accent-foreground: oklch(0.9 0.12 80);
+  --border: oklch(0.85 0.17 160 / 0.24);
+  --input: oklch(0.85 0.17 160 / 0.28);
+  --ring: oklch(0.87 0.17 160);
+  --dt-glow: oklch(0.87 0.17 160 / 0.22);
+  --ring-adopt: oklch(0.86 0.17 160);
+  --ring-trial: oklch(0.82 0.11 190);
+  --ring-assess: oklch(0.82 0.16 75);
+  --ring-hold: oklch(0.68 0.21 18);
+}
+:root:not(#dt)[data-design-theme="mission"],
+:root.dark:not(#dt)[data-design-theme="mission"],
+.dt-scope[data-design-theme="mission"] {
+  --blip-label: oklch(0.13 0.02 160);
+  --dq-1: oklch(0.8 0.17 160);
+  --dq-2: oklch(0.78 0.11 190);
+  --dq-3: oklch(0.8 0.16 75);
+  --dq-4: oklch(0.6 0.1 160);
+  --success: oklch(0.8 0.17 160);
+  --warning: oklch(0.82 0.16 75);
+  --destructive: oklch(0.66 0.21 18);
+  --chart-1: oklch(0.8 0.17 160);
+  --chart-2: oklch(0.82 0.16 75);
+  --chart-3: oklch(0.78 0.11 190);
+  --chart-4: oklch(0.66 0.21 18);
+  --chart-5: oklch(0.6 0.1 160);
+  --chart-6: oklch(0.88 0.12 120);
+  --chart-7: oklch(0.55 0.08 180);
+  --chart-8: oklch(0.72 0.12 60);
+  --font-display-active: "JetBrains Mono";
+  --sig-focus: var(--ring-assess);
+  --sig-focus-dash: 6 4;
+}
+
+/* Scoped previews (gallery cards): re-resolve the radar's colour aliases locally. */
+.dt-scope {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-blip-label: var(--blip-label);
+  --color-ring-adopt: var(--ring-adopt);
+  --color-ring-trial: var(--ring-trial);
+  --color-ring-assess: var(--ring-assess);
+  --color-ring-hold: var(--ring-hold);
+  color: var(--foreground);
+}
+
+/* Page touches */
+:root[data-design-theme="strata"] h1,
+:root[data-design-theme="warp"] h1 {
+  color: transparent;
+}
+:root[data-design-theme="strata"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 14px 34px -18px var(--dt-glow);
+}
+:root[data-design-theme="warp"] .bg-card.border {
+  border-color: color-mix(in oklab, var(--primary) 32%, transparent);
+}
+:root[data-design-theme="mission"] .tabular-nums,
+:root[data-design-theme="mission"] td,
+:root[data-design-theme="mission"] [role="tab"] {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* ======================= Motion scale ======================= */
+:root[data-design-signature] {
+  --life-amp: 0.05;
+  --sig-speed: 1;
+}
+:root[data-design-signature][data-motion-level="low"] {
+  --life-amp: 0.03;
+  --sig-speed: 1.6;
+}
+:root[data-design-signature][data-motion-level="high"] {
+  --life-amp: 0.08;
+  --sig-speed: 0.7;
+}
+
+@keyframes sig-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sig-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes sig-ring-draw {
+  from {
+    stroke-dasharray: 0 1600;
+  }
+  to {
+    stroke-dasharray: 1600 0;
+  }
+}
+@keyframes sig-q-sweep {
+  from {
+    opacity: 0;
+    rotate: -30deg;
+  }
+}
+@keyframes sig-blip-pop {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  55% {
+    scale: 1.15;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes sig-blip-drop {
+  0% {
+    translate: 0 -26px;
+    scale: 0.6;
+    opacity: 0;
+  }
+  60% {
+    translate: 0 2px;
+    scale: 1.12;
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes sig-blip-warp {
+  0% {
+    translate: var(--cx) var(--cy);
+    scale: 0.35;
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes sig-blip-lock {
+  0% {
+    scale: 2.2;
+    opacity: 0;
+  }
+  70% {
+    scale: 0.95;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes sig-warp-streak {
+  0% {
+    scale: 7 1.2;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes sig-flash {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  35% {
+    opacity: 0.5;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.7;
+  }
+}
+@keyframes sig-breathe {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: calc(1 + var(--life-amp, 0.05));
+  }
+}
+@keyframes sig-ripple {
+  0% {
+    scale: 0.04;
+    opacity: 0.45;
+  }
+  100% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+@keyframes sig-lock {
+  from {
+    scale: 2.4;
+    rotate: 45deg;
+    opacity: 0;
+  }
+}
+@keyframes sig-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* SVG pieces animate around their own local origin (the blip / radar centre). */
+.radar-intro-q,
+.radar-intro-blip,
+.radar-intro-flash,
+.radar-blip-life,
+.radar-blip-focus,
+.warp-tail,
+.warp-track,
+.warp-ripple,
+.mission-bezel,
+.mission-lock {
+  transform-origin: 0 0;
+}
+
+/* ======================= Entrance (once per page load) ======================= */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-rings {
+    animation: sig-fade 520ms ease-out backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-ring {
+    animation: sig-ring-draw 480ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--ring-i, 0) * 90ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-q {
+    animation: sig-q-sweep 520ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(380ms + var(--q-i, 0) * 110ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-overlay {
+    animation: sig-fade 600ms ease-out 450ms backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-blip {
+    animation: sig-blip-pop 480ms ease-out backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-flash {
+    animation: sig-flash 520ms ease-out backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-labels,
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-intro-label {
+    animation: sig-fade 520ms ease-out 1300ms backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-radar-intro="play"] .radar-stage-decor {
+    animation: sig-fade 700ms ease-out 200ms backwards;
+  }
+
+  /* Per-theme overrides */
+  :root[data-motion="on"]
+    .radar-stage[data-stage="strata"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-blip-drop;
+    animation-duration: 560ms;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="warp"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-blip-warp;
+    animation-duration: 640ms;
+    animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="warp"][data-radar-intro="play"] .warp-tail {
+    animation: sig-warp-streak 640ms cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="mission"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-blip-lock;
+    animation-duration: 420ms;
+  }
+}
+
+/* ======================= Blip life ======================= */
+.radar-blip-focus {
+  stroke: var(--sig-focus, var(--color-primary));
+  stroke-width: 1.8;
+  stroke-dasharray: var(--sig-focus-dash, 4 3);
+  opacity: 0;
+}
+:root[data-design-signature] .radar-blip-g:focus-visible {
+  outline: none;
+}
+:root[data-design-signature] .radar-blip-g:focus-visible .radar-blip-focus {
+  opacity: 1;
+}
+:root[data-design-signature] [data-blip-active] .radar-blip-life {
+  scale: 1.25;
+  animation: none;
+  transition: scale 180ms ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-design-signature][data-motion="on"] .radar-blip-life {
+    animation: sig-breathe calc(4.2s * var(--sig-speed, 1)) ease-in-out infinite;
+    animation-delay: var(--phase, 0s);
+  }
+  :root[data-design-signature][data-motion="on"] [data-blip-active] .radar-blip-life {
+    animation: none;
+  }
+  :root[data-design-signature][data-motion="on"] .radar-blip-g {
+    transition:
+      opacity 200ms,
+      translate 280ms cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+  }
+  :root[data-design-signature][data-motion="on"] .radar-blip-g:focus-visible .radar-blip-focus {
+    animation: sig-spin 6s linear infinite;
+  }
+}
+
+/* ======================= Stage ======================= */
+.radar-stage .radar-svg-wrap > svg[role="group"] {
+  position: relative;
+}
+.radar-stage-decor {
+  pointer-events: none;
+  user-select: none;
+}
+.radar-stage-toggle {
+  position: absolute;
+  top: 0.35rem;
+  inset-inline-start: 0.35rem;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 28px;
+  min-width: 44px;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  backdrop-filter: blur(6px);
+}
+.radar-stage-toggle:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.radar-stage-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media print {
+  .radar-stage-decor,
+  .radar-stage-toggle,
+  .radar-intro-flash,
+  .radar-blip-focus {
+    display: none !important;
+  }
+  .radar-stage .radar-svg-wrap {
+    transform: none !important;
+  }
+}
+
+/* ---------- Strata: 3D tilt over stacked layer discs ---------- */
+.radar-stage[data-stage="strata"] .radar-svg-wrap {
+  transform-style: preserve-3d;
+  transform-origin: 50% 40%;
+  transform: perspective(1600px) rotateX(0deg) rotateZ(0deg) translateY(0%);
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.radar-stage[data-stage="strata"][data-tilt="on"] .radar-svg-wrap {
+  transform: perspective(1600px) rotateX(52deg) rotateZ(-8deg) translateY(-7%);
+}
+/* Keyboard users get the precise flat radar immediately. */
+.radar-stage[data-stage="strata"]:has(:focus-visible):not(#sig) .radar-svg-wrap {
+  transform: perspective(1600px) rotateX(0deg) rotateZ(0deg) translateY(0%);
+  transition-duration: 0s;
+}
+/* Narrow stages spread the layers further apart so their labels stay readable. */
+.radar-stage[data-stage="strata"]:not([data-wide]) {
+  --strata-gap: 11;
+}
+.radar-stage[data-stage="strata"][data-tilt="on"]:not([data-wide]) .radar-svg-wrap {
+  transform: perspective(1600px) rotateX(52deg) rotateZ(-8deg) translateY(-12%);
+}
+.radar-stage[data-stage="strata"]:not([data-wide]) .strata-disc-label {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+}
+.strata-layers {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.strata-disc {
+  position: absolute;
+  left: 48.571%;
+  top: 50%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%)
+    translateZ(calc(var(--k) * -1 * var(--strata-gap, 6.5) * var(--stage-u, 8px)));
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--hue) 6%, transparent) 0 50%,
+    color-mix(in oklab, var(--hue) 24%, transparent) 100%
+  );
+  border: 1px solid color-mix(in oklab, var(--hue) 65%, transparent);
+  box-shadow:
+    0 0 28px -8px color-mix(in oklab, var(--hue) 70%, transparent),
+    inset 0 0 22px -8px color-mix(in oklab, var(--hue) 70%, transparent);
+  transition:
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 700ms ease;
+}
+.radar-stage[data-stage="strata"][data-tilt="off"] .strata-disc {
+  transform: translate(-50%, -50%) translateZ(0px);
+  opacity: 0;
+}
+.strata-disc-spin {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in oklab, var(--hue) 55%, transparent) 0deg 1.2deg,
+    transparent 1.2deg 12deg
+  );
+  mask: radial-gradient(circle, transparent 0 80%, black 81% 88%, transparent 89%);
+}
+.strata-disc-label {
+  /* Sits on the front edge of its layer, turned back to face the viewer. */
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform-origin: 50% 50%;
+  transform: translate(-50%, -50%) rotateZ(8deg) rotateX(-52deg);
+  white-space: nowrap;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--hue) 60%, transparent);
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.strata-beam {
+  position: absolute;
+  width: 2px;
+  height: calc(4 * var(--strata-gap, 6.5) * var(--stage-u, 8px));
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotateX(-90deg);
+  background: linear-gradient(
+    to bottom,
+    var(--ring-adopt),
+    color-mix(in oklab, var(--ring-adopt) 0%, transparent)
+  );
+  box-shadow: 0 0 6px var(--ring-adopt);
+  opacity: 0.85;
+  transition: opacity 500ms ease;
+}
+.radar-stage[data-stage="strata"][data-tilt="off"] .strata-beam {
+  opacity: 0;
+}
+
+/* ---------- Warp ---------- */
+.warp-velocity {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  background: color-mix(in oklab, var(--card) 85%, transparent);
+  box-shadow: 0 0 22px -8px var(--dt-glow);
+  color: var(--foreground);
+  backdrop-filter: blur(6px);
+}
+.warp-velocity-label,
+.warp-velocity-unit {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.warp-velocity-value {
+  /* Sora digits: Orbitron's slashed zero reads as a symbol at this size. */
+  font-family: "Sora", var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 0 0 12px color-mix(in oklab, var(--primary) 60%, transparent);
+}
+.warp-velocity-inline {
+  position: static;
+  margin: 0.35rem auto 0;
+  width: fit-content;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.warp-velocity-inline .warp-velocity-value {
+  font-size: 17px;
+}
+
+/* ---------- Mission Control ---------- */
+.mission-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.mission-bezel-num {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 6px;
+  fill: var(--color-primary);
+  opacity: 0.7;
+}
+.mission-leader {
+  fill: none;
+  stroke: var(--ring-assess);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.mission-grid {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "core core"
+    "start end"
+    "full full";
+}
+.radar-stage[data-wide] .mission-grid {
+  grid-template-columns: 9rem minmax(0, 1fr) 9rem;
+  grid-template-areas: "start core end";
+  align-items: center;
+}
+.mission-core {
+  grid-area: core;
+  min-width: 0;
+}
+.mission-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.mission-col-start {
+  grid-area: start;
+}
+.mission-col-end {
+  grid-area: end;
+}
+.mission-col-full {
+  grid-area: full;
+}
+.mission-panel {
+  position: relative;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 40%, transparent);
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--card) 90%, transparent);
+  box-shadow: inset 0 0 20px -12px var(--primary);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.mission-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: -1px;
+  width: 10px;
+  height: 10px;
+  border-top: 2px solid var(--ring-assess);
+  border-inline-start: 2px solid var(--ring-assess);
+}
+.mission-panel-title {
+  margin-bottom: 0.3rem;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.mission-rings li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mission-ring-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mission-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.mission-dot-live {
+  background: var(--primary);
+  margin-inline-end: 0.35rem;
+}
+.mission-big {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-shadow: 0 0 10px color-mix(in oklab, var(--primary) 45%, transparent);
+}
+.mission-clock {
+  font-size: 17px;
+}
+.mission-sub {
+  margin-top: 0.2rem;
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+}
+.mission-num {
+  font-weight: 600;
+  color: var(--foreground);
+}
+.mission-status {
+  display: flex;
+  align-items: center;
+}
+.mission-type {
+  min-height: 2.9em;
+  overflow-wrap: anywhere;
+}
+.mission-scan {
+  color: var(--muted-foreground);
+}
+
+/* ======================= Decorative motion ======================= */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .strata-disc-spin {
+    animation: sig-spin calc(80s * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .strata-disc:nth-child(even) .strata-disc-spin {
+    animation-direction: reverse;
+    animation-duration: calc(64s * var(--sig-speed, 1));
+  }
+  :root[data-motion="on"] .warp-track {
+    animation: sig-spin calc(var(--track-dur, 40s) * var(--sig-speed, 1)) linear infinite;
+    animation-direction: var(--track-dir, normal);
+  }
+  :root[data-motion="on"] .warp-ripple {
+    opacity: 0;
+    animation: sig-ripple calc(4.8s * var(--sig-speed, 1)) ease-out infinite;
+  }
+  :root[data-motion="on"] .mission-bezel {
+    animation: sig-spin calc(150s * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .mission-lock {
+    animation: sig-lock 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root[data-motion="on"] .mission-leader {
+    animation: sig-fade 220ms ease-out;
+  }
+  :root[data-motion="on"] .mission-dot-live,
+  :root[data-motion="on"] .mission-scan,
+  :root[data-motion="on"] .mission-caret {
+    animation: sig-blink 1.4s steps(2, jump-none) infinite;
+  }
+}
+:root[data-motion="off"] .warp-ripple {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-stage[data-stage="strata"] .radar-svg-wrap,
+  .strata-disc,
+  .strata-beam {
+    transition: none !important;
+  }
+  .warp-ripple {
+    display: none;
+  }
+}
+:root[data-motion="off"] .radar-stage[data-stage="strata"] .radar-svg-wrap,
+:root[data-motion="off"] .strata-disc,
+:root[data-motion="off"] .strata-beam {
+  transition: none !important;
+}
+
+/* =====================================================================
+ * Signature batch 2: Galactic Core, Digital Twin City, As-Is → To-Be.
+ * Same rules as above: tokens per mode, visual only, motion gated.
+ * ===================================================================== */
+
+/* ---------- Galactic Core (light = astronomical chart) ---------- */
+:root:not(#dt)[data-design-theme="galactic"],
+.dt-scope[data-design-theme="galactic"] {
+  --background: oklch(0.975 0.018 90);
+  --foreground: oklch(0.28 0.09 265);
+  --card: oklch(0.99 0.012 90 / 0.88);
+  --card-foreground: oklch(0.28 0.09 265);
+  --popover: oklch(0.99 0.01 90);
+  --popover-foreground: oklch(0.28 0.09 265);
+  --primary: oklch(0.42 0.16 270);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.03 85);
+  --secondary-foreground: oklch(0.3 0.08 265);
+  --muted: oklch(0.95 0.02 88);
+  --muted-foreground: oklch(0.45 0.06 265);
+  --accent: oklch(0.92 0.07 88);
+  --accent-foreground: oklch(0.35 0.08 70);
+  --border: oklch(0.4 0.1 265 / 0.22);
+  --input: oklch(0.4 0.1 265 / 0.3);
+  --ring: oklch(0.55 0.14 75);
+  --dt-glow: oklch(0.55 0.14 75 / 0.22);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.3 0.12 268),
+    oklch(0.45 0.18 295) 60%,
+    oklch(0.55 0.13 70)
+  );
+  --dt-radius: 0.85rem;
+  --ring-adopt: oklch(0.8 0.15 80);
+  --ring-trial: oklch(0.85 0.1 92);
+  --ring-assess: oklch(0.8 0.07 275);
+  --ring-hold: oklch(0.79 0.05 240);
+  --blip-label: oklch(0.2 0.08 265);
+  --dq-1: oklch(0.75 0.1 190);
+  --dq-2: oklch(0.72 0.16 340);
+  --dq-3: oklch(0.82 0.13 75);
+  --dq-4: oklch(0.74 0.11 245);
+  --gx-neb-alpha: 0.34;
+  --gx-dust: oklch(0.35 0.1 265);
+  --gx-orbit: oklch(0.35 0.1 265 / 0.38);
+  --gx-arm: oklch(0.42 0.16 270);
+  --gx-core: oklch(0.86 0.15 85);
+  --gx-nucleus: oklch(0.78 0.16 75);
+  --gx-star-edge: oklch(0.32 0.1 265 / 0.6);
+}
+:root.dark:not(#dt)[data-design-theme="galactic"],
+:root.dark .dt-scope[data-design-theme="galactic"] {
+  --background: oklch(0.13 0.05 278);
+  --foreground: oklch(0.94 0.03 275);
+  --card: oklch(0.18 0.06 285 / 0.72);
+  --card-foreground: oklch(0.94 0.03 275);
+  --popover: oklch(0.18 0.06 285);
+  --popover-foreground: oklch(0.94 0.03 275);
+  --primary: oklch(0.72 0.18 295);
+  --primary-foreground: oklch(0.13 0.05 278);
+  --secondary: oklch(0.26 0.08 290);
+  --secondary-foreground: oklch(0.94 0.03 275);
+  --muted: oklch(0.22 0.06 285);
+  --muted-foreground: oklch(0.78 0.05 280);
+  --accent: oklch(0.32 0.1 300);
+  --accent-foreground: oklch(0.96 0.03 290);
+  --border: oklch(0.78 0.1 285 / 0.2);
+  --input: oklch(0.78 0.1 285 / 0.26);
+  --ring: oklch(0.87 0.15 90);
+  --dt-glow: oklch(0.7 0.2 295 / 0.32);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.88 0.06 275),
+    oklch(0.75 0.17 295) 55%,
+    oklch(0.88 0.15 90)
+  );
+  --ring-adopt: oklch(0.88 0.15 90);
+  --ring-trial: oklch(0.88 0.06 275);
+  --ring-assess: oklch(0.79 0.12 300);
+  --ring-hold: oklch(0.74 0.1 245);
+  --blip-label: oklch(0.15 0.05 278);
+  --dq-1: oklch(0.72 0.13 190);
+  --dq-2: oklch(0.65 0.24 340);
+  --dq-3: oklch(0.8 0.15 70);
+  --dq-4: oklch(0.7 0.15 245);
+  --gx-neb-alpha: 0.6;
+  --gx-dust: oklch(0.92 0.05 275);
+  --gx-orbit: oklch(0.82 0.08 280 / 0.35);
+  --gx-arm: oklch(0.75 0.17 295);
+  --gx-core: oklch(0.98 0.07 95);
+  --gx-nucleus: oklch(0.88 0.15 90);
+  --gx-star-edge: oklch(1 0 0 / 0.55);
+}
+:root:not(#dt)[data-design-theme="galactic"],
+:root.dark:not(#dt)[data-design-theme="galactic"],
+.dt-scope[data-design-theme="galactic"] {
+  --success: oklch(0.7 0.14 170);
+  --warning: oklch(0.8 0.15 80);
+  --destructive: oklch(0.62 0.22 20);
+  --chart-1: oklch(0.65 0.2 295);
+  --chart-2: oklch(0.8 0.15 85);
+  --chart-3: oklch(0.7 0.13 190);
+  --chart-4: oklch(0.65 0.22 340);
+  --chart-5: oklch(0.68 0.14 245);
+  --chart-6: oklch(0.78 0.08 275);
+  --chart-7: oklch(0.6 0.12 160);
+  --chart-8: oklch(0.72 0.14 50);
+  --font-display-active: "Space Grotesk";
+  --sig-focus: var(--ring-adopt);
+  --sig-focus-dash: 2 3;
+}
+
+/* ---------- Digital Twin City (light = daylight architect's model) ---------- */
+:root:not(#dt)[data-design-theme="city"],
+.dt-scope[data-design-theme="city"] {
+  --background: oklch(0.97 0.006 240);
+  --foreground: oklch(0.25 0.03 255);
+  --card: oklch(1 0 0 / 0.9);
+  --card-foreground: oklch(0.25 0.03 255);
+  --popover: oklch(0.995 0.003 240);
+  --popover-foreground: oklch(0.25 0.03 255);
+  --primary: oklch(0.5 0.12 225);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.012 240);
+  --secondary-foreground: oklch(0.28 0.03 255);
+  --muted: oklch(0.95 0.008 240);
+  --muted-foreground: oklch(0.45 0.03 255);
+  --accent: oklch(0.94 0.05 85);
+  --accent-foreground: oklch(0.38 0.08 70);
+  --border: oklch(0.3 0.03 255 / 0.16);
+  --input: oklch(0.3 0.03 255 / 0.24);
+  --ring: oklch(0.55 0.12 225);
+  --dt-glow: oklch(0.55 0.12 225 / 0.2);
+  --dt-heading: none;
+  --dt-radius: 0.5rem;
+  --ring-adopt: oklch(0.8 0.13 75);
+  --ring-trial: oklch(0.8 0.09 215);
+  --ring-assess: oklch(0.79 0.09 290);
+  --ring-hold: oklch(0.83 0.03 250);
+  --blip-label: oklch(0.2 0.03 255);
+  --dq-1: oklch(0.72 0.1 200);
+  --dq-2: oklch(0.72 0.12 340);
+  --dq-3: oklch(0.74 0.11 145);
+  --dq-4: oklch(0.7 0.1 270);
+  --city-ground: oklch(1 0 0 / 0.7);
+  --city-road: oklch(0.9 0.008 250);
+  --city-lane: oklch(0.6 0.1 225);
+  --city-window: oklch(0.75 0.15 75);
+  --city-tail: oklch(0.62 0.18 25);
+  --city-crane: oklch(0.6 0.2 25);
+  --city-shadow: oklch(0.3 0.03 255 / 0.18);
+  --city-blocks-alpha: 0.6;
+}
+:root.dark:not(#dt)[data-design-theme="city"],
+:root.dark .dt-scope[data-design-theme="city"] {
+  --background: oklch(0.15 0.025 255);
+  --foreground: oklch(0.95 0.015 230);
+  --card: oklch(0.19 0.03 255 / 0.8);
+  --card-foreground: oklch(0.95 0.015 230);
+  --popover: oklch(0.19 0.03 255);
+  --popover-foreground: oklch(0.95 0.015 230);
+  --primary: oklch(0.8 0.13 215);
+  --primary-foreground: oklch(0.15 0.025 255);
+  --secondary: oklch(0.26 0.04 250);
+  --secondary-foreground: oklch(0.94 0.015 230);
+  --muted: oklch(0.22 0.03 255);
+  --muted-foreground: oklch(0.76 0.03 240);
+  --accent: oklch(0.32 0.06 85);
+  --accent-foreground: oklch(0.92 0.1 85);
+  --border: oklch(0.8 0.1 215 / 0.2);
+  --input: oklch(0.8 0.1 215 / 0.26);
+  --ring: oklch(0.84 0.16 84);
+  --dt-glow: oklch(0.8 0.13 215 / 0.28);
+  --ring-adopt: oklch(0.84 0.16 84);
+  --ring-trial: oklch(0.8 0.13 215);
+  --ring-assess: oklch(0.75 0.13 290);
+  --ring-hold: oklch(0.72 0.06 250);
+  --blip-label: oklch(0.15 0.025 255);
+  --dq-1: oklch(0.72 0.13 200);
+  --dq-2: oklch(0.7 0.16 330);
+  --dq-3: oklch(0.78 0.14 140);
+  --dq-4: oklch(0.72 0.14 270);
+  --city-ground: oklch(0.12 0.025 255 / 0.6);
+  --city-road: oklch(0.08 0.02 255 / 0.75);
+  --city-lane: oklch(0.8 0.13 215);
+  --city-window: oklch(0.86 0.15 84);
+  --city-tail: oklch(0.65 0.2 25);
+  --city-crane: oklch(0.68 0.22 25);
+  --city-shadow: oklch(0 0 0 / 0.45);
+  --city-blocks-alpha: 0.5;
+}
+:root:not(#dt)[data-design-theme="city"],
+:root.dark:not(#dt)[data-design-theme="city"],
+.dt-scope[data-design-theme="city"] {
+  --success: oklch(0.72 0.15 150);
+  --warning: oklch(0.8 0.15 80);
+  --destructive: oklch(0.63 0.21 25);
+  --chart-1: oklch(0.72 0.13 215);
+  --chart-2: oklch(0.8 0.15 80);
+  --chart-3: oklch(0.7 0.14 290);
+  --chart-4: oklch(0.72 0.14 145);
+  --chart-5: oklch(0.68 0.17 330);
+  --chart-6: oklch(0.6 0.05 250);
+  --chart-7: oklch(0.78 0.1 190);
+  --chart-8: oklch(0.65 0.18 25);
+  --font-display-active: "Sora";
+  --sig-focus: var(--city-window);
+  --sig-focus-dash: 5 3;
+}
+
+/* ---------- As-Is → To-Be (light = white drafting paper) ---------- */
+:root:not(#dt)[data-design-theme="tobe"],
+.dt-scope[data-design-theme="tobe"] {
+  --background: oklch(0.985 0.004 240);
+  --foreground: oklch(0.3 0.09 255);
+  --card: oklch(1 0 0 / 0.92);
+  --card-foreground: oklch(0.3 0.09 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.3 0.09 255);
+  --primary: oklch(0.48 0.16 258);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.015 240);
+  --secondary-foreground: oklch(0.32 0.09 255);
+  --muted: oklch(0.96 0.01 240);
+  --muted-foreground: oklch(0.45 0.06 255);
+  --accent: oklch(0.94 0.04 165);
+  --accent-foreground: oklch(0.35 0.08 165);
+  --border: oklch(0.45 0.12 255 / 0.22);
+  --input: oklch(0.45 0.12 255 / 0.3);
+  --ring: oklch(0.55 0.15 258);
+  --dt-glow: oklch(0.6 0.15 200 / 0.2);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.5 0.13 163),
+    oklch(0.5 0.18 258) 50%,
+    oklch(0.5 0.22 293)
+  );
+  --dt-radius: 0.25rem;
+  --ring-adopt: oklch(0.8 0.14 163);
+  --ring-trial: oklch(0.79 0.1 250);
+  --ring-assess: oklch(0.79 0.11 300);
+  --ring-hold: oklch(0.83 0.11 60);
+  --blip-label: oklch(0.25 0.08 255);
+  --dq-1: oklch(0.78 0.13 163);
+  --dq-2: oklch(0.72 0.14 255);
+  --dq-3: oklch(0.72 0.15 295);
+  --dq-4: oklch(0.82 0.1 210);
+  --tobe-ink: oklch(0.42 0.13 255);
+  --tobe-paper: oklch(1 0 0 / 0.55);
+  --tobe-paper-solid: oklch(0.995 0.003 240);
+  --tobe-a: oklch(0.7 0.15 163);
+  --tobe-b: oklch(0.62 0.19 259);
+  --tobe-c: oklch(0.6 0.22 293);
+}
+:root.dark:not(#dt)[data-design-theme="tobe"],
+:root.dark .dt-scope[data-design-theme="tobe"] {
+  --background: oklch(0.29 0.075 250);
+  --foreground: oklch(0.97 0.01 230);
+  --card: oklch(0.33 0.075 250 / 0.82);
+  --card-foreground: oklch(0.97 0.01 230);
+  --popover: oklch(0.33 0.075 250);
+  --popover-foreground: oklch(0.97 0.01 230);
+  --primary: oklch(0.76 0.15 163);
+  --primary-foreground: oklch(0.2 0.05 250);
+  --secondary: oklch(0.37 0.07 250);
+  --secondary-foreground: oklch(0.97 0.01 230);
+  --muted: oklch(0.34 0.06 250);
+  --muted-foreground: oklch(0.85 0.04 235);
+  --accent: oklch(0.42 0.1 265);
+  --accent-foreground: oklch(0.97 0.01 230);
+  --border: oklch(0.92 0.04 230 / 0.24);
+  --input: oklch(0.92 0.04 230 / 0.3);
+  --ring: oklch(0.76 0.13 215);
+  --dt-glow: oklch(0.7 0.15 190 / 0.28);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.82 0.14 163),
+    oklch(0.75 0.14 245) 50%,
+    oklch(0.75 0.16 293)
+  );
+  --ring-adopt: oklch(0.52 0.12 163);
+  --ring-trial: oklch(0.52 0.17 258);
+  --ring-assess: oklch(0.5 0.2 293);
+  --ring-hold: oklch(0.53 0.16 35);
+  --blip-label: oklch(0.99 0 0);
+  --dq-1: oklch(0.7 0.15 163);
+  --dq-2: oklch(0.65 0.18 258);
+  --dq-3: oklch(0.62 0.2 293);
+  --dq-4: oklch(0.75 0.12 210);
+  --tobe-ink: oklch(0.94 0.03 225);
+  --tobe-paper: oklch(0.33 0.08 250 / 0.6);
+  --tobe-paper-solid: oklch(0.27 0.075 250);
+  --tobe-a: oklch(0.72 0.15 163);
+  --tobe-b: oklch(0.66 0.17 255);
+  --tobe-c: oklch(0.64 0.2 293);
+}
+:root:not(#dt)[data-design-theme="tobe"],
+:root.dark:not(#dt)[data-design-theme="tobe"],
+.dt-scope[data-design-theme="tobe"] {
+  --success: oklch(0.7 0.15 163);
+  --warning: oklch(0.8 0.14 75);
+  --destructive: oklch(0.62 0.2 25);
+  --chart-1: oklch(0.7 0.15 163);
+  --chart-2: oklch(0.62 0.19 259);
+  --chart-3: oklch(0.6 0.22 293);
+  --chart-4: oklch(0.75 0.12 210);
+  --chart-5: oklch(0.78 0.14 75);
+  --chart-6: oklch(0.55 0.08 250);
+  --chart-7: oklch(0.68 0.16 30);
+  --chart-8: oklch(0.8 0.1 140);
+  --font-display-active: "JetBrains Mono";
+  --sig-focus: var(--tobe-b);
+  --sig-focus-dash: 6 2 1 2;
+}
+
+/* Page touches */
+:root[data-design-theme="galactic"] h1,
+:root[data-design-theme="tobe"] h1 {
+  color: transparent;
+}
+:root[data-design-theme="galactic"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 16px 40px -22px var(--dt-glow);
+}
+:root[data-design-theme="tobe"] .bg-card.border {
+  border-style: dashed;
+}
+
+/* Ring labels with tracking for Latin only (letter-spacing breaks Arabic joining). */
+.sig-track {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sig-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* SVG pieces that animate around their own local origin. */
+.gx-belt,
+.gx-belt-in,
+.gx-nucleus,
+.gx-bang,
+.gx-spikes,
+.gx-halo,
+.city-traffic,
+.city-blocks,
+.tobe-gem-intro {
+  transform-origin: 0 0;
+}
+
+/* ---------- Galactic Core: radar ---------- */
+.gx-halo {
+  transition: r 200ms ease-out;
+}
+.gx-orbit {
+  stroke-dashoffset: 0;
+}
+@keyframes gx-drift {
+  50% {
+    translate: var(--gx-dx, 0) var(--gx-dy, 0);
+  }
+}
+@keyframes gx-breathe {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 1.14;
+    opacity: 0.82;
+  }
+}
+@keyframes gx-twinkle {
+  0%,
+  100% {
+    scale: 1;
+    rotate: 0deg;
+  }
+  50% {
+    scale: 0.72;
+    rotate: 10deg;
+  }
+}
+@keyframes gx-orbit-flow {
+  to {
+    stroke-dashoffset: -88;
+  }
+}
+@keyframes gx-bang {
+  0% {
+    opacity: 0;
+    scale: 0.04;
+  }
+  14% {
+    opacity: 1;
+    scale: 0.22;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes gx-belt-expand {
+  from {
+    opacity: 0;
+    scale: 0.12;
+  }
+}
+@keyframes gx-ignite {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  45% {
+    scale: 1.7;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* ---------- Digital Twin City: radar + towers ---------- */
+.radar-stage[data-stage="city"] .radar-svg-wrap {
+  transform-style: preserve-3d;
+  transform-origin: 50% 45%;
+  transform: perspective(1500px) rotateX(0deg) rotateZ(0deg) translateY(0%);
+  transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.radar-stage[data-stage="city"][data-tilt="on"] .radar-svg-wrap {
+  transform: perspective(1500px) rotateX(50deg) rotateZ(-10deg) translateY(-4%);
+}
+.radar-stage[data-stage="city"]:has(:focus-visible):not(#sig) .radar-svg-wrap {
+  transform: perspective(1500px) rotateX(0deg) rotateZ(0deg) translateY(0%);
+  transition-duration: 0s;
+}
+/* Phones: a gentler tilt keeps labels readable. */
+.radar-stage[data-stage="city"][data-tilt="on"]:not([data-wide]) .radar-svg-wrap {
+  transform: perspective(1200px) rotateX(32deg) rotateZ(0deg) translateY(-2%);
+}
+/* Tilted radars must not widen the page on phones (also fixes Strata). */
+.radar-stage[data-tilt]:not([data-wide]) {
+  overflow-x: clip;
+}
+.city-towers {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.city-tower {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+.city-tower-beam {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--stage-u, 8px) * 0.55);
+  height: calc(var(--h, 4) * var(--stage-u, 8px) * 0.95);
+  transform-origin: 50% 0;
+  transform: translateX(-50%) rotateX(90deg);
+  border-radius: 1px 1px 2px 2px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--tc) 75%, transparent),
+    color-mix(in oklab, var(--tc) 35%, transparent)
+  );
+  box-shadow: 0 0 10px -2px color-mix(in oklab, var(--tc) 70%, transparent);
+  opacity: 0.62;
+  transition:
+    opacity 500ms ease,
+    scale 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.city-tower-roof {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  translate: -50% 50%;
+  background: var(--city-window);
+  box-shadow: 0 0 8px var(--city-window);
+}
+.city-tower-lit .city-tower-beam {
+  opacity: 0.95;
+}
+.city-tower-new .city-tower-beam {
+  background: repeating-linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--city-window) 70%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+  box-shadow: none;
+}
+.city-tower-new .city-tower-roof {
+  background: var(--city-crane);
+  box-shadow: 0 0 8px var(--city-crane);
+}
+.city-tower-out .city-tower-beam {
+  opacity: 0.35;
+}
+.city-tower-out .city-tower-roof {
+  opacity: 0.35;
+}
+/* 2D: towers collapse back into their building footprints. */
+.radar-stage[data-stage="city"][data-tilt="off"] .city-tower-beam {
+  scale: 1 1 0;
+  opacity: 0;
+}
+/* Phones: only the Adopt and Trial towers, and one traffic direction. */
+.radar-stage[data-stage="city"]:not([data-wide]) .city-tower-assess,
+.radar-stage[data-stage="city"]:not([data-wide]) .city-tower-hold,
+.radar-stage[data-stage="city"]:not([data-wide]) .city-traffic-rev {
+  display: none;
+}
+.city-holo-beam {
+  fill: color-mix(in oklab, var(--city-lane) 22%, transparent);
+  stroke: var(--city-lane);
+  stroke-width: 0.6;
+}
+.city-search {
+  opacity: 0.9;
+}
+@keyframes city-rise {
+  0%,
+  100% {
+    scale: 1 1 1;
+  }
+  45% {
+    scale: 1 1 0.55;
+  }
+}
+@keyframes city-rise-once {
+  from {
+    scale: 1 1 0;
+    opacity: 0;
+  }
+}
+@keyframes city-roof-pulse {
+  50% {
+    r: 2.8;
+  }
+}
+@keyframes city-roof-fade {
+  50% {
+    opacity: 0.12;
+  }
+}
+
+/* ---------- As-Is → To-Be ---------- */
+.tobe-gem-static,
+.tobe-gem-intro,
+.tobe-colour-static {
+  display: none;
+}
+:root[data-motion="off"] .tobe-gem-static,
+:root[data-motion="off"] .tobe-colour-static {
+  display: inline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tobe-gem-static,
+  .tobe-colour-static {
+    display: inline;
+  }
+}
+@media print {
+  .tobe-gem-static {
+    display: inline !important;
+  }
+  .tobe-colour-static {
+    display: none !important;
+  }
+}
+.tobe-title {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  display: grid;
+  min-width: 11.5rem;
+  border: 1px solid color-mix(in oklab, var(--tobe-ink) 70%, transparent);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--foreground);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1.35;
+}
+.tobe-title-inline {
+  position: relative;
+  bottom: auto;
+  inset-inline-end: auto;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+}
+.tobe-title-row {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr;
+}
+.tobe-title-row + .tobe-title-row {
+  border-top: 1px solid color-mix(in oklab, var(--tobe-ink) 40%, transparent);
+}
+.tobe-title-k {
+  padding: 0.15rem 0.4rem;
+  border-inline-end: 1px solid color-mix(in oklab, var(--tobe-ink) 40%, transparent);
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.tobe-title-v {
+  padding: 0.15rem 0.4rem;
+  font-weight: 600;
+}
+.tobe-title-row:first-child {
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, var(--tobe-a), var(--tobe-b), var(--tobe-c)) 1;
+}
+@keyframes tobe-paint {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+  }
+  12% {
+    opacity: 0.5;
+  }
+  72% {
+    opacity: 0.45;
+    stroke-dasharray: 1 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes tobe-gem-flash {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  18% {
+    opacity: 1;
+    scale: 1.2;
+  }
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+@keyframes tobe-plot {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes tobe-leader {
+  from {
+    stroke-dasharray: 0 80;
+  }
+  to {
+    stroke-dasharray: 80 0;
+  }
+}
+
+/* ---------- Batch 2 motion (motion on, no reduced-motion request) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .gx-belt {
+    animation: sig-spin calc(var(--gx-belt-dur, 90s) * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .gx-drift {
+    animation: gx-drift calc(var(--gx-dur, 44s) * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .gx-nucleus {
+    animation: gx-breathe calc(5.5s * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .gx-spikes {
+    animation: gx-twinkle calc(3.4s * var(--sig-speed, 1)) ease-in-out infinite;
+    animation-delay: var(--phase, 0s);
+  }
+  :root[data-motion="on"] [data-blip-active] .gx-spikes {
+    animation: none;
+  }
+  :root[data-motion="on"] .gx-orbit {
+    animation: gx-orbit-flow 6s linear infinite;
+  }
+  :root[data-motion="on"] .gx-const-line,
+  :root[data-motion="on"] .city-holo {
+    animation: sig-fade 260ms ease-out;
+  }
+  :root[data-motion="on"] .city-traffic {
+    animation: sig-spin calc(var(--traffic-dur, 40s) * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .city-traffic-rev {
+    animation-direction: reverse;
+  }
+  :root[data-motion="on"] .city-crane,
+  :root[data-motion="on"] .city-tower-new .city-tower-roof {
+    animation: sig-blink 1.2s steps(1) infinite;
+  }
+  :root[data-motion="on"] .city-roof-up {
+    animation: city-roof-pulse 1.8s ease-in-out infinite;
+  }
+  :root[data-motion="on"] .city-roof-dim,
+  :root[data-motion="on"] .city-tower-out .city-tower-roof {
+    animation: city-roof-fade 3.2s ease-in-out infinite;
+  }
+  :root[data-motion="on"] .radar-stage[data-tilt="on"] .city-tower-up .city-tower-beam {
+    animation: city-rise calc(3.2s * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .tobe-leader {
+    animation: tobe-leader 320ms ease-out;
+  }
+
+  /* Entrances (once per page load) */
+  :root[data-motion="on"] .radar-stage[data-stage="galactic"][data-radar-intro="play"] .gx-bang {
+    animation: gx-bang 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="galactic"][data-radar-intro="play"] .gx-belt-in {
+    animation: gx-belt-expand 900ms cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+    animation-delay: calc(160ms + var(--ring-i, 0) * 110ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="galactic"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: gx-ignite;
+    animation-duration: 620ms;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="city"][data-radar-intro="play"] .city-blocks {
+    animation: sig-fade 700ms ease-out backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="city"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation-duration: 640ms;
+    animation-delay: calc(300ms + var(--ring-i, 0) * 140ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="city"][data-radar-intro="play"]
+    .city-tower-beam {
+    animation: city-rise-once 700ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(var(--intro-delay, 0ms) + 120ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="tobe"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation-duration: 900ms;
+    animation-timing-function: linear;
+    animation-delay: calc(var(--ring-i, 0) * 160ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="tobe"][data-radar-intro="play"] .tobe-construct {
+    animation: sig-fade 600ms ease-out 500ms backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="tobe"][data-radar-intro="play"] .tobe-asis {
+    animation: tobe-plot 420ms linear backwards;
+    animation-delay: var(--intro-delay, 0ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="tobe"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-fade;
+    animation-duration: 200ms;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="tobe"][data-radar-intro="play"] .tobe-intro-pie {
+    animation: tobe-paint 1500ms cubic-bezier(0.4, 0, 0.3, 1) 1100ms backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="tobe"][data-radar-intro="play"] .tobe-gem-intro {
+    display: inline;
+    animation: tobe-gem-flash 1400ms ease-out var(--tobe-d, 1200ms) backwards;
+  }
+}
+
+@media print {
+  .gx-bang,
+  .tobe-intro-pie,
+  .tobe-front,
+  .city-search,
+  .city-traffic {
+    display: none !important;
+  }
+}
+
+/* =====================================================================
+ * Signature batch 3: Chronos Evolution, Vision Mosaic, Fusion Reactor.
+ * Same rules as above: tokens per mode, visual only, motion gated.
+ * ===================================================================== */
+
+/* ---------- Chronos Evolution (light = watchmaker's dial) ---------- */
+:root:not(#dt)[data-design-theme="chronos"],
+.dt-scope[data-design-theme="chronos"] {
+  --background: oklch(0.965 0.022 85);
+  --foreground: oklch(0.27 0.07 262);
+  --card: oklch(0.985 0.015 85 / 0.9);
+  --card-foreground: oklch(0.27 0.07 262);
+  --popover: oklch(0.99 0.012 85);
+  --popover-foreground: oklch(0.27 0.07 262);
+  --primary: oklch(0.36 0.09 262);
+  --primary-foreground: oklch(0.98 0.01 85);
+  --secondary: oklch(0.93 0.03 85);
+  --secondary-foreground: oklch(0.3 0.07 262);
+  --muted: oklch(0.94 0.025 85);
+  --muted-foreground: oklch(0.44 0.05 262);
+  --accent: oklch(0.9 0.07 80);
+  --accent-foreground: oklch(0.36 0.08 65);
+  --border: oklch(0.3 0.07 262 / 0.2);
+  --input: oklch(0.3 0.07 262 / 0.28);
+  --ring: oklch(0.62 0.14 72);
+  --dt-glow: oklch(0.65 0.14 72 / 0.22);
+  --dt-heading: linear-gradient(90deg, oklch(0.3 0.08 262), oklch(0.58 0.14 70));
+  --dt-radius: 0.6rem;
+  --ring-adopt: oklch(0.8 0.11 180);
+  --ring-trial: oklch(0.84 0.13 78);
+  --ring-assess: oklch(0.82 0.05 255);
+  --ring-hold: oklch(0.82 0.03 260);
+  --blip-label: oklch(0.2 0.06 262);
+  --dq-1: oklch(0.72 0.1 180);
+  --dq-2: oklch(0.78 0.12 75);
+  --dq-3: oklch(0.7 0.06 255);
+  --dq-4: oklch(0.72 0.05 30);
+  --ch-face-1: oklch(0.99 0.02 88 / 0.85);
+  --ch-face-2: oklch(0.93 0.035 82 / 0.75);
+  --ch-band: oklch(0.6 0.08 80 / 0.06);
+  --ch-tick: oklch(0.3 0.08 262);
+  --ch-hand: oklch(0.66 0.14 72);
+  --ch-in: oklch(0.58 0.12 182);
+  --ch-out: oklch(0.66 0.16 60);
+  --ch-bezel: oklch(0.36 0.08 262 / 0.8);
+}
+:root.dark:not(#dt)[data-design-theme="chronos"],
+:root.dark .dt-scope[data-design-theme="chronos"] {
+  --background: oklch(0.16 0.035 265);
+  --foreground: oklch(0.94 0.02 230);
+  --card: oklch(0.2 0.04 262 / 0.78);
+  --card-foreground: oklch(0.94 0.02 230);
+  --popover: oklch(0.2 0.04 262);
+  --popover-foreground: oklch(0.94 0.02 230);
+  --primary: oklch(0.82 0.13 180);
+  --primary-foreground: oklch(0.16 0.035 265);
+  --secondary: oklch(0.26 0.04 262);
+  --secondary-foreground: oklch(0.94 0.02 230);
+  --muted: oklch(0.23 0.035 262);
+  --muted-foreground: oklch(0.76 0.03 250);
+  --accent: oklch(0.32 0.06 75);
+  --accent-foreground: oklch(0.92 0.1 80);
+  --border: oklch(0.8 0.08 180 / 0.18);
+  --input: oklch(0.8 0.08 180 / 0.25);
+  --ring: oklch(0.8 0.15 72);
+  --dt-glow: oklch(0.8 0.13 180 / 0.26);
+  --dt-heading: linear-gradient(90deg, oklch(0.86 0.12 180), oklch(0.82 0.15 72));
+  --ring-adopt: oklch(0.83 0.13 180);
+  --ring-trial: oklch(0.83 0.15 72);
+  --ring-assess: oklch(0.78 0.06 255);
+  --ring-hold: oklch(0.7 0.03 255);
+  --blip-label: oklch(0.15 0.035 265);
+  --dq-1: oklch(0.7 0.12 180);
+  --dq-2: oklch(0.75 0.14 72);
+  --dq-3: oklch(0.6 0.06 255);
+  --dq-4: oklch(0.55 0.04 260);
+  --ch-face-1: oklch(0.22 0.04 262 / 0.75);
+  --ch-face-2: oklch(0.13 0.03 265 / 0.55);
+  --ch-band: oklch(0.85 0.1 180 / 0.04);
+  --ch-tick: oklch(0.82 0.06 200);
+  --ch-hand: oklch(0.8 0.15 72);
+  --ch-in: oklch(0.82 0.14 180);
+  --ch-out: oklch(0.78 0.16 65);
+  --ch-bezel: oklch(0.85 0.06 85 / 0.8);
+}
+:root:not(#dt)[data-design-theme="chronos"],
+:root.dark:not(#dt)[data-design-theme="chronos"],
+.dt-scope[data-design-theme="chronos"] {
+  --success: oklch(0.7 0.13 175);
+  --warning: oklch(0.78 0.15 72);
+  --destructive: oklch(0.62 0.2 25);
+  --chart-1: oklch(0.72 0.13 180);
+  --chart-2: oklch(0.76 0.15 72);
+  --chart-3: oklch(0.6 0.05 255);
+  --chart-4: oklch(0.55 0.1 262);
+  --chart-5: oklch(0.7 0.1 30);
+  --chart-6: oklch(0.8 0.06 200);
+  --chart-7: oklch(0.65 0.12 150);
+  --chart-8: oklch(0.6 0.15 300);
+  --font-display-active: "Playfair Display", Georgia, serif;
+  --sig-focus: var(--ch-hand);
+  --sig-focus-dash: 1 2.5;
+}
+
+/* ---------- Vision Mosaic (light = ivory/sand marble) ---------- */
+:root:not(#dt)[data-design-theme="mosaic"],
+.dt-scope[data-design-theme="mosaic"] {
+  --background: oklch(0.965 0.02 85);
+  --foreground: oklch(0.29 0.06 178);
+  --card: oklch(0.985 0.015 85 / 0.9);
+  --card-foreground: oklch(0.29 0.06 178);
+  --popover: oklch(0.99 0.012 85);
+  --popover-foreground: oklch(0.29 0.06 178);
+  --primary: oklch(0.42 0.09 172);
+  --primary-foreground: oklch(0.98 0.015 85);
+  --secondary: oklch(0.93 0.03 85);
+  --secondary-foreground: oklch(0.3 0.06 178);
+  --muted: oklch(0.94 0.025 85);
+  --muted-foreground: oklch(0.44 0.05 178);
+  --accent: oklch(0.9 0.06 82);
+  --accent-foreground: oklch(0.38 0.08 70);
+  --border: oklch(0.55 0.09 78 / 0.3);
+  --input: oklch(0.55 0.09 78 / 0.36);
+  --ring: oklch(0.62 0.11 78);
+  --dt-glow: oklch(0.65 0.11 78 / 0.22);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.38 0.08 172),
+    oklch(0.58 0.11 78) 55%,
+    oklch(0.38 0.13 265)
+  );
+  --dt-radius: 0.5rem;
+  --ring-adopt: oklch(0.82 0.12 82);
+  --ring-trial: oklch(0.8 0.1 182);
+  --ring-assess: oklch(0.88 0.04 85);
+  --ring-hold: oklch(0.8 0.07 262);
+  --blip-label: oklch(0.2 0.05 178);
+  --dq-1: oklch(0.62 0.12 162);
+  --dq-2: oklch(0.55 0.14 265);
+  --dq-3: oklch(0.7 0.11 185);
+  --dq-4: oklch(0.76 0.13 72);
+  --vm-gold: oklch(0.6 0.11 78);
+  --vm-gold-bright: oklch(0.72 0.13 82);
+  --vm-gold-fill: oklch(0.84 0.12 84);
+  --vm-ground: oklch(0.99 0.012 85 / 0.55);
+  --vm-line-alpha: 0.5;
+  --vm-jewel-alpha: 0.26;
+}
+:root.dark:not(#dt)[data-design-theme="mosaic"],
+:root.dark .dt-scope[data-design-theme="mosaic"] {
+  --background: oklch(0.2 0.04 178);
+  --foreground: oklch(0.94 0.03 85);
+  --card: oklch(0.24 0.045 178 / 0.8);
+  --card-foreground: oklch(0.94 0.03 85);
+  --popover: oklch(0.24 0.045 178);
+  --popover-foreground: oklch(0.94 0.03 85);
+  --primary: oklch(0.78 0.11 80);
+  --primary-foreground: oklch(0.2 0.04 178);
+  --secondary: oklch(0.29 0.05 178);
+  --secondary-foreground: oklch(0.94 0.03 85);
+  --muted: oklch(0.26 0.045 178);
+  --muted-foreground: oklch(0.8 0.04 85);
+  --accent: oklch(0.34 0.06 80);
+  --accent-foreground: oklch(0.92 0.08 85);
+  --border: oklch(0.78 0.11 80 / 0.22);
+  --input: oklch(0.78 0.11 80 / 0.3);
+  --ring: oklch(0.78 0.11 80);
+  --dt-glow: oklch(0.78 0.11 80 / 0.28);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.9 0.05 85),
+    oklch(0.8 0.12 80) 55%,
+    oklch(0.78 0.11 185)
+  );
+  --ring-adopt: oklch(0.84 0.12 82);
+  --ring-trial: oklch(0.8 0.11 185);
+  --ring-assess: oklch(0.89 0.04 85);
+  --ring-hold: oklch(0.76 0.09 262);
+  --blip-label: oklch(0.17 0.04 178);
+  --dq-1: oklch(0.58 0.13 160);
+  --dq-2: oklch(0.5 0.15 265);
+  --dq-3: oklch(0.68 0.12 185);
+  --dq-4: oklch(0.74 0.14 70);
+  --vm-gold: oklch(0.78 0.11 80);
+  --vm-gold-bright: oklch(0.9 0.11 88);
+  --vm-gold-fill: oklch(0.85 0.12 84);
+  --vm-ground: oklch(0.16 0.035 178 / 0.5);
+  --vm-line-alpha: 0.42;
+  --vm-jewel-alpha: 0.42;
+}
+:root:not(#dt)[data-design-theme="mosaic"],
+:root.dark:not(#dt)[data-design-theme="mosaic"],
+.dt-scope[data-design-theme="mosaic"] {
+  --success: oklch(0.65 0.13 160);
+  --warning: oklch(0.78 0.13 78);
+  --destructive: oklch(0.6 0.2 25);
+  --chart-1: oklch(0.62 0.12 162);
+  --chart-2: oklch(0.75 0.12 80);
+  --chart-3: oklch(0.5 0.14 265);
+  --chart-4: oklch(0.7 0.11 185);
+  --chart-5: oklch(0.75 0.14 60);
+  --chart-6: oklch(0.85 0.04 85);
+  --chart-7: oklch(0.55 0.12 320);
+  --chart-8: oklch(0.6 0.08 140);
+  --font-display-active: "Playfair Display", "Alexandria", Georgia, serif;
+  --sig-focus: var(--vm-gold);
+  --sig-focus-dash: 3 2;
+}
+
+/* ---------- Fusion Reactor (light = clean lab) ---------- */
+:root:not(#dt)[data-design-theme="reactor"],
+.dt-scope[data-design-theme="reactor"] {
+  --background: oklch(0.975 0.004 240);
+  --foreground: oklch(0.24 0.03 255);
+  --card: oklch(1 0 0 / 0.9);
+  --card-foreground: oklch(0.24 0.03 255);
+  --popover: oklch(0.995 0.003 240);
+  --popover-foreground: oklch(0.24 0.03 255);
+  --primary: oklch(0.5 0.12 215);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.008 240);
+  --secondary-foreground: oklch(0.27 0.03 255);
+  --muted: oklch(0.95 0.006 240);
+  --muted-foreground: oklch(0.45 0.03 255);
+  --accent: oklch(0.94 0.04 300);
+  --accent-foreground: oklch(0.4 0.15 300);
+  --border: oklch(0.3 0.03 255 / 0.16);
+  --input: oklch(0.3 0.03 255 / 0.24);
+  --ring: oklch(0.55 0.13 215);
+  --dt-glow: oklch(0.6 0.13 215 / 0.22);
+  --dt-heading: linear-gradient(90deg, oklch(0.48 0.13 215), oklch(0.5 0.22 300));
+  --dt-radius: 0.6rem;
+  --ring-adopt: oklch(0.82 0.11 200);
+  --ring-trial: oklch(0.78 0.12 225);
+  --ring-assess: oklch(0.8 0.12 320);
+  --ring-hold: oklch(0.83 0.11 55);
+  --blip-label: oklch(0.2 0.03 255);
+  --dq-1: oklch(0.72 0.12 215);
+  --dq-2: oklch(0.72 0.17 320);
+  --dq-3: oklch(0.7 0.15 295);
+  --dq-4: oklch(0.8 0.12 55);
+  --fx-hot: oklch(0.97 0.03 220);
+  --fx-plasma: oklch(0.7 0.13 215);
+  --fx-energy: oklch(0.6 0.2 300);
+  --fx-void-alpha: 0.08;
+  --fx-wave: oklch(0.62 0.13 215);
+  --fx-arc: oklch(0.6 0.22 295);
+  --fx-arc-core: oklch(0.5 0.24 295);
+}
+:root.dark:not(#dt)[data-design-theme="reactor"],
+:root.dark .dt-scope[data-design-theme="reactor"] {
+  --background: oklch(0.13 0.02 265);
+  --foreground: oklch(0.95 0.015 220);
+  --card: oklch(0.17 0.025 260 / 0.8);
+  --card-foreground: oklch(0.95 0.015 220);
+  --popover: oklch(0.17 0.025 260);
+  --popover-foreground: oklch(0.95 0.015 220);
+  --primary: oklch(0.78 0.13 215);
+  --primary-foreground: oklch(0.13 0.02 265);
+  --secondary: oklch(0.23 0.03 260);
+  --secondary-foreground: oklch(0.95 0.015 220);
+  --muted: oklch(0.2 0.025 260);
+  --muted-foreground: oklch(0.75 0.03 240);
+  --accent: oklch(0.3 0.08 320);
+  --accent-foreground: oklch(0.94 0.06 320);
+  --border: oklch(0.78 0.13 215 / 0.2);
+  --input: oklch(0.78 0.13 215 / 0.26);
+  --ring: oklch(0.78 0.13 215);
+  --dt-glow: oklch(0.75 0.14 215 / 0.32);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.95 0.04 220),
+    oklch(0.8 0.13 215) 50%,
+    oklch(0.72 0.24 322)
+  );
+  --ring-adopt: oklch(0.92 0.06 215);
+  --ring-trial: oklch(0.8 0.13 215);
+  --ring-assess: oklch(0.76 0.18 322);
+  --ring-hold: oklch(0.8 0.14 55);
+  --blip-label: oklch(0.15 0.02 265);
+  --dq-1: oklch(0.65 0.13 215);
+  --dq-2: oklch(0.6 0.22 322);
+  --dq-3: oklch(0.55 0.2 295);
+  --dq-4: oklch(0.7 0.15 55);
+  --fx-hot: oklch(0.98 0.02 220);
+  --fx-plasma: oklch(0.75 0.14 215);
+  --fx-energy: oklch(0.65 0.25 322);
+  --fx-void-alpha: 0.12;
+  --fx-wave: oklch(0.85 0.1 215);
+  --fx-arc: oklch(0.8 0.13 215);
+  --fx-arc-core: oklch(0.98 0.02 220);
+}
+:root:not(#dt)[data-design-theme="reactor"],
+:root.dark:not(#dt)[data-design-theme="reactor"],
+.dt-scope[data-design-theme="reactor"] {
+  --success: oklch(0.72 0.14 170);
+  --warning: oklch(0.78 0.15 55);
+  --destructive: oklch(0.63 0.22 25);
+  --chart-1: oklch(0.72 0.13 215);
+  --chart-2: oklch(0.68 0.22 322);
+  --chart-3: oklch(0.6 0.2 295);
+  --chart-4: oklch(0.78 0.14 55);
+  --chart-5: oklch(0.85 0.06 215);
+  --chart-6: oklch(0.6 0.04 255);
+  --chart-7: oklch(0.7 0.14 160);
+  --chart-8: oklch(0.65 0.2 25);
+  --font-display-active: "Orbitron";
+  --sig-focus: var(--fx-plasma);
+  --sig-focus-dash: 4 2;
+}
+
+/* Page touches */
+:root[data-design-theme="chronos"] h1,
+:root[data-design-theme="mosaic"] h1,
+:root[data-design-theme="reactor"] h1 {
+  color: transparent;
+}
+:root[data-design-theme="mosaic"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 0 0 3px color-mix(in oklab, var(--vm-gold) 10%, transparent);
+}
+:root[data-design-theme="reactor"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 14px 36px -22px var(--dt-glow);
+}
+/* Arabic looks its best in Mosaic: Alexandria for display and body text. */
+
+/* ---------- Shared SVG origins (animate around the local origin) ---------- */
+.ch-hand-intro,
+.ch-astro-arc,
+.ch-ripple,
+.vm-rosette,
+.vm-core-glow,
+.vm-band,
+.vm-star,
+.vm-frame,
+.fx-shimmer,
+.fx-swirl,
+.fx-core-pulse,
+.fx-ignite-wave,
+.fx-cell-glow {
+  transform-origin: 0 0;
+}
+
+/* ---------- Chronos: radar, trails, rail ---------- */
+.ch-numeral {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  opacity: 0.8;
+}
+.ch-qlabel,
+.ch-ring-label {
+  font-family: "Playfair Display", Georgia, serif;
+}
+.ch-trail-hot path:first-child {
+  stroke-opacity: 0.45;
+  stroke-width: 7;
+}
+.ch-trail-hot .ch-comet {
+  stroke-width: 2.8;
+}
+.ch-rail {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 0.8rem;
+  border: 1px solid color-mix(in oklab, var(--ch-hand) 55%, transparent);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--ch-hand) 10%, transparent);
+  color: var(--foreground);
+  font-size: 10px;
+  line-height: 1.1;
+}
+.ch-rail-inline {
+  position: relative;
+  bottom: auto;
+  inset-inline-end: auto;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.8rem;
+}
+.ch-rail-inline .ch-rail-title {
+  display: none;
+}
+.ch-rail-inline .ch-rail-row {
+  white-space: nowrap;
+}
+.ch-rail-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.ch-rail-row {
+  display: grid;
+  grid-template-columns: 1.05rem 1.4rem 1fr;
+  align-items: center;
+  gap: 0.35rem;
+}
+.ch-subdial {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.ch-subdial-hand {
+  transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ch-rail-v {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.ch-rail-k {
+  color: var(--muted-foreground);
+}
+@keyframes ch-spin-back {
+  from {
+    rotate: 720deg;
+  }
+}
+@keyframes ch-shoot {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes ch-flow {
+  to {
+    stroke-dashoffset: -10.2;
+  }
+}
+@keyframes ch-ripple {
+  0% {
+    scale: 1;
+    opacity: 0.8;
+  }
+  45%,
+  100% {
+    scale: 2.6;
+    opacity: 0;
+  }
+}
+
+/* ---------- Vision Mosaic: radar ---------- */
+.vm-qlabel {
+  font-family: "Playfair Display", "Alexandria", Georgia, serif;
+  letter-spacing: 0.02em;
+}
+.vm-qlabel-ar {
+  font-family: "Alexandria", sans-serif;
+  letter-spacing: 0;
+}
+.vm-ring-label {
+  font-family: "Playfair Display", "Alexandria", Georgia, serif;
+  font-style: italic;
+}
+.vm-star {
+  transition: rotate 450ms cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+[data-blip-active] .vm-star {
+  rotate: 45deg;
+}
+.vm-corners {
+  opacity: 0.9;
+}
+@keyframes vm-draw {
+  from {
+    stroke-dasharray: 0 1;
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes vm-lay {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+@keyframes vm-star-in {
+  from {
+    opacity: 0;
+    scale: 0;
+    rotate: -135deg;
+  }
+}
+@keyframes vm-sheen {
+  0% {
+    translate: -260px 0;
+  }
+  40%,
+  100% {
+    translate: 520px 0;
+  }
+}
+@keyframes vm-glow {
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+
+/* ---------- Fusion Reactor: radar + gauge ---------- */
+.fx-qlabel,
+.fx-ring-label {
+  font-family: "Orbitron", ui-sans-serif, sans-serif;
+}
+.fx-field-lit {
+  filter: drop-shadow(0 0 3px currentColor);
+  opacity: 0.85;
+}
+.fx-gauge {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.4rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklab, var(--fx-plasma) 50%, transparent);
+  background: color-mix(in oklab, var(--card) 86%, transparent);
+  box-shadow: 0 0 18px -6px color-mix(in oklab, var(--fx-plasma) 60%, transparent);
+  color: var(--foreground);
+}
+.fx-gauge-inline {
+  position: relative;
+  bottom: auto;
+  inset-inline-end: auto;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+}
+.fx-gauge-dial {
+  width: 3rem;
+  height: 3rem;
+}
+.fx-gauge-value {
+  transition: stroke-dasharray 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.fx-gauge-total {
+  font-family: "Orbitron", ui-sans-serif, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  fill: currentColor;
+}
+.fx-gauge-text {
+  display: grid;
+  line-height: 1.15;
+}
+.fx-gauge-k {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.fx-gauge-v {
+  font-family: "Orbitron", ui-sans-serif, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+.fx-gauge-u {
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+@keyframes fx-pulse {
+  50% {
+    scale: 1.08;
+    opacity: 0.85;
+  }
+}
+@keyframes fx-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  8% {
+    opacity: 0.35;
+  }
+  11% {
+    opacity: 0.9;
+  }
+  14% {
+    opacity: 0.5;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+@keyframes fx-zap {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes fx-charge {
+  from {
+    scale: 0.6;
+    opacity: 0.4;
+  }
+}
+@keyframes fx-ignite-wave {
+  0% {
+    opacity: 0;
+    scale: 0.04;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.1;
+  }
+}
+@keyframes fx-core-ignite {
+  0% {
+    scale: 0;
+    opacity: 0;
+  }
+  20% {
+    scale: 0.35;
+    opacity: 1;
+  }
+  35% {
+    scale: 0.2;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@keyframes fx-field-on {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* ---------- Batch 3 motion (motion on, no reduced-motion request) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Chronos */
+  :root[data-motion="on"] .ch-astro-arc {
+    animation: sig-spin calc(var(--ch-dur, 20s) * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .ch-astro-arc.ch-rev {
+    animation-direction: reverse;
+  }
+  :root[data-motion="on"] .ch-flow {
+    animation: ch-flow calc(1.3s * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .ch-ripple {
+    animation: ch-ripple calc(3.6s * var(--sig-speed, 1)) ease-out infinite;
+    animation-delay: var(--d, 0s);
+  }
+  :root[data-motion="on"] .ch-journey {
+    animation: sig-fade 240ms ease-out;
+  }
+  /* Mosaic */
+  :root[data-motion="on"] .vm-rosette {
+    animation: sig-spin calc(140s * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .vm-core-glow {
+    animation: vm-glow calc(6s * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .vm-sheen {
+    animation: vm-sheen 16s ease-in-out infinite;
+  }
+  :root[data-motion="on"] .vm-frame {
+    animation:
+      sig-fade 260ms ease-out,
+      sig-spin calc(16s * var(--sig-speed, 1)) linear infinite;
+  }
+  /* Reactor */
+  :root[data-motion="on"] .fx-shimmer {
+    animation: sig-spin calc(var(--fx-dur, 24s) * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .fx-swirl {
+    animation: sig-spin calc(var(--fx-dur, 8s) * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .fx-swirl.fx-rev {
+    animation-direction: reverse;
+  }
+  :root[data-motion="on"] .fx-core-pulse {
+    animation: fx-pulse calc(2.4s * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .fx-unstable .fx-cell-glow {
+    animation: fx-flicker calc(2.8s * var(--sig-speed, 1)) steps(1) infinite;
+  }
+  :root[data-motion="on"] .fx-arc {
+    animation: fx-zap var(--life, 300ms) ease-out forwards;
+  }
+  :root[data-motion="on"] .fx-charged {
+    animation: fx-charge 420ms ease-out;
+  }
+  :root[data-motion="on"] .fx-field-lit,
+  :root[data-motion="on"] .fx-hover-arc {
+    animation: sig-fade 200ms ease-out;
+  }
+
+  /* Entrances (once per page load) */
+  :root[data-motion="on"]
+    .radar-stage[data-stage="chronos"][data-radar-intro="play"]
+    .ch-hand-intro {
+    animation: ch-spin-back 1300ms cubic-bezier(0.15, 0.75, 0.25, 1) backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="chronos"][data-radar-intro="play"] .ch-tick {
+    animation: sig-fade 240ms ease-out backwards;
+    animation-delay: calc(120ms + var(--tick-d, 0ms));
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="chronos"][data-radar-intro="play"] .ch-trail {
+    animation: sig-fade 300ms ease-out backwards;
+    animation-delay: calc(1450ms + var(--i, 0) * 40ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="chronos"][data-radar-intro="play"] .ch-comet {
+    animation: ch-shoot 650ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    animation-delay: calc(1450ms + var(--i, 0) * 40ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="mosaic"][data-radar-intro="play"] .vm-draw {
+    animation: vm-draw 900ms ease-out backwards;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="mosaic"][data-radar-intro="play"] .vm-draw-2 {
+    animation-delay: 260ms;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="mosaic"][data-radar-intro="play"] .vm-draw-3 {
+    animation-delay: 480ms;
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="mosaic"][data-radar-intro="play"] .vm-band {
+    animation: vm-lay 620ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(520ms + var(--ring-i, 0) * 170ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="mosaic"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation-duration: 600ms;
+    animation-delay: calc(520ms + var(--ring-i, 0) * 170ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="mosaic"][data-radar-intro="play"] .vm-beads {
+    animation: sig-fade 500ms ease-out 1100ms backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="mosaic"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: vm-star-in;
+    animation-duration: 560ms;
+    animation-delay: calc(var(--intro-delay, 0ms) + 560ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="reactor"][data-radar-intro="play"] .fx-core {
+    animation: fx-core-ignite 900ms cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="reactor"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation: fx-field-on 420ms ease-out backwards;
+    animation-delay: calc(450ms + var(--ring-i, 0) * 140ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="reactor"][data-radar-intro="play"]
+    .fx-ignite-wave {
+    animation: fx-ignite-wave 900ms cubic-bezier(0.2, 0.6, 0.3, 1) 1050ms backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="reactor"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-blip-pop;
+    animation-duration: 420ms;
+    animation-delay: calc(1050ms + (var(--intro-delay, 760ms) - 760ms) * 0.5);
+  }
+}
+.fx-core {
+  transform-origin: 0 0;
+}
+
+/* Motion off / reduced: calm, static versions. */
+:root[data-motion="off"] .vm-star,
+:root[data-motion="off"] .ch-subdial-hand,
+:root[data-motion="off"] .fx-gauge-value {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vm-star,
+  .ch-subdial-hand,
+  .fx-gauge-value {
+    transition: none;
+  }
+}
+
+/* Phones: simplified decor. */
+.radar-stage[data-stage="chronos"]:not([data-wide]) .ch-flow,
+.radar-stage[data-stage="chronos"]:not([data-wide]) .ch-numerals,
+.radar-stage[data-stage="mosaic"]:not([data-wide]) .vm-beads,
+.radar-stage[data-stage="mosaic"]:not([data-wide]) .vm-shimmer,
+.radar-stage[data-stage="reactor"]:not([data-wide]) .fx-shimmer {
+  display: none;
+}
+
+@media print {
+  .vm-band,
+  .vm-beads,
+  .vm-core-glow,
+  .fx-swirl,
+  .fx-cell-glow,
+  .ch-hand,
+  .ch-flow,
+  .ch-ripple,
+  .vm-shimmer,
+  .vm-sheen,
+  .fx-arcs,
+  .fx-ignite-wave,
+  .fx-shimmer {
+    display: none !important;
+  }
+}
+
+/* ======================= Batch 3: Data Fabric + Tech Doppler ======================= */
+
+/* ---------- Data Fabric (light = white silk) ---------- */
+:root:not(#dt)[data-design-theme="fabric"],
+.dt-scope[data-design-theme="fabric"] {
+  --background: oklch(0.99 0.003 260);
+  --foreground: oklch(0.22 0.04 272);
+  --card: oklch(1 0 0 / 0.9);
+  --card-foreground: oklch(0.22 0.04 272);
+  --popover: oklch(0.995 0.003 260);
+  --popover-foreground: oklch(0.22 0.04 272);
+  --primary: oklch(0.48 0.18 276);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.95 0.01 260);
+  --secondary-foreground: oklch(0.26 0.04 272);
+  --muted: oklch(0.96 0.008 260);
+  --muted-foreground: oklch(0.45 0.04 272);
+  --accent: oklch(0.94 0.04 230);
+  --accent-foreground: oklch(0.36 0.1 240);
+  --border: oklch(0.35 0.06 272 / 0.15);
+  --input: oklch(0.35 0.06 272 / 0.24);
+  --ring: oklch(0.52 0.17 276);
+  --dt-glow: oklch(0.55 0.15 260 / 0.2);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.46 0.18 280),
+    oklch(0.52 0.12 230),
+    oklch(0.52 0.13 160)
+  );
+  --dt-radius: 0.65rem;
+  --ring-adopt: oklch(0.8 0.13 160);
+  --ring-trial: oklch(0.8 0.1 230);
+  --ring-assess: oklch(0.8 0.09 285);
+  --ring-hold: oklch(0.84 0.06 300);
+  --blip-label: oklch(0.2 0.04 272);
+  --dq-1: oklch(0.72 0.11 230);
+  --dq-2: oklch(0.7 0.13 285);
+  --dq-3: oklch(0.72 0.13 160);
+  --dq-4: oklch(0.74 0.1 250);
+  --fb-a: oklch(0.5 0.18 282);
+  --fb-b: oklch(0.6 0.12 232);
+  --fb-c: oklch(0.58 0.14 160);
+  --fb-seam: oklch(0.6 0.17 335);
+  --fb-rim: oklch(0.32 0.08 272);
+  --fb-disc-alpha: 0.03;
+}
+:root.dark:not(#dt)[data-design-theme="fabric"],
+:root.dark .dt-scope[data-design-theme="fabric"] {
+  --background: oklch(0.13 0.03 272);
+  --foreground: oklch(0.95 0.02 235);
+  --card: oklch(0.17 0.035 272 / 0.8);
+  --card-foreground: oklch(0.95 0.02 235);
+  --popover: oklch(0.17 0.035 272);
+  --popover-foreground: oklch(0.95 0.02 235);
+  --primary: oklch(0.8 0.13 232);
+  --primary-foreground: oklch(0.13 0.03 272);
+  --secondary: oklch(0.22 0.04 272);
+  --secondary-foreground: oklch(0.95 0.02 235);
+  --muted: oklch(0.2 0.035 272);
+  --muted-foreground: oklch(0.76 0.04 250);
+  --accent: oklch(0.3 0.08 290);
+  --accent-foreground: oklch(0.93 0.06 290);
+  --border: oklch(0.8 0.13 232 / 0.18);
+  --input: oklch(0.8 0.13 232 / 0.26);
+  --ring: oklch(0.8 0.13 232);
+  --dt-glow: oklch(0.78 0.13 232 / 0.3);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.78 0.13 295),
+    oklch(0.82 0.13 232) 50%,
+    oklch(0.9 0.2 128)
+  );
+  --ring-adopt: oklch(0.9 0.19 128);
+  --ring-trial: oklch(0.82 0.12 232);
+  --ring-assess: oklch(0.8 0.12 295);
+  --ring-hold: oklch(0.76 0.08 300);
+  --blip-label: oklch(0.15 0.03 272);
+  --dq-1: oklch(0.7 0.13 232);
+  --dq-2: oklch(0.62 0.17 295);
+  --dq-3: oklch(0.72 0.18 128);
+  --dq-4: oklch(0.66 0.12 255);
+  --fb-a: oklch(0.72 0.15 295);
+  --fb-b: oklch(0.8 0.13 232);
+  --fb-c: oklch(0.9 0.2 128);
+  --fb-seam: oklch(0.82 0.12 340);
+  --fb-rim: oklch(0.98 0.01 235);
+  --fb-disc-alpha: 0.04;
+}
+
+/* ---------- Tech Doppler (light = printed weather chart) ---------- */
+:root:not(#dt)[data-design-theme="doppler"],
+.dt-scope[data-design-theme="doppler"] {
+  --background: oklch(0.95 0.004 150);
+  --foreground: oklch(0.24 0.04 155);
+  --card: oklch(0.985 0.003 150 / 0.92);
+  --card-foreground: oklch(0.24 0.04 155);
+  --popover: oklch(0.99 0.003 150);
+  --popover-foreground: oklch(0.24 0.04 155);
+  --primary: oklch(0.42 0.1 152);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.91 0.01 150);
+  --secondary-foreground: oklch(0.26 0.04 155);
+  --muted: oklch(0.92 0.008 150);
+  --muted-foreground: oklch(0.42 0.04 155);
+  --accent: oklch(0.92 0.05 105);
+  --accent-foreground: oklch(0.36 0.08 110);
+  --border: oklch(0.3 0.06 152 / 0.2);
+  --input: oklch(0.3 0.06 152 / 0.28);
+  --ring: oklch(0.45 0.11 152);
+  --dt-glow: oklch(0.45 0.11 152 / 0.18);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.4 0.1 152),
+    oklch(0.5 0.13 110),
+    oklch(0.52 0.17 40)
+  );
+  --dt-radius: 0.3rem;
+  --ring-adopt: oklch(0.8 0.15 148);
+  --ring-trial: oklch(0.87 0.14 105);
+  --ring-assess: oklch(0.81 0.13 65);
+  --ring-hold: oklch(0.77 0.13 30);
+  --blip-label: oklch(0.18 0.03 155);
+  --dq-1: oklch(0.7 0.1 152);
+  --dq-2: oklch(0.72 0.1 110);
+  --dq-3: oklch(0.7 0.1 70);
+  --dq-4: oklch(0.68 0.08 180);
+  --dp-phosphor: oklch(0.42 0.11 152);
+  --dp-grid: oklch(0.38 0.08 152);
+  --dp-scope-in: oklch(0.975 0.004 150 / 0.75);
+  --dp-scope-out: oklch(0.92 0.012 150 / 0.75);
+  --dp-contour: oklch(0.3 0.08 152 / 0.75);
+  --dp-heat-alpha: 0.5;
+}
+:root.dark:not(#dt)[data-design-theme="doppler"],
+:root.dark .dt-scope[data-design-theme="doppler"] {
+  --background: oklch(0.12 0.02 158);
+  --foreground: oklch(0.93 0.05 150);
+  --card: oklch(0.16 0.025 158 / 0.85);
+  --card-foreground: oklch(0.93 0.05 150);
+  --popover: oklch(0.16 0.025 158);
+  --popover-foreground: oklch(0.93 0.05 150);
+  --primary: oklch(0.84 0.18 150);
+  --primary-foreground: oklch(0.12 0.02 158);
+  --secondary: oklch(0.21 0.03 158);
+  --secondary-foreground: oklch(0.93 0.05 150);
+  --muted: oklch(0.19 0.025 158);
+  --muted-foreground: oklch(0.76 0.06 150);
+  --accent: oklch(0.28 0.06 110);
+  --accent-foreground: oklch(0.93 0.1 105);
+  --border: oklch(0.84 0.18 150 / 0.2);
+  --input: oklch(0.84 0.18 150 / 0.26);
+  --ring: oklch(0.84 0.18 150);
+  --dt-glow: oklch(0.84 0.18 150 / 0.28);
+  --dt-heading: linear-gradient(
+    90deg,
+    oklch(0.86 0.18 150),
+    oklch(0.9 0.17 105) 55%,
+    oklch(0.75 0.18 40)
+  );
+  --ring-adopt: oklch(0.85 0.19 148);
+  --ring-trial: oklch(0.9 0.17 105);
+  --ring-assess: oklch(0.82 0.15 65);
+  --ring-hold: oklch(0.76 0.16 30);
+  --blip-label: oklch(0.14 0.02 158);
+  --dq-1: oklch(0.55 0.12 152);
+  --dq-2: oklch(0.6 0.12 110);
+  --dq-3: oklch(0.58 0.12 70);
+  --dq-4: oklch(0.52 0.1 180);
+  --dp-phosphor: oklch(0.86 0.19 150);
+  --dp-grid: oklch(0.62 0.12 150);
+  --dp-scope-in: oklch(0.2 0.05 155 / 0.85);
+  --dp-scope-out: oklch(0.11 0.02 158 / 0.55);
+  --dp-contour: oklch(0.92 0.05 150 / 0.32);
+  --dp-heat-alpha: 0.8;
+}
+:root:not(#dt)[data-design-theme="fabric"],
+:root.dark:not(#dt)[data-design-theme="fabric"],
+.dt-scope[data-design-theme="fabric"] {
+  --success: oklch(0.72 0.15 150);
+  --warning: oklch(0.78 0.15 75);
+  --destructive: oklch(0.63 0.22 25);
+  --chart-1: oklch(0.72 0.13 232);
+  --chart-2: oklch(0.68 0.15 295);
+  --chart-3: oklch(0.78 0.18 128);
+  --chart-4: oklch(0.7 0.12 255);
+  --chart-5: oklch(0.7 0.15 335);
+  --chart-6: oklch(0.6 0.04 260);
+  --chart-7: oklch(0.72 0.13 180);
+  --chart-8: oklch(0.7 0.14 60);
+  --font-display-active: "Sora";
+  --sig-focus: var(--fb-b);
+  --sig-focus-dash: 2 2;
+}
+:root:not(#dt)[data-design-theme="doppler"],
+:root.dark:not(#dt)[data-design-theme="doppler"],
+.dt-scope[data-design-theme="doppler"] {
+  --success: oklch(0.74 0.17 148);
+  --warning: oklch(0.82 0.15 85);
+  --destructive: oklch(0.63 0.22 27);
+  --chart-1: oklch(0.74 0.17 148);
+  --chart-2: oklch(0.85 0.16 105);
+  --chart-3: oklch(0.76 0.15 65);
+  --chart-4: oklch(0.66 0.2 30);
+  --chart-5: oklch(0.6 0.15 255);
+  --chart-6: oklch(0.6 0.04 155);
+  --chart-7: oklch(0.7 0.12 190);
+  --chart-8: oklch(0.65 0.18 330);
+  --font-display-active: "JetBrains Mono";
+  --sig-focus: var(--dp-phosphor);
+  --sig-focus-dash: 3 2;
+}
+:root[data-design-theme="fabric"] h1,
+:root[data-design-theme="doppler"] h1 {
+  color: transparent;
+}
+:root[data-design-theme="fabric"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 16px 40px -26px var(--dt-glow);
+}
+:root[data-design-theme="doppler"] .bg-card.border {
+  box-shadow:
+    0 0 0 1px var(--border),
+    inset 0 1px 0 color-mix(in oklab, var(--primary) 12%, transparent);
+}
+:root[data-design-theme="doppler"] .tabular-nums {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+
+.fb-shuttle,
+.fb-value,
+.dp-ping,
+.dp-sweep {
+  transform-origin: 0 0;
+}
+
+/* ---------- Data Fabric: radar ---------- */
+.fb-qlabel,
+.fb-ring-label {
+  font-family: "Sora", ui-sans-serif, sans-serif;
+}
+.fb-threads {
+  opacity: 0.55;
+}
+/* On the home stage the live canvas carries the flow; the SVG threads stay as weave. */
+.radar-stage[data-stage="fabric"] .fb-threads {
+  opacity: 0.28;
+}
+.fb-hot {
+  filter: drop-shadow(0 0 3px var(--fb-c));
+}
+
+/* ---------- Tech Doppler: radar + legend ---------- */
+.dp-qlabel,
+.dp-ring-label,
+.dp-azimuth {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+}
+.dp-azimuth {
+  font-size: 6.5px;
+  font-weight: 600;
+}
+.dp-heat image {
+  opacity: var(--dp-heat-alpha, 0.7);
+}
+.dp-heat-static {
+  display: none;
+}
+:root[data-motion="off"] .dp-heat-static {
+  display: inline;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dp-heat-static {
+    display: inline;
+    opacity: 0.6;
+  }
+}
+.dp-legend {
+  position: absolute;
+  bottom: 0.4rem;
+  inset-inline-end: 0.4rem;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto;
+  gap: 0.2rem;
+  min-width: 9.5rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.3rem;
+  border: 1px solid color-mix(in oklab, var(--dp-phosphor) 50%, transparent);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  color: var(--foreground);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1.15;
+}
+.dp-legend-inline {
+  position: relative;
+  bottom: auto;
+  inset-inline-end: auto;
+  margin: 0.5rem auto 0;
+  width: fit-content;
+  grid-template-columns: auto 6rem auto;
+  align-items: center;
+  column-gap: 0.6rem;
+}
+.dp-legend-inline .dp-legend-ends {
+  grid-column: 2;
+  grid-row: 3;
+}
+.dp-legend-inline .dp-watch {
+  grid-column: 3;
+  grid-row: 2 / span 2;
+}
+.dp-readout {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--muted-foreground);
+  padding-bottom: 0.2rem;
+  border-bottom: 1px dashed color-mix(in oklab, var(--dp-phosphor) 45%, transparent);
+  white-space: nowrap;
+}
+.dp-readout-on {
+  color: var(--foreground);
+}
+.dp-legend-inline .dp-readout {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+.dp-legend-k,
+.dp-watch-k {
+  color: var(--muted-foreground);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 9px;
+}
+.dp-legend-bar {
+  display: block;
+  height: 0.45rem;
+  border-radius: 0.2rem;
+  /* Data ramp (the same doppler scale the heatmap uses), not theme colour. */
+  background: linear-gradient(90deg, #1e40af, #22c55e 30%, #facc15 55%, #f97316 78%, #dc2626);
+}
+.dp-legend-ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted-foreground);
+  font-size: 9px;
+}
+.dp-watch {
+  display: grid;
+  margin-top: 0.15rem;
+}
+.dp-watch-v {
+  font-weight: 700;
+  font-size: 11px;
+}
+@keyframes fb-flow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+@keyframes fb-weave {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+@keyframes fb-knot {
+  from {
+    opacity: 0;
+    scale: 2.4;
+    rotate: -140deg;
+  }
+}
+@keyframes fb-connect {
+  from {
+    stroke-dasharray: 0 1;
+  }
+  to {
+    stroke-dasharray: 1 0;
+  }
+}
+@keyframes fb-breathe {
+  50% {
+    opacity: 0.6;
+    scale: 1.12;
+  }
+}
+@keyframes dp-crt {
+  0% {
+    transform: scale(0.12, 0.006);
+    opacity: 0.4;
+  }
+  45% {
+    transform: scale(1, 0.006);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes dp-ping {
+  0% {
+    opacity: 0.95;
+    scale: 0.92;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-motion="on"] .fb-thread {
+    animation: fb-flow calc(3.2s * var(--sig-speed, 1)) linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+  :root[data-motion="on"] .fb-shuttle {
+    animation: sig-spin calc(7s * var(--sig-speed, 1)) linear infinite;
+  }
+  :root[data-motion="on"] .fb-shuttle-hot {
+    animation-duration: calc(1.6s * var(--sig-speed, 1));
+  }
+  :root[data-motion="on"] .fb-value {
+    animation: fb-breathe calc(5s * var(--sig-speed, 1)) ease-in-out infinite;
+  }
+  :root[data-motion="on"] .fb-hot,
+  :root[data-motion="on"] .dp-hover {
+    animation: sig-fade 180ms ease-out;
+  }
+
+  /* Data Fabric entrance: threads shoot in (canvas), rings weave, nodes knot, filaments connect. */
+  :root[data-motion="on"]
+    .radar-stage[data-stage="fabric"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation: fb-weave 620ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(420ms + (3 - var(--ring-i, 0)) * 140ms);
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="fabric"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: fb-knot;
+    animation-duration: 520ms;
+    animation-delay: calc(var(--intro-delay, 760ms) * 0.6 + 520ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="fabric"][data-radar-intro="play"] .fb-filament {
+    animation: fb-connect 520ms ease-out backwards;
+    animation-delay: calc(1450ms + var(--i, 0) * 22ms);
+  }
+
+  /* Tech Doppler entrance: CRT power-on, range rings ping out, the first sweep reveals the heatmap. */
+  :root[data-motion="on"]
+    .radar-stage[data-stage="doppler"][data-radar-intro="play"]
+    .radar-svg-wrap {
+    animation: dp-crt 760ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="doppler"][data-radar-intro="play"]
+    .radar-intro-ring {
+    animation: sig-fade 240ms ease-out backwards;
+    animation-delay: calc(780ms + var(--ring-i, 0) * 220ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="doppler"][data-radar-intro="play"] .dp-ping {
+    animation: dp-ping 700ms ease-out backwards;
+    animation-delay: calc(780ms + var(--ring-i, 0) * 220ms);
+  }
+  :root[data-motion="on"] .radar-stage[data-stage="doppler"][data-radar-intro="play"] .dp-heat {
+    animation: sig-fade 2400ms ease-out 1500ms backwards;
+  }
+  :root[data-motion="on"]
+    .radar-stage[data-stage="doppler"][data-radar-intro="play"]
+    .radar-intro-blip {
+    animation-name: sig-fade;
+    animation-duration: 260ms;
+    animation-delay: calc(1650ms + (var(--intro-delay, 760ms) - 760ms) * 0.6);
+  }
+}
+
+/* Phones: simplified decor. */
+.radar-stage[data-stage="fabric"]:not([data-wide]) .fb-packets,
+.radar-stage[data-stage="fabric"]:not([data-wide]) .fb-threads,
+.radar-stage[data-stage="doppler"]:not([data-wide]) .dp-contours {
+  display: none;
+}
+
+@media print {
+  .fb-threads,
+  .fb-packets,
+  .fb-hot,
+  .dp-heat,
+  .dp-sweep {
+    display: none !important;
+  }
+}
+
+/* Performance: the home radar card skips the frosted-glass blur in Signature themes.
+   Re-blurring the animated background behind a ~900 px card every frame was the
+   largest per-frame cost; a denser tint keeps the scene calm behind the radar. */
+:root[data-design-signature] .bg-card:has(> .radar-stage),
+:root[data-design-signature] .bg-card:has(.radar-stage) {
+  backdrop-filter: none;
+  background-color: color-mix(in oklab, var(--background) 84%, transparent);
+}
+/* Same reason for the sticky header while Signature motion is running: a near-solid
+   tint instead of re-blurring the moving scene behind it on every frame. */
+:root[data-design-signature][data-motion="on"] .site-header {
+  backdrop-filter: none;
+  background-color: color-mix(in oklab, var(--background) 94%, transparent);
+}

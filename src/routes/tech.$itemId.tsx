@@ -1,0 +1,581 @@
+import { PageHeading } from "@/components/PageHeading";
+import { FeatureGate, useFeatures } from "@/lib/feature-provider";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ItemTeams } from "@/components/ItemTeams";
+import { AdrViewerButton } from "@/components/AdrViewer";
+import { UsedBy } from "@/components/UsedBy";
+import { ItemCommitteeDecision } from "@/components/ItemCommitteeDecision";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { trackRadar } from "@/lib/radar-track";
+import { TechFeedback } from "@/components/TechFeedback";
+import {
+  Bell,
+  BellRing,
+  ChevronRight,
+  ExternalLink,
+  GitPullRequestArrow,
+  Link2,
+  Pencil,
+  Printer,
+  QrCode,
+} from "lucide-react";
+import { useRadarStore } from "@/lib/radar-store";
+import { useAuth } from "@/lib/auth";
+import { useFollows } from "@/lib/follows";
+import { supabase } from "@/integrations/supabase/client";
+import { safeUrl } from "@/lib/item-guidance";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RadarChart } from "@/components/RadarChart";
+import { useBlips } from "@/lib/radar-geometry";
+import { RING_COLOR_VAR } from "@/lib/radar-types";
+import { techPageTabs, type TechTab } from "@/lib/tech-summary";
+import {
+  useItemDetailModel,
+  type ItemDetailModel,
+} from "@/components/item-detail/use-item-detail-model";
+import {
+  Chip,
+  DetailModals,
+  IndicatorBadges,
+  RingChip,
+  SiteBadge,
+  Tags,
+  Timeline,
+  sectionHeading,
+} from "@/components/item-detail/parts";
+import { ManageMenu, RingSteps } from "@/components/item-detail/quick-parts";
+import { copyTechLink } from "@/lib/copy-tech-link";
+import { useI18n, type UiText } from "@/lib/i18n";
+
+// Heavy panels load only when the page needs them.
+const AiInsightPanel = lazy(() =>
+  import("@/components/AiInsightPanel").then((m) => ({ default: m.AiInsightPanel })),
+);
+const AssessmentPanel = lazy(() =>
+  import("@/components/AssessmentPanel").then((m) => ({ default: m.AssessmentPanel })),
+);
+const ItemDiscussion = lazy(() =>
+  import("@/components/ItemDiscussion").then((m) => ({ default: m.ItemDiscussion })),
+);
+
+export const Route = createFileRoute("/tech/$itemId")({
+  staticData: { sitemap: true }, // Load only the public projection so metadata never leaks internal fields.
+  loader: async ({ params }) => {
+    try {
+      const { data } = await supabase
+        .from("radar_items_public")
+        .select("data")
+        .eq("id", params.itemId)
+        .maybeSingle();
+      const d = (data?.data ?? null) as {
+        name?: string;
+        description?: string;
+        ring?: string;
+      } | null;
+      return d;
+    } catch {
+      return null;
+    }
+  },
+  head: ({ loaderData, params }) => {
+    const name = loaderData?.name?.trim() || "Technology";
+    const desc =
+      (loaderData?.description ?? "").replace(/\s+/g, " ").trim().slice(0, 160) ||
+      `Ring, guidance, licensing and change history for ${name}.`;
+    const title = `${name} | Tech Radar`;
+    const canonical = `https://radar.e20e.tools/tech/${encodeURIComponent(params.itemId)}`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: desc },
+        { property: "og:title", content: title },
+        { property: "og:description", content: desc },
+        { property: "og:type", content: "article" },
+        { property: "og:url", content: canonical },
+        { name: "twitter:card", content: "summary" },
+      ],
+      links: [{ rel: "canonical", href: canonical }],
+    };
+  },
+  component: TechPage,
+});
+
+const TAB_LABEL: Record<TechTab, UiText> = {
+  overview: "Overview",
+  guidance: "Guidance",
+  details: "Details",
+  usage: "Usage",
+  governance: "Governance",
+  discussion: "Discussion",
+};
+
+function Panel({ id, title, children }: { id: TechTab; title: string; children: ReactNode }) {
+  return (
+    <section
+      id={id}
+      aria-labelledby={`${id}-heading`}
+      className="scroll-mt-32 rounded-xl border border-border bg-card p-5"
+    >
+      <h2 id={`${id}-heading`} className="font-display text-lg font-semibold text-card-foreground">
+        {title}
+      </h2>
+      <div className="mt-3 space-y-4">{children}</div>
+    </section>
+  );
+}
+
+function LazyBox({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Skeleton className="h-24 w-full rounded-lg" />}>{children}</Suspense>;
+}
+
+/** Field row: hidden when empty for visitors; editors see "Missing" with an Edit shortcut. */
+function Field({
+  m,
+  label,
+  value,
+  children,
+}: {
+  m: ItemDetailModel;
+  label: UiText;
+  value: string | undefined;
+  children?: ReactNode;
+}) {
+  const v = (value ?? "").trim();
+  if (!v && !m.actions.edit) return null;
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {m.tx(label)}
+      </dt>
+      <dd className="mt-0.5 whitespace-pre-line break-words text-sm text-card-foreground">
+        {v ? (
+          (children ?? v)
+        ) : (
+          <button
+            type="button"
+            onClick={m.startEdit}
+            className="inline-flex min-h-11 items-center gap-1 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            {m.tx("Missing")} <Pencil className="size-3" aria-hidden /> {m.tx("Edit")}
+          </button>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function FollowAction({ id }: { id: string }) {
+  const { isFollowing, toggle } = useFollows();
+  const { tx } = useI18n();
+  const on = isFollowing(id);
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="min-h-11"
+      aria-pressed={on}
+      onClick={() => toggle(id)}
+    >
+      {on ? <BellRing className="size-4" /> : <Bell className="size-4" />}
+      {on ? tx("Following") : tx("Follow")}
+    </Button>
+  );
+}
+
+function QrAction({ id }: { id: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const { tx } = useI18n();
+  return (
+    <Popover
+      onOpenChange={(open) => {
+        if (!open || src) return;
+        void import("qrcode").then((QR) =>
+          QR.toDataURL(`${window.location.origin}/tech/${encodeURIComponent(id)}`, {
+            margin: 1,
+            width: 192,
+          }).then(setSrc),
+        );
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="min-h-11" aria-label={tx("Show QR code")}>
+          <QrCode className="size-4" />
+          {tx("QR")}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-3">
+        {src ? (
+          <img src={src} alt={tx("QR code linking to this technology")} width={192} height={192} />
+        ) : (
+          <Skeleton className="size-48" />
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TechPage() {
+  const { itemId } = Route.useParams();
+  const { items } = useRadarStore();
+  const allBlips = useBlips(items);
+  const item = items.find((i) => i.id === itemId) ?? null;
+  const m = useItemDetailModel(item, {});
+  const { user } = useAuth();
+  const features = useFeatures();
+  const { tx } = useI18n();
+  const [activeTab, setActiveTab] = useState<TechTab>("overview");
+  useEffect(() => {
+    trackRadar("tech", itemId);
+  }, [itemId]);
+
+  const c = m?.current;
+  const related = c
+    ? items.filter((i) => i.quadrant === c.quadrant && i.id !== c.id).slice(0, 8)
+    : [];
+  const has = (v: string | undefined) => !!(v ?? "").trim();
+  const tabs = c
+    ? techPageTabs({
+        canEdit: !!m?.actions.edit,
+        signedIn: !!user,
+        hasGuidance: [
+          c.whenToUse,
+          c.whenNotToUse,
+          c.recommendedAlternative,
+          c.documentationUrl,
+          c.adrUrl,
+        ].some(has),
+        hasDetails:
+          [c.techChampion, c.license, c.securityStatus, c.nextReviewDate, c.strategyObjective].some(
+            has,
+          ) || c.tags.length > 0,
+        hasUsage: features.allowed("team_usage") || !!m?.insights.usedBy || related.length > 0,
+        hasGovernance:
+          c.history.length > 0 ||
+          features.allowed("assessments") ||
+          features.allowed("governance_committee"),
+        discussionAllowed: features.allowed("discussion"),
+      })
+    : [];
+
+  // Scroll-spy: highlight the section currently in view.
+  const tabKey = tabs.join(",");
+  useEffect(() => {
+    if (!tabKey) return;
+    const els = tabKey
+      .split(",")
+      .map((id) => document.getElementById(id))
+      .filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        const top = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (top) setActiveTab(top.target.id as TechTab);
+      },
+      { rootMargin: "-140px 0px -55% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [tabKey]);
+
+  if (!m || !c)
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10">
+        <nav aria-label={tx("Breadcrumb")} className="text-sm">
+          <Link to="/technologies" className="text-primary hover:underline">
+            {tx("Technologies")}
+          </Link>
+        </nav>
+        <p className="mt-6 text-muted-foreground">{tx("Technology not found")}</p>
+      </div>
+    );
+
+  const blips = allBlips.filter((b) => b.item.id === c.id);
+  const docs = safeUrl(c.documentationUrl);
+  const adr = safeUrl(c.adrUrl);
+  const color = m.ringColor;
+  const rationale = m.rationale.text !== "Not provided" ? m.rationale : null;
+  const overview = m.overview.text !== "Not provided" ? m.overview : null;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground print:hidden">
+        <ol className="flex flex-wrap items-center gap-1">
+          <li>
+            <Link to="/technologies" className="hover:text-foreground hover:underline">
+              {tx("Technologies")}
+            </Link>
+          </li>
+          <li aria-hidden>
+            <ChevronRight className="size-3.5" />
+          </li>
+          <li>
+            <Link
+              to="/sections/$sectionId"
+              params={{ sectionId: c.quadrant }}
+              className="hover:text-foreground hover:underline"
+            >
+              {m.quadrantLabel}
+            </Link>
+          </li>
+          <li aria-hidden>
+            <ChevronRight className="size-3.5" />
+          </li>
+          <li aria-current="page" className="text-foreground">
+            {m.name}
+          </li>
+        </ol>
+      </nav>
+
+      <section
+        className="relative mt-3 overflow-hidden rounded-2xl border border-border"
+        style={{
+          background: `linear-gradient(120deg, color-mix(in oklab, ${color} 30%, var(--card)) 0%, color-mix(in oklab, ${color} 8%, var(--card)) 55%, var(--card) 100%)`,
+        }}
+      >
+        <span
+          aria-hidden
+          className="absolute inset-x-0 top-0 h-1.5"
+          style={{ backgroundColor: color }}
+        />
+        <div className="grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_14rem] md:items-center">
+          <div className="min-w-0">
+            <PageHeading className="text-3xl">{m.name}</PageHeading>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <Chip>{m.quadrantLabel}</Chip>
+              <RingChip m={m} />
+              <Chip>{m.statusLabel}</Chip>
+              <SiteBadge m={m} />
+            </div>
+            <IndicatorBadges m={m} className="mt-3" />
+            <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+              <FeatureGate feature="follows">
+                <FollowAction id={c.id} />
+              </FeatureGate>
+              {m.actions.requestChange && (
+                <Button asChild variant="outline" size="sm" className="min-h-11">
+                  <Link to="/requests" search={{ item: c.id }}>
+                    <GitPullRequestArrow className="size-4" />
+                    {tx("Request change")}
+                  </Link>
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={() => void copyTechLink(c.id)}
+              >
+                <Link2 className="size-4" />
+                {tx("Copy link")}
+              </Button>
+              <QrAction id={c.id} />
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-11"
+                onClick={() => window.print()}
+              >
+                <Printer className="size-4" />
+                {tx("Print / PDF")}
+              </Button>
+              <ManageMenu m={m} />
+            </div>
+          </div>
+          <div className="mx-auto w-48 rounded-xl border border-border/60 bg-background/60 p-2 md:w-full">
+            <RadarChart blips={blips} onSelect={() => {}} highlightId={c.id} />
+          </div>
+        </div>
+      </section>
+      <DetailModals m={m} />
+
+      <nav
+        aria-label={tx("On this page")}
+        className="sticky top-[58px] z-30 -mx-4 mt-5 overflow-x-auto border-b border-border bg-background/85 px-4 backdrop-blur sm:top-[74px] print:hidden"
+      >
+        <ul className="flex gap-1">
+          {tabs.map((id) => (
+            <li key={id}>
+              <a
+                href={`#${id}`}
+                aria-current={activeTab === id ? "true" : undefined}
+                onClick={() => setActiveTab(id)}
+                className={`inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium ${
+                  activeTab === id
+                    ? "border-primary text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {tx(TAB_LABEL[id])}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div className="mt-5 space-y-5">
+        <Panel id="overview" title={tx("Overview")}>
+          <div>
+            <p className="font-medium text-card-foreground">{m.verdict}</p>
+            <RingSteps m={m} className="mt-2 max-w-sm" />
+          </div>
+          {overview && (
+            <p
+              lang={overview.lang}
+              className="whitespace-pre-line text-sm leading-relaxed text-card-foreground"
+            >
+              {overview.text}
+            </p>
+          )}
+          {rationale && (
+            <div>
+              <h3 className={sectionHeading}>{tx("Rationale")}</h3>
+              <p
+                lang={rationale.lang}
+                className="mt-1 whitespace-pre-line text-sm leading-relaxed text-card-foreground"
+              >
+                {rationale.text}
+              </p>
+            </div>
+          )}
+          {m.insights.ai && (
+            <FeatureGate feature="ai_insights">
+              <LazyBox>
+                <AiInsightPanel item={c} />
+              </LazyBox>
+            </FeatureGate>
+          )}
+        </Panel>
+
+        {tabs.includes("guidance") && (
+          <Panel id="guidance" title={tx("Guidance")}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Field m={m} label="When to use" value={c.whenToUse} />
+              <Field m={m} label="When not to use" value={c.whenNotToUse} />
+              <Field m={m} label="Recommended alternative" value={c.recommendedAlternative} />
+              <Field m={m} label="Documentation" value={c.documentationUrl}>
+                {docs ? (
+                  <a
+                    href={docs}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 break-all text-primary hover:underline"
+                  >
+                    {c.documentationUrl} <ExternalLink className="size-3 shrink-0" />
+                  </a>
+                ) : undefined}
+              </Field>
+              <Field m={m} label="Internal ADR / RFC" value={c.adrUrl}>
+                {adr ? (
+                  <>
+                    <a
+                      href={adr}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 break-all text-primary hover:underline"
+                    >
+                      {c.adrUrl} <ExternalLink className="size-3 shrink-0" />
+                    </a>
+                    <FeatureGate feature="adr_viewer">
+                      <AdrViewerButton url={adr} />
+                    </FeatureGate>
+                  </>
+                ) : undefined}
+              </Field>
+            </dl>
+          </Panel>
+        )}
+
+        {tabs.includes("details") && (
+          <Panel id="details" title={tx("Details")}>
+            <dl className="grid gap-4 sm:grid-cols-2">
+              <Field m={m} label="Owner" value={c.techChampion} />
+              <Field m={m} label="Licence" value={c.license} />
+              <Field m={m} label="Security" value={c.securityStatus} />
+              <Field m={m} label="Next review" value={c.nextReviewDate}>
+                {c.nextReviewDate}
+                {m.reviewCountdown && (
+                  <span
+                    className={
+                      m.reviewDays !== null && m.reviewDays < 0
+                        ? " text-destructive"
+                        : " text-muted-foreground"
+                    }
+                  >
+                    {" "}
+                    ({m.reviewCountdown})
+                  </span>
+                )}
+              </Field>
+              <Field m={m} label="Strategy objective" value={c.strategyObjective} />
+            </dl>
+            <Tags m={m} className="mt-2" />
+          </Panel>
+        )}
+
+        {tabs.includes("usage") && (
+          <Panel id="usage" title={tx("Usage")}>
+            <FeatureGate feature="team_usage">
+              <ItemTeams itemId={c.id} legacyNote={c.teamsUsing} />
+            </FeatureGate>
+            {m.insights.usedBy && <UsedBy itemId={c.id} />}
+            {related.length > 0 && (
+              <div>
+                <h3 className={sectionHeading}>
+                  {tx("Related in {name}", { name: m.quadrantLabel })}
+                </h3>
+                <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                  {related.map((r) => (
+                    <li key={r.id}>
+                      <Link
+                        to="/tech/$itemId"
+                        params={{ itemId: r.id }}
+                        className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent"
+                      >
+                        <span
+                          className="size-2 rounded-full"
+                          style={{ backgroundColor: RING_COLOR_VAR[r.ring] }}
+                        />
+                        {r.name ?? ""}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </Panel>
+        )}
+
+        {tabs.includes("governance") && (
+          <Panel id="governance" title={tx("Governance")}>
+            {m.insights.assessments && (
+              <FeatureGate feature="assessments">
+                <LazyBox>
+                  <AssessmentPanel item={c} />
+                </LazyBox>
+              </FeatureGate>
+            )}
+            <FeatureGate feature="governance_committee">
+              <ItemCommitteeDecision itemId={c.id} />
+            </FeatureGate>
+            <Timeline m={m} className="" />
+          </Panel>
+        )}
+
+        {tabs.includes("discussion") && (
+          <Panel id="discussion" title={tx("Discussion")}>
+            <FeatureGate feature="discussion">
+              <LazyBox>
+                <ItemDiscussion itemId={c.id} />
+              </LazyBox>
+            </FeatureGate>
+          </Panel>
+        )}
+
+        <TechFeedback itemId={c.id} className="mt-6" />
+      </div>
+    </div>
+  );
+}

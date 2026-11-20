@@ -1,0 +1,102 @@
+name: Dependency scan
+
+# Read-only dependency vulnerability scan. Never installs fixes or changes the lockfile.
+# The blocking `bun audit --audit-level=moderate` gate in ci.yml stays in place; this workflow adds
+# full reports, an OSV-Scanner cross-check and a configurable production-release gate.
+on:
+  schedule:
+    - cron: "17 5 * * 1" # weekly, Monday 05:17 UTC
+  push:
+    branches: [main]
+    paths:
+      [
+        package.json,
+        bun.lock,
+        bunfig.toml,
+        .github/workflows/dependency-scan.yml,
+        scripts/dependency-scan.ts,
+        scripts/deps/**,
+      ]
+  pull_request:
+    paths:
+      [
+        package.json,
+        bun.lock,
+        bunfig.toml,
+        .github/workflows/dependency-scan.yml,
+        scripts/dependency-scan.ts,
+        scripts/deps/**,
+      ]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-scan-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OSV_VERSION: "2.3.3" # verified to parse Bun lockfile v3 (764 packages) before adoption
+  OSV_SHA256: "777b4bb7ddd10bdcc8a1aa398d37d05e91e866e7586f9cff3fca2f72b8153033"
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Fresh per-run output directory before anything can fail, so no earlier report survives.
+      - name: Reset report directory
+        run: rm -rf dep-scan && mkdir -p dep-scan
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.4" }
+      - name: Install (frozen, no lifecycle scripts)
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: OSV-Scanner (pinned binary, checksum verified)
+        continue-on-error: true
+        run: |
+          curl -fsSL --max-time 60 -o osv-scanner \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SHA256}  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+          mkdir -p dep-scan
+          # Exit 1 means vulnerabilities were found; any other failure leaves no JSON -> incomplete.
+          timeout 300 ./osv-scanner scan source -L bun.lock --format json > dep-scan/osv.json || [ $? -eq 1 ]
+      - name: Scan and report (gates evaluated after reports are written)
+        id: scan
+        env:
+          DEP_GATE_ALL: high
+          # Production-release gate: configurable via repository variable, default high.
+          DEP_GATE_PRODUCTION: ${{ github.event_name == 'release' && (vars.DEP_GATE_PRODUCTION || 'high') || (vars.DEP_GATE_PRODUCTION_ALWAYS || 'off') }}
+        run: |
+          timeout 600 bun scripts/dependency-scan.ts --out dep-scan --metadata \
+            --osv-json dep-scan/osv.json --osv-version "osv-scanner ${OSV_VERSION}"
+      - name: Upload full reports (always, 30 days)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: dependency-scan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dep-scan/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Job summary
+        if: always()
+        run: |
+          if test -f dep-scan/provenance.json && test -f dep-scan/report.md; then
+            head -c 60000 dep-scan/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Dependency scan INCOMPLETE for this run (no report was generated)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Trusted delivery: never on pull_request, so PR code never sees the secret. Off unless the
+      # repository variable DEPENDENCY_NOTICES_ENABLED is "true" (not set by this change).
+      - name: Deliver in-app admin notice summary
+        if: always() && github.event_name != 'pull_request' && vars.DEPENDENCY_NOTICES_ENABLED == 'true' && hashFiles('dep-scan/ingest-summary.json') != '' && hashFiles('dep-scan/provenance.json') != ''
+        timeout-minutes: 2
+        env:
+          DEPENDENCY_SCAN_INGEST_URL: ${{ vars.DEPENDENCY_SCAN_INGEST_URL }}
+          DEPENDENCY_SCAN_INGEST_SECRET: ${{ secrets.DEPENDENCY_SCAN_INGEST_SECRET }}
+        run: bun scripts/dependency-notify.ts dep-scan/ingest-summary.json

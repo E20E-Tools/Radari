@@ -1,0 +1,2 @@
+ALTER TABLE public.ai_provider_settings ADD COLUMN IF NOT EXISTS key_base_url text NOT NULL DEFAULT '';
+UPDATE public.ai_provider_settings SET key_base_url = base_url WHERE api_key <> '' AND key_base_url = '';

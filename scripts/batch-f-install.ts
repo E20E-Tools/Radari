@@ -1,0 +1,34 @@
+/** Installs Batch F and its prerequisites into the disposable database (tests only). */
+export async function psql(body: string, file?: string) {
+  const args = file ? ["-f", file] : ["-c", body];
+  const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [out, err, code] = await Promise.all([
+    new Response(p.stdout).text(),
+    new Response(p.stderr).text(),
+    p.exited,
+  ]);
+  if (code) throw new Error(err);
+  return out.trim().split("\n").at(-1) ?? "";
+}
+
+export async function installBatchF() {
+  for (const name of [
+    "0088_technology_policy",
+    "0098_request_committee_outcome",
+    "0099_perm_foundation",
+    "0100_perm_user_groups",
+    "0101_perm_groups_matrix",
+    "0107_evaluation_reminder",
+  ])
+    await psql("", `drizzle/migrations/${name}.sql`);
+  for (const tag of ["batch_f_requests_teams", "batch_f_committee_notice"]) {
+    const pending = `supabase/pending/${tag}.sql`;
+    const applied = [...new Bun.Glob(`drizzle/migrations/*_${tag}.sql`).scanSync(".")][0];
+    const file = applied ?? ((await Bun.file(pending).exists()) ? pending : undefined);
+    if (!file) throw new Error(`${tag} migration missing`);
+    await psql("", file);
+  }
+}

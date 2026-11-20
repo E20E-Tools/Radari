@@ -1,0 +1,224 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  Outlet,
+  useLocation,
+  Link,
+  createRootRouteWithContext,
+  useRouter,
+  HeadContent,
+  Scripts,
+} from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+
+import appCss from "../styles.css?url";
+import { installGlobalErrorReporting, reportClientError } from "../lib/client-error-reporting";
+import { I18nProvider } from "../lib/i18n-provider";
+import { ThemeProvider, RadarColorTheme } from "../lib/theme-provider";
+import { RadarStoreProvider } from "../lib/radar-store-provider";
+import { SiteHeader } from "../components/SiteHeader";
+import { FooterAttribution } from "../components/FooterAttribution";
+import { AuthProvider } from "../lib/auth-provider";
+import { RadarSearchProvider } from "../lib/radar-search-provider";
+import { FollowWatcher } from "../components/Follows";
+import { Toaster } from "../components/ui/sonner";
+import { NewVersionBanner } from "../components/NewVersionBanner";
+import { DesignBackground } from "../components/design/DesignBackground";
+import { PRE_PAINT_SCRIPT } from "../lib/design-theme";
+import { STREAMS_POLYFILL_SCRIPT } from "../lib/streams-polyfill";
+import { FeatureProvider, FeatureGate, FeatureRouteBoundary } from "@/lib/feature-provider";
+import { AssistantChat } from "@/components/AssistantChat";
+
+function NotFoundComponent() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-7xl font-bold text-foreground">404</h1>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The page you're looking for doesn't exist or has been moved.
+        </p>
+        <div className="mt-6">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Go home
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
+  console.error(error);
+  const router = useRouter();
+  useEffect(() => {
+    reportClientError(error, { boundary: "tanstack_root_error_component" });
+  }, [error]);
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="max-w-md text-center">
+        <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          This page didn't load
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Something went wrong on our end. You can try refreshing or head back home.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <button
+            onClick={() => {
+              router.invalidate();
+              reset();
+            }}
+            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+          >
+            Try again
+          </button>
+          <a
+            href="/"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            Go home
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  staticData: { sitemap: false },
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "E20E Tools - Technology Radar" },
+      {
+        name: "description",
+        content: "Interactive technology radar for products, platforms and tools.",
+      },
+      { property: "og:title", content: "E20E Tools - Technology Radar" },
+      {
+        property: "og:description",
+        content: "Interactive technology radar for products, platforms and tools.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+    links: [
+      {
+        rel: "stylesheet",
+        href: appCss,
+      },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        // Default-theme fonts only. Other active theme families load on demand.
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap",
+      },
+      { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
+      { rel: "apple-touch-icon", type: "image/png", href: "/apple-touch-icon.png" },
+    ],
+    // Streams polyfill must run before module scripts (older browsers crash
+    // in the server-function transport without it); then the pre-paint theme.
+    scripts: [{ children: STREAMS_POLYFILL_SCRIPT }, { children: PRE_PAINT_SCRIPT }],
+  }),
+  shellComponent: RootShell,
+  component: RootComponent,
+  notFoundComponent: NotFoundComponent,
+  errorComponent: ErrorComponent,
+});
+
+function RootShell({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" dir="ltr" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+/** Injects the personal-theme font families once the browser is idle (never blocks first paint). */
+function DeferredFonts() {
+  useEffect(() => {
+    const add = () => {
+      if (document.getElementById("deferred-theme-fonts")) return;
+      const link = document.createElement("link");
+      link.id = "deferred-theme-fonts";
+      link.rel = "stylesheet";
+      link.href =
+        "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Nunito:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@500;600;700&family=Alexandria:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Orbitron:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap";
+      document.head.appendChild(link);
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    };
+    if (w.requestIdleCallback) {
+      w.requestIdleCallback(add, { timeout: 3000 });
+      return undefined;
+    }
+    const t = setTimeout(add, 1500);
+    return () => clearTimeout(t);
+  }, []);
+  return null;
+}
+
+function RootComponent() {
+  const { queryClient } = Route.useRouteContext();
+  const embed = useLocation().pathname === "/embed";
+  useEffect(() => installGlobalErrorReporting(), []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <RadarSearchProvider>
+              <RadarStoreProvider>
+                <FeatureProvider>
+                  <RadarColorTheme />
+                  <FeatureGate feature="follows">
+                    <FollowWatcher />
+                  </FeatureGate>
+                  <Toaster position="bottom-left" />
+                  {!embed && <NewVersionBanner />}
+                  {!embed && (
+                    <FeatureGate feature="ai_assistant">
+                      <div className="print:hidden">
+                        <AssistantChat />
+                      </div>
+                    </FeatureGate>
+                  )}
+
+                  {!embed && <DeferredFonts />}
+                  {!embed && <DesignBackground />}
+                  <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
+                    <div className="print:hidden">{!embed && <SiteHeader />}</div>
+                    {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+                    <main id="main-content" className="flex-1">
+                      <FeatureRouteBoundary>
+                        <Outlet />
+                      </FeatureRouteBoundary>
+                    </main>
+                    {!embed && (
+                      <FooterAttribution className="mx-4 mt-6 pb-6 print:hidden sm:mx-6" />
+                    )}
+                  </div>
+                </FeatureProvider>
+              </RadarStoreProvider>
+            </RadarSearchProvider>
+          </AuthProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}

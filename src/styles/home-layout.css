@@ -1,0 +1,259 @@
+:root {
+  --home-shadow-none: none;
+  --home-shadow-small: 0 1px 3px color-mix(in oklch, var(--foreground) 12%, transparent);
+  --home-shadow-medium: 0 4px 12px color-mix(in oklch, var(--foreground) 16%, transparent);
+  --home-shadow-large: 0 12px 32px color-mix(in oklch, var(--foreground) 20%, transparent);
+}
+.home-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+/* Tinted active chips otherwise mix mostly with the custom card and disappear. */
+.home-layout-block[data-home-custom-background="true"] .radar-filter-control[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.home-layout-block {
+  grid-column: span var(--home-mobile-span, 12);
+  justify-self: var(--home-mobile-align, stretch);
+  border-radius: var(--home-radius);
+}
+.home-layout-grid[data-heading-font="true"] h1,
+.home-layout-grid[data-heading-font="true"] h2,
+.home-layout-grid[data-heading-font="true"] h3 {
+  font-family: var(--home-heading-font, var(--font-display));
+}
+.home-entry-brand > .home-layout-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.home-entry-brand {
+  gap: 0;
+}
+.home-entry-controls {
+  gap: 12px;
+}
+.home-entry-controls [data-home-block="entry-signin"] {
+  margin-top: 20px;
+}
+.home-radar {
+  gap: 8px;
+}
+@media (min-width: 640px) {
+  .home-layout-block {
+    grid-column: span var(--home-tablet-span, 12);
+    justify-self: var(--home-tablet-align, stretch);
+  }
+}
+@media (min-width: 1024px) {
+  .home-layout-block {
+    grid-column: span var(--home-desktop-span, 12);
+    justify-self: var(--home-desktop-align, stretch);
+  }
+}
+.home-layout-grid[data-device="mobile"] .home-layout-block {
+  grid-column: span var(--home-mobile-span, 12);
+  justify-self: var(--home-mobile-align, stretch);
+}
+.home-layout-grid[data-device="tablet"] .home-layout-block {
+  grid-column: span var(--home-tablet-span, 12);
+  justify-self: var(--home-tablet-align, stretch);
+}
+.home-layout-grid[data-device="desktop"] .home-layout-block {
+  grid-column: span var(--home-desktop-span, 12);
+  justify-self: var(--home-desktop-align, stretch);
+}
+.home-builder-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.home-builder-canvas {
+  display: none;
+}
+.home-builder-switch {
+  display: flex;
+}
+.home-builder-panes[data-panel="preview"] > section {
+  display: none;
+}
+.home-builder-panes[data-panel="preview"] > .home-builder-canvas {
+  display: block;
+  pointer-events: none;
+}
+@media (min-width: 768px) {
+  .home-builder-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-builder-panes > section {
+    display: none;
+  }
+  .home-builder-panes[data-panel="blocks"] > [aria-label="Block list"],
+  .home-builder-panes[data-panel="canvas"] > .home-builder-canvas,
+  .home-builder-panes[data-panel="properties"] > [aria-label="Block properties"] {
+    display: block;
+  }
+  .home-builder-canvas {
+    min-height: 500px;
+    max-height: 1000px;
+  }
+}
+.home-radar-row > .home-layout-block {
+  display: contents;
+}
+@media (min-width: 1280px) {
+  .home-builder-panes {
+    grid-template-columns: 190px minmax(0, 1fr) 240px;
+  }
+  .home-builder-canvas {
+    display: block;
+    min-height: 640px;
+    max-height: 1000px;
+  }
+  .home-builder-panes > section {
+    display: block !important;
+  }
+  .home-builder-switch {
+    display: none;
+  }
+}
+.home-builder-preview[data-preview-dark="true"] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.19 0 0);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.24 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --border: oklch(0.32 0 0);
+}
+.home-builder-preview[data-preview-dark="false"] {
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.2 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --muted: oklch(0.94 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --border: oklch(0.86 0 0);
+}
+
+.home-radar > [data-home-block="radar-banner"] {
+  display: contents;
+}
+
+/* Preview mode differs from the site mode: tokens the neutral preview palette
+   above does not cover would otherwise keep the site's opposite-mode values
+   (light text on a light canvas, dark menus/inputs). Matching modes inherit the
+   site's own colours unchanged. */
+:root.dark .home-builder-preview[data-preview-dark="false"] {
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0 0);
+  --primary: oklch(0.52 0.12 165);
+  --primary-foreground: oklch(0.985 0.005 165);
+  --secondary: oklch(0.955 0.012 165);
+  --secondary-foreground: oklch(0.3 0.04 165);
+  --accent: oklch(0.945 0.02 165);
+  --accent-foreground: oklch(0.25 0.035 165);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --input: oklch(0.86 0 0);
+  --ring: oklch(0.6 0.12 165);
+  --ring-adopt: oklch(0.68 0.15 165);
+  --ring-trial: oklch(0.7 0.15 230);
+  --ring-assess: oklch(0.75 0.15 80);
+  --ring-hold: oklch(0.63 0.19 20);
+  --blip-label: oklch(0.16 0.03 260);
+  --focus-indicator: oklch(0.2 0 0);
+  --success: oklch(0.55 0.13 155);
+  --success-foreground: oklch(0.985 0.005 165);
+  --warning: oklch(0.68 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.55 0.11 240);
+  --info-foreground: oklch(0.985 0.005 165);
+  --attention: oklch(0.58 0.2 300);
+  color-scheme: light;
+}
+:root.dark .home-builder-preview[data-preview-dark="false"] .text-ring-adopt {
+  color: color-mix(in oklab, var(--ring-adopt) 55%, var(--foreground));
+}
+:root.dark .home-builder-preview[data-preview-dark="false"] .text-ring-trial {
+  color: color-mix(in oklab, var(--ring-trial) 55%, var(--foreground));
+}
+:root.dark .home-builder-preview[data-preview-dark="false"] .text-ring-assess {
+  color: color-mix(in oklab, var(--ring-assess) 45%, var(--foreground));
+}
+:root.dark .home-builder-preview[data-preview-dark="false"] .text-ring-hold {
+  color: color-mix(in oklab, var(--ring-hold) 65%, var(--foreground));
+}
+:root:not(.dark) .home-builder-preview[data-preview-dark="true"] {
+  --popover: oklch(0.19 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --primary: oklch(0.76 0.13 165);
+  --primary-foreground: oklch(0.18 0.02 165);
+  --secondary: oklch(0.26 0.02 165);
+  --secondary-foreground: oklch(0.95 0.01 165);
+  --accent: oklch(0.28 0.02 165);
+  --accent-foreground: oklch(0.95 0.01 165);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.17 0.02 22);
+  --input: oklch(0.32 0 0);
+  --ring: oklch(0.7 0.12 165);
+  --ring-adopt: oklch(0.78 0.16 165);
+  --ring-trial: oklch(0.74 0.15 230);
+  --ring-assess: oklch(0.82 0.15 85);
+  --ring-hold: oklch(0.7 0.19 22);
+  --blip-label: oklch(0.95 0.01 165);
+  --focus-indicator: oklch(0.96 0 0);
+  --success: oklch(0.72 0.13 155);
+  --success-foreground: oklch(0.18 0.02 165);
+  --warning: oklch(0.8 0.14 75);
+  --warning-foreground: oklch(0.18 0.02 165);
+  --info: oklch(0.74 0.11 240);
+  --info-foreground: oklch(0.18 0.02 165);
+  --attention: oklch(0.74 0.16 300);
+  color-scheme: dark;
+}
+:root:not(.dark) .home-builder-preview[data-preview-dark="true"] .text-ring-adopt,
+:root:not(.dark) .home-builder-preview[data-preview-dark="true"] .text-ring-trial,
+:root:not(.dark) .home-builder-preview[data-preview-dark="true"] .text-ring-assess,
+:root:not(.dark) .home-builder-preview[data-preview-dark="true"] .text-ring-hold {
+  color: revert-layer;
+}
+
+/* Tailwind's --color-* aliases resolve once on :root, so SVG fills such as
+   var(--color-foreground) would keep the site's colours inside the canvas.
+   Re-resolve the aliases the preview uses against its own tokens. */
+.home-builder-preview {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-adopt: var(--ring-adopt);
+  --color-ring-trial: var(--ring-trial);
+  --color-ring-assess: var(--ring-assess);
+  --color-ring-hold: var(--ring-hold);
+  --color-blip-label: var(--blip-label);
+  --color-focus-indicator: var(--focus-indicator);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-attention: var(--attention);
+}

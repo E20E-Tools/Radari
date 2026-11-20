@@ -1,0 +1,58 @@
+# Outbound HTTP hardening
+
+All server-side outbound requests go through `src/lib/http-guard.ts` helpers.
+
+| Call                                                   | Deadline                                                                                 | Body limit                                                                      | Redirects |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------- |
+| AI providers (`fetchWithBudget` + `safeProviderFetch`) | admin `timeout_ms`, end to end: DoH lookup, connect, headers, retry wait, stream reading | SSE: 4 MB raw, 256 KB per event, 512 KB pending buffer; output caps per feature | refused   |
+| DNS-over-HTTPS (`makeDohResolver`)                     | caller deadline + 3 s per query                                                          | 64 KB, shape validated                                                          | refused   |
+| ADR viewer (`fetchAdrRaw`)                             | 10 s end to end incl. DNS and body                                                       | 400 KB                                                                          | refused   |
+| Email (Resend)                                         | 15 s                                                                                     | body discarded                                                                  | refused   |
+| Team webhooks                                          | 10 s                                                                                     | body discarded                                                                  | refused   |
+| GitHub connection test                                 | 8 s                                                                                      | body discarded                                                                  | refused   |
+| Help booklet download                                  | 15 s to headers                                                                          | streamed through                                                                | refused   |
+
+- `fetchWithBudget().cancel()` clears the timer, aborts the request and cancels the response body. It runs automatically when the initial request throws; the first body is cancelled before any retry.
+- `sseData` cancels its reader whenever iteration stops early (limit hit, consumer `break`, abort).
+- AI JSON replies are validated at runtime against the same strict schema sent to the provider (`validateJson`); mismatches are logged as `schema_mismatch` and no result is returned.
+
+## Residual risk: DNS rebinding
+
+Cloudflare Workers `fetch` resolves hostnames itself and cannot be pinned to an address we checked. The DoH private-address check is therefore defence in depth only: a hostile authoritative DNS server could answer differently between the check and the connection. The controls that actually prevent SSRF are:
+
+1. Exact HTTPS host allowlists (`AI_PROVIDERS` / `checkProviderUrl`, ADR host + repository allowlists, webhook URL validation).
+2. Redirects are never followed.
+3. Provider and integration URLs are admin-only settings.
+
+Do not weaken these allowlists on the assumption that the DNS check covers rebinding.
+
+## Inbound request checks (Nov 2026 review)
+
+- **Client IP**: only `cf-connecting-ip`, which Cloudflare's edge always overwrites on the production
+  Workers path; `x-forwarded-for`, `x-real-ip` and `true-client-ip` are never read. Values are strictly
+  parsed (`ip-address.ts`); IPv6 is canonicalised (RFC 5952) and grouped to its /64, IPv4-mapped IPv6
+  collapses to the IPv4 address. A missing/invalid header shares one `untrusted` bucket.
+- **Origin** (`/api/public/track`): exact origin match (scheme, host, port); `null` and malformed
+  origins rejected; missing Origin allowed (non-browser) but still rate limited.
+- **Rate limits**: `api_rate_hit` fails open for public reads (radar, v1, csp-report) to keep the
+  public radar available during a database fault. The only public write, `/api/public/track`, has an
+  independent limit inside `ingest_radar_event` (dedupe + per-client throttle) that cannot fail open,
+  because a database fault also fails the write. Git auth and cron jobs fail closed (cron secret).
+- **Public endpoint matrix**: radar/v1 are GET (+OPTIONS for v1) with bounded queries and row
+  limits, wildcard CORS, no credentials; track and csp-report are POST with 1 KB / 8 KB body caps and
+  schema validation, no CORS; jobs are POST with cron authentication. Unlisted methods return 405.
+- **SSRF**: provider and ADR addresses must be global unicast per `isGlobalAddress` (rejects
+  loopback, private, link-local, CGNAT, multicast, documentation, reserved, 6to4/Teredo, local-use
+  NAT64 and mapped/NAT64 forms of blocked IPv4). ADR sources may not be IP literals. Every outbound
+  call uses `redirect: "manual"` and refuses 3xx; credentials go only to exact allow-listed hosts.
+
+## Monitoring (error reports in, health checks out)
+
+- **`/api/public/client-error`** (POST, no CORS): exact-origin check, 8 KB body cap, strict schema (unknown
+  fields rejected), `api_rate_hit` per client, always marked untrusted and capped at low/medium severity.
+  Messages and stacks are redacted (`error-monitoring.ts`) before storage and again in the database.
+- **Health checks** (`health-checks.server.ts`): only the project's own database and auth health endpoint are
+  probed, with `http-guard` deadlines, `redirect: "error"` and no response bodies kept. AI, email and webhook
+  health comes from recent real ledger outcomes (never a live send, customer webhook or paid generation);
+  no recent activity reports Unknown. No keys, internal URLs or provider text are stored or displayed.
+- **No external sink**: error records stay in-app only; nothing is forwarded to outside trackers.

@@ -1,0 +1,28 @@
+# Open items (owner action needed)
+
+One line per gate that is still open. Details stay in the linked document. Closed gates are listed in the [archive index](archive/README.md).
+
+## Release
+
+- **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
+
+## Security and identity
+
+- **R01 global default EXECUTE** — creator's global PUBLIC EXECUTE default not yet removed; needs the authorized platform operator. [Procedure](r01-authorized-default-privileges.md)
+- **R03 admin approval for account actions** — staged and rehearsed, not applied; needs owner review and approval of a forward migration. [Status](r03-identity-rollout.md)
+- **R04 signup confirmation receipts** — staged, not installed; needs hosted isolated verification and approval. [Checklist](r04-installation-readiness.md)
+
+## Notifications and delivery (live-notification hold still applies)
+
+- **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
+- **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
+- **Committee notices and email** — after a real test account email, decide on `notices_released` and `email_released`. [Batch G](archive/IMPROVEMENT-BATCH-G.md)
+- **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
+
+## AI
+
+- **Weekly AI trends** — weekly admission and `ai_trends` are off; needs price/budget check, publish, enable and schedule approval. [Activation checklist](AI-TRENDS-ACTIVATION.md)
+
+## Content
+
+- **Public holidays** — reminder "working day" ignores Saudi public holidays until an agreed calendar exists. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
