@@ -365,7 +365,7 @@ function TechPage() {
               )}
               <ManageMenu m={m} />
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 className="min-h-11"
                 onClick={() => void copyTechLink(c.id)}
