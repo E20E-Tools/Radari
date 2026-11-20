@@ -45,7 +45,7 @@ const feature = (
   ...extra,
 });
 export const FEATURES: readonly FeatureDefinition[] = [
-  feature("radar_home", "explore", "Radar", ["/"], { core: true }),
+  feature("radar_home", "explore", "Radar", ["/", "/help"], { core: true }),
   feature("tech_detail", "explore", "Technology details", ["/tech/$itemId"], {
     core: true,
     serverFns: [

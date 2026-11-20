@@ -1,4 +1,7 @@
 import { guardFeatureRoute } from "@/lib/feature-provider";
+import { TechTable } from "@/components/TechTable";
+import { exportExcel } from "@/lib/report-export";
+import { FileSpreadsheet, LayoutGrid, Table2 } from "lucide-react";
 import { FeatureGate } from "@/lib/feature-provider";
 import { safeUrl } from "@/lib/item-guidance";
 import { PageHeading } from "@/components/PageHeading";
@@ -111,6 +114,7 @@ function TechnologiesPage() {
   const [open, setOpen] = useState<string | null>(null);
   const [selected, setSelected] = useState<RadarItem | null>(null);
   const [editing, setEditing] = useState<RadarItem | null>(null);
+  const [view, setView] = useState<"board" | "table">("board");
 
   const teams = useMemo(() => teamOptions(items), [items]);
   const team = teams.some((o) => o.slug === search.team) ? search.team : undefined;
@@ -170,6 +174,30 @@ function TechnologiesPage() {
               className="w-full rounded-md border border-border bg-background py-2 ps-9 pe-3 text-sm text-foreground outline-none focus:border-ring"
             />
           </label>
+          <div
+            role="radiogroup"
+            aria-label={tx("View")}
+            className="inline-flex shrink-0 rounded-lg border border-border bg-muted/40 p-0.5"
+          >
+            {(
+              [
+                ["board", LayoutGrid, tx("Board")],
+                ["table", Table2, tx("Table")],
+              ] as const
+            ).map(([k, Icon, text]) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={view === k}
+                onClick={() => setView(k)}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${view === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              >
+                <Icon className="size-3.5" aria-hidden />
+                {text}
+              </button>
+            ))}
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" type="button" className="shrink-0">
@@ -186,6 +214,39 @@ function TechnologiesPage() {
                 {tx("Copy search link")}
               </DropdownMenuItem>
               <QrShare asMenuItem />
+              <DropdownMenuItem
+                onSelect={() =>
+                  void exportExcel(
+                    [
+                      {
+                        name: "Technologies",
+                        headers: [
+                          "Technology",
+                          "Section",
+                          "Ring",
+                          "Change",
+                          "Owner",
+                          "Next review",
+                          "Description",
+                        ],
+                        rows: filtered.map((i) => [
+                          i.name,
+                          label(i.quadrant),
+                          t(`ring.${i.ring}` as never),
+                          t(`status.${i.status}`),
+                          i.techChampion ?? "",
+                          i.nextReviewDate ?? "",
+                          i.description,
+                        ]),
+                      },
+                    ],
+                    `technologies-${new Date().toISOString().slice(0, 10)}`,
+                  )
+                }
+              >
+                <FileSpreadsheet className="me-2 size-4" />
+                {tx("Export these {n} results (Excel)", { n: filtered.length })}
+              </DropdownMenuItem>
               <FeatureGate feature="public_export_feed">
                 <DropdownMenuItem asChild>
                   <a href="/api/public/radar?format=csv">
@@ -291,7 +352,11 @@ function TechnologiesPage() {
         </div>
       </div>
 
-      <div className="mt-6 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {view === "table" && <TechTable items={filtered} />}
+      <div
+        hidden={view === "table"}
+        className="mt-6 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
+      >
         {RINGS.map((r: RingId) => {
           const list = filtered.filter((i) => i.ring === r);
           return (

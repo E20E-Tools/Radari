@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Code2, Info, LifeBuoy, Play } from "lucide-react";
+import { BookOpen, Code2, Info, LifeBuoy, MessageCircleQuestion, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
@@ -100,9 +100,12 @@ export function HeaderHelpItems({
           {tx("API docs")}
         </Item>
       )}
+      <Item {...shared} icon={MessageCircleQuestion} to="/help">
+        {tx("Questions & answers")}
+      </Item>
       {helpPage && (
         <Item {...shared} icon={LifeBuoy} to="/manage/help">
-          {tx("Help page")}
+          {tx("Admin guide")}
         </Item>
       )}
     </>

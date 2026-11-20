@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CompareRouteImport } from './routes/compare'
 import { Route as EditionsRouteImport } from './routes/editions'
 import { Route as EmbedRouteImport } from './routes/embed'
+import { Route as HelpRouteImport } from './routes/help'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as InspectorRouteImport } from './routes/inspector'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -101,6 +102,11 @@ const EditionsRoute = EditionsRouteImport.update({
 const EmbedRoute = EmbedRouteImport.update({
   id: '/embed',
   path: '/embed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HelpRoute = HelpRouteImport.update({
+  id: '/help',
+  path: '/help',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HistoryRoute = HistoryRouteImport.update({
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/compare': typeof CompareRoute
   '/editions': typeof EditionsRoute
   '/embed': typeof EmbedRoute
+  '/help': typeof HelpRoute
   '/history': typeof HistoryRoute
   '/inspector': typeof InspectorRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -450,6 +457,7 @@ export interface FileRoutesByTo {
   '/compare': typeof CompareRoute
   '/editions': typeof EditionsRoute
   '/embed': typeof EmbedRoute
+  '/help': typeof HelpRoute
   '/history': typeof HistoryRoute
   '/inspector': typeof InspectorRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -512,6 +520,7 @@ export interface FileRoutesById {
   '/compare': typeof CompareRoute
   '/editions': typeof EditionsRoute
   '/embed': typeof EmbedRoute
+  '/help': typeof HelpRoute
   '/history': typeof HistoryRoute
   '/inspector': typeof InspectorRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -574,6 +583,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/editions'
     | '/embed'
+    | '/help'
     | '/history'
     | '/inspector'
     | '/reset-password'
@@ -634,6 +644,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/editions'
     | '/embed'
+    | '/help'
     | '/history'
     | '/inspector'
     | '/reset-password'
@@ -695,6 +706,7 @@ export interface FileRouteTypes {
     | '/compare'
     | '/editions'
     | '/embed'
+    | '/help'
     | '/history'
     | '/inspector'
     | '/reset-password'
@@ -757,6 +769,7 @@ export interface RootRouteChildren {
   CompareRoute: typeof CompareRoute
   EditionsRoute: typeof EditionsRoute
   EmbedRoute: typeof EmbedRoute
+  HelpRoute: typeof HelpRoute
   HistoryRoute: typeof HistoryRoute
   InspectorRoute: typeof InspectorRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -840,6 +853,13 @@ declare module '@tanstack/react-router' {
       path: '/embed'
       fullPath: '/embed'
       preLoaderRoute: typeof EmbedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/help': {
+      id: '/help'
+      path: '/help'
+      fullPath: '/help'
+      preLoaderRoute: typeof HelpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/history': {
@@ -1279,6 +1299,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompareRoute: CompareRoute,
   EditionsRoute: EditionsRoute,
   EmbedRoute: EmbedRoute,
+  HelpRoute: HelpRoute,
   HistoryRoute: HistoryRoute,
   InspectorRoute: InspectorRoute,
   ResetPasswordRoute: ResetPasswordRoute,

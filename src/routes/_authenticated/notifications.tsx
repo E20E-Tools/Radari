@@ -54,6 +54,7 @@ function NotificationsPage() {
   const { user } = useAuth();
   const { tx, fmtDate } = useI18n();
   const { ids, toggle } = useFollows();
+  const [kindFilter, setKindFilter] = useState<string>("all");
   const { items } = useRadarStore();
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
   const [rows, setRows] = useState<NotificationRow[]>([]);
@@ -245,42 +246,87 @@ function NotificationsPage() {
             {tx("Mark all read")}
           </Button>
         </div>
+        {rows.length > 0 && (
+          <div
+            className="flex flex-wrap gap-1.5"
+            role="group"
+            aria-label={tx("Filter notifications")}
+          >
+            {(
+              [
+                ["all", tx("All"), rows.length],
+                ["unread", tx("Unread"), rows.filter((r) => !r.read_at).length],
+                ...[...new Set(rows.map((r) => r.kind ?? "other"))].map(
+                  (k) =>
+                    [
+                      k,
+                      tx(
+                        (KIND_LABEL as Record<string, string>)[k] ??
+                          k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase()),
+                      ),
+                      rows.filter((r) => (r.kind ?? "other") === k).length,
+                    ] as const,
+                ),
+              ] as const
+            ).map(([k, text, n]) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kindFilter === k}
+                onClick={() => setKindFilter(k)}
+                className={`rounded-full border px-3 py-1 text-xs ${kindFilter === k ? "border-primary bg-primary/10 font-medium" : "border-border"}`}
+              >
+                {text} <span className="tabular-nums text-muted-foreground">{n}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {!rows.length && (
           <p className="text-sm text-muted-foreground">{tx("No notifications yet.")}</p>
         )}
         <ul className="divide-y divide-border">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              className={`py-2 text-sm ${r.read_at ? "text-muted-foreground" : "font-medium"}`}
-            >
-              {r.request_id ? (
-                <Link
-                  to="/requests/$requestId"
-                  params={{ requestId: r.request_id }}
-                  className="hover:underline"
-                >
-                  {r.title_en ?? ""}
-                </Link>
-              ) : r.kind === "committee" ? (
-                <Link
-                  to="/manage/committee"
-                  search={{ tab: "pipeline" }}
-                  className="hover:underline"
-                >
-                  {r.title_en ?? ""}
-                </Link>
-              ) : (
-                (r.title_en ?? "")
-              )}
-              <EvaluationDigestLinks row={r} />
-              <FeedbackDigestLinks row={r} />
-              <div className="text-xs text-muted-foreground">
-                {fmtDate(r.created_at, { dateStyle: "medium", timeStyle: "short" })}
-                {r.email_status === "unavailable" ? ` · ${tx("email not sent (no provider)")}` : ""}
-              </div>
-            </li>
-          ))}
+          {rows
+            .filter((r) =>
+              kindFilter === "all"
+                ? true
+                : kindFilter === "unread"
+                  ? !r.read_at
+                  : (r.kind ?? "other") === kindFilter,
+            )
+            .map((r) => (
+              <li
+                key={r.id}
+                className={`py-2 text-sm ${r.read_at ? "text-muted-foreground" : "font-medium"}`}
+              >
+                {r.request_id ? (
+                  <Link
+                    to="/requests/$requestId"
+                    params={{ requestId: r.request_id }}
+                    className="hover:underline"
+                  >
+                    {r.title_en ?? ""}
+                  </Link>
+                ) : r.kind === "committee" ? (
+                  <Link
+                    to="/manage/committee"
+                    search={{ tab: "pipeline" }}
+                    className="hover:underline"
+                  >
+                    {r.title_en ?? ""}
+                  </Link>
+                ) : (
+                  (r.title_en ?? "")
+                )}
+                <EvaluationDigestLinks row={r} />
+                <FeedbackDigestLinks row={r} />
+                <div className="text-xs text-muted-foreground">
+                  {fmtDate(r.created_at, { dateStyle: "medium", timeStyle: "short" })}
+                  {r.email_status === "unavailable"
+                    ? ` · ${tx("email not sent (no provider)")}`
+                    : ""}
+                </div>
+              </li>
+            ))}
         </ul>
       </section>
     </div>
