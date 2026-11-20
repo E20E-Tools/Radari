@@ -8,9 +8,11 @@ import {
   ExternalLink,
   GitPullRequestArrow,
   Link2,
+  MessageCircleQuestion,
   Pencil,
   Settings2,
 } from "lucide-react";
+import { askAssistantAbout } from "@/lib/assistant-prompt";
 import { copyTechLink } from "@/lib/copy-tech-link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -318,6 +320,24 @@ export function QuickActions({ m, onClose, stacked = false }: LayoutProps & { st
         <Link2 className="size-4" />
         {m.tx("Copy link")}
       </Button>
+      {m.actions.askAssistant && (
+        <FeatureGate feature="ai_assistant">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-11"
+            onClick={() => {
+              // Close first: the details dialog traps focus, which would block the chat input.
+              onClose();
+              askAssistantAbout(m.current.name);
+            }}
+          >
+            <MessageCircleQuestion className="size-4" />
+            {m.tx("Ask Archy")}
+          </Button>
+        </FeatureGate>
+      )}
       <ManageMenu m={m} />
     </div>
   );

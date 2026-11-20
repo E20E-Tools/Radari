@@ -329,7 +329,7 @@ async def assistant_suite(browser):
     context, page, errors, blocked = await assistant_context(browser)
     await page.get_by_role("button", name="Archy", exact=True).click()
     panel = page.locator("[data-assistant-panel]")
-    await panel.get_by_role("button", name="What does Adopt mean?", exact=True).click()
+    await panel.get_by_role("button", name="Which technologies are overdue for review on the radar?", exact=True).click()
     await page.get_by_text("Writing the answer…", exact=True).wait_for()
     assert await page.get_by_role("button", name="New conversation", exact=True).is_disabled()
     await page.get_by_text("Close keeps this request running. Stop cancels it.", exact=True).wait_for()
@@ -347,7 +347,7 @@ async def assistant_suite(browser):
     assert await page.evaluate("window.requests") == 1
     assert not await page.evaluate("window.earlyAnswer")
     await page.get_by_role("button", name="New conversation", exact=True).click()
-    await panel.get_by_role("button", name="What does Adopt mean?", exact=True).click()
+    await panel.get_by_role("button", name="Which technologies are overdue for review on the radar?", exact=True).click()
     await page.get_by_text("Writing the answer…", exact=True).wait_for()
     await page.get_by_role("button", name="Stop answer and cancel request", exact=True).click()
     await page.get_by_role("button", name="Send", exact=True).wait_for()

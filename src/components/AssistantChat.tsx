@@ -13,6 +13,7 @@ import {
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
+import { ASK_ASSISTANT_EVENT, type AskAssistantDetail } from "@/lib/assistant-prompt";
 import { useRadarStore } from "@/lib/radar-store";
 import { useLocation } from "@tanstack/react-router";
 import { askAssistant, rateAnswer } from "@/lib/assistant.functions";
@@ -56,6 +57,18 @@ export function AssistantChat() {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  // "Ask Archy" from a technology: open the panel with the question prefilled (never auto-sent).
+  const [prefill, setPrefill] = useState<{ question: string; n: number } | null>(null);
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      const question = (e as CustomEvent<AskAssistantDetail>).detail?.question;
+      if (typeof question !== "string" || !question) return;
+      setOpen(true);
+      setPrefill((p) => ({ question: question.slice(0, 2000), n: (p?.n ?? 0) + 1 }));
+    };
+    window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+  }, []);
 
   useEffect(() => {
     // Remove the legacy shared key and clear this browser's account history on sign-out.
@@ -89,6 +102,7 @@ export function AssistantChat() {
         key={historyStore(userId).key}
         userId={userId}
         open={open}
+        prefill={prefill}
         onClose={() => setOpen(false)}
       />
     </>
@@ -98,10 +112,12 @@ export function AssistantChat() {
 function AssistantConversation({
   userId,
   open,
+  prefill,
   onClose,
 }: {
   userId: string;
   open: boolean;
+  prefill: { question: string; n: number } | null;
   onClose: () => void;
 }) {
   const { tx, tl, fmtDate } = useI18n();
@@ -192,6 +208,14 @@ function AssistantConversation({
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open, busy]);
+
+  // A running answer keeps its input untouched; the prefill only fills an idle question box.
+  useEffect(() => {
+    if (!prefill || busy) return;
+    setInput(prefill.question);
+    requestAnimationFrame(() => inputRef.current?.focus());
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new prefill should apply
+  }, [prefill?.n]);
 
   const send = async (suggestion?: string) => {
     const text = (suggestion ?? input).trim();

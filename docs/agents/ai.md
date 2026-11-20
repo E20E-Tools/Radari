@@ -10,7 +10,7 @@
 
 ## root-19
 
-- AI: provider in locked `ai_provider_settings`; calls only via `safeProviderFetch`/`runProviderText` bracketed by `ai_begin`/`ai_finish`; context only from `radar_items_public`; outputs: `ai_suggestions` drafts or unstored insights, never radar edits.
+- AI: provider in locked `ai_provider_settings`; calls only via `safeProviderFetch`/`runProviderText` bracketed by `ai_begin`/`ai_finish`; batch/scheduled jobs take context only from `radar_items_public`; the interactive assistant uses `assistant-facts.server.ts` (see Assistant facts); outputs: `ai_suggestions` drafts or unstored insights, never radar edits.
 
 ## root-20
 
@@ -72,3 +72,9 @@
 - Browser-stored assistant history is untrusted: parse with `parseStoredHistory` (bounded counts/lengths, known roles, `/tech/*` citation links only) and keep all per-account chat state in a component keyed by the history storage key (switch/sign-out remounts it); async callbacks are fenced by mount, generation and request controller, and a request is dropped if the session user changed. Why: one account's text must never render or persist under another account.
 - Assistant history storage: each conversation is bound to one record (account × browser-kept/session-only) through the conversation helpers in `assistant-history.ts`; opening or switching never writes, switching shows the destination's own history and copies nothing, the choice is locked while a request runs and late answers are fenced to their record, and unreadable/damaged records are never overwritten. Transient Stop/error notes carry the record key they describe and are cleared on a switch, so they never appear on another record. Why: a mode change once overwrote the destination history and could copy session-only messages into browser storage.
 - Assistant panel layout: header, status lines and the question row never shrink; the message list keeps a minimum height and the storage `<details>` is the only block that shrinks and scrolls. Why: on short phone screens expanded storage help previously pushed the input and Send/Stop out of the panel.
+
+## Assistant facts
+
+- The interactive assistant reads technologies and their page-visible facts (champion, teams, stewardship, review dates, last change, history, assessment score) only through the asking user's own Supabase client in `assistant-facts.server.ts`; never `supabaseAdmin`, never emails or user ids. Optional sources fail soft. Why: row-level security must decide what the model sees, so the assistant can never reveal more than the user could open on the site.
+- Context = full facts for retrieved items + a one-line catalog of every visible item within fixed budgets (`CONTEXT_BUDGET`); review timing is pre-computed against today. Radar-wide questions are answered from the catalog, not a multi-round tool loop. Why: one bounded provider call keeps the hold/settlement rules unchanged.
+- Internal fields now reach the configured AI provider; keep this in the owner-facing AI usage policy. "Ask Archy" on a technology only prefills the question; nothing is sent until the user presses Send.

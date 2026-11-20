@@ -18,12 +18,12 @@ export function assistantStarters(
     (b.history?.at(-1)?.date ?? "").localeCompare(a.history?.at(-1)?.date ?? ""),
   )[0];
   return [
-    "What does Adopt mean?",
+    "Which technologies are overdue for review on the radar?",
     quadrant
       ? `What's in ${categories.find((c) => c.id === quadrant)?.name ?? quadrant}?`
       : "What do the radar quadrants mean?",
     changed
-      ? `Is ${changed.name} recommended on the radar?`
+      ? `Who owns ${changed.name} and when was it last updated on the radar?`
       : "How do I request a technology change?",
     group.length >= 2
       ? `Compare ${group[0]?.name} and ${group[1]?.name} on the radar`

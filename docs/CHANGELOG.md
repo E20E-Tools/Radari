@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — V2 (standalone): build, database baseline, assistant facts
+
+- Build no longer depends on Lovable: explicit Vite/TanStack Start/Nitro config, Node and Vercel outputs; `.env` untracked; every variable documented in `.env.example`.
+- `supabase/v2/schema.sql` rebuilt from the live catalog (122 tables, 370 functions, 116 policies) plus `bun run setup:db` / `setup:admin` for a new, empty project (refuses the live project). Data copy is content and settings only.
+- Assistant answers owner/champion, team, status, last change and approval reason, last update, next/last review (overdue computed), licence, security, when to use, alternative, history and assessment score — read with the caller's own client. New governance starters and "Ask Archy" on every technology panel. Scope guard accepts governance words and champion names.
+
 ## 2026-11-18 — Batch B4: demo-import check, new-version notice, typed RPC, final regression
 
 - Demo-import browser check now opens the Demo data panel in Manage > Import (real panel verified read-only in the preview: load, preview, cancel).
@@ -118,5 +124,6 @@ One entry per batch or review, newest first. Detail lives in the linked archived
 - Settings → AI model: OpenAI added to the approved provider list (key read only from `OPENAI_API_KEY`), OpenAI presets, and an admin-only "Load latest OpenAI models" list. OpenAI requests use `max_completion_tokens` and reasoning effort for GPT-5+/o-series. No DB change; not published.
 
 ## 2026-11-18 — Expired sessions go to sign-in; security suite green
+
 - Protected pages clear an expired/revoked stored session and redirect to sign-in (not home or "unavailable"); a failed feature-flag read no longer redirects to "unavailable". Guests unchanged.
 - Security e2e: viewer import step no longer waits for /manage (viewers land on home); suite 73/73.

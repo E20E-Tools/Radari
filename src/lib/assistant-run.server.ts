@@ -25,13 +25,9 @@ import {
   isTimeout,
 } from "@/lib/ai-budget";
 import { httpErrorLogCode } from "@/lib/ai-provider-error";
-import {
-  buildContext,
-  extractReferences,
-  normalizeItem,
-  retrieve,
-  systemPrompt,
-} from "@/lib/assistant-context";
+import { extractReferences, retrieve, systemPrompt } from "@/lib/assistant-context";
+import { assistantContext, factNames } from "@/lib/assistant-facts";
+import { loadAssistantItems } from "@/lib/assistant-facts.server";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -57,15 +53,12 @@ export async function runAssistant(
   const { requireAuthRate } = await import("./auth-rate.server");
   await requireAuthRate(context.userId, "assistant:askAssistant");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: scopeRows, error: scopeError } = await context.supabase
-    .from("radar_items_public")
-    .select("id, data")
-    .limit(AI_LIMITS.maxContextItems);
-  if (scopeError) return { ok: false, error: budgetMessage("provider_unavailable") };
-  const scopeItems = (scopeRows ?? [])
-    .map((r) => normalizeItem(r.id, r.data as never))
-    .filter((i) => i !== null);
-  const names = scopeItems.map((i) => i.name);
+  // Everything the assistant knows is read with the caller's own client (see assistant-facts.server).
+  const today = new Date().toISOString().slice(0, 10);
+  const loaded = await loadAssistantItems(context.supabase, today);
+  if (!loaded) return { ok: false, error: budgetMessage("provider_unavailable") };
+  const scopeItems = loaded;
+  const names = [...scopeItems.map((i) => i.name), ...factNames(scopeItems)];
   // Recognize aliases/typos only for actual public item names; explicit unsafe/mixed requests
   // still go through the unchanged scope guard and every history turn is screened.
   const queryTokens = (data.messages.at(-1)?.content ?? "").split(/[^\p{L}\p{N}]+/u);
@@ -162,14 +155,17 @@ export async function runAssistant(
       .slice(-3)
       .map((m) => m.content)
       .join("\n");
-    const relevant = retrieve(userText, items, 12, categories);
+    const relevant = retrieve(userText, items, 8, categories);
+    const blocks = assistantContext(items, relevant);
     const catLines = categories.map((c) => `- ${c.id}: ${c.name}`).join("\n");
     const instructions = systemPrompt({
       title: settings.title ?? "Technology Radar",
       lang: data.lang,
       speed: prov.speed,
       categories: catLines,
-      context: buildContext(relevant, data.lang),
+      context: blocks.details,
+      catalog: blocks.catalog,
+      today,
       hasEvidence: relevant.length > 0,
     });
     inputForUsage = instructions.length + inputChars;
@@ -291,8 +287,9 @@ export async function runAssistant(
     recordAttempt();
     const { out, finish, failure } = stream;
     const latencyMs = Date.now() - started;
-    const cited = extractReferences(out.trim(), relevant);
-    const reply = safeStreamingText(out.trim(), relevant);
+    // Catalog lines are citable too, so references are checked against every visible item.
+    const cited = extractReferences(out.trim(), items);
+    const reply = safeStreamingText(out.trim(), items);
     const ok = !failure && !!reply;
     settlementAttempted = true;
     options.onProgress?.("finalizing");
@@ -325,7 +322,7 @@ export async function runAssistant(
       ok: true,
       reply: reply + cutNote,
       refs: cited.refs,
-      evidence: relevant.length > 0,
+      evidence: relevant.length > 0 || cited.refs.length > 0,
       logId: log?.id ?? null,
       latencyMs,
       remainingToday: gate.remaining_today,

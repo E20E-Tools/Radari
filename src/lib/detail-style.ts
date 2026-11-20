@@ -93,6 +93,8 @@ export function detailActions(p: DetailActionInput) {
     requestChange: p.signedIn && p.requestsAllowed,
     edit: !p.frozen && p.canEdit,
     move: !p.frozen && p.canMove,
+    // AI is for signed-in accounts only; snapshots describe the past, so no live questions.
+    askAssistant: p.signedIn && !p.frozen,
   };
 }
 

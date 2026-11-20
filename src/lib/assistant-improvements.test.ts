@@ -138,5 +138,8 @@ test("four real-data starters and UTC reset", () => {
   const starters = assistantStarters(items, [{ id: "platforms", name: "Platforms" }]);
   expect(starters).toHaveLength(4);
   expect(starters[2]).toContain("React.js");
+  // Governance questions show what the assistant can answer from the technology records.
+  expect(starters[0]).toBe("Which technologies are overdue for review on the radar?");
+  expect(starters[2]).toBe("Who owns React.js and when was it last updated on the radar?");
   expect(nextDailyReset(new Date("2026-11-14T23:00:00Z"))).toBe(Date.parse("2026-11-15T00:00:00Z"));
 });

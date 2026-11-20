@@ -60,6 +60,7 @@ describe("detail actions", () => {
       requestChange: true,
       edit: true,
       move: true,
+      askAssistant: true,
     });
   });
   it("guests only open the page", () => {
@@ -68,6 +69,7 @@ describe("detail actions", () => {
       requestChange: false,
       edit: false,
       move: false,
+      askAssistant: false,
     });
   });
   it("requests feature off hides the request action", () => {
@@ -78,7 +80,11 @@ describe("detail actions", () => {
     expect(detailActions({ ...base, canMove: false })).toMatchObject({ edit: true, move: false });
   });
   it("frozen snapshots never edit or move", () => {
-    expect(detailActions({ ...base, frozen: true })).toMatchObject({ edit: false, move: false });
+    expect(detailActions({ ...base, frozen: true })).toMatchObject({
+      edit: false,
+      move: false,
+      askAssistant: false,
+    });
   });
   it("frozen snapshots hide AI, used-by and assessments", () => {
     expect(insightVisibility({ frozen: true, reviews: true, dependencies: true })).toEqual({
