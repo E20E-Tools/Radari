@@ -31,9 +31,13 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local environment files (the managed .env holds only public keys)
+# Local environment files — never committed
+.env
 .env.*
 !.env.example
+
+# Vercel build output and project link
+.vercel/
 
 # Project notes folder — kept out of the repository
 .lovable/

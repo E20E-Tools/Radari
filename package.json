@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "tech-radar",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -13,7 +13,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "bun run typecheck && bun run lint && bun run test:unit",
-    "typecheck": "tsgo --noEmit -p . || tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.node.json",
     "test": "bun scripts/test-unit.ts",
     "test:unit": "bun scripts/test-unit.ts",
     "test:integration": "bun test src/lib/*.api.test.ts src/lib/*.db.test.ts",
@@ -22,7 +22,8 @@
     "smoke": "bun scripts/smoke.ts",
     "ci": "bun run lint && bun run typecheck && bun run test && bun run check:migrations && bun run build",
     "test:db": "bun scripts/db-test.ts",
-    "test:db:snapshot": "bash scripts/db-snapshot.sh"
+    "test:db:snapshot": "bash scripts/db-snapshot.sh",
+    "start": "node .output/server/index.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -83,7 +84,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "2.27.1",
     "@types/bun": "^1.4.2",
     "@types/d3-selection": "^3.0.12",
     "@types/d3-zoom": "^3.0.9",
