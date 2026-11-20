@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { featureGuard } from "./features.functions";
 import { requireAuthRate } from "./auth-rate.server";
+import { IMPACT_SCHEMA, type ImpactAnalysis, type ToolResult } from "./ai-tools";
 import { safeDbMessage } from "./safe-db-error";
 import { typedRpc, type RpcArgsParam, type RpcName } from "./typed-rpc";
 import {
@@ -605,6 +606,38 @@ export const govAiItemSummary = createServerFn({ method: "POST" })
       "You prepare briefings for a technology governance committee. Write plain English, at most 150 words: what is asked, why it matters, the main risks, and the open questions the committee should settle. No preamble, no markdown headings.",
       JSON.stringify(item),
     );
+  });
+
+/** Impact of one committee item: which technologies and teams are affected, risks and a recommendation. */
+export const govAiImpact = createServerFn({ method: "POST" })
+  .middleware([...aiBase])
+  .validator((d: unknown) => z.object({ id: uuid, requestId }).parse(d))
+  .handler(async ({ data, context }): Promise<ToolResult<ImpactAnalysis>> => {
+    await requireAuthRate(context.userId, "governance:govAiImpact");
+    const acc = await access(context);
+    if (!acc.canRun)
+      return { ok: false, error: "Only the chair, secretary or a manager can use this." };
+    const { data: item, error } = await context.supabase
+      .from("gov_items")
+      .select("ref,kind,title,summary,technology_id,proposed_ring,risk,requirements")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error || !item) return { ok: false, error: "Item not found." };
+    const { loadRadarContext, catalog, itemFacts, runTool } = await import("./ai-tools.server");
+    const ctx = await loadRadarContext(context.supabase);
+    const tech = ctx.items.find((i) => i.id === item.technology_id);
+    return runTool<ImpactAnalysis>({
+      db: context.supabase,
+      userId: context.userId,
+      requestId: data.requestId,
+      schemaName: "impact",
+      schema: IMPACT_SCHEMA,
+      instructions:
+        "Assess the impact of this governance committee item before the vote. affected: technologies on the radar (exact names) and teams that would be affected, each with how. " +
+        "risks: up to 5. recommendation: one or two sentences; the committee decides. " +
+        `Radar:\n${catalog(ctx)}`,
+      input: JSON.stringify({ item, technology: tech ? itemFacts(tech) : null }),
+    });
   });
 
 /** Drafts meeting minutes from the agenda, attendance and recorded decisions; editable before saving. */

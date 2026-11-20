@@ -144,6 +144,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
         "govMutate",
         "govAiItemSummary",
         "govAiMinutesDraft",
+        "govAiImpact",
       ],
     },
   ),
@@ -185,7 +186,14 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("ai_insights", "ai", "AI insights", [], {
     dependsOn: ["ai"],
-    serverFns: ["requestTechInsight"],
+    serverFns: [
+      "requestTechInsight",
+      "aiItemAssist",
+      "aiConsistencyCheck",
+      "aiExecutiveBriefing",
+      "aiFollowDigest",
+      "aiMapImportColumns",
+    ],
   }),
   feature("ai_trends", "ai", "AI technology trends", [], {
     dependsOn: ["ai", "trends"],
@@ -196,7 +204,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
     descEn: "Archy, welcome greeting, voice and assistant chat",
     dependsOn: ["ai"],
-    serverFns: ["askAssistant", "rateAnswer"],
+    serverFns: ["askAssistant", "rateAnswer", "aiSearch", "proposeRadarChange"],
     apiRoutes: ["/api/assistant"],
   }),
   feature("ai_analyst", "ai", "AI Suggest", ["/ai-suggest"], {
@@ -219,7 +227,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("ai_classify", "ai", "Smart classification", [], {
     dependsOn: ["ai"],
-    serverFns: ["suggestPlacement", "adviseOnRequest", "adviseOnDraft"],
+    serverFns: ["suggestPlacement", "adviseOnRequest", "adviseOnDraft", "checkRequestDraft"],
   }),
   feature("excel_import", "content", "Excel import"),
   feature("demo_data", "content", "Demo data snapshots & import"),
