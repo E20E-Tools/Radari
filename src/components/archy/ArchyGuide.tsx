@@ -6,7 +6,11 @@ import {
   ARCHY_OPEN_LABEL,
   BUBBLE_MS,
   WAVE_FALLBACK_MS,
+  ARCHY_MOOD_EVENT,
+  ARCHY_MOVES,
   claimWelcome,
+  idleMove,
+  type ArchyMove,
 } from "./archy-greeting";
 
 import { Button } from "@/components/ui/button";
@@ -277,14 +281,19 @@ export function ArchyGuide({ open, onToggle }: Props) {
     return () => obs.disconnect();
   }, [mode, loaded]);
 
-  // One-shot clips return to Idle.
+  // Thinking loops until the answer is ready; other clips play a set number of times, then Idle.
   useEffect(() => {
     if (anim === "Idle") return;
     const el = viewerRef.current as (HTMLElement & { play?: (o?: object) => void }) | null;
-    el?.play?.({ repetitions: 1 });
+    if (anim === "Think") {
+      el?.play?.();
+      return;
+    }
+    const move = ARCHY_MOVES[anim as ArchyMove];
+    el?.play?.({ repetitions: move?.repetitions ?? 1 });
     const back = () => setAnim("Idle");
     el?.addEventListener("finished", back);
-    const t = setTimeout(back, anim === "Wave" ? WAVE_FALLBACK_MS : 2300);
+    const t = setTimeout(back, move ? move.ms : anim === "Wave" ? WAVE_FALLBACK_MS : 2300);
     return () => {
       clearTimeout(t);
       el?.removeEventListener("finished", back);
@@ -316,20 +325,40 @@ export function ArchyGuide({ open, onToggle }: Props) {
     return () => clearTimeout(t);
   }, [bubble, dismiss]);
 
-  // Attentive tilt after inactivity (never under reduced motion).
+  // Thinking while the assistant prepares an answer.
+  useEffect(() => {
+    const onMood = (e: Event) => {
+      const thinking = !!(e as CustomEvent<{ thinking?: boolean }>).detail?.thinking;
+      setAnim((a) => (thinking ? "Think" : a === "Think" ? "Idle" : a));
+    };
+    window.addEventListener(ARCHY_MOOD_EVENT, onMood);
+    return () => window.removeEventListener(ARCHY_MOOD_EVENT, onMood);
+  }, []);
+
+  // After a quiet spell: a little move (study, exercise, sport) with the 3D model, else a tilt.
+  // Never under reduced motion; never while the panel is open or a clip is playing.
+  const idleCount = useRef(0);
+  const animRef = useRef(anim);
+  animRef.current = anim;
+  const openRef = useRef(open);
+  openRef.current = open;
   useEffect(() => {
     if (reducedMotion) return;
     let inner: ReturnType<typeof setTimeout> | undefined;
     let t = setTimeout(function cue() {
-      setTilt(true);
-      inner = setTimeout(() => setTilt(false), 1200);
-      t = setTimeout(cue, 18000);
-    }, 18000);
+      if (mode === "3d" && loaded && animRef.current === "Idle" && !openRef.current) {
+        setAnim(idleMove(idleCount.current++));
+      } else {
+        setTilt(true);
+        inner = setTimeout(() => setTilt(false), 1200);
+      }
+      t = setTimeout(cue, 22000);
+    }, 22000);
     return () => {
       clearTimeout(t);
       clearTimeout(inner);
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, mode, loaded]);
 
   useEffect(() => {
     if (open) dismiss();

@@ -28,6 +28,7 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { AiUsagePolicy } from "@/components/AiUsagePolicy";
 import { ArchyGuide } from "@/components/archy/ArchyGuide";
+import { ARCHY_MOOD_EVENT } from "@/components/archy/archy-greeting";
 
 import {
   assistantRequestSchema,
@@ -187,6 +188,10 @@ function AssistantConversation({
   const [blockedUntil, setBlockedUntil] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // Archy looks thoughtful while an answer is being prepared.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(ARCHY_MOOD_EVENT, { detail: { thinking: busy } }));
+  }, [busy]);
 
   useEffect(() => {
     // Only conversation changes are written, and only to the record they belong to. Opening or

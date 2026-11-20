@@ -19,3 +19,8 @@ describe("Archy welcome", () => {
     expect(claimWelcome(null)).toBe(false);
   });
 });
+
+import { idleMove } from "./archy-greeting";
+it("idle moves cycle through study, exercise and sport", () => {
+  expect([0, 1, 2, 3].map(idleMove)).toEqual(["Study", "Exercise", "Sport", "Study"]);
+});

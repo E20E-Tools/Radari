@@ -16,3 +16,18 @@ export function claimWelcome(store: Pick<Storage, "getItem" | "setItem"> | null)
     return false;
   }
 }
+
+/** Extra moves baked into the model: how long one play lasts (ms) and how often it repeats. */
+export const ARCHY_MOVES = {
+  Study: { repetitions: 1, ms: 4100 },
+  Exercise: { repetitions: 4, ms: 4900 },
+  Sport: { repetitions: 5, ms: 4100 },
+} as const;
+export type ArchyMove = keyof typeof ARCHY_MOVES;
+/** Event the assistant panel sends while it prepares an answer ({ thinking: boolean }). */
+export const ARCHY_MOOD_EVENT = "archy:mood";
+/** Picks the idle move for the n-th quiet period, cycling through all of them. */
+export function idleMove(n: number): ArchyMove {
+  const all = Object.keys(ARCHY_MOVES) as ArchyMove[];
+  return all[((n % all.length) + all.length) % all.length]!;
+}
