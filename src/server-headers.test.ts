@@ -110,3 +110,26 @@ describe("editor preview framing", () => {
     expect(r.headers.get("X-Frame-Options")).toBe("DENY");
   });
 });
+
+describe("scheduled jobs called by Vercel Cron", () => {
+  test("an authenticated GET to a job path is handled as the job's POST", async () => {
+    const { cronRequest } = await import("./server");
+    const r = cronRequest(
+      new Request("https://x.test/api/public/jobs/health-checks", {
+        headers: { authorization: "Bearer s" },
+      }),
+    );
+    expect(r.method).toBe("POST");
+    expect(r.headers.get("authorization")).toBe("Bearer s");
+  });
+
+  test("other requests are passed through unchanged", async () => {
+    const { cronRequest } = await import("./server");
+    const anonymousJob = new Request("https://x.test/api/public/jobs/health-checks");
+    const page = new Request("https://x.test/technologies", {
+      headers: { authorization: "Bearer s" },
+    });
+    expect(cronRequest(anonymousJob)).toBe(anonymousJob);
+    expect(cronRequest(page)).toBe(page);
+  });
+});

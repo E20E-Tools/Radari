@@ -122,8 +122,20 @@ export function refuseApiFallthrough(pathname: string, method: string, response:
   );
 }
 
+/**
+ * Vercel Cron calls job paths with GET and `Authorization: Bearer $CRON_SECRET`. Job handlers are
+ * POST-only and read no body, so an authenticated GET is passed on as POST; each job still checks
+ * the secret itself. Every other request is returned unchanged.
+ */
+export function cronRequest(request: Request): Request {
+  if (request.method !== "GET" || !request.headers.has("authorization")) return request;
+  if (!new URL(request.url).pathname.startsWith("/api/public/jobs/")) return request;
+  return new Request(request, { method: "POST" });
+}
+
 export default {
-  async fetch(request: Request) {
+  async fetch(incoming: Request) {
+    const request = cronRequest(incoming);
     const nonce = createPageNonce();
     const url = new URL(request.url);
     const pathname = url.pathname;
