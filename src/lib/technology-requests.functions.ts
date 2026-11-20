@@ -13,7 +13,7 @@ import { typedRpc } from "@/lib/typed-rpc";
 
 export const listTechnologyRequests = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((input: unknown) => z.object({ review: z.boolean() }).parse(input))
+  .validator((input: unknown) => z.object({ review: z.boolean() }).parse(input))
   .handler(async ({ data, context }): Promise<TechnologyRequest[]> => {
     const { data: workspace, error: workspaceError } = await requestWorkspaceRpc(
       context.supabase,
@@ -61,7 +61,7 @@ async function withReviewStart(
 
 export const submitTechnologyRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((input: unknown) => requestSubmitSchema.parse(input))
+  .validator((input: unknown) => requestSubmitSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { data: id, error } = await context.supabase.rpc("submit_technology_request", {
       _kind: data.kind,
@@ -74,7 +74,7 @@ export const submitTechnologyRequest = createServerFn({ method: "POST" })
 
 export const reviewTechnologyRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((input: unknown) => reviewRequestSchema.parse(input))
+  .validator((input: unknown) => reviewRequestSchema.parse(input))
   .handler(async ({ data, context }) => {
     // Keep the legacy server endpoint, but never expose its retired internal wrapper.
     // request_act validates the authenticated caller and the request revision itself.
@@ -99,7 +99,7 @@ export const reviewTechnologyRequest = createServerFn({ method: "POST" })
 
 export const replyTechnologyRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ id: z.string().uuid(), message: z.string().trim().min(1).max(5000) }).parse(input),
   )
   .handler(async ({ data, context }) => {

@@ -15,7 +15,7 @@ const reqId = z
 /** Any signed-in role holder asks the AI for an overview of one technology. Nothing is stored or changed on the radar. */
 export const requestTechInsight = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_insights")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         itemId: z.string().min(1).max(120),
@@ -66,7 +66,7 @@ export const requestTechInsight = createServerFn({ method: "POST" })
 /** Admins run the monthly scan now (adds fresh drafts for this month). */
 export const runMonthlyReviewNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_monthly_review")])
-  .inputValidator((d: unknown) => z.object({ requestId: reqId }).parse(d))
+  .validator((d: unknown) => z.object({ requestId: reqId }).parse(d))
   .handler(async ({ data, context }) => {
     const isAdmin = await isActiveAdminCaller(context, "ai_monthly_review");
     if (!isAdmin) return { ok: false as const, error: "forbidden" };

@@ -39,7 +39,7 @@ export const connectorSecretStatus = createServerFn({ method: "GET" })
 
 export const saveConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("integrations_center")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         key: z.string().max(40),
@@ -72,7 +72,7 @@ export const saveConnector = createServerFn({ method: "POST" })
 /** Connection test. Without the required secrets nothing is called and the connector stays "Not configured". */
 export const testConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("integrations_center")])
-  .inputValidator((d: unknown) => z.object({ key: z.string().max(40) }).parse(d))
+  .validator((d: unknown) => z.object({ key: z.string().max(40) }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAdmin(context, `integration:${data.key}`);
     const def = connectorDef(data.key);

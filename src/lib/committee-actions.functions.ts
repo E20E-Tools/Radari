@@ -17,7 +17,7 @@ import {
 
 export const upsertCommitteeAction = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: nullableUuid,
@@ -47,7 +47,7 @@ export const upsertCommitteeAction = createServerFn({ method: "POST" })
 
 export const removeCommitteeAction = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:removeCommitteeAction");
     await call(context, "committee_action_remove", { _id: data.id });
@@ -57,7 +57,7 @@ export const removeCommitteeAction = createServerFn({ method: "POST" })
 /** Status-only change, allowed on finalized minutes too (DB function audits). */
 export const setCommitteeActionStatus = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id: uuid, status: z.enum(["open", "in_progress", "done"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -83,7 +83,7 @@ export const committeeEmailStatus = createServerFn({ method: "GET" })
  * The PDF is built here from stored meeting data; callers can never supply attachment content. */
 export const sendCommitteeMom = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         meetingId: uuid,

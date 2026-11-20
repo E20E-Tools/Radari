@@ -35,7 +35,7 @@ async function log(
 
 /** Admins-only emergency password sign-in: rate-limited (fail closed), audited, alerting; non-admins never get a session. */
 export const recoverySignIn = createServerFn({ method: "POST" })
-  .inputValidator((i: { email: string; password: string }) => ({
+  .validator((i: { email: string; password: string }) => ({
     email: String(i?.email ?? "")
       .trim()
       .toLowerCase()

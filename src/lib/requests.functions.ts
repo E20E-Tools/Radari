@@ -13,7 +13,7 @@ const reason = z.string().trim().min(1).max(LONG_MAX);
 /** Owner withdraws an open request (database checks owner, status and revision). */
 export const withdrawRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((d: unknown) => z.object({ id, reason, revision: z.number().int() }).parse(d))
+  .validator((d: unknown) => z.object({ id, reason, revision: z.number().int() }).parse(d))
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("request_withdraw", {
       _id: data.id,
@@ -27,7 +27,7 @@ export const withdrawRequest = createServerFn({ method: "POST" })
 /** Owner edits an open request; the database revalidates the payload. */
 export const updateRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id, revision: z.number().int(), request: requestSubmitSchema }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -57,7 +57,7 @@ export const listOpenCommitteeMeetings = createServerFn({ method: "GET" })
 /** Adds the request to a meeting agenda, then records why in the request thread (request_act comment). */
 export const sendRequestToCommittee = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests"), featureGuard("governance_committee")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id, meetingId: id, reason, title: z.string().trim().min(1).max(160) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -96,7 +96,7 @@ export interface RequestCommitteeStatus {
  */
 export const getRequestCommittee = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((d: unknown) => z.object({ id }).parse(d))
+  .validator((d: unknown) => z.object({ id }).parse(d))
   .handler(async ({ data, context }): Promise<RequestCommitteeStatus[]> => {
     const { data: own, error } = await context.supabase
       .from("technology_requests")

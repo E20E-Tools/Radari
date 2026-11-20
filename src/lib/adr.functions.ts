@@ -22,7 +22,7 @@ export const adrSourceInfo = createServerFn({ method: "GET" })
 /** Fetches an ADR markdown file from an approved repository for signed-in role holders. */
 export const fetchAdr = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("adr_viewer")])
-  .inputValidator((i: { url: string }) => ({ url: String(i?.url ?? "").slice(0, 1000) }))
+  .validator((i: { url: string }) => ({ url: String(i?.url ?? "").slice(0, 1000) }))
   .handler(async ({ data, context }) => {
     const { data: holder } = await context.supabase.rpc("is_role_holder", {
       _user_id: context.userId,

@@ -36,7 +36,7 @@ const idSchema = z.string().max(80);
  *  author resolver, never emails. */
 export const listItemComments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("discussion")])
-  .inputValidator((data: unknown) => z.object({ itemId: idSchema }).parse(data))
+  .validator((data: unknown) => z.object({ itemId: idSchema }).parse(data))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("item_comments")
@@ -72,7 +72,7 @@ export const listItemComments = createServerFn({ method: "GET" })
 
 export const addItemComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("discussion")])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         itemId: idSchema,
@@ -95,7 +95,7 @@ export const addItemComment = createServerFn({ method: "POST" })
 
 export const editItemComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("discussion")])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ id: z.string().uuid(), body: z.string().max(4000) }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -111,7 +111,7 @@ export const editItemComment = createServerFn({ method: "POST" })
 
 export const hideItemComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("discussion")])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z.object({ id: z.string().uuid(), reason: z.string().max(400) }).parse(data),
   )
   .handler(async ({ data, context }) => {
@@ -127,7 +127,7 @@ export const hideItemComment = createServerFn({ method: "POST" })
 
 export const unhideItemComment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("discussion")])
-  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
+  .validator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
   .handler(async ({ data, context }) => {
     const { error } = await typedRpc(context.supabase, "item_comment_unhide", { _id: data.id });
     if (error) throw new Error(friendlyCommentError(error.message));

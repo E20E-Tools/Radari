@@ -97,7 +97,7 @@ export const listCommitteeDecisions = createServerFn({ method: "GET" })
 
 export const decideCommitteeItem = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: uuid,
@@ -122,7 +122,7 @@ export const decideCommitteeItem = createServerFn({ method: "POST" })
 /** Explicit apply through radar_mutate_item (role, quadrant scope, revision and reason enforced in the DB). */
 export const applyCommitteeDecision = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id: uuid, expectedRevision: z.number().int().nullable() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -154,7 +154,7 @@ export interface ItemCommitteeDecision {
 /** Latest finalized decision for a technology; role holders only (DB returns nothing otherwise). */
 export const getItemCommitteeDecision = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ itemId: z.string().min(1).max(200) }).parse(d))
+  .validator((d: unknown) => z.object({ itemId: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data, context }): Promise<ItemCommitteeDecision | null> => {
     const rows = await call<"committee_latest_decision", Record<string, unknown>[]>(
       context,
@@ -188,7 +188,7 @@ export interface PublicCommitteeDecision {
 /** Latest finalized decision for a technology, public-safe fields only (any signed-in active account). */
 export const getItemPublicCommitteeDecision = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ itemId: z.string().min(1).max(200) }).parse(d))
+  .validator((d: unknown) => z.object({ itemId: z.string().min(1).max(200) }).parse(d))
   .handler(async ({ data, context }): Promise<PublicCommitteeDecision | null> => {
     const rows = await call<"committee_public_decision", Row[]>(
       context,

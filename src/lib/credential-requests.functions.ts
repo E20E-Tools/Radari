@@ -61,7 +61,7 @@ export const listCredentialRequests = createServerFn({ method: "GET" })
 /** A different active admin approves or rejects; approval applies the change and ends the target's sessions. */
 export const decideCredentialRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ id: z.string().uuid(), approve: z.boolean(), retry: z.boolean().default(false) })
       .parse(d),

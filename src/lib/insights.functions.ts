@@ -18,7 +18,7 @@ const rpc = async <F extends RpcName>(db: SupabaseClient, fn: F, ...args: RpcArg
 
 export const getUnmetSearches = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) =>
+  .validator((v: unknown) =>
     z
       .object({
         days: z.union([z.literal(7), z.literal(30), z.literal(90)]),
@@ -47,7 +47,7 @@ const queryInput = (v: unknown) =>
 
 export const dismissUnmetSearch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(queryInput)
+  .validator(queryInput)
   .handler(async ({ data, context }) => {
     await requireFeature("unmet_searches", context);
     const db = await assertActiveAdmin(context, "unmet_search_dismiss");
@@ -57,7 +57,7 @@ export const dismissUnmetSearch = createServerFn({ method: "POST" })
 
 export const restoreUnmetSearch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(queryInput)
+  .validator(queryInput)
   .handler(async ({ data, context }) => {
     await requireFeature("unmet_searches", context);
     const db = await assertActiveAdmin(context, "unmet_search_restore");
@@ -67,7 +67,7 @@ export const restoreUnmetSearch = createServerFn({ method: "POST" })
 
 export const getFeedbackReport = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) =>
+  .validator((v: unknown) =>
     z
       .object({ days: z.union([z.literal(7), z.literal(30), z.literal(90), z.literal(365)]) })
       .parse(v),

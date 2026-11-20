@@ -119,7 +119,7 @@ export const listOpenAiModels = createServerFn({ method: "GET" })
 
 export const saveAiProvider = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai")])
-  .inputValidator((d: unknown) => aiProviderInput.parse(d))
+  .validator((d: unknown) => aiProviderInput.parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "ai-provider:saveAiProvider");
     await assertAdmin(context);

@@ -63,7 +63,7 @@ export const listAiSuggestions = createServerFn({ method: "GET" })
 /** Admin-only: accept or dismiss one suggested item inside a monthly draft. */
 export const reviewSuggestItem = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_analyst")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         suggestionId: z.string().uuid(),
@@ -89,7 +89,7 @@ export const reviewSuggestItem = createServerFn({ method: "POST" })
  */
 export const approveSuggestedCandidate = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_analyst"), featureGuard("requests")])
-  .inputValidator((d: unknown) => candidateEditSchema.parse(d))
+  .validator((d: unknown) => candidateEditSchema.parse(d))
   .handler(
     async ({
       data,
@@ -119,7 +119,7 @@ export const approveSuggestedCandidate = createServerFn({ method: "POST" })
  */
 export const approveSuggestedMove = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_analyst"), featureGuard("requests")])
-  .inputValidator((d: unknown) => moveEditSchema.parse(d))
+  .validator((d: unknown) => moveEditSchema.parse(d))
   .handler(
     async ({
       data,

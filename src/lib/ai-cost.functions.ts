@@ -15,7 +15,7 @@ import {
 const base = [requireSupabaseAuth, featureGuard("ai")] as const;
 export const getAiCostReport = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => costFilters.parse(d))
+  .validator((d: unknown) => costFilters.parse(d))
   .handler(async ({ data: d, context }): Promise<CostReport> => {
     await assertActiveAdmin(context, "ai_cost_analytics");
     const { data, error } = await typedRpc(context.supabase, "ai_cost_report", {
@@ -42,7 +42,7 @@ export const getAiPrices = createServerFn({ method: "GET" })
   });
 export const saveAiPrice = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => priceInput.parse(d))
+  .validator((d: unknown) => priceInput.parse(d))
   .handler(async ({ data: d, context }) => {
     await assertActiveAdmin(context, "ai_pricing");
     const { error } = await typedRpc(context.supabase, "ai_price_save", {
@@ -57,7 +57,7 @@ export const saveAiPrice = createServerFn({ method: "POST" })
   });
 export const saveAiCostThresholds = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => thresholdsInput.parse(d))
+  .validator((d: unknown) => thresholdsInput.parse(d))
   .handler(async ({ data, context }) => {
     await assertActiveAdmin(context, "ai_budget_warnings");
     const { error } = await typedRpc(context.supabase, "ai_cost_thresholds_set", {
@@ -68,7 +68,7 @@ export const saveAiCostThresholds = createServerFn({ method: "POST" })
   });
 export const exportAiCosts = createServerFn({ method: "POST" })
   .middleware([...base, featureGuard("reports_activity")])
-  .inputValidator((d: unknown) => costFilters.parse(d))
+  .validator((d: unknown) => costFilters.parse(d))
   .handler(async ({ data: d, context }) => {
     await assertActiveAdmin(context, "ai_cost_export");
     const { data, error } = await typedRpc(context.supabase, "ai_cost_report", {

@@ -22,7 +22,7 @@ mock.module("@tanstack/react-start", () => {
     const st: { mw: Mw[]; validator?: (d: unknown) => unknown } = { mw: [] };
     const chain = {
       middleware: (m: Mw[]) => ((st.mw = [...st.mw, ...m]), chain),
-      inputValidator: (v: (d: unknown) => unknown) => ((st.validator = v), chain),
+      validator: (v: (d: unknown) => unknown) => ((st.validator = v), chain),
       handler: (h: Fn["handlerFn"]) =>
         Object.assign(() => undefined, {
           middleware: st.mw,

@@ -103,7 +103,7 @@ export const listCriteria = createServerFn({ method: "GET" })
 
 export const listAssessments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .inputValidator((d: unknown) => z.object({ itemId: z.string().min(1).max(120) }).parse(d))
+  .validator((d: unknown) => z.object({ itemId: z.string().min(1).max(120) }).parse(d))
   .handler(async ({ data, context }): Promise<TechAssessment[]> => {
     const { data: rows, error } = await context.supabase
       .from("tech_assessments")
@@ -126,7 +126,7 @@ export const listAssessments = createServerFn({ method: "GET" })
 
 export const saveAssessment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .inputValidator((d: unknown) => upsertSchema.parse(d))
+  .validator((d: unknown) => upsertSchema.parse(d))
   .handler(async ({ data, context }) => {
     const scores: Record<string, { score: number; note: string }> = {};
     for (const [k, v] of Object.entries(data.scores))
@@ -146,7 +146,7 @@ export const saveAssessment = createServerFn({ method: "POST" })
 
 export const setAssessmentStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         assessmentId: z.string().uuid(),
@@ -165,7 +165,7 @@ export const setAssessmentStatus = createServerFn({ method: "POST" })
 
 export const saveCriteria = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .inputValidator((d: unknown) => z.object({ criteria: criteriaSchema }).parse(d))
+  .validator((d: unknown) => z.object({ criteria: criteriaSchema }).parse(d))
   .handler(async ({ data, context }) => {
     // English-only UI: the legacy stored Arabic name is passed through unchanged; a new
     // criterion repeats the English name because the column is required.
@@ -191,7 +191,7 @@ export const saveCriteria = createServerFn({ method: "POST" })
 /** Latest approved assessment per item, for comparison. Signed-in only; RLS applies. */
 export const listApprovedForCompare = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ itemIds: z.array(z.string().min(1).max(120)).min(1).max(4) }).parse(d),
   )
   .handler(async ({ data, context }) => {

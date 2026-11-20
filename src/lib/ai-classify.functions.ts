@@ -33,7 +33,7 @@ export type AiSuggestion = {
 
 export const suggestPlacement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_classify")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         text: z.string().min(3).max(4000),

@@ -13,7 +13,7 @@ import {
 const base = [requireSupabaseAuth, featureGuard("requests")] as const;
 export const getRequestDepartmentGrants = createServerFn({ method: "GET" })
   .middleware(base)
-  .inputValidator((v: unknown) => z.object({ userId: z.string().uuid() }).parse(v))
+  .validator((v: unknown) => z.object({ userId: z.string().uuid() }).parse(v))
   .handler(async ({ context, data }) => {
     const db = await assertActiveAdmin(context, "request.permissions");
     const { data: result, error } = await requestWorkspaceRpc(db, "request_workspace_grants", {
@@ -24,7 +24,7 @@ export const getRequestDepartmentGrants = createServerFn({ method: "GET" })
   });
 export const setRequestDepartmentGrants = createServerFn({ method: "POST" })
   .middleware(base)
-  .inputValidator((v: unknown) =>
+  .validator((v: unknown) =>
     z
       .object({
         userId: z.string().uuid(),
@@ -63,7 +63,7 @@ export const getRequestWorkspaceAccess = createServerFn({ method: "GET" })
   });
 export const saveRequestWorkspaceDraft = createServerFn({ method: "POST" })
   .middleware(base)
-  .inputValidator((v: unknown) => workspaceDraftSchema.parse(v))
+  .validator((v: unknown) => workspaceDraftSchema.parse(v))
   .handler(async ({ context, data }) => {
     const { data: result, error } = await requestWorkspaceRpc(
       context.supabase,
@@ -86,7 +86,7 @@ export const saveRequestWorkspaceDraft = createServerFn({ method: "POST" })
   });
 export const decideRequestWorkspace = createServerFn({ method: "POST" })
   .middleware(base)
-  .inputValidator((v: unknown) => requestActionSchema.parse(v))
+  .validator((v: unknown) => requestActionSchema.parse(v))
   .handler(async ({ context, data }) => {
     const { data: result, error } = await requestWorkspaceRpc(
       context.supabase,

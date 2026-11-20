@@ -41,7 +41,7 @@ async function requireAdmin(context: { supabase: SupabaseClient; userId: string 
 /** Admin-only: one searchable page of accounts with activity counts for that page only. */
 export const listMembers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => userQuerySchema.parse(d ?? {}))
+  .validator((d: unknown) => userQuerySchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<MemberPage> => {
     const page = await fetchUserPage(context, data);
     const ids = page.users.map((u) => u.userId);
@@ -99,7 +99,7 @@ export const listMembers = createServerFn({ method: "GET" })
 /** Admin edits an account's email and role; the email change is reverted if the role change fails. */
 export const updateMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         userId: z.string().uuid(),
@@ -155,7 +155,7 @@ export const updateMember = createServerFn({ method: "POST" })
 /** Admin deletes an account. The final active admin is protected in the database. */
 export const deleteMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => z.object({ userId: z.string().uuid() }).parse(d))
+  .validator((d: unknown) => z.object({ userId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }): Promise<Result> => {
     await requireAuthRate(context.userId, "members:deleteMember");
     await requireAdmin(context);

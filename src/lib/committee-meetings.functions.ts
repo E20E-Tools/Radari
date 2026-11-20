@@ -193,7 +193,7 @@ export const getCommitteeAttention = createServerFn({ method: "GET" })
 
 export const getCommitteeMeeting = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<MeetingDetail> => {
     await requireCommittee(context);
     return loadMeetingDetail(context, data.id);
@@ -201,7 +201,7 @@ export const getCommitteeMeeting = createServerFn({ method: "GET" })
 
 export const createCommitteeMeeting = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         title: z.string().trim().min(1).max(200),
@@ -226,7 +226,7 @@ export const createCommitteeMeeting = createServerFn({ method: "POST" })
 /** Details and summary edits of an existing meeting (locked once finalized). */
 export const saveCommitteeMeeting = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: uuid,
@@ -252,7 +252,7 @@ export const saveCommitteeMeeting = createServerFn({ method: "POST" })
 
 export const advanceCommitteeMeeting = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ id: uuid, to: z.enum(["draft", "review", "held", "finalized"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -263,7 +263,7 @@ export const advanceCommitteeMeeting = createServerFn({ method: "POST" })
 
 export const deleteCommitteeMeeting = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:deleteCommitteeMeeting");
     await call(context, "committee_meeting_delete", { _id: data.id });
@@ -272,7 +272,7 @@ export const deleteCommitteeMeeting = createServerFn({ method: "POST" })
 
 export const markCommitteeAttendance = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         meetingId: uuid,
@@ -296,7 +296,7 @@ export const markCommitteeAttendance = createServerFn({ method: "POST" })
 /** Pre-read pack lead time and minutes per agenda item (managers; audited in the DB). */
 export const saveCommitteeMeetingPrefs = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         packDays: z.number().int().min(0).max(30),

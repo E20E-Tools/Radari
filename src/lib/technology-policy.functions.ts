@@ -38,7 +38,7 @@ const policySchema = z.object({
 
 export const setTechnologyOwner = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ itemId: z.string().min(1).max(120), ownerId: z.string().uuid().nullable() })
       .parse(d),
@@ -55,9 +55,7 @@ export const setTechnologyOwner = createServerFn({ method: "POST" })
 
 export const setCybersecurityApprover = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
-    z.object({ userId: z.string().uuid(), grant: z.boolean() }).parse(d),
-  )
+  .validator((d: unknown) => z.object({ userId: z.string().uuid(), grant: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const db = await assertActiveAdmin(context, "technology.cybersecurity_grant");
     const { error } = await db.rpc("technology_cybersecurity_set", {

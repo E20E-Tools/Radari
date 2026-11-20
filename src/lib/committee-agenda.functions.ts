@@ -54,7 +54,7 @@ export interface CommitteeItemPage {
 /** Agenda item page: the meeting, the item, its discussion, the technology and its latest assessment. */
 export const getCommitteeItem = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<CommitteeItemPage> => {
     await requireCommittee(context);
     const db = context.supabase;
@@ -170,7 +170,7 @@ export const getCommitteeAgendaSources = createServerFn({ method: "GET" })
 
 export const addCommitteeAgendaItem = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         meetingId: uuid,
@@ -194,7 +194,7 @@ export const addCommitteeAgendaItem = createServerFn({ method: "POST" })
 
 export const removeCommitteeAgendaItem = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:removeCommitteeAgendaItem");
     await call(context, "committee_agenda_remove", { _id: data.id });
@@ -203,7 +203,7 @@ export const removeCommitteeAgendaItem = createServerFn({ method: "POST" })
 
 export const reorderCommitteeAgenda = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ meetingId: uuid, ids: z.array(uuid).min(1).max(200) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -214,7 +214,7 @@ export const reorderCommitteeAgenda = createServerFn({ method: "POST" })
 
 export const proposeCommitteeItem = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: uuid,
@@ -239,7 +239,7 @@ export const proposeCommitteeItem = createServerFn({ method: "POST" })
 
 export const setCommitteeItemLinks = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: uuid,
@@ -266,7 +266,7 @@ export const setCommitteeItemLinks = createServerFn({ method: "POST" })
 
 export const addCommitteeComment = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ itemId: uuid, body: z.string().trim().min(1).max(2000) }).parse(d),
   )
   .handler(async ({ data, context }) => {

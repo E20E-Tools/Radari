@@ -6,7 +6,7 @@ import { assistantRequestSchema } from "./assistant-request";
 
 export const askAssistant = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_assistant")])
-  .inputValidator((d: unknown) => assistantRequestSchema.parse(d))
+  .validator((d: unknown) => assistantRequestSchema.parse(d))
   .handler(async ({ data, context }) => {
     const { runAssistant } = await import("./assistant-run.server");
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -17,7 +17,7 @@ export const askAssistant = createServerFn({ method: "POST" })
 /** The signed-in user rates one of their own assistant answers (thumbs up/down). */
 export const rateAnswer = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_assistant")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ logId: z.string().uuid(), rating: z.union([z.literal(1), z.literal(-1)]) }).parse(d),
   )
   .handler(async ({ data, context }) => {

@@ -50,7 +50,7 @@ export const getMonitoringAccess = createServerFn({ method: "GET" })
 
 export const getErrorSummary = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => rangeSchema.parse(d ?? {}))
+  .validator((d: unknown) => rangeSchema.parse(d ?? {}))
   .handler(async ({ data, context }) =>
     call<"ops_errors_summary", ErrorSummary>(context, "ops_errors_summary", {
       _from: data.from ?? null,
@@ -60,7 +60,7 @@ export const getErrorSummary = createServerFn({ method: "POST" })
 
 export const searchErrors = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => errorSearchSchema.parse(d ?? {}))
+  .validator((d: unknown) => errorSearchSchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<{ errors: ErrorGroup[]; total: number }> => {
     const rows = await call<"ops_errors_search", Record<string, unknown>[]>(
       context,
@@ -85,7 +85,7 @@ export const searchErrors = createServerFn({ method: "POST" })
 
 export const setErrorStatus = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ id: z.string().uuid(), status: z.enum(ERROR_STATUSES) })
       .strict()
@@ -99,7 +99,7 @@ export const setErrorStatus = createServerFn({ method: "POST" })
 
 export const getHealthSummary = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ days: z.number().int().min(1).max(30).default(7) })
       .strict()
@@ -124,7 +124,7 @@ export const serviceConfigSchema = z
 
 export const setServiceConfig = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => serviceConfigSchema.parse(d))
+  .validator((d: unknown) => serviceConfigSchema.parse(d))
   .handler(async ({ data, context }) => {
     await assertActiveAdmin(context, "monitoring_service_config");
     await call(context, "ops_service_config_set", {

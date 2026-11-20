@@ -43,7 +43,7 @@ export const getCommitteeRules = createServerFn({ method: "GET" })
 
 export const saveCommitteeRules = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         cadence: z.enum(["quarterly", "semiannual"]),
@@ -68,7 +68,7 @@ export const saveCommitteeRules = createServerFn({ method: "POST" })
 /** Set-up wizard: adds the chair, members and secretary one by one (each audited in the DB). */
 export const setupCommittee = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         members: z
@@ -121,7 +121,7 @@ export const removeSampleMembers = createServerFn({ method: "POST" })
 
 export const upsertCommitteeMember = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: nullableUuid,
@@ -147,7 +147,7 @@ export const upsertCommitteeMember = createServerFn({ method: "POST" })
 
 export const updateCommitteeSettings = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         cadence: z.enum(["quarterly", "semiannual"]),
@@ -185,7 +185,7 @@ export const listCommitteeManagers = createServerFn({ method: "GET" })
 
 export const setCommitteeManager = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ userId: uuid, grant: z.boolean() }).parse(d))
+  .validator((d: unknown) => z.object({ userId: uuid, grant: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:setCommitteeManager");
     await assertActiveAdmin(context, "committee_managers");
@@ -196,7 +196,7 @@ export const setCommitteeManager = createServerFn({ method: "POST" })
 /** Admin only: link a committee member to a user account (NULL unlinks). The DB refuses sample members. */
 export const linkCommitteeMember = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ memberId: uuid, userId: nullableUuid }).parse(d))
+  .validator((d: unknown) => z.object({ memberId: uuid, userId: nullableUuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:linkCommitteeMember");
     await assertActiveAdmin(context, "committee_member_link");
@@ -207,7 +207,7 @@ export const linkCommitteeMember = createServerFn({ method: "POST" })
 /** Admin only: active user accounts matching a search, to link a committee member. */
 export const searchCommitteeLinkUsers = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ search: z.string().trim().max(120) }).parse(d))
+  .validator((d: unknown) => z.object({ search: z.string().trim().max(120) }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:searchCommitteeLinkUsers");
     await assertActiveAdmin(context, "committee_member_link");

@@ -26,7 +26,7 @@ export const listApiKeys = createServerFn({ method: "POST" })
   });
 export const createApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("api_keys")])
-  .inputValidator((input: { name: string; scopes: string[]; expires_at: string | null }) =>
+  .validator((input: { name: string; scopes: string[]; expires_at: string | null }) =>
     z
       .object({
         name: z.string().trim().min(1).max(120),
@@ -55,7 +55,7 @@ export const createApiKey = createServerFn({ method: "POST" })
   });
 export const revokeApiKey = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("api_keys")])
-  .inputValidator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "api-keys:revokeApiKey");
     const db = await adminDb(context);

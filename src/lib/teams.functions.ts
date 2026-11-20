@@ -37,7 +37,7 @@ const fail = (msg: string | undefined): never => {
 /** Signed-in users see which teams use a technology. */
 export const listItemTeams = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("team_usage")])
-  .inputValidator((d: unknown) => z.object({ itemId }).parse(d))
+  .validator((d: unknown) => z.object({ itemId }).parse(d))
   .handler(async ({ data, context }): Promise<ItemTeam[]> => {
     const { data: rows, error } = await context.supabase
       .from("team_usage")
@@ -89,7 +89,7 @@ export const listTeams = createServerFn({ method: "GET" })
 
 export const saveTeam = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("team_usage")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         id: z.string().uuid().nullish(),
@@ -111,7 +111,7 @@ export const saveTeam = createServerFn({ method: "POST" })
 /** Admins or the team owner set (or clear, with status null) a team's usage. */
 export const setTeamUsage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("team_usage")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         teamId: z.string().uuid(),

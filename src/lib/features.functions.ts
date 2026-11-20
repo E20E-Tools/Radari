@@ -35,7 +35,7 @@ export const readFeatureFlags = createServerFn({ method: "GET" }).handler(async 
   return getFeatureState();
 });
 export const checkFeatureAccess = createServerFn({ method: "GET" })
-  .inputValidator((data: unknown) => z.object({ key: z.string().max(80) }).parse(data))
+  .validator((data: unknown) => z.object({ key: z.string().max(80) }).parse(data))
   .handler(async ({ data }) => {
     const { getFeatureState, requestFeatureRole } = await import("./features.server");
     return {
@@ -90,7 +90,7 @@ export const readFeatureAdministration = createServerFn({ method: "GET" })
   });
 export const saveFeatureFlags = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         changes: z

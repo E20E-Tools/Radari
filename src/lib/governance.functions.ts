@@ -47,7 +47,7 @@ export const getGovernance = createServerFn({ method: "GET" })
 
 export const actOnRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .inputValidator((input: unknown) => actSchema.parse(input))
+  .validator((input: unknown) => actSchema.parse(input))
   .handler(async ({ data, context }) => {
     const args: {
       _id: string;
@@ -73,7 +73,7 @@ export const actOnRequest = createServerFn({ method: "POST" })
 
 export const saveGovernancePolicy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => policySchema.parse(input))
+  .validator((input: unknown) => policySchema.parse(input))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "governance:saveGovernancePolicy");
     await assertActiveAdmin(context, "governance_policy");
@@ -116,7 +116,7 @@ export const getGitSyncStatus = createServerFn({ method: "GET" })
 
 export const setGitSyncMode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("git_sync")])
-  .inputValidator((input: unknown) => {
+  .validator((input: unknown) => {
     const m = (input as { mode?: unknown })?.mode;
     if (m !== "direct" && m !== "proposal") throw new Error("invalid_mode");
     return { mode: m as "direct" | "proposal" };

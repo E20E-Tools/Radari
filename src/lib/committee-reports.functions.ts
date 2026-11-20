@@ -27,7 +27,7 @@ import {
 /** Optional AI draft of the summary paragraph from recorded decisions; nothing is stored. */
 export const draftCommitteeSummary = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai"), featureGuard("governance_committee")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         meetingId: uuid,
@@ -135,7 +135,7 @@ export const getCommitteeSummary = createServerFn({ method: "GET" })
 /** Saves the English minutes draft while the session is open (managers; locked once finalized). */
 export const saveCommitteeMinutes = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({ meetingId: uuid, en: z.string().max(20000) })
       .strict()
@@ -173,7 +173,7 @@ const numOrNull = (v: unknown) =>
  */
 export const getCommitteePack = createServerFn({ method: "GET" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ id: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }): Promise<MeetingPack> => {
     const r = await call<"committee_meeting_pack", Row>(context, "committee_meeting_pack", {
       _meeting: data.id,

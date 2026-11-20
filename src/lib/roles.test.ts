@@ -4,12 +4,12 @@ mock.module("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseA
 mock.module("@tanstack/react-start", () => {
   interface MockChain {
     middleware: () => MockChain;
-    inputValidator: () => MockChain;
+    validator: () => MockChain;
     handler: (h: unknown) => unknown;
   }
   const chain: MockChain = {
     middleware: () => chain,
-    inputValidator: () => chain,
+    validator: () => chain,
     handler: (h: unknown) => h,
   };
   return { createServerFn: () => chain };

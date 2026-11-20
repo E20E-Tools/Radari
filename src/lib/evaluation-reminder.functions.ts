@@ -18,9 +18,7 @@ export const getEvaluationReminder = createServerFn({ method: "GET" })
   });
 export const previewEvaluationReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: unknown) =>
-    z.object({ days: z.number().int().min(30).max(730) }).parse(value),
-  )
+  .validator((value: unknown) => z.object({ days: z.number().int().min(30).max(730) }).parse(value))
   .handler(async ({ data, context }) => {
     const db = await assertActiveAdmin(context, "evaluation_reminder_preview");
     const { data: result, error } = await typedRpc(db, "evaluation_reminder_preview", {
@@ -35,7 +33,7 @@ export const previewEvaluationReminder = createServerFn({ method: "POST" })
   });
 export const saveEvaluationReminder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((value: unknown) =>
+  .validator((value: unknown) =>
     z
       .object({
         days: z.number().int().min(30).max(730),

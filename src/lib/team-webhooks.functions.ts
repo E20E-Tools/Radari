@@ -71,7 +71,7 @@ type SaveInput = {
 };
 export const saveTeamWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("webhooks")])
-  .inputValidator((i: SaveInput) => {
+  .validator((i: SaveInput) => {
     if (
       !i ||
       !["slack", "teams"].includes(i.kind) ||
@@ -159,7 +159,7 @@ export const saveTeamWebhook = createServerFn({ method: "POST" })
 /** Sends one test card to a Teams channel; only a passing test marks the channel "ok". */
 export const testTeamWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("webhooks")])
-  .inputValidator((i: { id: string }) => {
+  .validator((i: { id: string }) => {
     if (!i?.id || typeof i.id !== "string" || i.id.length > 64) throw new Error("Missing channel");
     return { id: i.id };
   })
@@ -202,7 +202,7 @@ export const testTeamWebhook = createServerFn({ method: "POST" })
 
 export const deleteTeamWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("webhooks")])
-  .inputValidator((i: { id: string; disable?: boolean }) => {
+  .validator((i: { id: string; disable?: boolean }) => {
     if (!i?.id) throw new Error("Missing channel");
     return i;
   })
@@ -232,7 +232,7 @@ export const flushTeamWebhooksNow = createServerFn({ method: "POST" })
 /** Admin "Retry" for deliveries parked as dead after repeated failures. */
 export const retryDeadWebhook = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("webhooks")])
-  .inputValidator((i: { queueId: number }) => {
+  .validator((i: { queueId: number }) => {
     if (!Number.isInteger(i?.queueId) || i.queueId < 1) throw new Error("Invalid row");
     return i;
   })

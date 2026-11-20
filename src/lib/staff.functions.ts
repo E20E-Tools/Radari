@@ -95,12 +95,12 @@ export async function applyRole(context: Ctx, target: string, role: StaffRole): 
 
 export const listStaff = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) => userQuerySchema.parse(d ?? {}))
+  .validator((d: unknown) => userQuerySchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<StaffPage> => fetchUserPage(context, data));
 
 export const setStaffRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ email: z.string().trim().email().max(255), role: roleSchema }).parse(d),
   )
   .handler(async ({ data, context }): Promise<Result> => {
@@ -114,7 +114,7 @@ export const setStaffRole = createServerFn({ method: "POST" })
 /** No destructive compensation: partial creation requires operator review. */
 export const createStaffUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         email: z.string().trim().email().max(255),
@@ -163,7 +163,7 @@ export const createStaffUser = createServerFn({ method: "POST" })
 /** Admin changes a user's email, sets a new password, or suspends/reactivates the account. */
 export const updateStaffAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .discriminatedUnion("action", [
         z.object({

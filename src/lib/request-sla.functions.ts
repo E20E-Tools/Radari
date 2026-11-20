@@ -26,7 +26,7 @@ const schema = z.object({
 /** Admin-only save; the database re-checks role, MFA, bounds and audits the change. */
 export const saveRequestSla = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("request_sla")])
-  .inputValidator((input: unknown) => schema.parse(input))
+  .validator((input: unknown) => schema.parse(input))
   .handler(async ({ data, context }): Promise<SlaTargets> => {
     const { data: saved, error } = await typedRpc(context.supabase, "request_sla_save", {
       _submitted: data.submitted,

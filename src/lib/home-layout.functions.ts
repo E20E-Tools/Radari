@@ -42,7 +42,7 @@ export const getHomeLayout = createServerFn({ method: "POST" })
 export type HomeAction = "draft" | "publish" | "restore" | "reset" | "import";
 export const saveHomeLayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
+  .validator(
     (input: {
       layout: HomeLayout;
       stamp: string | null;

@@ -41,7 +41,7 @@ export const getSecurityAccess = createServerFn({ method: "GET" })
 
 export const getSecuritySummary = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => securityRangeSchema.parse(d ?? {}))
+  .validator((d: unknown) => securityRangeSchema.parse(d ?? {}))
   .handler(async ({ data, context }) => {
     return (await call(context, "security_summary", {
       _from: data.from ?? null,
@@ -51,7 +51,7 @@ export const getSecuritySummary = createServerFn({ method: "POST" })
 
 export const searchSecurityEvents = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => securitySearchSchema.parse(d ?? {}))
+  .validator((d: unknown) => securitySearchSchema.parse(d ?? {}))
   .handler(async ({ data, context }): Promise<{ events: SecurityEvent[]; total: number }> => {
     const rows = await call(context, "security_events_search", {
       _from: data.from ?? null,
@@ -83,7 +83,7 @@ export const listSecurityViewers = createServerFn({ method: "GET" })
 
 export const setSecurityViewer = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ userId: z.string().uuid(), grant: z.boolean() }).strict().parse(d),
   )
   .handler(async ({ data, context }) => {

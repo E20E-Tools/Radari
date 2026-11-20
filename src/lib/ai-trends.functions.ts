@@ -21,7 +21,7 @@ export const getAiTrends = createServerFn({ method: "POST" })
 
 export const refreshAiTrendsNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_trends")])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ requestId: z.string().regex(/^trends-[\w-]{8,70}$/) }).parse(input),
   )
   .handler(async ({ data, context }) => {

@@ -20,7 +20,7 @@ const extra = z.string().max(EXTRA_MAX).optional();
  */
 export const adviseOnRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_classify")])
-  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), requestId, extra }).parse(d))
+  .validator((d: unknown) => z.object({ id: z.string().uuid(), requestId, extra }).parse(d))
   .handler(async ({ data, context }): Promise<Out> => {
     const { data: allowed } = await typedRpc(context.supabase, "can_access_request", {
       _id: data.id,
@@ -56,7 +56,7 @@ export const adviseOnRequest = createServerFn({ method: "POST" })
  */
 export const adviseOnDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_classify")])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         requestId,

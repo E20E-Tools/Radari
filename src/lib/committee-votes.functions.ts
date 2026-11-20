@@ -6,7 +6,7 @@ import { call, base, uuid, ok, type Row, str, strOrNull } from "./committee-shar
 
 export const setCommitteeVote = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z
       .object({
         itemId: uuid,
@@ -28,7 +28,7 @@ export const setCommitteeVote = createServerFn({ method: "POST" })
 /** Declare a conflict of interest: the member themself (linked), the linked secretary or a manager (DB checks). */
 export const declareCommitteeRecusal = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ itemId: uuid, memberId: uuid, reason: z.string().trim().min(3).max(500) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -43,7 +43,7 @@ export const declareCommitteeRecusal = createServerFn({ method: "POST" })
 
 export const withdrawCommitteeRecusal = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ itemId: uuid, memberId: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ itemId: uuid, memberId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:withdrawCommitteeRecusal");
     await call(context, "committee_recusal_withdraw", {
@@ -56,7 +56,7 @@ export const withdrawCommitteeRecusal = createServerFn({ method: "POST" })
 /** The signed-in linked member's own vote (held session when present, or an open circulation). */
 export const castMyCommitteeVote = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ itemId: uuid, vote: z.enum(["for", "against", "abstain"]).nullable() }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -67,7 +67,7 @@ export const castMyCommitteeVote = createServerFn({ method: "POST" })
 
 export const openCommitteeCirculation = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) =>
+  .validator((d: unknown) =>
     z.object({ itemId: uuid, days: z.number().int().min(1).max(14) }).parse(d),
   )
   .handler(async ({ data, context }) => {
@@ -78,7 +78,7 @@ export const openCommitteeCirculation = createServerFn({ method: "POST" })
 
 export const cancelCommitteeCirculation = createServerFn({ method: "POST" })
   .middleware([...base])
-  .inputValidator((d: unknown) => z.object({ itemId: uuid }).parse(d))
+  .validator((d: unknown) => z.object({ itemId: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "committee:cancelCommitteeCirculation");
     await call(context, "committee_circulation_cancel", { _item: data.itemId });

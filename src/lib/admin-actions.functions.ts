@@ -32,7 +32,7 @@ export const listAdminActions = createServerFn({ method: "GET" })
   });
 export const decideAdminAction = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((v: unknown) =>
+  .validator((v: unknown) =>
     z
       .object({ id: z.string().uuid(), approve: z.boolean(), retry: z.boolean().default(false) })
       .parse(v),

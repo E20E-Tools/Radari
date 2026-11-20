@@ -3,7 +3,7 @@ import { z } from "zod";
 
 /** Public recovery action: never disclose account existence or the suppression decision. */
 export const requestPasswordReset = createServerFn({ method: "POST" })
-  .inputValidator((value: unknown) =>
+  .validator((value: unknown) =>
     z.object({ email: z.string().trim().email().max(320) }).parse(value),
   )
   .handler(async ({ data }) => {
