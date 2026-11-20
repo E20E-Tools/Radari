@@ -1,11 +1,11 @@
 # Changelog
 
-
 ## 2026-11-20 — Technology details redesign
 
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Settings: 9 groups → 6, shorter section names (no truncation), one quick-access strip, attention overview before the group cards, section rows with icons; Requests settings now only hold rules and link to the Requests page.
 - Requests: admin Overview (totals, awaiting, returned, approved, rejected, median time to decide, by type, per month, needs-attention list). New decisions: approve with changes (ring/section/name/description, from→to kept) and return to requester with a missing-information checklist (migration 0127 `request_decide`, applied on V2).
 - Assistant panel redesign: Archy header with status and allowance, settings drawer (storage + usage policy), avatar-led answers, source chips, typing dots, single rounded composer. Archy 3D colours now follow the site primary colour (runtime material tint) with a soft halo.
 - Buttons: softer corners site-wide (`--radius-button`, at least 0.625rem) even when a design theme uses sharp corners.

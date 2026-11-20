@@ -4,16 +4,7 @@
  * its own role, MFA, feature, server and database gates.
  */
 
-export type ManageGroupId =
-  | "general"
-  | "appearance"
-  | "content"
-  | "people"
-  | "workflow"
-  | "ai"
-  | "integrations"
-  | "features"
-  | "security";
+export type ManageGroupId = "site" | "content" | "people" | "workflow" | "ai" | "system";
 
 export interface ManageGroupDef {
   id: ManageGroupId;
@@ -22,16 +13,12 @@ export interface ManageGroupDef {
   description: string;
 }
 
+/** Six groups, ordered by how often admins need them. */
 export const MANAGE_GROUPS: ManageGroupDef[] = [
   {
-    id: "general",
-    title: "General & branding",
-    description: "Name, logo, footer, About and the home page.",
-  },
-  {
-    id: "appearance",
-    title: "Appearance",
-    description: "Themes, colours, fonts, radar and details styles, Settings style.",
+    id: "site",
+    title: "Site & appearance",
+    description: "Name, logo and About, home page, themes and styles, and the top menu.",
   },
   {
     id: "content",
@@ -41,28 +28,22 @@ export const MANAGE_GROUPS: ManageGroupDef[] = [
   {
     id: "people",
     title: "People & access",
-    description: "Users and roles, editor scope, teams, sign-in, SSO and guests.",
+    description: "Users and roles, permissions, teams, sign-in and MFA.",
   },
   {
     id: "workflow",
     title: "Workflow",
-    description: "Requests, governance committee, compliance and your notifications.",
-  },
-  { id: "ai", title: "AI", description: "Provider and keys, budget and limits, usage and cost." },
-  {
-    id: "integrations",
-    title: "Integrations",
-    description: "Webhooks, code and work tracking, API keys, Git sync and ADRs.",
+    description: "Request rules, the governance committee, compliance and your notifications.",
   },
   {
-    id: "features",
-    title: "Features & navigation",
-    description: "Switch services on or off and edit the top menu.",
+    id: "ai",
+    title: "AI & integrations",
+    description: "AI provider and limits, webhooks, code tracking, API keys and Git sync.",
   },
   {
-    id: "security",
-    title: "Security & monitoring",
-    description: "Security audit, health, dependencies, activity and reports.",
+    id: "system",
+    title: "System",
+    description: "Feature switches, monitoring, reports, searches and feedback.",
   },
 ];
 
@@ -92,7 +73,7 @@ const adminWith = (feature: string) => (a: ManageAccess) => admin(a) && a.allowe
 export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "branding",
-    group: "general",
+    group: "site",
     title: "Branding & About",
     description: "Site name, logo, footer credit and the Help → About dialog.",
     keywords: [
@@ -140,7 +121,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "appearance",
-    group: "appearance",
+    group: "site",
     title: "Appearance",
     description:
       "Themes, light/dark, site colours and font, radar and details styles, motion and the Settings style.",
@@ -175,16 +156,16 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "home-page",
-    group: "general",
-    title: "Home page layout",
+    group: "site",
+    title: "Home page",
     description: "Home Page Builder: entry and radar layouts.",
     keywords: ["home", "builder", "layout", "blocks", "entry", "canvas"],
     visible: admin,
   },
   {
     id: "navigation",
-    group: "features",
-    title: "Navigation menu",
+    group: "site",
+    title: "Top menu",
     description: "Edit, reorder and group the links in the top menu.",
     keywords: ["menu", "links", "nav", "header", "groups"],
     visible: admin,
@@ -218,7 +199,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "permissions",
     group: "people",
-    title: "Groups & permissions",
+    title: "Permissions",
     description: "Groups, the permission matrix, other access rules and the permission change log.",
     keywords: [
       "matrix",
@@ -244,7 +225,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "sign-in",
     group: "people",
-    title: "Sign-in & security",
+    title: "Sign-in & MFA",
     description: "Single sign-on, allowed domains, admin MFA and security viewers.",
     keywords: ["sso", "mfa", "2fa", "domains", "guest", "login", "entra", "security", "viewers"],
     visible: admin,
@@ -252,7 +233,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "governance",
     group: "workflow",
-    title: "Compliance & four-eyes",
+    title: "Compliance",
     description: "Compliance status, pre-publish checks and four-eyes review of admin changes.",
     keywords: ["compliance", "review", "four-eyes", "checks", "publish"],
     visible: adminWith("governance_center"),
@@ -260,16 +241,17 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "committee",
     group: "workflow",
-    title: "Governance committee",
-    description: "Committee rules and the link to the governance committee workspace.",
+    title: "Committee",
+    description: "Quorum, majority and item requirements for the governance committee.",
     keywords: ["meetings", "agenda", "decisions", "actions", "quorum", "majority", "members"],
     visible: adminWith("governance_committee"),
   },
   {
     id: "requests-review",
     group: "workflow",
-    title: "Requests review",
-    description: "Decide on technology change requests.",
+    title: "Requests",
+    description:
+      "Response-time targets and approval rules for technology requests; decisions happen on the Requests page.",
     keywords: [
       "requests",
       "approve",
@@ -297,8 +279,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "integrations",
-    group: "integrations",
-    title: "Integration Center",
+    group: "ai",
+    title: "Integrations",
     description: "Notifications, code and work tracking, directory, API keys and Git sync.",
     keywords: ["webhooks", "slack", "teams", "github", "gitlab", "jira", "api", "keys", "git"],
     tabs: [
@@ -312,15 +294,15 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "monitoring",
-    group: "security",
-    title: "Monitoring & security",
+    group: "system",
+    title: "Monitoring",
     description: "Security audit, error and service monitoring, and dependency monitoring.",
     keywords: ["audit", "errors", "health", "dependencies", "vulnerabilities", "logs"],
     visible: admin,
   },
   {
     id: "features",
-    group: "features",
+    group: "system",
     title: "Features",
     description: "Switch app features on or off and see what each one affects.",
     keywords: ["switches", "flags", "toggle", "enable", "disable", "archy", "assistant"],
@@ -328,16 +310,16 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "reports",
-    group: "security",
-    title: "Reports & activity",
+    group: "system",
+    title: "Reports",
     description: "Filter and export radar reports, activity and AI cost.",
     keywords: ["report", "export", "pdf", "word", "activity", "analytics", "visitors"],
     visible: adminWith("reports_activity"),
   },
   {
     id: "insights",
-    group: "security",
-    title: "Searches & feedback",
+    group: "system",
+    title: "Search & feedback",
     description: "Searches with no results and “Was this page helpful?” answers.",
     keywords: ["unmet", "search", "not found", "feedback", "helpful", "votes", "comments"],
     tabs: [
@@ -349,7 +331,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "preferences",
     group: "workflow",
-    title: "Notifications & digest",
+    title: "My notifications",
     description: "Your weekly digest and email preferences.",
     keywords: ["digest", "email", "notifications", "weekly", "personal"],
     visible: (a) => a.signedIn && a.allowed("weekly_digest"),

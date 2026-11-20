@@ -163,17 +163,14 @@ describe("Settings search", () => {
 });
 
 describe("Settings groups and setting search", () => {
-  test("nine groups in the agreed order; every section belongs to one", () => {
+  test("six groups in the agreed order; every section belongs to one", () => {
     expect(MANAGE_GROUPS.map((g) => g.id)).toEqual([
-      "general",
-      "appearance",
+      "site",
       "content",
       "people",
       "workflow",
       "ai",
-      "integrations",
-      "features",
-      "security",
+      "system",
     ]);
     const groups = new Set(MANAGE_GROUPS.map((g) => g.id));
     for (const s of MANAGE_SECTIONS) expect(groups.has(s.group)).toBe(true);

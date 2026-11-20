@@ -23,12 +23,11 @@ import {
   ListTree,
   Home,
   Stamp,
-  Plug,
   Bot,
-  ToggleLeft,
   Shield,
   Radar,
-  ArrowRight,
+  ChevronRight,
+  History,
   Palette,
   Scale,
   ScrollText,
@@ -156,15 +155,12 @@ const Overview = lazy(() => import("./sections/OverviewSection"));
 const FAVORITE_REGISTRY_IDS = MANAGE_SECTIONS.map((section) => section.id);
 
 const GROUP_ICONS: Record<ManageGroupId, typeof Blocks> = {
-  general: Stamp,
-  appearance: Palette,
+  site: Palette,
   content: Radar,
   people: Users,
   workflow: Gavel,
   ai: Bot,
-  integrations: Plug,
-  features: ToggleLeft,
-  security: Shield,
+  system: Shield,
 };
 
 /** Feature-switch group shown as a "N of M on" status on a landing card. */
@@ -172,8 +168,7 @@ const GROUP_FEATURES: Partial<Record<ManageGroupId, string>> = {
   people: "identity",
   workflow: "governance",
   ai: "ai",
-  integrations: "integrations",
-  features: "",
+  system: "",
 };
 
 function SideNav({
@@ -204,9 +199,7 @@ function SideNav({
       </Link>
       {groupsWithSections(sections).map(({ group, sections: list }) => (
         <div key={group.id} className="mt-3">
-          <p className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-ss-sidebar-muted">
-            {tl(group.title)}
-          </p>
+          <p className="mb-1 px-2 text-xs font-semibold text-ss-sidebar-muted">{tl(group.title)}</p>
           <ul className="space-y-0.5">
             {list.map((s) => {
               const Icon = ICONS[s.id] ?? Blocks;
@@ -214,7 +207,7 @@ function SideNav({
               const pinned = favoriteIds.includes(s.id);
               const n = badges[s.id];
               return (
-                <li key={s.id} className="flex items-center gap-0.5">
+                <li key={s.id} className="group/nav flex items-center gap-0.5">
                   <Link
                     to="/manage"
                     search={{ section: s.id }}
@@ -238,7 +231,7 @@ function SideNav({
                     type="button"
                     variant="ghost"
                     size="icon-sm"
-                    className="shrink-0 text-ss-sidebar-foreground"
+                    className={`shrink-0 text-ss-sidebar-foreground ${pinned ? "" : "opacity-0 focus-visible:opacity-100 group-hover/nav:opacity-100"}`}
                     aria-pressed={pinned}
                     aria-label={tx(pinned ? "Unpin {section}" : "Pin {section}", {
                       section: tl(s.title),
@@ -318,54 +311,81 @@ function Landing({
           {tx("Everything you can change, grouped. Pick a group or search above.")}
         </p>
       </header>
-      <section aria-labelledby="pinned-settings" data-pinned-shortcuts="">
-        <h2 id="pinned-settings" className="mb-3 font-display text-base font-semibold">
-          {tx("Pinned shortcuts")}
-        </h2>
-        {favorites.length ? (
-          <ul className="flex flex-wrap gap-2">
-            {favorites.map((s) => (
-              <li key={s.id}>
-                <Button variant="outline" asChild>
-                  <Link to="/manage" search={{ section: s.id }}>
-                    <Star className="size-3.5 fill-current" aria-hidden="true" />
-                    {tl(s.title)}
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
-            {tx("No pinned sections yet. Open a section and choose Pin section.")}
-          </p>
-        )}
-        {hiddenFavorites > 0 && (
-          <p data-hidden-pins="" className="mt-2 text-xs text-muted-foreground">
-            {tx(
-              "{n} pinned sections are hidden because you can't open them right now. They don't count toward the limit and return if your access is restored.",
-              { n: hiddenFavorites },
-            )}
-          </p>
-        )}
-      </section>
-      {recent.length > 0 && (
+      {/* Quick access: pinned and recently opened sections side by side, one compact strip. */}
+      <div className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-ss-card md:grid-cols-2">
+        <section aria-labelledby="pinned-settings" data-pinned-shortcuts="">
+          <h2
+            id="pinned-settings"
+            className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-card-foreground"
+          >
+            <Star className="size-3.5" aria-hidden="true" />
+            {tx("Pinned shortcuts")}
+          </h2>
+          {favorites.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {favorites.map((s) => (
+                <li key={s.id}>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/manage" search={{ section: s.id }}>
+                      <Star className="size-3.5 fill-current" aria-hidden="true" />
+                      {tl(s.title)}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {tx("No pinned sections yet. Open a section and choose Pin section.")}
+            </p>
+          )}
+          {hiddenFavorites > 0 && (
+            <p data-hidden-pins="" className="mt-2 text-xs text-muted-foreground">
+              {tx(
+                "{n} pinned sections are hidden because you can't open them right now. They don't count toward the limit and return if your access is restored.",
+                { n: hiddenFavorites },
+              )}
+            </p>
+          )}
+        </section>
         <section aria-labelledby="recent-settings">
-          <h2 id="recent-settings" className="mb-3 font-display text-base font-semibold">
+          <h2
+            id="recent-settings"
+            className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-card-foreground"
+          >
+            <History className="size-3.5" aria-hidden="true" />
             {tx("Recently opened")}
           </h2>
-          <ul className="flex flex-wrap gap-2">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <Button variant="outline" asChild>
-                  <Link to="/manage" search={{ section: s.id }}>
-                    {tl(s.title)}
-                    <ArrowRight className="size-3" />
-                  </Link>
-                </Button>
-              </li>
-            ))}
-          </ul>
+          {recent.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {recent.map((s) => (
+                <li key={s.id}>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to="/manage" search={{ section: s.id }}>
+                      {tl(s.title)}
+                    </Link>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{tx("Sections you open appear here.")}</p>
+          )}
+        </section>
+      </div>
+      {showOverview && (
+        <section aria-labelledby="needs-attention">
+          <h2
+            id="needs-attention"
+            className="mb-3 font-display text-lg font-semibold text-foreground"
+          >
+            {tx("Needs attention")}
+          </h2>
+          <SectionBoundary onRetry={() => window.location.reload()}>
+            <Suspense fallback={<SectionSkeleton />}>
+              <Overview />
+            </Suspense>
+          </SectionBoundary>
         </section>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -394,39 +414,39 @@ function Landing({
                   </span>
                 )}
               </p>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {list.map((s) => (
-                  <li key={s.id}>
-                    <Link
-                      to="/manage"
-                      search={{ section: s.id }}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-border px-3 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
-                    >
-                      {tl(s.title)}
-                      <ArrowRight className="size-3" aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
+              <ul className="mt-3 divide-y divide-border border-t border-border">
+                {list.map((s) => {
+                  const SIcon = ICONS[s.id] ?? Blocks;
+                  return (
+                    <li key={s.id}>
+                      <Link
+                        to="/manage"
+                        search={{ section: s.id }}
+                        className="group flex min-h-11 items-center gap-2.5 rounded-md px-1 text-sm text-foreground hover:bg-accent hover:text-accent-foreground"
+                      >
+                        <SIcon
+                          className="size-4 shrink-0 text-muted-foreground"
+                          aria-hidden="true"
+                        />
+                        <span className="min-w-0 flex-1 truncate">{tl(s.title)}</span>
+                        {!!badges[s.id] && (
+                          <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">
+                            {badges[s.id]}
+                          </span>
+                        )}
+                        <ChevronRight
+                          className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </li>
           );
         })}
       </ul>
-      {showOverview && (
-        <section aria-labelledby="needs-attention">
-          <h2
-            id="needs-attention"
-            className="mb-3 font-display text-lg font-semibold text-foreground"
-          >
-            {tx("Needs attention")}
-          </h2>
-          <SectionBoundary onRetry={() => window.location.reload()}>
-            <Suspense fallback={<SectionSkeleton />}>
-              <Overview />
-            </Suspense>
-          </SectionBoundary>
-        </section>
-      )}
     </div>
   );
 }
@@ -586,22 +606,20 @@ export function ManageShell({
   const statusFor = (g: ManageGroupId, n: number) => {
     const sectionsText = n === 1 ? tx("{n} section", { n }) : tx("{n} sections", { n });
     if (g === "content") return `${tx("{n} technologies", { n: items.length })} · ${sectionsText}`;
-    if (g === "general")
-      return `${settings.logo ? tx("Custom logo") : tx("Default logo")} · ${sectionsText}`;
-    if (g === "security")
+    if (g === "site")
+      return `${settings.logo ? tx("Custom logo") : tx("Default logo")} · ${tx(
+        "Settings style: {v}",
+        {
+          v: tl(SETTINGS_STYLES.find((s) => s.id === style)?.name ?? "Classic Neutral"),
+        },
+      )}`;
+    if (g === "system")
       return `${settings.requireAdminMfa ? tx("Admin MFA required") : tx("Admin MFA optional")} · ${sectionsText}`;
-    if (g === "appearance")
-      return tx("Settings style: {v}", {
-        v: tl(SETTINGS_STYLES.find((s) => s.id === style)?.name ?? "Classic Neutral"),
-      });
     const fg = GROUP_FEATURES[g];
     if (fg === undefined || !isAdmin) return sectionsText;
     const list = FEATURES.filter((f) => (fg ? f.group === fg : true));
     const on = list.filter((f) => featureState(f.key, features.flags).enabled).length;
-    const count =
-      g === "integrations"
-        ? tx("{on} of {total} integrations on", { on, total: list.length })
-        : tx("{on} of {total} services on", { on, total: list.length });
+    const count = tx("{on} of {total} services on", { on, total: list.length });
     return `${count} · ${sectionsText}`;
   };
 

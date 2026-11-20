@@ -74,14 +74,16 @@ export function RequestsReviewSection() {
   if (!isAdmin) return null;
   return (
     <FeatureGate feature="requests">
-      <SettingsCard title={tx("Requests review")}>
+      <SettingsCard title={tx("Requests")}>
         <SettingRow
-          label={tx("Review queue")}
-          hint={tx("Approve, reject, ask for information or send requests to the committee.")}
+          label={tx("Decisions and figures")}
+          hint={tx(
+            "Approve, approve with changes, return, reject or send to the committee on the Requests page.",
+          )}
         >
-          <Button asChild>
-            <Link to="/requests" search={{ item: "", tab: "review" }}>
-              <Gavel className="size-4" aria-hidden="true" /> {tx("Open review")}{" "}
+          <Button asChild variant="outline">
+            <Link to="/requests" search={{ item: "", tab: "overview" }}>
+              <Gavel className="size-4" aria-hidden="true" /> {tx("Open requests")}{" "}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </Button>

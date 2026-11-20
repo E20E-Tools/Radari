@@ -52,6 +52,10 @@
 
 - Settings (`/manage`) is one `ManageShell`: landing page of group cards (no `section` → landing, admins also see the attention overview), global settings search (`/`, sections + `SETTING_INDEX` entries that jump to section/tab/anchor), fixed grouped sidebar (native dropdown under 1024px), breadcrumbs, URL `?section=&tab=` as the only navigation state, one lazily loaded section at a time. Why: a single findable home instead of tab grids plus duplicate routes.
 
+## manage-01b
+
+- Six groups (Site & appearance, Radar content, People & access, Workflow, AI & integrations, System) with short section titles; the landing page shows one quick-access strip (pins + recent), the attention overview, then group cards listing their sections. Sidebar group labels are sentence case and pin stars show on hover/focus unless pinned.
+
 ## manage-02
 
 - New section UI uses `settings-ui.tsx` (SettingsCard/SettingRow, collapsible AdvancedSettings, DangerZone at the bottom) so layouts stay identical; hide controls a role cannot use rather than disabling them.
