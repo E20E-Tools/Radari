@@ -373,21 +373,6 @@ function Landing({
           )}
         </section>
       </div>
-      {showOverview && (
-        <section aria-labelledby="needs-attention">
-          <h2
-            id="needs-attention"
-            className="mb-3 font-display text-lg font-semibold text-foreground"
-          >
-            {tx("Needs attention")}
-          </h2>
-          <SectionBoundary onRetry={() => window.location.reload()}>
-            <Suspense fallback={<SectionSkeleton />}>
-              <Overview />
-            </Suspense>
-          </SectionBoundary>
-        </section>
-      )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {groupsWithSections(sections).map(({ group, sections: list }) => {
           const Icon = GROUP_ICONS[group.id];
@@ -447,6 +432,21 @@ function Landing({
           );
         })}
       </ul>
+      {showOverview && (
+        <section aria-labelledby="needs-attention">
+          <h2
+            id="needs-attention"
+            className="mb-3 font-display text-lg font-semibold text-foreground"
+          >
+            {tx("Needs attention")}
+          </h2>
+          <SectionBoundary onRetry={() => window.location.reload()}>
+            <Suspense fallback={<SectionSkeleton />}>
+              <Overview />
+            </Suspense>
+          </SectionBoundary>
+        </section>
+      )}
     </div>
   );
 }

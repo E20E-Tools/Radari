@@ -141,7 +141,7 @@ export function RequestsOverview({
         })}
       </ul>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card
           title={tx("Needs your attention")}
           description={tx("Overdue first, then the oldest waiting.")}
