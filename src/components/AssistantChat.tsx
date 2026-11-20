@@ -370,7 +370,7 @@ function AssistantConversation({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold leading-tight text-foreground">
             Archy
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
               {busy ? tx("Answering") : tx("Radar assistant")}
             </span>
