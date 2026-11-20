@@ -6,13 +6,14 @@ import {
   ChevronDown,
   ExternalLink,
   HelpCircle,
+  LayoutGrid,
   LogIn,
   LogOut,
   Menu,
+  Moon,
   Palette,
   Search,
   Settings,
-  Moon,
   Sun,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -67,7 +68,7 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const { settings } = useRadarStore();
   const { user, signOut, isAdmin, hasRole, canEdit, loading } = useAuth();
-  const committeeLink = useCommitteeLink(!!user && !loading && !isAdmin);
+  const committeeLink = useCommitteeLink(!!user && !loading);
   const securityLink = useSecurityLink(!!user && !loading);
   const monitoringLink = useMonitoringLink(!!user && !loading);
   const { pathname } = useLocation();
@@ -96,9 +97,25 @@ export function SiteHeader() {
   const rawManage = manageLink({ signedIn: !!user, canEdit, loading, isAdmin });
   const manageEntry = rawManage ? { ...rawManage, label: tl(rawManage.label) } : null;
   const role = roleOf({ signedIn: !!user && !loading, isAdmin, canEdit });
+  // Render-time shaping (stored menus untouched): the committee lives in its own GovCom button, and
+  // a group holding a single page (Requests) is a direct link instead of a one-item submenu.
   const menu = visibleMenu(settings.navMenu, role, false, features.flags, (p) =>
     isPathDenied(p, serviceLevels),
-  );
+  )
+    .map((e) =>
+      e.kind === "group" && committeeLink
+        ? { ...e, children: (e.children ?? []).filter((c) => c.to !== "/manage/committee") }
+        : e,
+    )
+    .flatMap((e): MenuEntry[] => {
+      if (e.kind !== "group") return e.to === "/manage/committee" && committeeLink ? [] : [e];
+      const kids = e.children ?? [];
+      if (!kids.length) return [];
+      const only = kids[0];
+      return kids.length === 1 && only?.kind === "page"
+        ? [{ ...only, id: e.id, labelEn: e.labelEn }]
+        : [e];
+    });
   const label = (e: MenuEntry) => e.labelEn;
   const pageLinks = (entries: MenuEntry[]): NavItem[] =>
     entries.flatMap((e) =>
@@ -139,25 +156,31 @@ export function SiteHeader() {
           mine: proposals.mine,
           overdue: proposals.overdue,
         })}
-        className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+        className="site-nav-count rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
       >
         {requestBadge}
       </span>
     ) : null;
 
-  const navLink = (item: NavItem) => (
-    <Link
-      key={item.to}
-      to={item.to as "/"}
-      onClick={() => setMobileOpen(false)}
-      aria-current={active(item.to) ? "page" : undefined}
-      data-status={active(item.to) ? "active" : undefined}
-      className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium"
-    >
-      {item.label}
-      {badge(item.to)}
-    </Link>
-  );
+  const navLink = (item: NavItem & { title?: string; activeAlso?: string[] }) => {
+    const Icon = navMeta(item.to).icon;
+    const on = active(item.to) || (item.activeAlso ?? []).some(active);
+    return (
+      <Link
+        key={item.to}
+        to={item.to as "/"}
+        title={item.title}
+        onClick={() => setMobileOpen(false)}
+        aria-current={on ? "page" : undefined}
+        data-status={on ? "active" : undefined}
+        className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium"
+      >
+        <Icon className="size-4 shrink-0 opacity-80" aria-hidden />
+        {item.label}
+        {badge(item.to)}
+      </Link>
+    );
+  };
   const externalLink = (e: MenuEntry) => (
     <a
       key={e.id}
@@ -249,6 +272,7 @@ export function SiteHeader() {
             className="radar-nav-control site-nav-link flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-medium"
             data-status={groupActive ? "active" : undefined}
           >
+            <LayoutGrid className="size-4 shrink-0 opacity-80" aria-hidden />
             {label(group)}
             {kids.some((c) => c.to === "/requests") && badge("/requests")}
             <ChevronDown className="size-3.5 opacity-70" aria-hidden />
@@ -402,7 +426,7 @@ export function SiteHeader() {
         />
         {video && <IntroVideo open={videoOpen} onOpenChange={setVideoOpen} />}
         <div
-          className={`mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 transition-[height] duration-200 sm:flex sm:px-6 ${
+          className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 transition-[height] duration-200 sm:flex sm:px-5 ${
             scrolled ? "h-16 sm:h-[58px]" : "h-16 sm:h-[74px]"
           }`}
         >
@@ -518,16 +542,19 @@ export function SiteHeader() {
             {brand()}
           </div>
 
+          <span aria-hidden className="mx-2 hidden h-8 w-px shrink-0 bg-border lg:block" />
           <nav
             aria-label={tx("Main navigation")}
-            className="mx-auto hidden shrink-0 items-center gap-0.5 lg:flex"
+            className="hidden shrink-0 items-center gap-0.5 lg:flex"
           >
             {menu.map((e) => (e.kind === "group" ? megaMenu(e) : leaf(e)))}
+            {committeeLink &&
+              navLink({ ...committeeLink, activeAlso: ["/manage/committee", "/decisions"] })}
             {navManage && navLink(navManage)}
-            {extraLinks.map(navLink)}
+            {extraLinks.filter((x) => x !== committeeLink).map(navLink)}
           </nav>
 
-          <div className="ms-auto flex min-w-0 shrink items-center gap-1 lg:ms-0">
+          <div className="ms-auto flex min-w-0 shrink items-center gap-1">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

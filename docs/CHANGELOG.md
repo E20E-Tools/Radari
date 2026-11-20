@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-20 — V2.1: top menu redesign (owner request)
+
+- Header spans the full width: logo and title at the far left, then a divider and the menu; search and the icon buttons sit at the far right. Menu links carry icons; the open page is a filled pill.
+- Requests is a direct link (with its count) instead of a one-item submenu: any menu group holding a single page now renders as a link, at render time (stored menus unchanged).
+- New **GovCom** button (title "Governance committee") for every signed-in account with the committee feature: members, managers and admins open the committee workspace, everyone else the public decision log. The committee entry no longer repeats under Analyze.
+
 ## 2026-11-20 — V2.1: governance committee rebuilt (owner request)
 
 - `/manage/committee` rebuilt from scratch (spec `spec/SPEC-committee-v2.md`) as eight screens: Overview (journey, what needs attention, next meeting), Pipeline (kanban with requirements and deadlines), Meetings (plan → prepare → session → minutes → closed), Decisions (decision records, apply to radar, impact reviews, exceptions), Execution (actions, owners, % done), Targets (quarterly, measured from the record), Team (roles, terms, activity, rules) and Reports (printable).

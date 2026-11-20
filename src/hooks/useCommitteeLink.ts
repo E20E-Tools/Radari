@@ -3,7 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useFeatures } from "@/lib/feature-provider";
 import { getGovAccess } from "@/lib/gov.functions";
 
-/** Header link for committee members and managers who are not admins (admins reach it from Settings). Display only. */
+/**
+ * GovCom header link for every signed-in account that can read the committee's decisions:
+ * committee members, managers and admins open the workspace; everyone else opens the public
+ * decision log. Display only: every page and server call re-checks access.
+ */
 export function useCommitteeLink(enabled: boolean) {
   const features = useFeatures();
   const check = useServerFn(getGovAccess);
@@ -15,5 +19,10 @@ export function useCommitteeLink(enabled: boolean) {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  return on && q.data?.allowed ? { to: "/manage/committee", label: "Governance committee" } : null;
+  if (!on) return null;
+  return {
+    to: q.data?.allowed ? "/manage/committee" : "/decisions",
+    label: "GovCom",
+    title: "Governance committee",
+  };
 }

@@ -1599,6 +1599,18 @@
   background: color-mix(in oklab, var(--primary) 12%, transparent);
   box-shadow: inset 0 -2px 0 var(--primary);
 }
+/* Top menu (design 2026-11-20): the open page is a filled pill in the primary colour. */
+.site-header .site-nav-link[data-status="active"],
+.site-header .site-nav-link[data-status="active"]:hover {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: none;
+  font-weight: 600;
+}
+.site-header .site-nav-link[data-status="active"] .site-nav-count {
+  background: var(--primary-foreground);
+  color: var(--primary);
+}
 
 /* Archy floating assistant */
 .archy-dock {
