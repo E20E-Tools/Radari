@@ -5010,6 +5010,17 @@ export type Database = {
         }
         Returns: Json
       }
+      request_decide: {
+        Args: {
+          _action: string
+          _changes?: Json
+          _expected_revision: number
+          _id: string
+          _missing?: string[]
+          _reason: string
+        }
+        Returns: Json
+      }
       request_owner_eligible: { Args: { _uid: string }; Returns: boolean }
       request_payload_check: {
         Args: { _item_id: string; _kind: string; _payload: Json }

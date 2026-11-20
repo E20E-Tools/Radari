@@ -364,6 +364,10 @@ export interface TimelineEvent {
   title: string;
   body: string;
   tone?: "good" | "bad" | "warn";
+  /** Reviewer return: the items the requester still has to add. */
+  missing?: string[];
+  /** Reviewer adjustment: field → original and new value. */
+  changes?: Record<string, { from?: string | null; to: string }>;
 }
 export function buildTimeline(r: TechnologyRequest): TimelineEvent[] {
   const out: TimelineEvent[] = [
@@ -385,6 +389,8 @@ export function buildTimeline(r: TechnologyRequest): TimelineEvent[] {
         title,
         body: c.message ?? "",
         ...(tone ? { tone } : {}),
+        ...(Array.isArray(c.missing) && c.missing.length ? { missing: c.missing } : {}),
+        ...(c.changes && typeof c.changes === "object" ? { changes: c.changes } : {}),
       });
     if (c.source === "committee") {
       const title: Record<string, [string, TimelineEvent["tone"]]> = {
@@ -418,6 +424,9 @@ export function buildTimeline(r: TechnologyRequest): TimelineEvent[] {
         break;
       case "edited":
         e("edited", "Request details updated");
+        break;
+      case "changed_by_reviewer":
+        e("edited", "Adjusted by the reviewer");
         break;
       case "attach":
         e("attachment", "Attachment added");
@@ -556,3 +565,147 @@ export const decisionReasonError = (reason: string) =>
     : reason.trim().length > LONG_MAX
       ? `At most ${LONG_MAX} characters.`
       : "";
+
+// ---------- Decisions V2 ----------
+/** What a reviewer may adjust before approving, per request type (mirrors request_decide). */
+export const CHANGEABLE: Record<RequestKind, ("name" | "ring" | "quadrant" | "description")[]> = {
+  add: ["name", "ring", "quadrant", "description"],
+  move: ["ring"],
+  edit: [],
+  remove: [],
+};
+
+/** Ready-made reasons a request goes back to the requester; reviewers may add their own. */
+export const MISSING_INFO_OPTIONS = [
+  "Business reason and expected benefit",
+  "Teams or projects that will use it",
+  "Alternatives considered",
+  "Security or compliance review",
+  "Licence and cost",
+  "Owner or support model",
+  "Evidence from a trial or proof of concept",
+  "Links to documentation",
+] as const;
+
+export const decideSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("approve_changes"),
+    id: z.string().uuid(),
+    revision: z.number().int(),
+    reason: z.string().trim().max(LONG_MAX),
+    changes: z
+      .object({
+        name: z.string().trim().min(1).max(SHORT_MAX).optional(),
+        ring: z.enum(["adopt", "trial", "assess", "hold"]).optional(),
+        quadrant: z.string().trim().min(1).max(SHORT_MAX).optional(),
+        description: z.string().trim().min(1).max(LONG_MAX).optional(),
+      })
+      .strict()
+      .refine((c) => Object.values(c).some((v) => v !== undefined), "Change at least one field"),
+  }),
+  z.object({
+    action: z.literal("needs_info"),
+    id: z.string().uuid(),
+    revision: z.number().int(),
+    reason: z.string().trim().max(LONG_MAX),
+    missing: z.array(z.string().trim().min(1).max(SHORT_MAX)).max(15),
+  }),
+]);
+export type DecideInput = z.infer<typeof decideSchema>;
+
+/** Only the fields the reviewer actually changed (blank or unchanged values are dropped). */
+export function changedFields(
+  r: Pick<TechnologyRequest, "kind" | "payload">,
+  edits: Partial<Record<"name" | "ring" | "quadrant" | "description", string>>,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const k of CHANGEABLE[r.kind] ?? []) {
+    const v = edits[k]?.trim();
+    if (v && v !== String(r.payload[k] ?? "").trim()) out[k] = v;
+  }
+  return out;
+}
+
+/** The latest reviewer return on an open "needs info" request: its note and missing list. */
+export function latestReturn(r: Pick<TechnologyRequest, "status" | "conversation">) {
+  if (r.status !== "needs_info") return null;
+  const c = [...(r.conversation ?? [])].reverse().find((x) => x.action === "needs_info");
+  if (!c) return null;
+  return {
+    message: c.message ?? "",
+    missing: Array.isArray(c.missing) ? c.missing : [],
+    date: c.date,
+  };
+}
+
+export interface RequestStats {
+  total: number;
+  awaiting: number;
+  returned: number;
+  approved: number;
+  rejected: number;
+  withdrawn: number;
+  applied: number;
+  overdue: number;
+  /** Median days from submission to decision, or null with no decisions yet. */
+  medianDays: number | null;
+  approvalRate: number | null;
+  byKind: Record<RequestKind, number>;
+  /** Requests created in each of the last six months, oldest first. */
+  months: { key: string; count: number }[];
+}
+
+/** Dashboard figures, computed from the same rows the list shows. */
+export function requestStats(
+  rows: TechnologyRequest[],
+  now = new Date(),
+  pastTarget: (r: TechnologyRequest) => boolean = () => false,
+): RequestStats {
+  const byKind = { add: 0, move: 0, edit: 0, remove: 0 } as Record<RequestKind, number>;
+  const months: { key: string; count: number }[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    months.push({ key: d.toISOString().slice(0, 7), count: 0 });
+  }
+  let awaiting = 0,
+    returned = 0,
+    approved = 0,
+    rejected = 0,
+    withdrawn = 0,
+    applied = 0,
+    overdue = 0;
+  const days: number[] = [];
+  for (const r of rows) {
+    if (r.kind in byKind) byKind[r.kind]++;
+    const m = months.find((x) => x.key === r.created_at.slice(0, 7));
+    if (m) m.count++;
+    if (r.status === "pending") {
+      awaiting++;
+      if ((!!r.stage_due_at && new Date(r.stage_due_at) < now) || pastTarget(r)) overdue++;
+    } else if (r.status === "needs_info") returned++;
+    else if (r.status === "approved") {
+      approved++;
+      if (r.published_at) applied++;
+    } else if (r.status === "rejected") rejected++;
+    else if (r.status === "withdrawn") withdrawn++;
+    if (r.decided_at && (r.status === "approved" || r.status === "rejected"))
+      days.push((new Date(r.decided_at).getTime() - new Date(r.created_at).getTime()) / 86_400_000);
+  }
+  days.sort((a, b) => a - b);
+  const mid = days.length ? days[Math.floor((days.length - 1) / 2)]! : null;
+  const decided = approved + rejected;
+  return {
+    total: rows.length,
+    awaiting,
+    returned,
+    approved,
+    rejected,
+    withdrawn,
+    applied,
+    overdue,
+    medianDays: mid === null ? null : Math.round(mid * 10) / 10,
+    approvalRate: decided ? Math.round((approved / decided) * 100) : null,
+    byKind,
+    months,
+  };
+}

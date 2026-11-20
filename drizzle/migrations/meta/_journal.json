@@ -890,6 +890,13 @@
       "when": 1795193655860,
       "tag": "0126_remove_committee_v1",
       "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1795193715860,
+      "tag": "0127_request_decide",
+      "breakpoints": true
     }
   ]
 }

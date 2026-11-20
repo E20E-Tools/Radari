@@ -26,6 +26,7 @@ import {
   parseDraft,
   queueOrder,
   requestOverdue,
+  requestStats,
   statusCounts,
   type DisplayStatus,
   type ListFilter,
@@ -39,9 +40,10 @@ import { isSlaOverdue } from "@/lib/request-sla";
 import { KIND_ICON, fieldClass } from "./request-ui";
 import { NewRequestWizard, SubmittedConfirmation } from "./NewRequestWizard";
 import { RequestDetail } from "./RequestDetail";
+import { RequestsOverview } from "./RequestsOverview";
 import { useI18n } from "@/lib/i18n";
 
-export type RequestsTab = "new" | "mine" | "review";
+export type RequestsTab = "overview" | "new" | "mine" | "review";
 const SAVED_KEY = "requests:savedFilters";
 
 /** The /requests centre: My requests, New request and (admins) Review queue, with per-status counts. */
@@ -59,10 +61,16 @@ export function RequestsCenter({
   const [tab, setTab] = useState<RequestsTab>(
     initialItem || initialName
       ? "new"
-      : initialTab === "review" && !isAdmin
+      : (initialTab === "review" || initialTab === "overview") && !isAdmin
         ? "mine"
-        : (initialTab ?? "mine"),
+        : (initialTab ?? (isAdmin ? "overview" : "mine")),
   );
+  // Overview tiles and the attention list open the queue pre-filtered (or on one request).
+  const [queueView, setQueueView] = useState<{
+    status: ListFilter["status"];
+    open: string | null;
+    n: number;
+  }>({ status: "open", open: null, n: 0 });
   const [sentId, setSentId] = useState<string | null>(null);
   const mineQ = useQuery(requestsQueryOptions(false));
   const allQ = useQuery({ ...requestsQueryOptions(true), enabled: isAdmin });
@@ -76,8 +84,13 @@ export function RequestsCenter({
     [allQ.data, sla],
   );
   const counts = statusCounts(mine);
+  const stats = useMemo(
+    () => requestStats(allQ.data ?? [], new Date(), sla ? (r) => isSlaOverdue(r, sla) : undefined),
+    [allQ.data, sla],
+  );
   const waitingOnMe = counts.needs_info;
   const tabs: [RequestsTab, string, number | null][] = [
+    ...(isAdmin ? ([["overview", tx("Overview"), null]] as [RequestsTab, string, null][]) : []),
     ["mine", tx("My requests"), mine.length],
     ["new", tx("New request"), null],
     ...(isAdmin
@@ -165,6 +178,29 @@ export function RequestsCenter({
               onNew={() => go("new")}
             />
           ))}
+        {tab === "overview" &&
+          isAdmin &&
+          (allQ.isError ? (
+            <ErrorState
+              message={tx("Could not load the request figures.")}
+              onRetry={() => void allQ.refetch()}
+            />
+          ) : allQ.isPending ? (
+            <ListSkeleton />
+          ) : (
+            <RequestsOverview
+              stats={stats}
+              attention={queue.filter((r) => r.status === "pending").slice(0, 6)}
+              onFilter={(status) => {
+                setQueueView((v) => ({ status, open: null, n: v.n + 1 }));
+                go("review");
+              }}
+              onOpen={(id) => {
+                setQueueView((v) => ({ status: "open", open: id, n: v.n + 1 }));
+                go("review");
+              }}
+            />
+          ))}
         {tab === "review" &&
           isAdmin &&
           (allQ.isError ? (
@@ -175,7 +211,14 @@ export function RequestsCenter({
           ) : allQ.isPending ? (
             <ListSkeleton />
           ) : (
-            <ReviewQueue rows={queue} all={allQ.data ?? []} userId={user?.id ?? ""} />
+            <ReviewQueue
+              key={queueView.n}
+              rows={queue}
+              all={allQ.data ?? []}
+              userId={user?.id ?? ""}
+              initialStatus={queueView.status}
+              initialOpen={queueView.open}
+            />
           ))}
       </div>
     </AnalyzePage>
@@ -451,13 +494,21 @@ function ReviewQueue({
   rows,
   all,
   userId,
+  initialStatus = "open",
+  initialOpen = null,
 }: {
   rows: TechnologyRequest[];
   all: TechnologyRequest[];
   userId: string;
+  initialStatus?: ListFilter["status"];
+  initialOpen?: string | null;
 }) {
-  const [f, setF] = useState<ListFilter>({ ...EMPTY_LIST_FILTER, status: "open", sort: "oldest" });
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [f, setF] = useState<ListFilter>({
+    ...EMPTY_LIST_FILTER,
+    status: initialStatus,
+    sort: "oldest",
+  });
+  const [openId, setOpenId] = useState<string | null>(initialOpen);
   const { saved, write } = useSavedFilters();
   const { tx } = useI18n();
   const sla = useRequestSla();

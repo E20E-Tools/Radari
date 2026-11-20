@@ -8,6 +8,7 @@ import {
   HelpCircle,
   MessageSquare,
   Pencil,
+  PencilLine,
   Rocket,
   Send,
   Undo2,
@@ -28,18 +29,22 @@ import { RingPill } from "@/components/analyze/AnalyzePage";
 import { RequestAiAdvice } from "@/components/RequestAiAdvice";
 import { useAuth } from "@/lib/auth";
 import { useFeature } from "@/lib/feature-provider";
-import { useCategoryLabel } from "@/lib/radar-store";
-import type { RingId } from "@/lib/radar-types";
+import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
+import { RINGS, type RingId } from "@/lib/radar-types";
 import { actOnRequest } from "@/lib/governance.functions";
 import { replyTechnologyRequest } from "@/lib/technology-requests.functions";
 import {
+  decideRequest,
   getRequestCommittee,
   sendRequestToCommittee,
   withdrawRequest,
 } from "@/lib/requests.functions";
 import { ATTACHMENT_ACCEPT } from "@/lib/governance";
 import {
-  DECISION_LABEL,
+  CHANGEABLE,
+  MISSING_INFO_OPTIONS,
+  changedFields,
+  latestReturn,
   EDIT_FIELDS,
   LONG_MAX,
   buildTimeline,
@@ -50,7 +55,6 @@ import {
   kindTitle,
   radarImpact,
   type EditField,
-  type ReviewDecision,
   type TimelineEvent,
 } from "@/lib/requests";
 import type { TechnologyRequest } from "@/lib/technology-requests";
@@ -109,13 +113,7 @@ export function RequestDetail({
 
       <RequestTracker r={r} sla={sla} />
 
-      {own && status === "needs_info" && (
-        <p role="status" className="rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm">
-          {tx(
-            "The reviewer needs more information from you. Reply below — your request goes back to review.",
-          )}
-        </p>
-      )}
+      {status === "needs_info" && <ReturnedBanner request={r} own={own} />}
 
       <section
         aria-label={tx("Request summary")}
@@ -250,6 +248,17 @@ function Timeline({ events, own }: { events: TimelineEvent[]; own: boolean }) {
                 {e.body}
               </p>
             )}
+            {e.missing && (
+              <ul className="mt-1.5 space-y-1 rounded-lg border border-warning/40 bg-warning/5 p-2 text-sm">
+                {e.missing.map((m) => (
+                  <li key={m} className="flex items-start gap-2">
+                    <HelpCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+                    {tl(m)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {e.changes && <ChangeList changes={e.changes} />}
           </li>
         );
       })}
@@ -482,49 +491,142 @@ function CommitteeStatus({ id }: { id: string }) {
 }
 
 /** Admin decisions: reason always required, radar impact previewed before confirming. */
+type Choice = "approve" | "approve_changes" | "needs_info" | "reject" | "committee" | "publish";
+const CHOICE_META: Record<
+  Choice,
+  { label: string; line: string; icon: typeof Gavel; tone: "good" | "warn" | "bad" | "neutral" }
+> = {
+  approve: {
+    label: "Approve",
+    line: "Accept the request as it was sent.",
+    icon: CheckCircle2,
+    tone: "good",
+  },
+  approve_changes: {
+    label: "Approve with changes",
+    line: "Adjust the ring, section, name or description, then approve.",
+    icon: PencilLine,
+    tone: "good",
+  },
+  needs_info: {
+    label: "Return to requester",
+    line: "Send it back and list the information that is missing.",
+    icon: Undo2,
+    tone: "warn",
+  },
+  reject: {
+    label: "Reject",
+    line: "Decline the request and explain why.",
+    icon: XCircle,
+    tone: "bad",
+  },
+  committee: {
+    label: "Send to committee",
+    line: "Let the governance committee decide.",
+    icon: Users,
+    tone: "neutral",
+  },
+  publish: {
+    label: "Apply to radar",
+    line: "Make the approved change on the radar now.",
+    icon: Rocket,
+    tone: "good",
+  },
+};
+const TONE_CLS = {
+  good: "text-success",
+  warn: "text-warning",
+  bad: "text-destructive",
+  neutral: "text-primary",
+} as const;
+
 function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   const qLabel = useCategoryLabel();
+  const { categories } = useRadarStore();
   const { t, tx, tl } = useI18n();
   const act = useServerFn(actOnRequest);
+  const decide = useServerFn(decideRequest);
   const send = useServerFn(sendRequestToCommittee);
   const committee = useFeature("governance_committee");
   const qc = useQueryClient();
-  const [choice, setChoice] = useState<ReviewDecision | "publish" | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
   const [reason, setReason] = useState("");
+  const [edits, setEdits] = useState<
+    Partial<Record<"name" | "ring" | "quadrant" | "description", string>>
+  >({});
+  const [missing, setMissing] = useState<string[]>([]);
+  const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const decidable = r.status === "pending" || r.status === "needs_info";
   const publishable = r.status === "approved" && !r.published_at;
   if (!decidable && !publishable) return null;
-  const options: [ReviewDecision, typeof Gavel][] = [
-    ["approve", CheckCircle2],
-    ["needs_info", HelpCircle],
-    ["reject", XCircle],
-    ...(committee.allowed ? ([["committee", Users]] as [ReviewDecision, typeof Gavel][]) : []),
-  ];
-  const label =
-    choice === "publish" ? tx("Apply to radar") : choice ? tl(DECISION_LABEL[choice]) : "";
-  const reasonErr = decisionReasonError(reason);
+  const changeable = CHANGEABLE[r.kind] ?? [];
+  const options: Choice[] = decidable
+    ? [
+        "approve",
+        ...(changeable.length ? (["approve_changes"] as Choice[]) : []),
+        ...(r.status === "pending" ? (["needs_info"] as Choice[]) : []),
+        "reject",
+        ...(committee.allowed ? (["committee"] as Choice[]) : []),
+      ]
+    : ["publish"];
+  const meta = choice ? CHOICE_META[choice] : null;
+  const changes = changedFields(r, edits);
+  const reasonRequired = choice === "reject" || choice === "committee" || choice === "publish";
+  const problem = !choice
+    ? ""
+    : reasonRequired
+      ? decisionReasonError(reason)
+        ? tx("A reason is required.")
+        : ""
+      : choice === "approve_changes" && !Object.keys(changes).length
+        ? tx("Change at least one field.")
+        : choice === "needs_info" && !missing.length && !reason.trim()
+          ? tx("Pick what is missing or write a note.")
+          : reason.trim().length > LONG_MAX
+            ? tx("The note is too long.")
+            : "";
+  const start = (c: Choice) => {
+    setChoice(c);
+    setError("");
+    setReason("");
+    setMissing([]);
+    setCustom("");
+    setEdits({
+      name: r.payload.name,
+      ring: r.payload.ring,
+      quadrant: r.payload.quadrant,
+      description: r.payload.description,
+    });
+  };
   const confirm = async () => {
-    if (!choice || reasonErr) return;
+    if (!choice || problem) return;
     setBusy(true);
     setError("");
     try {
       if (choice === "committee") await send({ data: { id: r.id, reason } });
+      else if (choice === "approve_changes")
+        await decide({
+          data: { action: "approve_changes", id: r.id, revision: r.revision, reason, changes },
+        });
+      else if (choice === "needs_info")
+        await decide({
+          data: { action: "needs_info", id: r.id, revision: r.revision, reason, missing },
+        });
       else
         await act({
           data: {
             id: r.id,
-            action: choice === "publish" ? "publish" : choice,
+            action: choice,
             reason,
             expectedRevision: r.revision,
             assignee: null,
             financial: null,
           },
         });
-      toast.success(tx("{action} — done.", { action: label }));
+      toast.success(tx("{action} — done.", { action: tl(meta!.label) }));
       setChoice(null);
-      setReason("");
       await qc.invalidateQueries({ queryKey: ["technology-requests"] });
       await qc.invalidateQueries({ queryKey: ["request-committee", r.id] });
     } catch (e) {
@@ -533,57 +635,55 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
       setBusy(false);
     }
   };
+  const toggle = (m: string) =>
+    setMissing((all) => (all.includes(m) ? all.filter((x) => x !== m) : [...all, m]));
   return (
     <section
-      aria-label={tx("Decision")}
-      className="space-y-3 rounded-xl border border-primary/40 bg-primary/5 p-4"
+      aria-labelledby={`decide-${r.id}`}
+      className="space-y-3 rounded-xl border border-border bg-card p-4"
     >
-      <h3 className="flex items-center gap-2 font-semibold">
-        <Gavel className="size-4" aria-hidden="true" /> {tx("Decision")}
+      <h3 id={`decide-${r.id}`} className="flex items-center gap-2 font-semibold">
+        <Gavel className="size-4 text-primary" aria-hidden="true" /> {tx("Your decision")}
       </h3>
-      <div className="flex flex-wrap gap-2">
-        {decidable &&
-          options.map(([k, I]) => (
-            <Button
+      <div className="grid gap-2 sm:grid-cols-2">
+        {options.map((k) => {
+          const m = CHOICE_META[k];
+          return (
+            <button
               key={k}
-              variant={k === "approve" ? "default" : k === "reject" ? "destructive" : "outline"}
-              onClick={() => {
-                setChoice(k);
-                setError("");
-              }}
+              type="button"
+              onClick={() => start(k)}
+              className="flex items-start gap-3 rounded-xl border border-border bg-background p-3 text-start transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <I className="size-4" /> {tl(DECISION_LABEL[k])}
-            </Button>
-          ))}
-        {publishable && (
-          <Button
-            onClick={() => {
-              setChoice("publish");
-              setError("");
-            }}
-          >
-            <Rocket className="size-4" /> {tx("Apply to radar")}
-          </Button>
-        )}
+              <m.icon className={`mt-0.5 size-5 shrink-0 ${TONE_CLS[m.tone]}`} aria-hidden="true" />
+              <span>
+                <span className="block text-sm font-semibold">{tl(m.label)}</span>
+                <span className="block text-xs text-muted-foreground">{tl(m.line)}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <Dialog open={!!choice} onOpenChange={(o) => !o && setChoice(null)}>
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>
-              {label}: {r.payload.name}
+            <DialogTitle className="flex items-center gap-2">
+              {meta && <meta.icon className={`size-5 ${TONE_CLS[meta.tone]}`} aria-hidden />}
+              {meta && tl(meta.label)}: {r.payload.name}
             </DialogTitle>
             <DialogDescription>
-              {choice === "approve" || choice === "publish"
-                ? tx("Effect on the radar:")
-                : choice === "needs_info"
-                  ? tx("The requester is notified and can answer on the request page.")
-                  : choice === "committee"
-                    ? tx(
-                        "The request joins the committee pipeline; the committee's decision appears on this request.",
-                      )
-                    : tx("The requester is notified. Decisions are recorded permanently.")}
+              {choice === "needs_info"
+                ? tx("The requester sees this list on the request and can update it.")
+                : choice === "committee"
+                  ? tx(
+                      "The request joins the committee pipeline; the committee's decision appears on this request.",
+                    )
+                  : choice === "reject"
+                    ? tx("The requester is notified. Decisions are recorded permanently.")
+                    : tx("Effect on the radar:")}
             </DialogDescription>
           </DialogHeader>
+
           {(choice === "approve" || choice === "publish") && (
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
               {radarImpact(r, qLabel, tx, (ring) => t(`ring.${ring}` as never))}
@@ -594,19 +694,144 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
               )}
             </p>
           )}
+
+          {choice === "approve_changes" && (
+            <div className="space-y-3">
+              {changeable.includes("name") && (
+                <label className="block text-sm font-medium">
+                  {tx("Name")}
+                  <input
+                    className={fieldClass}
+                    maxLength={150}
+                    value={edits.name ?? ""}
+                    onChange={(e) => setEdits({ ...edits, name: e.target.value })}
+                  />
+                </label>
+              )}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {changeable.includes("ring") && (
+                  <label className="block text-sm font-medium">
+                    {t("ring")}
+                    <select
+                      className={fieldClass}
+                      value={edits.ring ?? ""}
+                      onChange={(e) => setEdits({ ...edits, ring: e.target.value })}
+                    >
+                      {RINGS.map((ring) => (
+                        <option key={ring} value={ring}>
+                          {t(`ring.${ring}` as never)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {changeable.includes("quadrant") && (
+                  <label className="block text-sm font-medium">
+                    {tx("Section")}
+                    <select
+                      className={fieldClass}
+                      value={edits.quadrant ?? ""}
+                      onChange={(e) => setEdits({ ...edits, quadrant: e.target.value })}
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {qLabel(c.id)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
+              {changeable.includes("description") && (
+                <label className="block text-sm font-medium">
+                  {tx("Description")}
+                  <textarea
+                    className={`${fieldClass} min-h-20`}
+                    maxLength={LONG_MAX}
+                    value={edits.description ?? ""}
+                    onChange={(e) => setEdits({ ...edits, description: e.target.value })}
+                  />
+                </label>
+              )}
+              {Object.keys(changes).length > 0 && (
+                <ChangeList
+                  changes={Object.fromEntries(
+                    Object.entries(changes).map(([k, v]) => [
+                      k,
+                      { from: String(r.payload[k as keyof typeof r.payload] ?? ""), to: v },
+                    ]),
+                  )}
+                />
+              )}
+            </div>
+          )}
+
+          {choice === "needs_info" && (
+            <fieldset className="space-y-2">
+              <legend className="mb-1 text-sm font-medium">{tx("What is missing?")}</legend>
+              <div className="grid gap-1.5">
+                {[
+                  ...MISSING_INFO_OPTIONS,
+                  ...missing.filter(
+                    (m) => !(MISSING_INFO_OPTIONS as readonly string[]).includes(m),
+                  ),
+                ].map((m) => (
+                  <label
+                    key={m}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm has-[:checked]:border-warning/60 has-[:checked]:bg-warning/5"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-[var(--primary)]"
+                      checked={missing.includes(m)}
+                      onChange={() => toggle(m)}
+                    />
+                    {tl(m)}
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  className={`${fieldClass} mt-0`}
+                  placeholder={tx("Something else…")}
+                  maxLength={150}
+                  value={custom}
+                  onChange={(e) => setCustom(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && custom.trim()) {
+                      e.preventDefault();
+                      if (!missing.includes(custom.trim())) setMissing([...missing, custom.trim()]);
+                      setCustom("");
+                    }
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!custom.trim()}
+                  onClick={() => {
+                    if (!missing.includes(custom.trim())) setMissing([...missing, custom.trim()]);
+                    setCustom("");
+                  }}
+                >
+                  {tx("Add")}
+                </Button>
+              </div>
+            </fieldset>
+          )}
+
           <label className="block text-sm font-medium">
-            {tx("Reason (required)")}
+            {reasonRequired ? tx("Reason (required)") : tx("Note to the requester (optional)")}
             <textarea
-              className={`${fieldClass} min-h-24`}
+              className={`${fieldClass} min-h-20`}
               maxLength={LONG_MAX}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              aria-invalid={!!reason && !!reasonErr}
             />
           </label>
-          {error && (
+          {(error || (problem && reason)) && (
             <p role="alert" className="text-sm text-destructive">
-              {error}
+              {error || problem}
             </p>
           )}
           <DialogFooter>
@@ -615,14 +840,89 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
             </Button>
             <Button
               variant={choice === "reject" ? "destructive" : "default"}
-              disabled={busy || !!reasonErr}
+              disabled={busy || !!problem}
+              title={problem || undefined}
               onClick={() => void confirm()}
             >
-              {busy ? tx("Saving…") : tx("Confirm: {action}", { action: label })}
+              {busy ? tx("Saving…") : meta ? tl(meta.label) : ""}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+const CHANGE_LABEL: Record<string, string> = {
+  name: "Name",
+  ring: "Ring",
+  quadrant: "Section",
+  description: "Description",
+  rationale: "Rationale",
+  whenToUse: "When to use",
+  teamsUsing: "Teams using it",
+};
+
+/** Before → after for each field a reviewer adjusted. */
+function ChangeList({
+  changes,
+}: {
+  changes: Record<string, { from?: string | null; to: string }>;
+}) {
+  const { tx, tl, t } = useI18n();
+  const qLabel = useCategoryLabel();
+  const show = (k: string, v: string | null | undefined) =>
+    !v ? "—" : k === "ring" ? t(`ring.${v}` as never) : k === "quadrant" ? qLabel(v) : v;
+  return (
+    <dl className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2 text-sm">
+      {Object.entries(changes).map(([k, v]) => (
+        <div key={k} className="grid gap-1 sm:grid-cols-[7rem_1fr]">
+          <dt className="text-muted-foreground">{tl(CHANGE_LABEL[k] ?? k)}</dt>
+          <dd className="min-w-0 [overflow-wrap:anywhere]">
+            <span className="text-muted-foreground line-through">{show(k, v.from)}</span>{" "}
+            <span aria-label={tx("changed to")}>→</span>{" "}
+            <span className="font-medium">{show(k, v.to)}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Shown while a request waits on its requester: the reviewer's note and the missing list. */
+function ReturnedBanner({ request: r, own }: { request: TechnologyRequest; own: boolean }) {
+  const { tx, tl, fmtDate } = useI18n();
+  const ret = latestReturn(r);
+  return (
+    <section
+      role="status"
+      className="space-y-2 rounded-xl border border-warning/60 bg-warning/10 p-4 text-sm"
+    >
+      <p className="flex items-center gap-2 font-semibold">
+        <Undo2 className="size-4 text-warning" aria-hidden />
+        {own
+          ? tx("Returned to you for more information")
+          : tx("Returned to the requester for more information")}
+        {ret?.date && (
+          <span className="text-xs font-normal text-muted-foreground">{fmtDate(ret.date)}</span>
+        )}
+      </p>
+      {ret && ret.missing.length > 0 && (
+        <ul className="space-y-1">
+          {ret.missing.map((m) => (
+            <li key={m} className="flex items-start gap-2">
+              <HelpCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+              {tl(m)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {ret?.message && <p className="whitespace-pre-wrap text-foreground">{ret.message}</p>}
+      {own && (
+        <p className="text-muted-foreground">
+          {tx("Edit the request or reply below — it goes back to review when you do.")}
+        </p>
+      )}
     </section>
   );
 }

@@ -25,7 +25,10 @@ export const Route = createFileRoute("/_authenticated/requests")({
   ): { item: string; name?: string; tab?: RequestsTab } => ({
     item: typeof search["item"] === "string" ? search["item"] : "",
     ...(typeof search["name"] === "string" ? { name: search["name"].slice(0, 120) } : {}),
-    ...(search["tab"] === "new" || search["tab"] === "mine" || search["tab"] === "review"
+    ...(search["tab"] === "new" ||
+    search["tab"] === "mine" ||
+    search["tab"] === "review" ||
+    search["tab"] === "overview"
       ? { tab: search["tab"] }
       : {}),
   }),

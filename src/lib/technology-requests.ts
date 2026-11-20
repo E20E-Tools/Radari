@@ -60,6 +60,10 @@ export interface TechnologyRequest {
     date: string;
     /** "committee" when written by the committee outcome trigger. */
     source?: string;
+    /** Reviewer return: the information the requester still needs to add. */
+    missing?: string[];
+    /** Reviewer adjustment before approval: field → original and new value. */
+    changes?: Record<string, { from?: string | null; to: string }>;
   }[];
   stage: import("./governance").Stage;
   financial_required: boolean;

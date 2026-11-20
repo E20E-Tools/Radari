@@ -4,7 +4,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { featureGuard } from "./features.functions";
 import { dbError } from "./safe-db-error";
 import { assertActiveAdmin } from "./admin-guard";
-import { LONG_MAX, requestSubmitSchema } from "./requests";
+import { LONG_MAX, decideSchema, requestSubmitSchema } from "./requests";
+import { requireAuthRate } from "./auth-rate.server";
 import { typedRpc } from "@/lib/typed-rpc";
 
 const id = z.string().uuid();
@@ -22,6 +23,38 @@ export const withdrawRequest = createServerFn({ method: "POST" })
     });
     if (error) throw dbError(error.message);
     return { ok: true };
+  });
+
+/**
+ * Admin decision with extras: approve after adjusting the request (original and change are kept
+ * in the thread and decision log), or return it to the requester with a list of missing items.
+ */
+export const decideRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, featureGuard("requests")])
+  .validator((d: unknown) => decideSchema.parse(d))
+  .handler(async ({ data, context }) => {
+    await requireAuthRate(context.userId, "requests:decideRequest");
+    const args: {
+      _id: string;
+      _action: string;
+      _reason: string;
+      _expected_revision: number;
+      _changes?: Record<string, string>;
+      _missing?: string[];
+    } = {
+      _id: data.id,
+      _action: data.action,
+      _reason: data.reason,
+      _expected_revision: data.revision,
+    };
+    if (data.action === "approve_changes")
+      args._changes = Object.fromEntries(
+        Object.entries(data.changes).filter((e): e is [string, string] => typeof e[1] === "string"),
+      );
+    else args._missing = data.missing;
+    const { data: res, error } = await typedRpc(context.supabase, "request_decide", args);
+    if (error) throw dbError(error.message);
+    return res as { status: string; revision: number };
   });
 
 /** Owner edits an open request; the database revalidates the payload. */
