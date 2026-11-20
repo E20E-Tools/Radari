@@ -10,21 +10,51 @@ Core features:
 6. Settings (`/manage`): one searchable area grouped as Overview, Content, Appearance, People & access, Governance, AI, Integrations, System and My preferences. Shared site settings (branding, radar design, navigation) use one Save/Discard bar; sign-in, features, AI and integration cards keep their own Save with reason/approval, and unsaved drafts are protected when you switch section, tab or page. Personal appearance is stored in this browser only.
 7. Clean, modern responsive design in English (left-to-right) with dark/light mode. Legacy `?lang=ar` embed links still open, rendered in English; stored legacy Arabic fields are kept for compatibility.
 
-- **Live site**: https://radar.e20e.tools
-- **Stay in sync**: every accepted change is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and the project picks it up.
+## V2 — standalone edition
 
-## Self-hosting
+This edition runs without Lovable: on your own machine (`localhost:8080`) and on Vercel, against its
+own Supabase project. Specification: [spec/SPEC-v2.md](spec/SPEC-v2.md).
 
-To run Tech Radar in your own data centre or on a public cloud (Docker, Kubernetes, AWS, Azure, Google Cloud), see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). It covers the backend setup, environment variables, Node.js build, Docker / Docker Compose, Kubernetes, reverse proxy, scheduled jobs, AI settings, a go-live security checklist and updates.
+### First run (once)
 
-## Development
+You need [Bun](https://bun.sh) 1.4+.
 
-Prefer working locally? You need [Bun](https://bun.sh) (CI pins Bun 1.4.4). `bun.lock` is the only lockfile.
+1. In the Supabase dashboard of the **new** project: reset the database password (Project Settings →
+   Database), copy the **Session pooler** connection string (Connect) and the **secret key**
+   (Project Settings → API Keys).
+2. Copy `.env.example` to `.env` (or use the prepared `.env`) and fill in `SUPABASE_DB_URL` and
+   `SUPABASE_SERVICE_ROLE_KEY`. Never commit `.env`.
+3. Run:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-bun install --frozen-lockfile
-bun run dev
+bun install
+bun run setup:media    # copies Archy, the intro video and the help booklet into public/media
+bun run setup:db       # creates the schema and copies the radar content (empty projects only)
+bun run dev            # http://localhost:8080
 ```
+
+4. Sign up in the app, then make that account the administrator:
+
+```sh
+bun run setup:admin you@example.com
+```
+
+`setup:db` refuses a project that already has the schema, and never runs against the original
+live project.
+
+### Everyday commands
+
+| Command                           | What it does                                  |
+| --------------------------------- | --------------------------------------------- |
+| `bun run dev`                     | Development server on http://localhost:8080   |
+| `bun run build` / `bun run start` | Production build and Node server (`.output/`) |
+| `bun run check`                   | Type check, lint and unit tests               |
+| `bun run ci`                      | Everything CI runs, including the build       |
+
+### Deploying to Vercel
+
+Import the Git repository in Vercel (framework is detected; Nitro writes the Vercel output) and
+set the variables from `.env.example` — not `SUPABASE_DB_URL`, which is only for setup. Set
+`SITE_URL` / `VITE_SITE_URL` to the deployment's address. Scheduled jobs accept Vercel Cron
+(`CRON_SECRET`); they are switched on only with the owner's approval. More hosting options:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
