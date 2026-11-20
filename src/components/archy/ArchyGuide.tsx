@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { loadViewer } from "./archy-viewer";
+import { applyArchyPalette } from "./archy-palette";
 import { ARCHY_MUTE_KEY, createArchyCleanup, voiceAllowed } from "./archy-voice";
 import { useI18n } from "@/lib/i18n";
 
@@ -226,6 +227,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
     const el = viewerRef.current;
     if (mode !== "3d" || !el) return;
     const onLoad = () => {
+      applyArchyPalette(el);
       setLoaded(true);
       let first = false;
       try {
@@ -251,6 +253,17 @@ export function ArchyGuide({ open, onToggle }: Props) {
       el.removeEventListener("error", onError);
     };
   }, [mode, greet]);
+
+  // Re-tint when the site theme or light/dark mode changes while Archy is on screen.
+  useEffect(() => {
+    if (mode !== "3d" || !loaded) return;
+    const obs = new MutationObserver(() => applyArchyPalette(viewerRef.current));
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-design-theme", "data-color-theme"],
+    });
+    return () => obs.disconnect();
+  }, [mode, loaded]);
 
   // One-shot clips return to Idle.
   useEffect(() => {
@@ -385,6 +398,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
         }}
         className={`archy-body relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${tilt ? "archy-tilt" : ""}`}
       >
+        <span aria-hidden="true" className="archy-halo" />
         <div className="archy-float relative size-full">
           <img
             src={MEDIA.archyHero}

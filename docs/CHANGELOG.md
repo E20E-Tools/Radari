@@ -6,6 +6,7 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Assistant panel redesign: Archy header with status and allowance, settings drawer (storage + usage policy), avatar-led answers, source chips, typing dots, single rounded composer. Archy 3D colours now follow the site primary colour (runtime material tint) with a soft halo.
 - Buttons: softer corners site-wide (`--radius-button`, at least 0.625rem) even when a design theme uses sharp corners.
 - Appearance: admins can remove design themes from the gallery (confirm first) and restore them from "Removed themes". Classic and the active theme cannot be removed; nothing changes until Save.
 

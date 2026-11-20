@@ -2,14 +2,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoldText } from "@/lib/bold-text";
 import {
-  MessageCircleQuestion,
-  Send,
-  RotateCcw,
+  ArrowUp,
+  CircleDot,
+  Settings2,
+  Sparkles,
+  SquarePen,
   ThumbsUp,
   ThumbsDown,
   Square,
   X,
 } from "lucide-react";
+import { MEDIA } from "@/lib/media";
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
@@ -351,287 +354,361 @@ function AssistantConversation({
     inputRef.current?.focus();
   };
 
+  const [showSettings, setShowSettings] = useState(false);
+  const canAsk = !busy && blockedUntil === 0 && remaining !== 0;
+
+  if (!open) return null;
   return (
-    <>
-      {open && (
-        <div
-          data-assistant-panel=""
-          className="fixed bottom-44 end-5 z-50 flex h-[28rem] max-h-[calc(100dvh-12rem)] max-sm:bottom-36 w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-xl"
+    <section
+      data-assistant-panel=""
+      aria-label={tx("Radar assistant")}
+      className="assistant-panel fixed bottom-44 end-5 z-50 flex h-[34rem] max-h-[calc(100dvh-12rem)] w-[24rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl max-sm:bottom-36"
+    >
+      {/* Header: who you are talking to, today's allowance, and two quiet actions. */}
+      <header className="assistant-head flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
+        <ArchyAvatar className="size-10" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-2 font-semibold leading-tight text-foreground">
+            Archy
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+              {busy ? tx("Answering") : tx("Radar assistant")}
+            </span>
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {remaining === null
+              ? tx("Ask about technologies, quadrants and rings")
+              : remaining < 0
+                ? tx("No personal question limit")
+                : tx("{n} questions left today", { n: remaining })}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={busy}
+          onClick={reset}
+          aria-label={tx("New conversation")}
+          title={tx("New conversation")}
+          className="size-9 text-muted-foreground hover:text-foreground"
         >
-          {/* Compact two-row header so phone/short screens keep room for messages and the input. */}
-          <div className="shrink-0 border-b border-border px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <MessageCircleQuestion className="size-5 shrink-0 text-primary" />
-              <p className="min-w-0 flex-1 text-sm font-semibold text-foreground">
-                {tx("Radar assistant")}
-              </p>
-              <Button
-                variant="ghost"
-                disabled={busy}
-                onClick={reset}
-                aria-label={tx("New conversation")}
-                title={tx("New conversation")}
-                className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              >
-                <RotateCcw className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onClose}
-                aria-label={tx("Close assistant panel")}
-                className="shrink-0 px-2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="size-4" aria-hidden="true" />
-                {tx("Close")}
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-2">
-              <p className="min-w-40 flex-1 text-xs text-muted-foreground">
-                {tx("Ask about technologies, quadrants and rings")}
-              </p>
-              <AiUsagePolicy />
-            </div>
-            {remaining !== null && (
-              <p className="text-xs text-muted-foreground" role="status">
-                {remaining < 0
-                  ? tx("No personal question limit")
-                  : tx("{n} questions left today", { n: remaining })}
-              </p>
-            )}
-          </div>
-          {busy && (
-            <p
-              role="status"
-              className="shrink-0 border-b border-border bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground"
-            >
-              {tx("Close keeps this request running. Stop cancels it.")}
-            </p>
-          )}
+          <SquarePen className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={tx("Assistant settings")}
+          title={tx("Assistant settings")}
+          aria-expanded={showSettings}
+          aria-pressed={showSettings}
+          onClick={() => setShowSettings((v) => !v)}
+          className="size-9 text-muted-foreground hover:text-foreground"
+        >
+          <Settings2 className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={onClose}
+          aria-label={tx("Close assistant panel")}
+          title={tx("Close")}
+          className="size-9 text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-4" aria-hidden="true" />
+        </Button>
+      </header>
 
-          <div
-            ref={listRef}
-            onScroll={(e) => {
-              const el = e.currentTarget;
-              atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
-            }}
-            className="min-h-12 flex-1 space-y-3 overflow-y-auto p-3"
-          >
-            {messages.length === 0 && (
-              <div className="flex flex-col items-start gap-2">
-                {starters.map((question) => (
-                  <Button
-                    key={question}
-                    variant="outline"
-                    size="sm"
-                    className="h-auto max-w-full whitespace-normal text-start"
-                    disabled={busy || remaining === 0}
-                    onClick={() => void send(question)}
-                  >
-                    {question}
-                  </Button>
-                ))}
-              </div>
-            )}
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                aria-live={m.role === "assistant" ? "polite" : "off"}
-                aria-atomic
-                className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
-              >
-                <div
-                  className={`max-w-[85%] whitespace-pre-wrap rounded-lg px-3 py-2 text-sm ${
-                    m.role === "user"
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-foreground"
-                  }`}
-                >
-                  {m.role === "assistant" ? <BoldText text={m.content} /> : m.content}
-                  {m.role === "assistant" && m.refs && m.refs.length > 0 && (
-                    <div className="mt-1.5 flex flex-wrap gap-1 text-xs">
-                      <span className="text-muted-foreground">{tx("Radar sources:")}</span>
-                      {m.refs.map((r) => (
-                        <a
-                          key={r.id}
-                          href={r.href}
-                          className="rounded border border-border px-1.5 underline"
-                        >
-                          {r.name}
-                        </a>
-                      ))}
-                    </div>
-                  )}
-                  {m.role === "assistant" && m.evidence === false && (
-                    <div className="mt-1.5 text-xs text-muted-foreground">
-                      {tx("No matching radar item — no radar evidence for this answer.")}
-                    </div>
-                  )}
-                  {m.role === "assistant" && m.evidence && !m.refs?.length && (
-                    <div className="mt-1.5 text-xs text-muted-foreground">
-                      {tx("The answer cited no specific item; verify on the radar.")}
-                    </div>
-                  )}
-                  {m.role === "assistant" && m.logId && (
-                    <div className="mt-1.5 flex gap-1">
-                      {([1, -1] as const).map((r) => (
-                        <Button
-                          variant="ghost"
-                          key={r}
-                          aria-label={r === 1 ? tx("Helpful") : tx("Not helpful")}
-                          aria-pressed={m.rating === r}
-                          disabled={!!m.rating}
-                          onClick={() => {
-                            if (!m.logId) return;
-                            const gen = genRef.current;
-                            setMessages((all) =>
-                              all.map((x) => (x.id === m.id ? { ...x, rating: r } : x)),
-                            );
-                            const logId = m.logId;
-                            void submitAnswerRating(
-                              () => rate({ data: { logId, rating: r } }),
-                              () => {
-                                if (!mounted.current || genRef.current !== gen) return;
-                                setMessages((all) =>
-                                  all.map((x) => (x.id === m.id ? { ...x, rating: m.rating } : x)),
-                                );
-                                setError(tx("Could not save feedback. Please try again."));
-                              },
-                            );
-                          }}
-                          className={`rounded p-1 ${m.rating === r ? "text-primary" : "text-muted-foreground hover:text-foreground"} disabled:cursor-default`}
-                        >
-                          {r === 1 ? (
-                            <ThumbsUp className="size-3.5" />
-                          ) : (
-                            <ThumbsDown className="size-3.5" />
-                          )}
-                        </Button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {busy && (
-              <div className="flex justify-start" role="status" aria-live="polite">
-                <div className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
-                  {phase?.phase === "generating"
-                    ? tx("Writing the answer…")
-                    : phase?.phase === "finalizing"
-                      ? tx("Recording usage…")
-                      : tx("Typing…")}
-                  {phase?.via === "fallback" && (
-                    <span className="mt-0.5 block text-xs">{tx("Slower connection")}</span>
-                  )}
-                </div>
-              </div>
-            )}
-            {stopped && !busy && (
-              <p role="status" className="text-center text-xs text-muted-foreground">
-                {tx("Stopped. No answer was added for this question.")}
-              </p>
-            )}
-            {error && <p className="text-center text-xs text-destructive">{error}</p>}
-          </div>
-
-          {remaining === 0 && (
-            <p className="shrink-0 px-3 py-2 text-xs text-muted-foreground">
-              {tx("Daily allowance used. Resets at {time}.", {
-                time: fmtDate(resetAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: "UTC",
-                }),
-              })}
-            </p>
-          )}
-          {storageFailed && (
-            <p
-              role="status"
-              className="shrink-0 border-t border-border px-3 py-1.5 text-xs text-muted-foreground"
+      {showSettings && (
+        <div className="shrink-0 space-y-3 border-b border-border bg-muted/40 px-4 py-3 text-xs text-muted-foreground">
+          <div className="space-y-1.5">
+            <label
+              htmlFor={`assistant-storage-${userId}`}
+              className="block text-sm font-medium text-foreground"
             >
+              {tx("Conversation storage")}
+            </label>
+            <select
+              id={`assistant-storage-${userId}`}
+              value={persistence}
+              disabled={busy}
+              aria-describedby={`assistant-storage-help-${userId}`}
+              onChange={(event) => choosePersistence(parseHistoryPreference(event.target.value))}
+              className="h-10 w-full rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+            >
+              <option value="persistent">{tx("Keep in this browser (default)")}</option>
+              <option value="session">{tx("This session only")}</option>
+            </select>
+            <p id={`assistant-storage-help-${userId}`}>
+              {busy
+                ? tx("Finish or stop the current answer before changing storage.")
+                : tx(
+                    "Applies to future storage for your account on this browser. Changing it never deletes existing saved history.",
+                  )}{" "}
               {tx(
-                "Browser storage is unavailable. New messages will remain only while this page stays open.",
+                "Each option keeps its own conversation; switching shows that option's messages and copies nothing between them.",
               )}
             </p>
-          )}
-          {/* The only shrinkable block: when open on a short screen it scrolls instead of pushing
-              the question box and Send/Stop out of the panel. */}
-          <details className="min-h-0 shrink overflow-y-auto border-t border-border text-xs text-muted-foreground">
-            <summary className="min-h-9 cursor-pointer px-3 py-2.5 font-medium text-foreground">
-              {tx("Conversation storage")}
-            </summary>
-            <div className="space-y-2 px-3 pb-3">
-              <label htmlFor={`assistant-storage-${userId}`} className="block font-medium">
-                {tx("Future storage for this account")}
-              </label>
-              <select
-                id={`assistant-storage-${userId}`}
-                value={persistence}
-                disabled={busy}
-                aria-describedby={`assistant-storage-help-${userId}`}
-                onChange={(event) => choosePersistence(parseHistoryPreference(event.target.value))}
-                className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
-              >
-                <option value="persistent">{tx("Keep in this browser (default)")}</option>
-                <option value="session">{tx("This session only")}</option>
-              </select>
-              <p id={`assistant-storage-help-${userId}`}>
-                {busy
-                  ? tx("Finish or stop the current answer before changing storage.")
-                  : tx(
-                      "Applies to future storage for your account on this browser. Changing it never deletes existing saved history.",
-                    )}{" "}
-                {tx(
-                  "Each option keeps its own conversation; switching shows that option's messages and copies nothing between them.",
-                )}
-              </p>
-            </div>
-          </details>
-          <div className="flex shrink-0 items-end gap-2 border-t border-border p-2">
-            <textarea
-              ref={inputRef}
-              aria-label={tx("Assistant question")}
-              value={input}
-              disabled={busy || blockedUntil > 0 || remaining === 0}
-              maxLength={2000}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send();
-                }
-              }}
-              rows={1}
-              placeholder={tx("Type your question…")}
-              className="max-h-24 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-            />
-            {busy ? (
-              <Button
-                variant="outline"
-                aria-label={tx("Stop answer and cancel request")}
-                onClick={() => {
-                  setStoppedKey(conv.key);
-                  abortRef.current?.abort();
-                }}
-              >
-                <Square className="size-4" />
-                {tx("Stop")}
-              </Button>
-            ) : (
-              <Button
-                onClick={() => void send()}
-                disabled={busy || blockedUntil > 0 || remaining === 0 || !input.trim()}
-                aria-label={tx("Send")}
-                className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground disabled:opacity-50"
-              >
-                <Send className="size-4" />
-              </Button>
-            )}
           </div>
+          <AiUsagePolicy />
         </div>
       )}
-    </>
+
+      {busy && (
+        <p
+          role="status"
+          className="shrink-0 border-b border-border bg-muted/40 px-4 py-1.5 text-xs text-muted-foreground"
+        >
+          {tx("Close keeps this request running. Stop cancels it.")}
+        </p>
+      )}
+
+      <div
+        ref={listRef}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="assistant-list min-h-12 flex-1 space-y-4 overflow-y-auto px-4 py-4"
+      >
+        {messages.length === 0 && (
+          <div className="flex flex-col gap-4 pt-2">
+            <div className="flex items-start gap-2.5">
+              <ArchyAvatar className="size-8" />
+              <div className="rounded-2xl rounded-ss-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
+                {tx(
+                  "Hi, I'm Archy. Ask me which technologies to use, what changed on the radar, or why something is on Hold.",
+                )}
+              </div>
+            </div>
+            {starters.length > 0 && (
+              <div className="ps-10">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">{tx("Try asking")}</p>
+                <ul className="flex flex-col gap-2">
+                  {starters.map((question) => (
+                    <li key={question}>
+                      <button
+                        type="button"
+                        disabled={!canAsk}
+                        onClick={() => void send(question)}
+                        className="flex w-full items-start gap-2 rounded-xl border border-border bg-background px-3 py-2 text-start text-sm text-foreground transition-colors hover:border-primary/50 hover:bg-primary/5 disabled:opacity-50"
+                      >
+                        <Sparkles className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                        {question}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+        {messages.map((m) =>
+          m.role === "user" ? (
+            <div key={m.id} aria-atomic className="flex justify-end">
+              <div className="max-w-[82%] whitespace-pre-wrap break-words rounded-2xl rounded-se-md bg-primary px-3.5 py-2.5 text-sm leading-relaxed text-primary-foreground shadow-sm">
+                {m.content}
+              </div>
+            </div>
+          ) : (
+            <div key={m.id} aria-live="polite" aria-atomic className="flex items-start gap-2.5">
+              <ArchyAvatar className="size-8" />
+              <div className="min-w-0 max-w-[85%] space-y-2">
+                <div className="whitespace-pre-wrap break-words rounded-2xl rounded-ss-md bg-muted px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
+                  <BoldText text={m.content} />
+                </div>
+                {m.refs && m.refs.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="text-muted-foreground">{tx("Radar sources:")}</span>
+                    {m.refs.map((r) => (
+                      <a
+                        key={r.id}
+                        href={r.href}
+                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 font-medium text-foreground hover:border-primary/50 hover:text-primary"
+                      >
+                        <CircleDot className="size-3 text-primary" aria-hidden />
+                        {r.name}
+                      </a>
+                    ))}
+                  </div>
+                )}
+                {m.evidence === false && (
+                  <p className="text-xs text-muted-foreground">
+                    {tx("No matching radar item — no radar evidence for this answer.")}
+                  </p>
+                )}
+                {m.evidence && !m.refs?.length && (
+                  <p className="text-xs text-muted-foreground">
+                    {tx("The answer cited no specific item; verify on the radar.")}
+                  </p>
+                )}
+                {m.logId && (
+                  <div className="flex items-center gap-0.5">
+                    {([1, -1] as const).map((r) => (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        key={r}
+                        aria-label={r === 1 ? tx("Helpful") : tx("Not helpful")}
+                        title={r === 1 ? tx("Helpful") : tx("Not helpful")}
+                        aria-pressed={m.rating === r}
+                        disabled={!!m.rating}
+                        onClick={() => {
+                          if (!m.logId) return;
+                          const gen = genRef.current;
+                          setMessages((all) =>
+                            all.map((x) => (x.id === m.id ? { ...x, rating: r } : x)),
+                          );
+                          const logId = m.logId;
+                          void submitAnswerRating(
+                            () => rate({ data: { logId, rating: r } }),
+                            () => {
+                              if (!mounted.current || genRef.current !== gen) return;
+                              setMessages((all) =>
+                                all.map((x) => (x.id === m.id ? { ...x, rating: m.rating } : x)),
+                              );
+                              setError(tx("Could not save feedback. Please try again."));
+                            },
+                          );
+                        }}
+                        className={`size-7 ${m.rating === r ? "text-primary" : "text-muted-foreground hover:text-foreground"} disabled:cursor-default`}
+                      >
+                        {r === 1 ? (
+                          <ThumbsUp className="size-3.5" />
+                        ) : (
+                          <ThumbsDown className="size-3.5" />
+                        )}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ),
+        )}
+        {busy && (
+          <div className="flex items-start gap-2.5" role="status" aria-live="polite">
+            <ArchyAvatar className="size-8" />
+            <div className="rounded-2xl rounded-ss-md bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <span className="assistant-dots" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                {phase?.phase === "generating"
+                  ? tx("Writing the answer…")
+                  : phase?.phase === "finalizing"
+                    ? tx("Recording usage…")
+                    : tx("Typing…")}
+              </span>
+              {phase?.via === "fallback" && (
+                <span className="mt-0.5 block text-xs">{tx("Slower connection")}</span>
+              )}
+            </div>
+          </div>
+        )}
+        {stopped && !busy && (
+          <p role="status" className="text-center text-xs text-muted-foreground">
+            {tx("Stopped. No answer was added for this question.")}
+          </p>
+        )}
+        {error && (
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-center text-xs text-destructive"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+
+      {remaining === 0 && (
+        <p className="shrink-0 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+          {tx("Daily allowance used. Resets at {time}.", {
+            time: fmtDate(resetAt, {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "UTC",
+            }),
+          })}
+        </p>
+      )}
+      {storageFailed && (
+        <p
+          role="status"
+          className="shrink-0 border-t border-border px-4 py-1.5 text-xs text-muted-foreground"
+        >
+          {tx(
+            "Browser storage is unavailable. New messages will remain only while this page stays open.",
+          )}
+        </p>
+      )}
+
+      {/* Composer: one rounded field with the send/stop control inside it. */}
+      <div className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-3">
+        <div className="flex items-end gap-2 rounded-xl border border-input bg-background p-1.5 ps-3 shadow-sm focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
+          <textarea
+            ref={inputRef}
+            aria-label={tx("Assistant question")}
+            value={input}
+            disabled={busy || blockedUntil > 0 || remaining === 0}
+            maxLength={2000}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            rows={1}
+            placeholder={tx("Ask Archy about the radar…")}
+            className="max-h-28 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          />
+          {busy ? (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={tx("Stop answer and cancel request")}
+              onClick={() => {
+                setStoppedKey(conv.key);
+                abortRef.current?.abort();
+              }}
+              className="h-9"
+            >
+              <Square className="size-3.5" />
+              {tx("Stop")}
+            </Button>
+          ) : (
+            <Button
+              size="icon"
+              onClick={() => void send()}
+              disabled={busy || blockedUntil > 0 || remaining === 0 || !input.trim()}
+              aria-label={tx("Send")}
+              title={tx("Send")}
+              className="size-9 shrink-0"
+            >
+              <ArrowUp className="size-4" />
+            </Button>
+          )}
+        </div>
+        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+          {tx(
+            "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
+          )}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+/** Small round portrait of Archy used in the header and next to answers. */
+function ArchyAvatar({ className = "" }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`assistant-avatar relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`}
+    >
+      <img src={MEDIA.archyHero} alt="" draggable={false} className="size-full object-cover" />
+    </span>
   );
 }
