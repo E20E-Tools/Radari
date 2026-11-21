@@ -24,8 +24,23 @@ export const ARCHY_MOVES = {
   Sport: { repetitions: 5, ms: 4100 },
 } as const;
 export type ArchyMove = keyof typeof ARCHY_MOVES;
-/** Event the assistant panel sends while it prepares an answer ({ thinking: boolean }). */
+/**
+ * Event other parts of the site send to Archy: { thinking: boolean } while the assistant
+ * prepares an answer, or { move } to react once (celebrate an approval, wave at a new request).
+ */
 export const ARCHY_MOOD_EVENT = "archy:mood";
+export type ArchyReaction = "Hop" | "Wave" | ArchyMove;
+/** Ask Archy to play one move now (ignored when he is busy, hidden or motion is reduced). */
+export function archyReact(move: ArchyReaction): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(ARCHY_MOOD_EVENT, { detail: { move } }));
+}
+/** Pages where Archy studies along once per visit. */
+export function pageMove(pathname: string): ArchyMove | null {
+  if (/^\/manage\/report|^\/(trends|history|timeline|compare)\b/.test(pathname)) return "Study";
+  if (/^\/dashboard\b/.test(pathname)) return "Exercise";
+  return null;
+}
 /** Picks the idle move for the n-th quiet period, cycling through all of them. */
 export function idleMove(n: number): ArchyMove {
   const all = Object.keys(ARCHY_MOVES) as ArchyMove[];

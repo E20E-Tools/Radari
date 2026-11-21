@@ -61,6 +61,9 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { AttachmentList, StatusBadge } from "./RequestBits";
 import { RequestTracker } from "./RequestTracker";
 import { RequestImpact } from "./RequestImpact";
+import { AskArchyMenu } from "@/components/AskArchyMenu";
+import { requestQuestions } from "@/lib/assistant-prompt";
+import { archyReact } from "@/components/archy/archy-greeting";
 import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
@@ -111,7 +114,10 @@ export function RequestDetail({
             </p>
           </div>
         </div>
-        <StatusBadge status={status} />
+        <div className="flex items-center gap-2">
+          <AskArchyMenu questions={requestQuestions(p.name, r.kind)} />
+          <StatusBadge status={status} />
+        </div>
       </header>
 
       <RequestTracker r={r} sla={sla} />
@@ -631,6 +637,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
           },
         });
       toast.success(tx("{action} — done.", { action: tl(meta!.label) }));
+      if (choice === "approve" || choice === "approve_changes") archyReact("Hop");
       setChoice(null);
       await qc.invalidateQueries({ queryKey: ["technology-requests"] });
       await qc.invalidateQueries({ queryKey: ["request-committee", r.id] });

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { archyReact } from "@/components/archy/archy-greeting";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -234,7 +235,10 @@ export function NewRequestWizard({
             n: failed,
           }),
         );
-      else toast.success(editing ? tx("Request updated.") : tx("Request submitted."));
+      else {
+        toast.success(editing ? tx("Request updated.") : tx("Request submitted."));
+        if (!editing) archyReact("Wave");
+      }
       onDone(id);
     } catch (e) {
       setError(

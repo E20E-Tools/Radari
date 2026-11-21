@@ -16,3 +16,29 @@ export function askAssistantAbout(name: string, target: EventTarget = window): v
   const detail: AskAssistantDetail = { question: technologyQuestion(name) };
   target.dispatchEvent(new CustomEvent(ASK_ASSISTANT_EVENT, { detail }));
 }
+
+/** Opens the assistant with any question prefilled (the person still presses Send). */
+export function askAssistant(question: string, target: EventTarget = window): void {
+  const detail: AskAssistantDetail = { question };
+  target.dispatchEvent(new CustomEvent(ASK_ASSISTANT_EVENT, { detail }));
+}
+
+/** Suggested questions for the page the person is on. */
+export function technologyQuestions(name: string): string[] {
+  return [
+    technologyQuestion(name),
+    `What are the risks of using ${name}, and what should we check before adopting it?`,
+    `Which alternatives to ${name} are on the radar, and how do they compare?`,
+    `Which technologies and teams depend on ${name}?`,
+  ];
+}
+
+export function requestQuestions(name: string, kind: string): string[] {
+  const what =
+    kind === "add" ? `adding ${name}` : kind === "remove" ? `removing ${name}` : `${name}`;
+  return [
+    `Summarise the request about ${what} and what a reviewer should check.`,
+    `What could go wrong if we approve the request about ${what}?`,
+    `Is ${name} similar to anything already on the radar?`,
+  ];
+}

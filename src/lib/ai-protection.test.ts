@@ -206,3 +206,15 @@ describe("radar section questions", () => {
     expect(checkAiScope("What is the capital of France?")).toBe("off_topic");
   });
 });
+
+describe("Ask Archy page questions", () => {
+  test("every suggested question is in scope", async () => {
+    const { technologyQuestions, requestQuestions } = await import("./assistant-prompt");
+    for (const q of [
+      ...technologyQuestions("Apache Kafka"),
+      ...requestQuestions("Kafka Streams", "add"),
+      ...requestQuestions("Apache Kafka", "move"),
+    ])
+      expect(checkAiScope(q, ["Apache Kafka"])).toBeNull();
+  });
+});

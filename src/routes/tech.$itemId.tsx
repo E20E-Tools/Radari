@@ -1,6 +1,8 @@
 import { PageHeading } from "@/components/PageHeading";
 import { FeatureGate, useFeatures } from "@/lib/feature-provider";
 import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
+import { AskArchyMenu } from "@/components/AskArchyMenu";
+import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ItemTeams } from "@/components/ItemTeams";
 import { AdrViewerButton } from "@/components/AdrViewer";
@@ -363,6 +365,9 @@ function TechPage() {
                     {tx("Request change")}
                   </Link>
                 </Button>
+              )}
+              {m.actions.askAssistant && (
+                <AskArchyMenu questions={technologyQuestions(c.name)} className="min-h-11" />
               )}
               <ManageMenu m={m} />
               <Button

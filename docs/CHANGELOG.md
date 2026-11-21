@@ -5,6 +5,8 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Archy reacts: hops when a request is approved, waves when one is sent, studies on report and analysis pages, exercises on the team dashboard (never under reduced motion).
+- "Ask Archy" menu on technology and request pages with questions about that page; opens the chat prefilled, nothing is sent until you press Send.
 - Archy answers questions about radar sections ("What's in Infrastructure?" was refused as off-topic): section names and common technical area words now count as radar topics; unrelated requests are still refused.
 - Change log: plain-language action names, committee/table ids replaced by what they are, and "before → after" for every changed field of technologies and settings (migration 0130).
 - Request detail: "Impact at a glance" (linked technologies, teams using it, link to the technology).

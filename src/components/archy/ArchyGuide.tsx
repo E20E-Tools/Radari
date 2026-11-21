@@ -10,8 +10,12 @@ import {
   ARCHY_MOVES,
   claimWelcome,
   idleMove,
+  archyReact,
+  pageMove,
   type ArchyMove,
+  type ArchyReaction,
 } from "./archy-greeting";
+import { useRouterState } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
 import { loadViewer } from "./archy-viewer";
@@ -325,15 +329,41 @@ export function ArchyGuide({ open, onToggle }: Props) {
     return () => clearTimeout(t);
   }, [bubble, dismiss]);
 
-  // Thinking while the assistant prepares an answer.
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const loadedRef = useRef(loaded);
+  loadedRef.current = loaded;
+
+  // Thinking while the assistant prepares an answer; one-off reactions sent by other pages.
   useEffect(() => {
     const onMood = (e: Event) => {
-      const thinking = !!(e as CustomEvent<{ thinking?: boolean }>).detail?.thinking;
+      const detail = (e as CustomEvent<{ thinking?: boolean; move?: ArchyReaction }>).detail;
+      if (detail?.move) {
+        if (reducedRef.current) return;
+        if (detail.move === "Hop") setSparkle((n) => n + 1);
+        if (modeRef.current === "3d" && loadedRef.current)
+          setAnim((a) => (a === "Idle" ? detail.move! : a));
+        else {
+          setTilt(true);
+          setTimeout(() => setTilt(false), 1200);
+        }
+        return;
+      }
+      const thinking = !!detail?.thinking;
       setAnim((a) => (thinking ? "Think" : a === "Think" ? "Idle" : a));
     };
     window.addEventListener(ARCHY_MOOD_EVENT, onMood);
     return () => window.removeEventListener(ARCHY_MOOD_EVENT, onMood);
   }, []);
+
+  // Pages with a fitting move (reports → Study, team dashboard → Exercise), once per visit.
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  useEffect(() => {
+    const move = pageMove(pathname);
+    if (!move) return;
+    const t = setTimeout(() => archyReact(move), 1500);
+    return () => clearTimeout(t);
+  }, [pathname]);
 
   // After a quiet spell: a little move (study, exercise, sport) with the 3D model, else a tilt.
   // Never under reduced motion; never while the panel is open or a clip is playing.
