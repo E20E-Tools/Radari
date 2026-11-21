@@ -33,3 +33,4 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 - Grant at least one person the Cybersecurity approver role (Settings → Permissions); until then nothing can enter Adopt (rule from migration 0131).
 - Monthly report email and scheduled weekly backup are built but switched off and unscheduled; turning them on needs the owner (email provider + schedule).
+- Supabase → Authentication → Password security: turn on leaked-password protection (advisor warning; dashboard setting).

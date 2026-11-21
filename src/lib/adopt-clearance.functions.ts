@@ -57,7 +57,8 @@ export const getAdoptClearance = createServerFn({ method: "GET" })
     if (row) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       const { data: u } = await supabaseAdmin.auth.admin.getUserById(row.approved_by);
-      if (u?.user?.email) approvedBy = u.user.email;
+      // Only the name part of the address, as elsewhere for people other than yourself.
+      if (u?.user?.email) approvedBy = u.user.email.split("@")[0]!;
     }
     return {
       clearance: row

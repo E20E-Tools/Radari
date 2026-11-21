@@ -64,7 +64,7 @@ function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: C
       const [clr, stew, changes] = await Promise.all([
         supabase
           .from("adopt_clearances" as never)
-          .select("approved_at,used_at,note")
+          .select("approved_at,used_at,used_by,note")
           .eq("item_id", item.id),
         supabase
           .from("technology_stewardship")
@@ -80,6 +80,7 @@ function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: C
       ]);
       return {
         clearances: (clr.data ?? []) as {
+          used_by: string | null;
           approved_at: string;
           used_at: string | null;
           note: string;
@@ -111,9 +112,11 @@ function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: C
     out.push({
       date: c.approved_at,
       kind: "clearance",
-      title: c.used_at
-        ? "Cleared for Adopt by cybersecurity (used)"
-        : "Cleared for Adopt by cybersecurity",
+      title: !c.used_at
+        ? "Cleared for Adopt by cybersecurity"
+        : c.used_by
+          ? "Cleared for Adopt by cybersecurity (used)"
+          : "Cleared for Adopt by cybersecurity (replaced)",
       detail: c.note,
     });
   if (extra.data?.lastReviewed)

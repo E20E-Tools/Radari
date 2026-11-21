@@ -58,8 +58,20 @@ export const Route = createFileRoute("/api/public/jobs/monthly-report")({
               }),
             )
           ).filter(Boolean);
-          if (!to.length) return Response.json({ success: true, skipped: "no_recipients" });
+          if (!to.length) {
+            await db
+              .from("notification_outbox")
+              .delete()
+              .eq("event_key", `monthly-report:${month}`);
+            return Response.json({ success: true, skipped: "no_recipients" });
+          }
           const r = await sendEmail({ to, subject: mail.subject, text: mail.text });
+          // A failed send gives the month back, so the next scheduled run can retry it.
+          if (!r.ok)
+            await db
+              .from("notification_outbox")
+              .delete()
+              .eq("event_key", `monthly-report:${month}`);
           return Response.json({ success: r.ok, code: r.code, recipients: to.length });
         });
       },
