@@ -9,6 +9,8 @@ export interface GroupRow {
   description: string | null;
   quadrant_id: string | null;
   auto_created: boolean;
+  /** Members count as Cybersecurity approvers (one such group; it cannot be deleted). */
+  grants_cyber_approval: boolean;
 }
 
 export function usePermGroupList() {
@@ -17,7 +19,7 @@ export function usePermGroupList() {
     queryFn: () =>
       permRead<GroupRow>(
         "perm_groups",
-        "id,name,description,quadrant_id,auto_created",
+        "id,name,description,quadrant_id,auto_created,grants_cyber_approval",
         (q: never) => (q as { order: (c: string) => unknown }).order("name"),
       ),
   });

@@ -8,6 +8,7 @@ export interface PermGroup {
   id: string;
   name: string;
   is_quadrant_group: boolean;
+  grants_cyber_approval: boolean;
 }
 
 /** Loads all groups (admin RLS) once per list render. */
@@ -16,7 +17,7 @@ export function usePermGroups() {
   useEffect(() => {
     supabase
       .from("perm_groups")
-      .select("id,name,is_quadrant_group")
+      .select("id,name,is_quadrant_group,grants_cyber_approval")
       .order("name")
       .then(({ data }) => setGroups((data ?? []) as PermGroup[]));
   }, []);
@@ -111,6 +112,9 @@ export function UserGroupsPicker({
                 {g.name}
                 {g.is_quadrant_group && (
                   <span className="text-xs text-muted-foreground">{tx("(quadrant)")}</span>
+                )}
+                {g.grants_cyber_approval && (
+                  <span className="text-xs text-primary">{tx("(approves Adopt)")}</span>
                 )}
               </label>
             ))}

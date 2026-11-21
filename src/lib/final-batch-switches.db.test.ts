@@ -43,10 +43,6 @@ test("no secret can be stored in AI provider or email server settings", () => {
     run(`INSERT INTO public.ai_provider_settings(id,api_key) VALUES(1,'sk-secret')
     ON CONFLICT(id) DO UPDATE SET api_key='sk-secret'`).ok,
   ).toBe(false);
-  expect(
-    run(`INSERT INTO public.email_server_settings(id,password) VALUES(true,'pw')
-    ON CONFLICT(id) DO UPDATE SET password='pw'`).ok,
-  ).toBe(false);
 });
 test("retired edition functions are not executable by signed-in users", () => {
   const r = run(`SELECT count(*) FROM (VALUES

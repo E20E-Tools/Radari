@@ -1467,48 +1467,6 @@ export type Database = {
         }
         Relationships: []
       }
-      email_server_settings: {
-        Row: {
-          enabled: boolean
-          encryption: string
-          from_email: string
-          from_name: string
-          id: boolean
-          password: string | null
-          smtp_host: string
-          smtp_port: number
-          updated_at: string
-          updated_by: string | null
-          username: string
-        }
-        Insert: {
-          enabled?: boolean
-          encryption?: string
-          from_email?: string
-          from_name?: string
-          id?: boolean
-          password?: string | null
-          smtp_host?: string
-          smtp_port?: number
-          updated_at?: string
-          updated_by?: string | null
-          username?: string
-        }
-        Update: {
-          enabled?: boolean
-          encryption?: string
-          from_email?: string
-          from_name?: string
-          id?: boolean
-          password?: string | null
-          smtp_host?: string
-          smtp_port?: number
-          updated_at?: string
-          updated_by?: string | null
-          username?: string
-        }
-        Relationships: []
-      }
       evaluation_reminder_email_sends: {
         Row: {
           claimed_at: string
@@ -2401,6 +2359,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string | null
+          grants_cyber_approval: boolean
           id: string
           is_quadrant_group: boolean
           name: string
@@ -2412,6 +2371,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          grants_cyber_approval?: boolean
           id?: string
           is_quadrant_group?: boolean
           name: string
@@ -2423,6 +2383,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string | null
+          grants_cyber_approval?: boolean
           id?: string
           is_quadrant_group?: boolean
           name?: string
@@ -3565,30 +3526,6 @@ export type Database = {
           sent_at?: string | null
           summary?: Json | null
           to_ring?: string
-        }
-        Relationships: []
-      }
-      team_webhooks: {
-        Row: {
-          id: number
-          slack_url: string
-          teams_url: string
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          id?: number
-          slack_url?: string
-          teams_url?: string
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          id?: number
-          slack_url?: string
-          teams_url?: string
-          updated_at?: string
-          updated_by?: string | null
         }
         Relationships: []
       }

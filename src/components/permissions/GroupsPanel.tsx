@@ -192,6 +192,11 @@ function GroupItem({
                 {tx("Quadrant")}
               </span>
             )}
+            {group.grants_cyber_approval && (
+              <span className="ms-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+                {tx("Approves Adopt")}
+              </span>
+            )}
           </p>
           <p className="text-xs text-muted-foreground">
             {memberIds.length} {memberIds.length === 1 ? "member" : "members"}
@@ -256,7 +261,14 @@ function GroupItem({
               </Button>
             </div>
           </fieldset>
-          {!group.auto_created && (
+          {group.grants_cyber_approval && (
+            <p className="rounded-lg bg-primary/5 p-3 text-xs text-muted-foreground">
+              {tx(
+                "Members of this group are Cybersecurity approvers: they clear technologies before they can enter Adopt and set Cybersecurity Approval. Admins are not approvers unless they are members. Someone who clears a technology cannot also move it to Adopt themselves.",
+              )}
+            </p>
+          )}
+          {!group.auto_created && !group.grants_cyber_approval && (
             <div className="rounded-lg border border-destructive/40 p-3">
               <p className="text-sm font-medium text-destructive">{tx("Delete group")}</p>
               <p className="text-xs text-muted-foreground">
