@@ -26,6 +26,7 @@ import {
   type Criticality,
   type CyclePolicy,
   type ReviewFilter,
+  REVIEW_FILTERS,
   type ReviewRow,
   type Stewardship,
 } from "@/lib/reviews";
@@ -33,6 +34,10 @@ import {
 export const Route = createFileRoute("/_authenticated/reviews")({
   staticData: { sitemap: false },
   beforeLoad: () => guardFeatureRoute("reviews"),
+  validateSearch: (s: Record<string, unknown>): { filter?: ReviewFilter } =>
+    REVIEW_FILTERS.includes(s["filter"] as ReviewFilter)
+      ? { filter: s["filter"] as ReviewFilter }
+      : {},
   head: () => ({
     meta: [
       { title: "Review calendar — Tech Radar" },
@@ -67,7 +72,7 @@ function ReviewsPage() {
       : policy.data?.installed === false && canEdit;
   const qc = useQueryClient();
   const today = new Date().toISOString().slice(0, 10);
-  const [filter, setFilter] = useState<ReviewFilter>("all");
+  const [filter, setFilter] = useState<ReviewFilter>(Route.useSearch().filter ?? "all");
   const [month, setMonth] = useState(today.slice(0, 7));
   const [editing, setEditing] = useState<ReviewRow | null>(null);
 

@@ -32,6 +32,7 @@ import {
   tallyText,
   type GovItem,
   type GovMeeting,
+  voteResultsText,
 } from "@/lib/gov";
 import { DecisionForm, decisionPayload } from "./DecisionForm";
 import { useGovMutate } from "./query";
@@ -444,7 +445,12 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
           {(meeting.stage === "in_session" ||
             meeting.stage === "minutes" ||
             meeting.stage === "closed") && (
-            <MinutesPanel board={board} meeting={meeting} minutes={detail.data?.minutes ?? null} />
+            <MinutesPanel
+              board={board}
+              meeting={meeting}
+              minutes={detail.data?.minutes ?? null}
+              voteText={voteResultsText(agenda, detail.data?.tallies ?? {})}
+            />
           )}
         </div>
 
@@ -651,10 +657,12 @@ function MinutesPanel({
   board,
   meeting,
   minutes,
+  voteText,
 }: {
   board: GovBoard;
   meeting: GovMeeting;
   minutes: Detail["minutes"];
+  voteText: string;
 }) {
   const draft = useServerFn(govAiMinutesDraft);
   const { run, busy } = useGovMutate();
@@ -722,6 +730,18 @@ function MinutesPanel({
             >
               Save minutes
             </Button>
+            {voteText && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={body.includes(voteText)}
+                onClick={() =>
+                  setBody((b) => (b.trim() ? `${b.trimEnd()}\n\n${voteText}` : voteText))
+                }
+              >
+                Insert vote results
+              </Button>
+            )}
             {canApprove && (
               <Button
                 size="sm"

@@ -253,6 +253,10 @@ export const FEATURES: readonly FeatureDefinition[] = [
     serverFns: ["getHomeLayout", "saveHomeLayout"],
   }),
   feature("backups", "content", "Backups", [], { core: true }),
+  feature("scheduled_backup", "content", "Scheduled weekly backup", [], {
+    dependsOn: ["backups"],
+    jobs: ["/api/public/jobs/radar-backup"],
+  }),
   feature("settings_access", "content", "Settings & menu administration", ["/manage"], {
     core: true,
   }),

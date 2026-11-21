@@ -57,7 +57,16 @@ export async function runAssistant(
   const loaded = await loadAssistantItems(context.supabase, today);
   if (!loaded) return { ok: false, error: budgetMessage("provider_unavailable") };
   const scopeItems = loaded;
-  const names = [...scopeItems.map((i) => i.name), ...factNames(scopeItems)];
+  // Section (quadrant) names are radar vocabulary too: "What's in Infrastructure?" is in scope.
+  const { data: catRow } = await context.supabase
+    .from("radar_config")
+    .select("value")
+    .eq("key", "categories")
+    .maybeSingle();
+  const sectionNames = (Array.isArray(catRow?.value) ? catRow.value : [])
+    .map((c) => (c && typeof c === "object" && "name" in c ? String(c["name"]) : ""))
+    .filter(Boolean);
+  const names = [...scopeItems.map((i) => i.name), ...factNames(scopeItems), ...sectionNames];
   // Recognize aliases/typos only for actual public item names; explicit unsafe/mixed requests
   // still go through the unchanged scope guard and every history turn is screened.
   const queryTokens = (data.messages.at(-1)?.content ?? "").split(/[^\p{L}\p{N}]+/u);

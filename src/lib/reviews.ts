@@ -76,6 +76,14 @@ export function buildRows(items: RadarItem[], stew: Stewardship[], today: string
 }
 
 export type ReviewFilter = "all" | "overdue" | "ownerless" | "due30" | "retiring" | "unscheduled";
+export const REVIEW_FILTERS: readonly ReviewFilter[] = [
+  "all",
+  "overdue",
+  "ownerless",
+  "due30",
+  "retiring",
+  "unscheduled",
+];
 export function filterRows(rows: ReviewRow[], f: ReviewFilter, today: string): ReviewRow[] {
   switch (f) {
     case "overdue":

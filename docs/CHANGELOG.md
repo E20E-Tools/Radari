@@ -5,6 +5,12 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Archy answers questions about radar sections ("What's in Infrastructure?" was refused as off-topic): section names and common technical area words now count as radar topics; unrelated requests are still refused.
+- Change log: plain-language action names, committee/table ids replaced by what they are, and "before → after" for every changed field of technologies and settings (migration 0130).
+- Request detail: "Impact at a glance" (linked technologies, teams using it, link to the technology).
+- Settings home: "Ownership and reviews" (review overdue, no owner) opening the review calendar on that filter.
+- Committee minutes: "Insert vote results" adds each agenda item's tally and result.
+- Scheduled weekly radar backup (keeps the newest 8): job /api/public/jobs/radar-backup and switch "Scheduled weekly backup", OFF and not scheduled until the owner approves.
 - A page left open across a deploy reloads itself once when it asks for code files from the old version (was "This section could not load").
 - Accessibility pass (WCAG 2.2 AA): skip-to-content link; home page heading; red text and red badges darkened in light mode (were ~3.3:1); chart legend labels use body text colour (were as low as 1.5:1); visible keyboard focus on dependency-map nodes. Checked light and dark on 17 pages: no unlabeled controls or fields.
 - Committee calendar (meetings, open item deadlines, action due dates) on GovCom → Meetings; request templates (replace a tool, promote after trial, retire, correct guidance); Settings → System → Change log (activity log with people/workflow/system filters and search).

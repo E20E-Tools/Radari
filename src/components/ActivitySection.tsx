@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useI18n } from "@/lib/i18n";
 import { safeCsvCell } from "@/lib/item-field-rules";
 import { Button } from "@/components/ui/button";
+import { activityChanges, activityLabel, activityTarget } from "@/lib/activity-labels";
 
 interface Row {
   id: string;
@@ -23,23 +24,8 @@ interface AuthRow {
   source: string;
 }
 
-const LABELS: Record<string, [string, string]> = {
-  sign_in: ["Signed in (unverified browser signal)", "Signed in (unverified browser signal)"],
-  "admin.denied": ["Refused admin attempt", "Refused admin attempt"],
-  "audit.export": ["Exported audit log", "Exported audit log"],
-  "audit.prune": ["Removed expired log rows", "Removed expired log rows"],
-  "user.delete": ["Deleted account", "Deleted account"],
-  "radar_items.insert": ["Added technology", "Added technology"],
-  "radar_items.update": ["Edited technology", "Edited technology"],
-  "radar_items.delete": ["Deleted technology", "Deleted technology"],
-  "radar_items.ring_move": ["Moved ring", "Moved ring"],
-  "radar_config.insert": ["Changed radar setting", "Changed radar setting"],
-  "radar_config.update": ["Changed radar setting", "Changed radar setting"],
-  "radar_config.delete": ["Removed radar setting", "Removed radar setting"],
-};
-
 export function ActivitySection() {
-  const { tx } = useI18n();
+  const { tx, tl } = useI18n();
   const [rows, setRows] = useState<Row[]>([]);
   const [filter, setFilter] = useState("all");
   const [auth, setAuth] = useState<AuthRow[]>([]);
@@ -120,7 +106,7 @@ export function ActivitySection() {
     return (
       area &&
       (!text ||
-        [r.email, r.action, r.target, r.details].some((v) =>
+        [r.email, r.action, activityLabel(r.action), r.target, r.details].some((v) =>
           (v ?? "").toLowerCase().includes(text),
         ))
     );
@@ -187,7 +173,7 @@ export function ActivitySection() {
                   </td>
                   <td className="p-2">{r.email ?? "—"}</td>
                   <td className="p-2">
-                    {(LABELS[r.action]?.[0] ?? "") || r.action}
+                    {tl(activityLabel(r.action))}
                     {r.outcome !== "success" && (
                       <span className="ms-2 rounded bg-destructive/15 px-1 text-xs text-destructive">
                         {r.outcome === "denied" ? "denied" : "failed"}
@@ -195,10 +181,7 @@ export function ActivitySection() {
                     )}
                   </td>
                   <td className="p-2">
-                    {r.target ?? ""}
-                    {r.details && (
-                      <span className="ms-2 text-xs text-muted-foreground">{r.details}</span>
-                    )}
+                    <ActivityDetail target={r.target} details={r.details} />
                   </td>
                 </tr>
               ))}
@@ -229,5 +212,35 @@ export function ActivitySection() {
         </p>
       )}
     </section>
+  );
+}
+
+function ActivityDetail({ target, details }: { target: string | null; details: string | null }) {
+  const { tx } = useI18n();
+  const { summary, changes } = activityChanges(details);
+  const name = activityTarget(target);
+  return (
+    <div className="min-w-0 max-w-xl">
+      {name && <span className="font-medium">{name}</span>}
+      {summary && <span className="ms-2 text-xs text-muted-foreground">{summary}</span>}
+      {changes.length > 0 && (
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-primary">
+            {tx("{n} fields changed — before → after", { n: changes.length })}
+          </summary>
+          <ul className="mt-1 space-y-0.5 text-muted-foreground">
+            {changes.map((c) => {
+              const k = c.indexOf(": ");
+              return (
+                <li key={c} className="break-words">
+                  <span className="font-medium text-foreground">{c.slice(0, k)}</span>
+                  {c.slice(k)}
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

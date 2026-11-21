@@ -615,3 +615,19 @@ export function govErrorText(message: string | undefined | null): string {
     return "You do not have permission for this committee action.";
   return m.length > 300 ? `${m.slice(0, 297)}…` : m;
 }
+
+/** Plain-text vote results for the minutes: one line per agenda item that has votes. */
+export function voteResultsText(
+  agenda: readonly Pick<GovItem, "id" | "ref" | "title">[],
+  tallies: Readonly<Record<string, Tally>>,
+): string {
+  const lines = agenda.flatMap((i) => {
+    const t = tallies[i.id];
+    if (!t || t.for + t.against + t.abstain === 0) return [];
+    const result = !t.quorum_met ? "no quorum" : t.passed ? "passed" : "not passed";
+    return [
+      `- GOV-${i.ref} ${i.title}: ${t.for} for, ${t.against} against, ${t.abstain} abstained — ${result}.`,
+    ];
+  });
+  return lines.length ? `Vote results\n${lines.join("\n")}` : "";
+}

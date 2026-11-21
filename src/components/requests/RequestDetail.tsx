@@ -60,6 +60,7 @@ import {
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { AttachmentList, StatusBadge } from "./RequestBits";
 import { RequestTracker } from "./RequestTracker";
+import { RequestImpact } from "./RequestImpact";
 import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
@@ -114,6 +115,8 @@ export function RequestDetail({
       </header>
 
       <RequestTracker r={r} sla={sla} />
+
+      {r.item_id && r.kind !== "add" && <RequestImpact itemId={r.item_id} />}
 
       {status === "needs_info" && <ReturnedBanner request={r} own={own} />}
 

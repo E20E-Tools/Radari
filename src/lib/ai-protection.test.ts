@@ -193,3 +193,16 @@ describe("FIX-04 history screening", () => {
     expect(out.at(-1)?.content.startsWith("7 ")).toBe(true);
   });
 });
+
+describe("radar section questions", () => {
+  test("asking what is in a section is in scope", () => {
+    expect(checkAiScope("What's in Infrastructure?")).toBeNull();
+    expect(checkAiScope("What's in App & DevOps?", ["App & DevOps"])).toBeNull();
+    expect(checkAiScope("Show me Data & AI")).toBeNull();
+    expect(checkAiScope("anything new in cyber security?")).toBeNull();
+  });
+  test("unrelated requests are still refused", () => {
+    expect(checkAiScope("Write a poem about the sea")).toBe("off_topic");
+    expect(checkAiScope("What is the capital of France?")).toBe("off_topic");
+  });
+});
