@@ -208,3 +208,17 @@ export function looksLikeChange(text: string): boolean {
 }
 
 export type ToolResult<T> = { ok: true; value: T } | { ok: false; error: string };
+
+// Move request reasons: AI drafts the three parts (why now, evidence, what changes).
+export interface MoveReasonDraft {
+  why: string;
+  evidence: string;
+  impact: string;
+  questions: string[];
+}
+export const MOVE_REASON_SCHEMA = obj(["why", "evidence", "impact", "questions"], {
+  why: str,
+  evidence: str,
+  impact: str,
+  questions: strList,
+});

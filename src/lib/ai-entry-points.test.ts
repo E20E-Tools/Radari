@@ -188,6 +188,12 @@ const SCHEMA_REPLY: Record<string, string> = {
     ring: "adopt",
     reason: "Proven.",
   }),
+  move_reason: JSON.stringify({
+    why: "The pilot finished.",
+    evidence: "[pilot results]",
+    impact: "Teams adopt it for new work.",
+    questions: [],
+  }),
   draft_check: JSON.stringify({
     ready: false,
     missing: ["Licence and cost"],
@@ -498,6 +504,14 @@ const ENTRIES: Entry[] = [
         changes: "",
       },
     },
+    model: "configured",
+  },
+  {
+    name: "aiMoveReason",
+    fn: mods.tools.aiMoveReason as never,
+    feature: "ai_classify",
+    guards: ["ai_classify"],
+    data: { requestId: rid, itemId: "t1", toRing: "adopt", notes: "Pilot finished" },
     model: "configured",
   },
   {

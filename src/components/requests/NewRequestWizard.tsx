@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { archyReact } from "@/components/archy/archy-greeting";
+import { MoveReasonFields } from "./MoveReasonFields";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
@@ -568,18 +569,28 @@ export function NewRequestWizard({
             </fieldset>
           )}
 
-          <label className="block text-sm font-medium">
-            {d.kind === "remove" ? tx("Why should it be removed?") : tx("Why is this needed?")}
-            <textarea
-              id="f-reason"
-              className={`${fieldClass} min-h-20`}
-              maxLength={LONG_MAX}
+          {d.kind === "move" ? (
+            <MoveReasonFields
               value={d.reason}
-              onChange={(e) => set("reason", e.target.value)}
-              {...fieldProps("reason")}
+              onChange={(v) => set("reason", v)}
+              itemId={d.itemId}
+              toRing={d.ring}
+              error={errors.reason}
             />
-            <FieldError id="err-reason" msg={errors.reason} />
-          </label>
+          ) : (
+            <label className="block text-sm font-medium">
+              {d.kind === "remove" ? tx("Why should it be removed?") : tx("Why is this needed?")}
+              <textarea
+                id="f-reason"
+                className={`${fieldClass} min-h-20`}
+                maxLength={LONG_MAX}
+                value={d.reason}
+                onChange={(e) => set("reason", e.target.value)}
+                {...fieldProps("reason")}
+              />
+              <FieldError id="err-reason" msg={errors.reason} />
+            </label>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               {tx("Your name")}

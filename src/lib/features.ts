@@ -237,7 +237,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("ai_classify", "ai", "Smart classification", [], {
     dependsOn: ["ai"],
-    serverFns: ["suggestPlacement", "adviseOnRequest", "adviseOnDraft", "checkRequestDraft"],
+    serverFns: [
+      "suggestPlacement",
+      "adviseOnRequest",
+      "adviseOnDraft",
+      "checkRequestDraft",
+      "aiMoveReason",
+    ],
   }),
   feature("excel_import", "content", "Excel import"),
   feature("demo_data", "content", "Demo data snapshots & import"),

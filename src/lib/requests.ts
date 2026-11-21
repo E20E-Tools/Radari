@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { composeMoveReason, moveReasonError } from "./move-reason";
 import { RINGS, type RingId } from "./radar-types";
 import type { TechnologyRequest } from "./technology-requests";
 import { enTr, type Tr } from "./i18n";
@@ -181,6 +182,10 @@ export function validateDetails(d: RequestDraft, items: ItemRef[]): DraftErrors 
         e[`changes.${k as EditField}`] = `Must be at most ${LONG_MAX} characters.`;
   }
   req(e, "reason", d.reason, LONG_MAX, "Reason");
+  if (!e.reason && d.kind === "move") {
+    const m = moveReasonError(d.reason);
+    if (m) e.reason = m;
+  }
   req(e, "requesterName", d.requesterName, SHORT_MAX, "Your name");
   req(e, "department", d.department, SHORT_MAX, "Department");
   return e;
@@ -232,6 +237,10 @@ export const requestSubmitSchema = z
     const issue = (message: string, path: (string | number)[]) =>
       ctx.addIssue({ code: z.ZodIssueCode.custom, message, path });
     if (v.kind !== "add" && !v.itemId) issue("Select a technology", ["itemId"]);
+    if (v.kind === "move") {
+      const m = moveReasonError(p.reason);
+      if (m) issue(m, ["payload", "reason"]);
+    }
     if (v.kind === "add" || v.kind === "move") {
       if (!p.ring) issue("Choose a ring", ["payload", "ring"]);
       if (!p.description) issue("Description is required", ["payload", "description"]);
@@ -738,8 +747,12 @@ export const REQUEST_TEMPLATES: {
     line: "Move a technology to Adopt once it has proven itself.",
     kind: "move",
     ring: "adopt",
-    reason:
-      "Trialled in [PROJECTS] since [DATE]. Results: [RESULTS]. Support and licence are settled: [DETAILS]. We recommend it as the default for [USE CASE].",
+    reason: composeMoveReason({
+      why: "It has proven itself in trial and should become the default for [USE CASE].",
+      evidence:
+        "Trialled in [PROJECTS] since [DATE]. Results: [RESULTS]. Support and licence settled: [DETAILS].",
+      impact: "Teams use it for new [USE CASE] work; [EXISTING TOOL] is phased out by [DATE].",
+    }),
   },
   {
     id: "retire",
@@ -747,8 +760,11 @@ export const REQUEST_TEMPLATES: {
     line: "Move a technology to Hold and plan its replacement.",
     kind: "move",
     ring: "hold",
-    reason:
-      "[TECHNOLOGY] is [OUTDATED / UNSUPPORTED / A SECURITY RISK] because [REASON]. Replace it with [ALTERNATIVE]. Teams still using it: [TEAMS].",
+    reason: composeMoveReason({
+      why: "It is [OUTDATED / UNSUPPORTED / A SECURITY RISK] because [REASON].",
+      evidence: "[END-OF-SUPPORT DATE, INCIDENTS, VULNERABILITIES OR COSTS].",
+      impact: "Replace it with [ALTERNATIVE]. Teams still using it: [TEAMS]; plan by [DATE].",
+    }),
   },
   {
     id: "guidance",

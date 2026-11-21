@@ -11,6 +11,7 @@ import {
   DRAFT_CHECK_SCHEMA,
   GAP_SCHEMA,
   MAPPING_SCHEMA,
+  MOVE_REASON_SCHEMA,
   PROPOSAL_SCHEMA,
   REVIEW_SCHEMA,
   SEARCH_SCHEMA,
@@ -22,6 +23,7 @@ import {
   type DraftCheck,
   type FollowDigest,
   type GapDrafts,
+  type MoveReasonDraft,
   type ReviewNote,
   type ToolResult,
 } from "./ai-tools";
@@ -389,3 +391,40 @@ export const proposeRadarChange = createServerFn({ method: "POST" })
       };
     },
   );
+
+// ---------- Move requests: draft a clear reason (why now, evidence, what changes) ----------
+export const aiMoveReason = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, featureGuard("ai_classify")])
+  .validator((d: unknown) =>
+    z
+      .object({
+        requestId,
+        itemId: text(200).min(1),
+        toRing: z.enum(["adopt", "trial", "assess", "hold"]),
+        notes: text(3000),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<ToolResult<MoveReasonDraft>> => {
+    await requireAuthRate(context.userId, "ai:aiMoveReason");
+    const { loadRadarContext, catalog, itemFacts, runTool } = await import("./ai-tools.server");
+    const ctx = await loadRadarContext(context.supabase);
+    const item = ctx.items.find((i) => i.id === data.itemId);
+    if (!item) return deny("Technology not found.");
+    return runTool<MoveReasonDraft>({
+      db: context.supabase,
+      userId: context.userId,
+      requestId: data.requestId,
+      schemaName: "move_reason",
+      schema: MOVE_REASON_SCHEMA,
+      userText: `Move ${item.name} to ${data.toRing} on the radar. ${data.notes}`,
+      names: ctx.items.map((i) => i.name),
+      instructions:
+        "Help a person write the reason for a technology radar ring move request, for a reviewer who must approve or reject it. " +
+        "Write three parts, each 2-4 plain sentences: why = why it should move to the target ring now; evidence = the facts that support it; impact = what changes for teams and systems, risks and how they are handled. " +
+        "Use the person's notes and the technology's radar facts. Never invent numbers, results, incidents or names: where a fact is needed but unknown, write a clear placeholder in square brackets, e.g. [pilot results]. " +
+        "questions: up to 4 short questions the person should answer to make the case stronger. " +
+        `Radar for context:\n${catalog(ctx)}`,
+      input: `Technology facts: ${JSON.stringify(itemFacts(item))}\nTarget ring: ${data.toRing}\nPerson's notes: ${data.notes || "(none)"}`,
+    });
+  });
