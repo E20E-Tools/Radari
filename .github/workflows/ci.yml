@@ -30,6 +30,8 @@ jobs:
       - name: Dependency audit (blocking on moderate/high/critical)
         run: bun audit --audit-level=moderate
       - run: bun run build
+      - name: Bundle-size budget (gzip; fails when the browser bundle grows past its limits)
+        run: bun run check:bundle
 
   # Each matrix entry creates its own disposable socket-only DB; no hosted credentials.
   permissions:

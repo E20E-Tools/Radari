@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-21 — Exit plans, escalation, cleanup, CI checks
+
+- Report → Exit plans: every Hold technology shows its replacement, target date, the teams still using it, progress and a status (overdue, no plan, not started, on track, done). Built from stewardship and team usage; no new data.
+- Overdue requests (migration 0135): a request past its stage deadline sends one in-app reminder per request and deadline to its assigned reviewers (or their backup while away), otherwise to admins. Runs when an admin opens Requests; a job route exists but is not scheduled.
+- Settings → System status → Clean up old data: check first (deletes nothing), then remove records past their retention period after a warning. Technologies, requests, decisions and the newest 20 snapshots are never touched; each run is recorded. A job route exists but is not scheduled.
+- CI: bundle-size budget after the build (all JS ≤ 1450 KB gzip, largest chunk ≤ 175 KB, CSS ≤ 50 KB); flow test for move request → cyber clearance → publish to Adopt (12 steps, real database functions); test for escalation and cleanup permissions.
+
 ## 2026-11-20 — Technology details redesign
 
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).

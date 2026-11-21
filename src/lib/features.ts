@@ -261,7 +261,11 @@ export const FEATURES: readonly FeatureDefinition[] = [
     apiRoutes: ["/brand/$file"],
     serverFns: ["getHomeLayout", "saveHomeLayout"],
   }),
-  feature("backups", "content", "Backups", [], { core: true }),
+  feature("backups", "content", "Backups", [], {
+    core: true,
+    serverFns: ["dataCleanup"],
+    jobs: ["/api/public/jobs/data-cleanup"],
+  }),
   feature("scheduled_backup", "content", "Scheduled weekly backup", [], {
     dependsOn: ["backups"],
     jobs: ["/api/public/jobs/radar-backup"],
@@ -344,7 +348,8 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("request_sla", "governance", "Request response-time targets", [], {
     dependsOn: ["requests"],
-    serverFns: ["getRequestSla", "saveRequestSla"],
+    serverFns: ["getRequestSla", "saveRequestSla", "escalateOverdueRequests"],
+    jobs: ["/api/public/jobs/request-escalation"],
   }),
   feature("request_update_email", "governance", "Request update emails", [], {
     defaultOn: false,

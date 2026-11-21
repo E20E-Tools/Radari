@@ -4,6 +4,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Release
 
+- **GitHub Actions is not running** — since at least 21 Nov 2026 every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
 - **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
 
 ## Security and identity
@@ -27,7 +28,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 - **Public holidays** — reminder "working day" ignores Saudi public holidays until an agreed calendar exists. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
-- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests. The committee DB tests in `rls` and `batch-f-requests-teams` still target the V1 `committee_*` objects; the V2 rehearsal is `supabase/tests/gov-v2-flow.sql`.
+- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests. The new `adopt-flow` and `escalation-cleanup` DB tests need objects from migrations 0131–0135, so they also need the refreshed snapshot to pass in CI (they pass on a database with all migrations). The committee DB tests in `rls` and `batch-f-requests-teams` still target the V1 `committee_*` objects; the V2 rehearsal is `supabase/tests/gov-v2-flow.sql`.
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 

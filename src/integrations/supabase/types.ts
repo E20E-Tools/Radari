@@ -4954,6 +4954,8 @@ export type Database = {
         Returns: Json
       }
       radar_scheduled_backup: { Args: never; Returns: string }
+      request_escalate_overdue: { Args: never; Returns: number }
+      data_cleanup: { Args: { _dry_run?: boolean }; Returns: Json }
       review_cover_set: {
         Args: { _backup: string | null; _ends: string | null; _note: string | null; _starts: string | null }
         Returns: undefined

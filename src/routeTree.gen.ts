@@ -60,11 +60,13 @@ import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
 import { Route as ApiPublicJobsAiMonthlyReviewRouteImport } from './routes/api/public/jobs/ai-monthly-review'
 import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/jobs/ai-trends'
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
+import { Route as ApiPublicJobsDataCleanupRouteImport } from './routes/api/public/jobs/data-cleanup'
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
 import { Route as ApiPublicJobsHealthChecksRouteImport } from './routes/api/public/jobs/health-checks'
 import { Route as ApiPublicJobsMonthlyReportRouteImport } from './routes/api/public/jobs/monthly-report'
 import { Route as ApiPublicJobsNotificationEmailRouteImport } from './routes/api/public/jobs/notification-email'
 import { Route as ApiPublicJobsRadarBackupRouteImport } from './routes/api/public/jobs/radar-backup'
+import { Route as ApiPublicJobsRequestEscalationRouteImport } from './routes/api/public/jobs/request-escalation'
 import { Route as ApiPublicJobsRequestUpdateEmailRouteImport } from './routes/api/public/jobs/request-update-email'
 import { Route as ApiPublicJobsTeamWebhooksRouteImport } from './routes/api/public/jobs/team-webhooks'
 import { Route as ApiPublicJobsWeeklyDigestRouteImport } from './routes/api/public/jobs/weekly-digest'
@@ -339,6 +341,12 @@ const ApiPublicJobsCommitteeRemindersRoute =
     path: '/api/public/jobs/committee-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsDataCleanupRoute =
+  ApiPublicJobsDataCleanupRouteImport.update({
+    id: '/api/public/jobs/data-cleanup',
+    path: '/api/public/jobs/data-cleanup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsEvaluationReminderRoute =
   ApiPublicJobsEvaluationReminderRouteImport.update({
     id: '/api/public/jobs/evaluation-reminder',
@@ -367,6 +375,12 @@ const ApiPublicJobsRadarBackupRoute =
   ApiPublicJobsRadarBackupRouteImport.update({
     id: '/api/public/jobs/radar-backup',
     path: '/api/public/jobs/radar-backup',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsRequestEscalationRoute =
+  ApiPublicJobsRequestEscalationRouteImport.update({
+    id: '/api/public/jobs/request-escalation',
+    path: '/api/public/jobs/request-escalation',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsRequestUpdateEmailRoute =
@@ -461,11 +475,13 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
+  '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
+  '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
@@ -525,11 +541,13 @@ export interface FileRoutesByTo {
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
+  '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
+  '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
@@ -591,11 +609,13 @@ export interface FileRoutesById {
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
+  '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
+  '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
@@ -657,11 +677,13 @@ export interface FileRouteTypes {
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
+    | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
+    | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/weekly-digest'
@@ -721,11 +743,13 @@ export interface FileRouteTypes {
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
+    | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
+    | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/weekly-digest'
@@ -786,11 +810,13 @@ export interface FileRouteTypes {
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
+    | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
+    | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/weekly-digest'
@@ -833,11 +859,13 @@ export interface RootRouteChildren {
   ApiPublicJobsAiMonthlyReviewRoute: typeof ApiPublicJobsAiMonthlyReviewRoute
   ApiPublicJobsAiTrendsRoute: typeof ApiPublicJobsAiTrendsRoute
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
+  ApiPublicJobsDataCleanupRoute: typeof ApiPublicJobsDataCleanupRoute
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
   ApiPublicJobsHealthChecksRoute: typeof ApiPublicJobsHealthChecksRoute
   ApiPublicJobsMonthlyReportRoute: typeof ApiPublicJobsMonthlyReportRoute
   ApiPublicJobsNotificationEmailRoute: typeof ApiPublicJobsNotificationEmailRoute
   ApiPublicJobsRadarBackupRoute: typeof ApiPublicJobsRadarBackupRoute
+  ApiPublicJobsRequestEscalationRoute: typeof ApiPublicJobsRequestEscalationRoute
   ApiPublicJobsRequestUpdateEmailRoute: typeof ApiPublicJobsRequestUpdateEmailRoute
   ApiPublicJobsTeamWebhooksRoute: typeof ApiPublicJobsTeamWebhooksRoute
   ApiPublicJobsWeeklyDigestRoute: typeof ApiPublicJobsWeeklyDigestRoute
@@ -1205,6 +1233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsCommitteeRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/data-cleanup': {
+      id: '/api/public/jobs/data-cleanup'
+      path: '/api/public/jobs/data-cleanup'
+      fullPath: '/api/public/jobs/data-cleanup'
+      preLoaderRoute: typeof ApiPublicJobsDataCleanupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/evaluation-reminder': {
       id: '/api/public/jobs/evaluation-reminder'
       path: '/api/public/jobs/evaluation-reminder'
@@ -1238,6 +1273,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/radar-backup'
       fullPath: '/api/public/jobs/radar-backup'
       preLoaderRoute: typeof ApiPublicJobsRadarBackupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/request-escalation': {
+      id: '/api/public/jobs/request-escalation'
+      path: '/api/public/jobs/request-escalation'
+      fullPath: '/api/public/jobs/request-escalation'
+      preLoaderRoute: typeof ApiPublicJobsRequestEscalationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/request-update-email': {
@@ -1388,11 +1430,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsAiMonthlyReviewRoute: ApiPublicJobsAiMonthlyReviewRoute,
   ApiPublicJobsAiTrendsRoute: ApiPublicJobsAiTrendsRoute,
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
+  ApiPublicJobsDataCleanupRoute: ApiPublicJobsDataCleanupRoute,
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,
   ApiPublicJobsHealthChecksRoute: ApiPublicJobsHealthChecksRoute,
   ApiPublicJobsMonthlyReportRoute: ApiPublicJobsMonthlyReportRoute,
   ApiPublicJobsNotificationEmailRoute: ApiPublicJobsNotificationEmailRoute,
   ApiPublicJobsRadarBackupRoute: ApiPublicJobsRadarBackupRoute,
+  ApiPublicJobsRequestEscalationRoute: ApiPublicJobsRequestEscalationRoute,
   ApiPublicJobsRequestUpdateEmailRoute: ApiPublicJobsRequestUpdateEmailRoute,
   ApiPublicJobsTeamWebhooksRoute: ApiPublicJobsTeamWebhooksRoute,
   ApiPublicJobsWeeklyDigestRoute: ApiPublicJobsWeeklyDigestRoute,

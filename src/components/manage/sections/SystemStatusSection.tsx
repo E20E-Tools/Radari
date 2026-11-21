@@ -5,6 +5,7 @@ import { CheckCircle2, CircleDashed, PauseCircle, AlertTriangle } from "lucide-r
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { getSystemStatus } from "@/lib/system-status.functions";
+import { DataCleanupCard } from "./DataCleanupCard";
 
 type Tone = "ok" | "held" | "warn" | "off";
 const ICON = { ok: CheckCircle2, held: PauseCircle, warn: AlertTriangle, off: CircleDashed };
@@ -135,6 +136,9 @@ export default function SystemStatusSection() {
           {s.switchesOff.length ? s.switchesOff.join(", ") : tx("None.")}
         </Row>
       </ul>
+      <div className="mt-6">
+        <DataCleanupCard />
+      </div>
     </section>
   );
 }

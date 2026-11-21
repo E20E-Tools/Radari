@@ -18,6 +18,7 @@
     "test:unit": "bun scripts/test-unit.ts",
     "test:integration": "bun test src/lib/*.api.test.ts src/lib/*.db.test.ts",
     "audit:deps": "bun audit",
+    "check:bundle": "bun scripts/check-bundle-size.ts",
     "check:migrations": "bun scripts/check-migrations.ts",
     "smoke": "bun scripts/smoke.ts",
     "ci": "bun run lint && bun run typecheck && bun run test && bun run check:migrations && bun run build",

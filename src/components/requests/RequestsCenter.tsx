@@ -1,3 +1,5 @@
+import { escalateOverdueRequests } from "@/lib/maintenance.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -74,6 +76,11 @@ export function RequestsCenter({
   const [sentId, setSentId] = useState<string | null>(null);
   const mineQ = useQuery(requestsQueryOptions(false));
   const allQ = useQuery({ ...requestsQueryOptions(true), enabled: isAdmin });
+  const escalate = useServerFn(escalateOverdueRequests);
+  // Overdue requests remind their reviewers (once per request and deadline) when an admin opens Requests.
+  useEffect(() => {
+    if (isAdmin) escalate().catch(() => undefined);
+  }, [isAdmin, escalate]);
   const mine = useMemo(
     () => (mineQ.data ?? []).filter((r) => r.user_id === user?.id),
     [mineQ.data, user?.id],
