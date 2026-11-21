@@ -1,4 +1,4 @@
-import { Link, useRouter, useSearch } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   BarChart3,
@@ -11,8 +11,6 @@ import {
   Users,
 } from "lucide-react";
 import { PageHeading } from "@/components/PageHeading";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { govBoardQuery } from "./query";
 import { OverviewTab } from "./OverviewTab";
 import { PipelineTab } from "./PipelineTab";
@@ -23,17 +21,8 @@ import { TargetsTab } from "./TargetsTab";
 import { TeamTab } from "./TeamTab";
 import { ReportsTab } from "./ReportsTab";
 
-export const GOV_TABS = [
-  "overview",
-  "pipeline",
-  "meetings",
-  "decisions",
-  "execution",
-  "targets",
-  "team",
-  "reports",
-] as const;
-export type GovTab = (typeof GOV_TABS)[number];
+import { GOV_TABS, type GovTab } from "./tabs";
+export { GOV_TABS, type GovTab };
 
 const NAV: { tab: GovTab; label: string; icon: typeof Gavel }[] = [
   { tab: "overview", label: "Overview", icon: LayoutDashboard },
@@ -113,33 +102,4 @@ export function GovShell() {
   );
 }
 
-export function GovLoading() {
-  return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6" aria-busy="true">
-      <span className="sr-only">Loading the governance committee…</span>
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-10 w-full" />
-      <div className="grid gap-3 sm:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24" />
-        ))}
-      </div>
-      <Skeleton className="h-64 w-full" />
-    </div>
-  );
-}
-
-export function GovError({ error }: { error: unknown }) {
-  const router = useRouter();
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-8" role="alert">
-      <PageHeading>Governance committee</PageHeading>
-      <p className="mt-3 text-sm text-muted-foreground">
-        The committee could not be loaded. {error instanceof Error ? error.message : ""}
-      </p>
-      <Button className="mt-3" onClick={() => void router.invalidate()}>
-        Try again
-      </Button>
-    </div>
-  );
-}
+export { GovLoading, GovError } from "./GovStates";

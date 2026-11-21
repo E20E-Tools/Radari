@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { guardFeatureRoute } from "@/lib/feature-provider";
-import { GovShell, GovError, GovLoading, GOV_TABS } from "@/components/gov/GovShell";
+import { GovShell } from "@/components/gov/GovShell";
+import { GovError, GovLoading } from "@/components/gov/GovStates";
+import { GOV_TABS } from "@/components/gov/tabs";
 import { govBoardQuery } from "@/components/gov/query";
 
 const search = z.object({

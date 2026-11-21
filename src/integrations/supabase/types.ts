@@ -677,6 +677,12 @@ export type Database = {
           },
         ]
       }
+      adopt_security_reviews: {
+        Row: { id: string; item_id: string; reviewed_by: string; reviewed_at: string; outcome: string; note: string }
+        Insert: { id?: string; item_id: string; reviewed_by: string; reviewed_at?: string; outcome: string; note: string }
+        Update: { id?: string; item_id?: string; reviewed_by?: string; reviewed_at?: string; outcome?: string; note?: string }
+        Relationships: []
+      }
       admin_activity: {
         Row: {
           action: string
@@ -4955,6 +4961,12 @@ export type Database = {
       }
       radar_scheduled_backup: { Args: never; Returns: string }
       request_escalate_overdue: { Args: never; Returns: number }
+      adopt_security_due: {
+        Args: { _days?: number }
+        Returns: { item_id: string; name: string; quadrant: string; last_checked_at: string | null; due: boolean }[]
+      }
+      adopt_security_review_add: { Args: { _item: string; _outcome: string; _note: string }; Returns: string }
+      cyber_worklist: { Args: never; Returns: Json }
       data_cleanup: { Args: { _dry_run?: boolean }; Returns: Json }
       review_cover_set: {
         Args: { _backup: string | null; _ends: string | null; _note: string | null; _starts: string | null }

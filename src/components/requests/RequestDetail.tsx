@@ -61,6 +61,7 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { AttachmentList, StatusBadge } from "./RequestBits";
 import { RequestTracker } from "./RequestTracker";
 import { RequestImpact } from "./RequestImpact";
+import { RequestBeforeAfter } from "./RequestBeforeAfter";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { useAdoptClearance } from "@/components/use-adopt-clearance";
@@ -176,6 +177,7 @@ export function RequestDetail({
         </div>
       )}
 
+      {isAdmin && !r.published_at && <RequestBeforeAfter request={r} />}
       {isAdmin && <AdminDecisionPanel request={r} />}
 
       <CommitteeStatus id={r.id} />
@@ -898,7 +900,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
               {tx("Type @name to notify someone who can open this request.")}
             </span>
           </label>
-          {(error || (problem && reason)) && (
+          {(error || (problem && (reason || (wantsAdopt && !cleared)))) && (
             <p role="alert" className="text-sm text-destructive">
               {error || problem}
             </p>

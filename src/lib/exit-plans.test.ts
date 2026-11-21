@@ -60,3 +60,32 @@ describe("buildExitPlans", () => {
     expect(by("vsphere").progress).toBeNull();
   });
 });
+
+test("exit plans export: one row per plan with readable status and progress", async () => {
+  const { exitPlansTable } = await import("./exit-plans");
+  const t = exitPlansTable([
+    {
+      item: { name: "Old CI" } as never,
+      replacement: "New CI",
+      sunset: "2027-03-01",
+      milestone: "Move pipelines",
+      using: ["A"],
+      retiring: ["B"],
+      done: ["C"],
+      progress: 33,
+      status: "on_track",
+    },
+  ]);
+  expect(t.headers).toHaveLength(9);
+  expect(t.rows[0]).toEqual([
+    "Old CI",
+    "On track",
+    "New CI",
+    "2027-03-01",
+    "Move pipelines",
+    "33%",
+    "A",
+    "B",
+    "C",
+  ]);
+});

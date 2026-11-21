@@ -1,5 +1,6 @@
 import { useI18n } from "@/lib/i18n";
 import { ExitPlansSection } from "@/components/ExitPlansSection";
+import { DecisionTimeSection } from "@/components/report/DecisionTimeSection";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Download, Eye, ListFilter, RefreshCw, Search } from "lucide-react";
@@ -239,6 +240,9 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
           <TabsTrigger value="analytics">{tx("Radar analysis")}</TabsTrigger>
           <TabsTrigger value="activity">{tx("Activity & sign-ins")}</TabsTrigger>
           <TabsTrigger value="exit">{tx("Exit plans")}</TabsTrigger>
+          {features.allowed("requests") && (
+            <TabsTrigger value="decisions">{tx("Decision time")}</TabsTrigger>
+          )}
           {features.allowed("team_usage") && (
             <TabsTrigger value="hold">{tx("Hold compliance")}</TabsTrigger>
           )}
@@ -542,6 +546,11 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
         <TabsContent value="exit">
           <ExitPlansSection />
         </TabsContent>
+        {features.allowed("requests") && (
+          <TabsContent value="decisions">
+            <DecisionTimeSection />
+          </TabsContent>
+        )}
         {features.allowed("team_usage") && (
           <TabsContent value="hold">
             <HoldReportSection />

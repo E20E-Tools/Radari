@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Local quality gate before every push (CI may be unavailable). Skip once with: git push --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+step() { printf '\n▶ %s\n' "$1"; }
+step "Typecheck";        bun run typecheck
+step "Lint";             bun run lint
+step "Format";           bun run format:check
+step "Unit tests";       bun run test
+step "Migrations";       bun run check:migrations
+step "Build";            bunx --bun vite build > /tmp/pre-push-build.log 2>&1 || { tail -40 /tmp/pre-push-build.log; exit 1; }
+step "Bundle budget";    bun run check:bundle
+if command -v initdb > /dev/null; then
+  step "Database tests (current schema)"; bun run test:db:current
+else
+  printf '\n(skipped database tests: PostgreSQL tools not found)\n'
+fi
+printf '\n✓ All pre-push checks passed.\n'

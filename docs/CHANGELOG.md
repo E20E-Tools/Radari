@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-21 (later) — Cyber work list, yearly re-check, test database, reports
+
+- Yearly security re-check for Adopt (migration 0136): the technology page shows when it was last checked; Cybersecurity approvers record "Still approved" or "Raise a concern" (a concern notifies admins in-app). Due after a year, or when never checked.
+- Cybersecurity work list (/cyber-review, Requests menu for editors and admins): requests to Adopt and whether they are cleared, clearances ending within 14 days, Adopt technologies due their re-check, Adopt/Trial with no security status.
+- Fix: non-admin editors (including Cybersecurity approvers) could not open a request page ("Request not found"); they now see every request, as the database already allowed. The approve dialog says at once why it is blocked when clearance is missing.
+- Reports: Decision time tab (median days submit → decision → published, by type and month, longest waiting); exit plans export to Excel or print/PDF; settings home shows completeness by section.
+- Before/after table on the request page for admins ("What changes when published").
+- Drafts: a request started from a technology page restores its own unsent draft; the AI move-reason dialog keeps its text in the tab until sent.
+- Performance: the committee screen no longer loads on every page (−24 KB gzip per page).
+- Tests: new current-schema DB suite (19 files, own snapshot with every migration), browser flow for move → clearance → Adopt (13 checks), local pre-push checks (`bun run hooks:install`). CI gains the `current` and `adopt-browser` suites.
+
 ## 2026-11-21 — Exit plans, escalation, cleanup, CI checks
 
 - Report → Exit plans: every Hold technology shows its replacement, target date, the teams still using it, progress and a status (overdue, no plan, not started, on track, done). Built from stewardship and team usage; no new data.

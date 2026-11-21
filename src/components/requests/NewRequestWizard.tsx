@@ -114,11 +114,22 @@ export function NewRequestWizard({
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Restore an autosaved draft once (only when nothing was preselected from a link).
+  // Restore an autosaved draft once. When opened from a link (a technology or a name), restore only
+  // a draft for that same technology or name, so a half-written move reason is never lost.
   useEffect(() => {
-    if (!key || initialItem || initialName) return;
-    const saved = parseDraft(localStorage.getItem(key));
-    if (saved && !isDraftEmpty(saved.draft)) {
+    if (!key) return;
+    let saved: ReturnType<typeof parseDraft> = null;
+    try {
+      saved = parseDraft(localStorage.getItem(key));
+    } catch {
+      return;
+    }
+    const matchesLink = initialItem
+      ? saved?.draft.itemId === initialItem
+      : initialName
+        ? saved?.draft.name.trim().toLowerCase() === initialName.trim().toLowerCase()
+        : true;
+    if (saved && matchesLink && !isDraftEmpty(saved.draft)) {
       setD(saved.draft);
       setStep(saved.step);
       setRestored(true);

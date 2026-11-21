@@ -21,6 +21,8 @@ INSERT INTO public.user_roles(user_id, role) VALUES
   ('f1000000-0000-4000-8000-000000000002','editor'),
   ('f1000000-0000-4000-8000-000000000003','viewer')
   ON CONFLICT (user_id) DO UPDATE SET role = excluded.role;
+INSERT INTO public.radar_config(key, value)
+  VALUES ('categories', '[{"id":"tools","name":"Tools","color":"#3b82f6"}]') ON CONFLICT (key) DO NOTHING;
 INSERT INTO public.radar_items(id, data) VALUES
   ('flow-tech', '{"id":"flow-tech","name":"Flow Tech","quadrant":"tools","ring":"trial"}'),
   ('flow-tech-2', '{"id":"flow-tech-2","name":"Flow Two","quadrant":"tools","ring":"trial"}');

@@ -2,6 +2,7 @@ import { guardFeatureRoute, useFeatures } from "@/lib/feature-provider";
 import { MoveRecommendationDetails } from "@/components/ai-suggest/MoveRecommendationDetails";
 import { useMoveExplanation } from "@/components/ai-suggest/use-move-explanation";
 import { MoveReasonFields } from "@/components/requests/MoveReasonFields";
+import { useStoredText } from "@/lib/stored-text";
 import { composeMoveReason, moveReasonError } from "@/lib/move-reason";
 import { parseMoveDetails } from "@/lib/ai-insights";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
@@ -439,7 +440,10 @@ function AiSuggestPage() {
               toast.success(tx("Move request created in the requests flow"));
               setEditMove(null);
               await load();
-            } else toast.error(tl(r.error));
+              return true;
+            }
+            toast.error(tl(r.error));
+            return false;
           }}
         />
       )}
@@ -652,21 +656,24 @@ function MoveDialog({
 }: {
   review: RingReview;
   onClose: () => void;
-  onApprove: (v: { ring: RingId; reason: string }) => Promise<void>;
+  onApprove: (v: { ring: RingId; reason: string }) => Promise<boolean>;
 }) {
   const [ring, setRing] = useState<RingId>(review.suggested);
   const explained = useMoveExplanation(review).data;
   const stored = parseMoveDetails(review.details);
-  const [reason, setReason] = useState(() =>
-    composeMoveReason({
-      why: [review.reason, explained?.why].filter(Boolean).join(" "),
-      evidence: [explained?.evidence ?? stored?.evidence, `Basis: ${review.source}.`]
-        .filter(Boolean)
-        .join(" "),
-      impact: [explained?.impact ?? stored?.impact, explained?.risks ?? stored?.risks]
-        .filter(Boolean)
-        .join(" Risks: "),
-    }),
+  // Kept in this tab while written, so closing the dialog or reloading does not lose the reason.
+  const [reason, setReason, clearReason] = useStoredText(
+    `move-reason:${review.ref}:${review.suggested}`,
+    () =>
+      composeMoveReason({
+        why: [review.reason, explained?.why].filter(Boolean).join(" "),
+        evidence: [explained?.evidence ?? stored?.evidence, `Basis: ${review.source}.`]
+          .filter(Boolean)
+          .join(" "),
+        impact: [explained?.impact ?? stored?.impact, explained?.risks ?? stored?.risks]
+          .filter(Boolean)
+          .join(" Risks: "),
+      }),
   );
   const reasonProblem = moveReasonError(reason);
   const [busy, setBusy] = useState(false);
@@ -714,7 +721,9 @@ function MoveDialog({
             disabled={busy || !!reasonProblem}
             onClick={() => {
               setBusy(true);
-              void onApprove({ ring, reason: reason.trim() }).finally(() => setBusy(false));
+              void onApprove({ ring, reason: reason.trim() })
+                .then((ok) => ok && clearReason())
+                .finally(() => setBusy(false));
             }}
           >
             {busy ? "…" : tx("Approve & create request")}

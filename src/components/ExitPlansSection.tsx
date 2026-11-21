@@ -1,4 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import { FileDown, Printer } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { serializeReport } from "@/lib/report-serialization";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -6,6 +10,7 @@ import { useFeatures } from "@/lib/feature-provider";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
 import {
+  exitPlansTable,
   buildExitPlans,
   type ExitStatus,
   type PlanStewardship,
@@ -87,6 +92,53 @@ export function ExitPlansSection() {
             done: count("done"),
           })}
         </p>
+        {plans.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2 print:hidden">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={async () => {
+                try {
+                  const { exportExcel } = await import("@/lib/report-export");
+                  await exportExcel([exitPlansTable(plans)], `exit-plans-${today}`);
+                } catch {
+                  toast.error(tx("Could not create the Excel file."));
+                }
+              }}
+            >
+              <FileDown className="size-4" aria-hidden="true" />
+              {tx("Export to Excel")}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                const { content } = serializeReport(
+                  [exitPlansTable(plans)],
+                  "html",
+                  `Exit plans — ${today}`,
+                );
+                const w = window.open("", "_blank");
+                if (!w) {
+                  toast.error(tx("Allow pop-ups for this site to print or save as PDF."));
+                  return;
+                }
+                w.document.write(
+                  content.replace(
+                    "<body>",
+                    "<style>body{font:12px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}</style><body>",
+                  ),
+                );
+                w.document.close();
+                w.focus();
+                w.print();
+              }}
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              {tx("Print or save as PDF")}
+            </Button>
+          </div>
+        )}
         {!teamsOn && (
           <p className="mt-1 text-xs text-muted-foreground">
             {tx(

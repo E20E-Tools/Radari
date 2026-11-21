@@ -41,14 +41,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [permissions, retention, repair-boundaries, ingestion, e2e-security]
+        suite:
+          [
+            permissions,
+            retention,
+            repair-boundaries,
+            ingestion,
+            e2e-security,
+            current,
+            adopt-browser,
+          ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.4" }
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        if: matrix.suite == 'permissions' || matrix.suite == 'e2e-security'
+        if: matrix.suite == 'permissions' || matrix.suite == 'e2e-security' || matrix.suite == 'adopt-browser'
         with: { python-version: "3.12" }
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Prepare and verify local PostgreSQL tools
@@ -69,7 +78,7 @@ jobs:
           echo "$pg_bin" >> "$GITHUB_PATH"
           test "$(id -u)" -ne 0
       - name: Prepare intercepted browser prerequisites
-        if: matrix.suite == 'permissions' || matrix.suite == 'e2e-security'
+        if: matrix.suite == 'permissions' || matrix.suite == 'e2e-security' || matrix.suite == 'adopt-browser'
         run: |
           python3 -m pip install playwright xlsxwriter requests
           python3 -m playwright install --with-deps chromium
@@ -95,6 +104,8 @@ jobs:
             repair-boundaries) bun --no-env-file scripts/db-test.ts src/lib/r10-least-privilege.db.test.ts src/lib/r11-role-privacy.db.test.ts src/lib/teams-read-boundary.db.test.ts ;;
             ingestion) bun --no-env-file scripts/r23-local-acceptance.ts ;;
             e2e-security) bun --no-env-file scripts/db-test.ts src/lib/e2e-security.db.test.ts ;;
+            current) bun --no-env-file scripts/db-test-current.ts ;;
+            adopt-browser) bun --no-env-file scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts ;;
             *) exit 1 ;;
           esac
       - name: Upload E2E security report, screenshots and traces (synthetic data only)

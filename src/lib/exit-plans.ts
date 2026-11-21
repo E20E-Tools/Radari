@@ -90,3 +90,44 @@ const ORDER: Record<ExitStatus, number> = {
   on_track: 3,
   done: 4,
 };
+
+const STATUS_LABEL: Record<ExitStatus, string> = {
+  overdue: "Past target date",
+  no_plan: "No plan",
+  not_started: "Not started",
+  on_track: "On track",
+  done: "Finished",
+};
+
+/** One row per Hold technology, for Excel and PDF exports. */
+export function exitPlansTable(plans: readonly ExitPlan[]): {
+  name: string;
+  headers: string[];
+  rows: string[][];
+} {
+  return {
+    name: "Exit plans",
+    headers: [
+      "Technology",
+      "Status",
+      "Replacement",
+      "Target date",
+      "Next step",
+      "Progress",
+      "Teams still using",
+      "Teams moving off",
+      "Teams finished",
+    ],
+    rows: plans.map((p) => [
+      p.item.name,
+      STATUS_LABEL[p.status],
+      p.replacement ?? "",
+      p.sunset ?? "",
+      p.milestone,
+      p.progress === null ? "" : `${p.progress}%`,
+      p.using.join(", "),
+      p.retiring.join(", "),
+      p.done.join(", "),
+    ]),
+  };
+}

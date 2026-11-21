@@ -92,10 +92,11 @@ export const FEATURES: readonly FeatureDefinition[] = [
     "requests",
     "governance",
     "Requests",
-    ["/requests", "/requests/$requestId", "/manage/requests"],
+    ["/requests", "/requests/$requestId", "/manage/requests", "/cyber-review"],
     {
       serverFns: [
         "listTechnologyRequests",
+        "getCyberWorklist",
         "withdrawRequest",
         "updateRequest",
         "sendRequestToCommittee",

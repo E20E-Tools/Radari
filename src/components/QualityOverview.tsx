@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
 import { usedBy } from "@/lib/relations";
-import { completeness, riskScore } from "@/lib/tech-quality";
+import { completeness, completenessBySection, riskScore } from "@/lib/tech-quality";
 import { useStewardshipAll } from "./use-stewardship-all";
 
 const LEVEL = {
@@ -14,7 +14,7 @@ const LEVEL = {
 /** Settings home: where to start — the riskiest technologies and the least complete ones. */
 export function QualityOverview() {
   const { tx, tl } = useI18n();
-  const { items } = useRadarStore();
+  const { items, categories } = useRadarStore();
   const stew = useStewardshipAll(true);
   if (!stew.data || !items.length) return null;
   const rows = stew.data as {
@@ -37,6 +37,8 @@ export function QualityOverview() {
     .filter((x) => x.data.percent < 100)
     .sort((a, b) => a.data.percent - b.data.percent)
     .slice(0, 10);
+  const sections = completenessBySection(items);
+  const sectionName = (id: string) => categories.find((c) => c.id === id)?.name ?? id;
   const avg = Math.round(scored.reduce((s, x) => s + x.data.percent, 0) / scored.length);
   return (
     <section
@@ -108,6 +110,52 @@ export function QualityOverview() {
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">{tx("Everything is complete.")}</p>
         )}
+      </div>
+      <div
+        className="rounded-xl border border-border bg-card p-5 lg:col-span-2"
+        data-testid="section-completeness"
+      >
+        <h4 className="font-display text-base font-semibold">{tx("Completeness by section")}</h4>
+        <p className="text-xs text-muted-foreground">
+          {tx("Least complete first. Numbers show how many technologies are missing each field.")}
+        </p>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="py-1 pr-3 font-medium">{tx("Section")}</th>
+                <th className="py-1 pr-3 text-right font-medium">{tx("Complete")}</th>
+                <th className="py-1 pr-3 text-right font-medium">{tx("No owner")}</th>
+                <th className="py-1 pr-3 text-right font-medium">{tx("No licence")}</th>
+                <th className="py-1 pr-3 text-right font-medium">{tx("No review date")}</th>
+                <th className="py-1 text-right font-medium">{tx("No security status")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {sections.map((sec) => (
+                <tr key={sec.id}>
+                  <td className="py-1.5 pr-3">
+                    <Link
+                      to="/technologies"
+                      search={{ section: sec.id }}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {sectionName(sec.id)}
+                    </Link>
+                    <span className="ml-1 text-xs text-muted-foreground">({sec.count})</span>
+                  </td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums font-semibold">
+                    {sec.percent}%
+                  </td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.owner}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.licence}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.review}</td>
+                  <td className="py-1.5 text-right tabular-nums">{sec.missing.security}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );

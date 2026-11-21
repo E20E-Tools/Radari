@@ -71,3 +71,34 @@ export function completeness(item: Partial<RadarItem>): { percent: number; missi
   );
   return { percent, missing };
 }
+
+export interface SectionCompleteness {
+  id: string;
+  count: number;
+  percent: number;
+  /** Technologies missing each key field. */
+  missing: { owner: number; licence: number; review: number; security: number };
+}
+
+/** Average completeness per section, plus counts of the fields people look for most. */
+export function completenessBySection(items: Partial<RadarItem>[]): SectionCompleteness[] {
+  const by = new Map<string, Partial<RadarItem>[]>();
+  for (const i of items) {
+    const k = i.quadrant ?? "";
+    by.set(k, [...(by.get(k) ?? []), i]);
+  }
+  const blank = (v: unknown) => typeof v !== "string" || !v.trim();
+  return [...by.entries()]
+    .map(([id, list]) => ({
+      id,
+      count: list.length,
+      percent: Math.round(list.reduce((n, i) => n + completeness(i).percent, 0) / list.length),
+      missing: {
+        owner: list.filter((i) => blank(i.techChampion)).length,
+        licence: list.filter((i) => blank(i.license)).length,
+        review: list.filter((i) => blank(i.nextReviewDate)).length,
+        security: list.filter((i) => blank(i.securityStatus)).length,
+      },
+    }))
+    .sort((a, b) => a.percent - b.percent);
+}

@@ -3,6 +3,7 @@ import { FeatureGate, useFeatures } from "@/lib/feature-provider";
 import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
+import { AdoptRecheckPanel } from "@/components/AdoptRecheckPanel";
 import { TechJourney } from "@/components/TechJourney";
 import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
@@ -361,6 +362,11 @@ function TechPage() {
             {user && c.ring !== "adopt" && (
               <div className="mt-4 max-w-xl print:hidden">
                 <AdoptClearancePanel itemId={c.id} />
+              </div>
+            )}
+            {user && c.ring === "adopt" && (
+              <div className="mt-4 max-w-xl print:hidden">
+                <AdoptRecheckPanel itemId={c.id} />
               </div>
             )}
             <div className="mt-5 flex flex-wrap gap-2 print:hidden">

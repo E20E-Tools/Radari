@@ -10,9 +10,11 @@ import { useI18n } from "@/lib/i18n";
 
 function RequestPage() {
   const { requestId } = Route.useParams();
-  const { isAdmin } = useAuth();
+  const { isAdmin, canEdit } = useAuth();
   const { tx } = useI18n();
-  const q = useQuery(requestsQueryOptions(isAdmin));
+  // Editors (incl. Cybersecurity approvers who must clear Adopt requests) may read every request
+  // under the database rules; others see only their own.
+  const q = useQuery(requestsQueryOptions(isAdmin || canEdit));
   const r = q.data?.find((x) => x.id === requestId);
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-6 sm:px-6">

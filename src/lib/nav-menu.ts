@@ -30,6 +30,7 @@ export const MENU_PAGES: { to: string; en: string }[] = [
   { to: "/notifications", en: "Notifications" },
   { to: "/dashboard", en: "Dashboard" },
   { to: "/security", en: "Security audit" },
+  { to: "/cyber-review", en: "Cybersecurity work list" },
   { to: "/monitoring", en: "Error & service monitoring" },
   { to: "/dependency-monitoring", en: "Dependency monitoring" },
   { to: "/manage/committee", en: "Governance committee" },
@@ -70,7 +71,10 @@ export const DEFAULT_MENU: MenuEntry[] = [
     kind: "group",
     labelEn: "Requests",
     roles: ALL,
-    children: [page("requests", "/requests", SIGNED_IN)],
+    children: [
+      page("requests", "/requests", SIGNED_IN),
+      page("cyber-review", "/cyber-review", STAFF),
+    ],
   },
 ];
 

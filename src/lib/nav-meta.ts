@@ -46,6 +46,7 @@ const META: Record<string, NavMeta> = {
   "/notifications": { icon: Bell, description: "Updates on what you follow" },
   "/dashboard": { icon: LayoutDashboard, description: "Key numbers at a glance" },
   "/security": { icon: ShieldCheck, description: "Security audit trail" },
+  "/cyber-review": { icon: ShieldCheck, description: "Clearances and yearly security re-checks" },
   "/monitoring": { icon: Activity, description: "Errors and service health" },
   "/dependency-monitoring": { icon: BarChart3, description: "Package vulnerability scans" },
   "/manage/committee": {
