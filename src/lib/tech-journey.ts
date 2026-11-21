@@ -98,3 +98,57 @@ export function durationText(days: number): string {
   const m = months % 12;
   return `${y} year${y === 1 ? "" : "s"}${m ? ` ${m} month${m === 1 ? "" : "s"}` : ""}`;
 }
+
+export interface ChangeEventRow {
+  created_at: string;
+  operation: string;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  reason: string | null;
+}
+
+const SKIP_FIELDS = new Set(["history", "pos", "status", "ring", "quadrant", "id"]);
+const RINGS = ["adopt", "trial", "assess", "hold"];
+
+/**
+ * Turns change-log rows into journey input: ring entries (added, ring moves) join the history;
+ * other edits become dated "updated" events. Existing history entries win on the same day+ring.
+ */
+export function journeyFromChanges(
+  history: readonly { date: string; ring: RingId; note?: string | undefined }[],
+  rows: readonly ChangeEventRow[],
+): {
+  history: { date: string; ring: RingId; note?: string | undefined }[];
+  events: JourneyEvent[];
+} {
+  const out = [...history];
+  const events: JourneyEvent[] = [];
+  const has = (d: string, r: string) => out.some((h) => day(h.date) === d && h.ring === r);
+  for (const row of [...rows].sort((a, b) => a.created_at.localeCompare(b.created_at))) {
+    const d = day(row.created_at);
+    const after = row.after ?? {};
+    const before = row.before ?? {};
+    const ring = String(after["ring"] ?? "");
+    const reason = (row.reason ?? "").trim();
+    if (row.operation.toLowerCase() === "delete" || !RINGS.includes(ring)) continue;
+    const moved = String(before["ring"] ?? "") !== ring;
+    if (moved) {
+      if (!has(d, ring)) out.push({ date: d, ring: ring as RingId, note: reason || undefined });
+      continue;
+    }
+    const changed = Object.keys({ ...before, ...after }).filter(
+      (k) =>
+        !SKIP_FIELDS.has(k) &&
+        !k.endsWith("Ar") &&
+        JSON.stringify(before[k]) !== JSON.stringify(after[k]),
+    );
+    if (changed.length)
+      events.push({
+        date: row.created_at,
+        kind: "note",
+        title: `Updated: ${changed.slice(0, 6).join(", ")}${changed.length > 6 ? "…" : ""}`,
+        detail: reason || undefined,
+      });
+  }
+  return { history: out, events };
+}

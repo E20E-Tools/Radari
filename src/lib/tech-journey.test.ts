@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildJourney, durationText } from "./tech-journey";
+import { buildJourney, durationText, journeyFromChanges } from "./tech-journey";
 
 const history = [
   { date: "2024-01-10", ring: "assess" as const, note: "Spotted at a conference." },
@@ -57,4 +57,47 @@ test("durationText", () => {
   expect(durationText(143)).toBe("5 months");
   expect(durationText(365)).toBe("1 year");
   expect(durationText(430)).toBe("1 year 2 months");
+});
+
+describe("journeyFromChanges", () => {
+  test("ring moves and additions join the history; other edits become events", () => {
+    const { history: h, events } = journeyFromChanges(
+      [{ date: "2025-01-01", ring: "assess", note: "Seen" }],
+      [
+        {
+          created_at: "2025-01-01T09:00:00Z",
+          operation: "INSERT",
+          before: null,
+          after: { ring: "assess" },
+          reason: null,
+        },
+        {
+          created_at: "2025-03-01T09:00:00Z",
+          operation: "UPDATE",
+          before: { ring: "assess", license: "" },
+          after: { ring: "assess", license: "MIT", history: [] },
+          reason: "licence checked",
+        },
+        {
+          created_at: "2025-06-01T09:00:00Z",
+          operation: "UPDATE",
+          before: { ring: "assess" },
+          after: { ring: "trial" },
+          reason: "pilot",
+        },
+      ],
+    );
+    expect(h).toEqual([
+      { date: "2025-01-01", ring: "assess", note: "Seen" },
+      { date: "2025-06-01", ring: "trial", note: "pilot" },
+    ]);
+    expect(events).toEqual([
+      {
+        date: "2025-03-01T09:00:00Z",
+        kind: "note",
+        title: "Updated: license",
+        detail: "licence checked",
+      },
+    ]);
+  });
 });

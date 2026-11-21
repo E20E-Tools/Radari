@@ -17,6 +17,8 @@ import { RING_COLOR_VAR, type RadarItem, type RingId } from "@/lib/radar-types";
 import {
   buildJourney,
   durationText,
+  journeyFromChanges,
+  type ChangeEventRow,
   type JourneyEvent,
   type JourneyKind,
 } from "@/lib/tech-journey";
@@ -35,7 +37,7 @@ const ICON: Record<JourneyKind, LucideIcon> = {
 };
 
 /** Everything the viewer may see about this technology, as dated events. */
-function useJourneyEvents(item: RadarItem): JourneyEvent[] {
+function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: ChangeEventRow[] } {
   const { user, isAdmin } = useAuth();
   const features = useFeatures();
   const { t } = useI18n();
@@ -59,7 +61,7 @@ function useJourneyEvents(item: RadarItem): JourneyEvent[] {
     enabled: signedIn,
     staleTime: 60_000,
     queryFn: async () => {
-      const [clr, stew] = await Promise.all([
+      const [clr, stew, changes] = await Promise.all([
         supabase
           .from("adopt_clearances" as never)
           .select("approved_at,used_at,note")
@@ -69,6 +71,12 @@ function useJourneyEvents(item: RadarItem): JourneyEvent[] {
           .select("last_reviewed")
           .eq("item_id", item.id)
           .maybeSingle(),
+        supabase
+          .from("radar_change_events")
+          .select("created_at,operation,before,after,reason")
+          .eq("item_id", item.id)
+          .order("created_at", { ascending: true })
+          .limit(200),
       ]);
       return {
         clearances: (clr.data ?? []) as {
@@ -78,6 +86,7 @@ function useJourneyEvents(item: RadarItem): JourneyEvent[] {
         }[],
         lastReviewed:
           (stew.data as { last_reviewed?: string | null } | null)?.last_reviewed ?? null,
+        changes: (changes.data ?? []) as ChangeEventRow[],
       };
     },
   });
@@ -109,16 +118,23 @@ function useJourneyEvents(item: RadarItem): JourneyEvent[] {
     });
   if (extra.data?.lastReviewed)
     out.push({ date: extra.data.lastReviewed, kind: "review", title: "Review completed" });
-  return out;
+  return { events: out, changes: extra.data?.changes ?? [] };
 }
 
 /** The technology's journey through the radar rings, stage by stage. */
 export function TechJourney({ item }: { item: RadarItem }) {
   const { t, tx, tl, fmtDate } = useI18n();
-  const events = useJourneyEvents(item);
+  const { events, changes } = useJourneyEvents(item);
+  const merged = journeyFromChanges(item.history ?? [], changes);
   const label = (r: RingId) => t(`ring.${r}` as never);
   const today = new Date().toISOString().slice(0, 10);
-  const stages = buildJourney(item.history ?? [], events, item.ring, today, label);
+  const stages = buildJourney(
+    merged.history,
+    [...events, ...merged.events],
+    item.ring,
+    today,
+    label,
+  );
   const date = (d: string) => fmtDate(d, { dateStyle: "medium" }, "en-GB");
   return (
     <div className="space-y-5" data-testid="tech-journey">
