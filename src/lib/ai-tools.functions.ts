@@ -11,6 +11,7 @@ import {
   DRAFT_CHECK_SCHEMA,
   GAP_SCHEMA,
   MAPPING_SCHEMA,
+  MOVE_EXPLAIN_SCHEMA,
   MOVE_REASON_SCHEMA,
   PROPOSAL_SCHEMA,
   REVIEW_SCHEMA,
@@ -23,6 +24,7 @@ import {
   type DraftCheck,
   type FollowDigest,
   type GapDrafts,
+  type MoveExplanation,
   type MoveReasonDraft,
   type ReviewNote,
   type ToolResult,
@@ -426,5 +428,43 @@ export const aiMoveReason = createServerFn({ method: "POST" })
         "questions: up to 4 short questions the person should answer to make the case stronger. " +
         `Radar for context:\n${catalog(ctx)}`,
       input: `Technology facts: ${JSON.stringify(itemFacts(item))}\nTarget ring: ${data.toRing}\nPerson's notes: ${data.notes || "(none)"}`,
+    });
+  });
+
+// ---------- AI Suggest: explain one recommended ring move for the reviewer ----------
+export const aiExplainMove = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, featureGuard("ai_analyst")])
+  .validator((d: unknown) =>
+    z
+      .object({
+        requestId,
+        itemId: text(200).min(1),
+        toRing: z.enum(["adopt", "trial", "assess", "hold"]),
+        aiReason: text(1000),
+        source: text(300),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }): Promise<ToolResult<MoveExplanation>> => {
+    await requireAuthRate(context.userId, "ai:aiExplainMove");
+    if (!(await canEdit(context))) return deny("Only editors and admins can use this.");
+    const { loadRadarContext, catalog, itemFacts, runTool } = await import("./ai-tools.server");
+    const ctx = await loadRadarContext(context.supabase);
+    const item = ctx.items.find((i) => i.id === data.itemId);
+    if (!item) return deny("Technology not found.");
+    return runTool<MoveExplanation>({
+      db: context.supabase,
+      userId: context.userId,
+      requestId: data.requestId,
+      schemaName: "move_explain",
+      schema: MOVE_EXPLAIN_SCHEMA,
+      instructions:
+        "An AI monthly review recommended moving this technology to another radar ring. Explain the recommendation for the person who must approve or reject it. " +
+        "why: 2-3 sentences on why the move makes sense now. evidence: the concrete facts behind it, saying plainly when it rests on general knowledge only. " +
+        "risks: what could go wrong if it is accepted. impact: what changes for teams and systems that use it. " +
+        "confidence: low, medium or high, honestly. checks: up to 4 things the reviewer should verify inside the company before deciding. " +
+        "Never invent numbers, incidents, dates or links. " +
+        `Radar for context:\n${catalog(ctx)}`,
+      input: `Technology facts: ${JSON.stringify(itemFacts(item))}\nRecommended ring: ${data.toRing}\nAI reason: ${data.aiReason}\nAI basis: ${data.source}`,
     });
   });

@@ -224,6 +224,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
       "reviewSuggestItem",
       "approveSuggestedCandidate",
       "approveSuggestedMove",
+      "aiExplainMove",
     ],
   }),
   feature("ai_monthly_review", "ai", "Monthly AI review", [], {

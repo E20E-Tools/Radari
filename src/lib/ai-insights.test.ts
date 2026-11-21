@@ -4,6 +4,7 @@ import {
   formatRunTime,
   parseCandidates,
   parseInsight,
+  parseMoveDetails,
   parseReviews,
   periodOf,
 } from "./ai-insights";
@@ -145,5 +146,44 @@ describe("formatRunTime", () => {
     const en = formatRunTime("2026-10-15T22:30:00Z");
     expect(en).toContain("01:30");
     expect(en).toContain("16 October");
+  });
+});
+
+describe("ring review details", () => {
+  const items = [
+    { id: "k8s", name: "Kubernetes", quadrant: "platforms", ring: "trial", tags: [] },
+    { id: "jq", name: "jq", quadrant: "tools", ring: "adopt", tags: [] },
+  ] as never;
+  test("moves keep evidence, risks, impact and confidence; stays drop them", () => {
+    const raw = JSON.stringify({
+      summary: "s",
+      reviews: [
+        {
+          ref: "k8s",
+          suggested: "adopt",
+          reason: "Mature",
+          source: "CNCF graduation",
+          details: {
+            evidence: "Graduated project",
+            risks: "Ops skills",
+            impact: "Default platform",
+            confidence: "high",
+          },
+        },
+        { ref: "jq", suggested: "adopt", reason: "Fine", source: "x", details: { evidence: "e" } },
+      ],
+    });
+    const r = parseReviews(raw, items)!;
+    expect(r.reviews[0]!.details).toEqual({
+      evidence: "Graduated project",
+      risks: "Ops skills",
+      impact: "Default platform",
+      confidence: "high",
+    });
+    expect(r.reviews[1]!.details).toBeUndefined();
+  });
+  test("unknown confidence is low; empty details are dropped", () => {
+    expect(parseMoveDetails({ evidence: "e", confidence: "certain" })!.confidence).toBe("low");
+    expect(parseMoveDetails({ confidence: "high" })).toBeNull();
   });
 });

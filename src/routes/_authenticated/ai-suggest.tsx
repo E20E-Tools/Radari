@@ -1,4 +1,9 @@
 import { guardFeatureRoute, useFeatures } from "@/lib/feature-provider";
+import { MoveRecommendationDetails } from "@/components/ai-suggest/MoveRecommendationDetails";
+import { useMoveExplanation } from "@/components/ai-suggest/use-move-explanation";
+import { MoveReasonFields } from "@/components/requests/MoveReasonFields";
+import { composeMoveReason, moveReasonError } from "@/lib/move-reason";
+import { parseMoveDetails } from "@/lib/ai-insights";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Suspense, useCallback, useMemo, useState } from "react";
@@ -504,6 +509,7 @@ function SuggestionCard({
       <p className="text-xs text-muted-foreground">
         {tx("Basis:")} {source}
       </p>
+      {e.kind === "move" && <MoveRecommendationDetails review={e.r} />}
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {e.decision ? (
           <span
@@ -649,7 +655,20 @@ function MoveDialog({
   onApprove: (v: { ring: RingId; reason: string }) => Promise<void>;
 }) {
   const [ring, setRing] = useState<RingId>(review.suggested);
-  const [reason, setReason] = useState(review.reason);
+  const explained = useMoveExplanation(review).data;
+  const stored = parseMoveDetails(review.details);
+  const [reason, setReason] = useState(() =>
+    composeMoveReason({
+      why: [review.reason, explained?.why].filter(Boolean).join(" "),
+      evidence: [explained?.evidence ?? stored?.evidence, `Basis: ${review.source}.`]
+        .filter(Boolean)
+        .join(" "),
+      impact: [explained?.impact ?? stored?.impact, explained?.risks ?? stored?.risks]
+        .filter(Boolean)
+        .join(" Risks: "),
+    }),
+  );
+  const reasonProblem = moveReasonError(reason);
   const [busy, setBusy] = useState(false);
   const { t, tx } = useI18n();
   return (
@@ -659,7 +678,7 @@ function MoveDialog({
       aria-modal="true"
       aria-label={tx("Approve move")}
     >
-      <div className="w-full max-w-lg space-y-3 rounded-lg border border-border bg-card p-5">
+      <div className="max-h-[90dvh] w-full max-w-lg space-y-3 overflow-y-auto rounded-lg border border-border bg-card p-5">
         <h3 className="text-base font-semibold">
           {tx("Approve move for {name}", { name: review.name })}
         </h3>
@@ -680,21 +699,19 @@ function MoveDialog({
             ))}
           </select>
         </label>
-        <label className="block text-sm">
-          {tx("Reason")}
-          <textarea
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2"
-            rows={4}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
+        <MoveReasonFields
+          value={reason}
+          onChange={setReason}
+          itemId={review.ref}
+          toRing={ring}
+          error={reasonProblem ? reasonProblem : undefined}
+        />
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="outline" onClick={onClose}>
             {tx("Cancel")}
           </Button>
           <Button
-            disabled={busy || !reason.trim()}
+            disabled={busy || !!reasonProblem}
             onClick={() => {
               setBusy(true);
               void onApprove({ ring, reason: reason.trim() }).finally(() => setBusy(false));

@@ -2,7 +2,7 @@ import { RINGS, type RingId } from "@/lib/radar-types";
 import type { AssistantItem } from "@/lib/assistant-context";
 
 export const INSIGHT_PROMPT_VERSION = "insight-v2";
-export const MONTHLY_PROMPT_VERSION = "monthly-v2";
+export const MONTHLY_PROMPT_VERSION = "monthly-v3";
 export const MATURITY = ["emerging", "growing", "mature", "declining"] as const;
 export type Maturity = (typeof MATURITY)[number];
 
@@ -112,6 +112,32 @@ export interface RingReview {
   action: "move" | "keep";
   reason: string;
   source: string;
+  /** Moves only: details for the reviewer (absent on older runs). */
+  details?: MoveDetails;
+}
+
+/** What a reviewer needs to judge an AI ring move: evidence, risks, impact and confidence. */
+export interface MoveDetails {
+  evidence: string;
+  risks: string;
+  impact: string;
+  confidence: "low" | "medium" | "high";
+}
+
+const confidenceOf = (v: unknown): MoveDetails["confidence"] =>
+  v === "high" || v === "medium" ? v : "low";
+
+/** Reads optional move details from a model reply; null when nothing useful is there. */
+export function parseMoveDetails(v: unknown): MoveDetails | null {
+  if (!v || typeof v !== "object") return null;
+  const r = v as Record<string, unknown>;
+  const d = {
+    evidence: clean(r["evidence"], 800),
+    risks: clean(r["risks"], 600),
+    impact: clean(r["impact"], 600),
+    confidence: confidenceOf(r["confidence"]),
+  };
+  return d.evidence || d.risks || d.impact ? d : null;
 }
 
 /** Default when the model gives no source: the judgment rests on general knowledge only. */
@@ -133,13 +159,14 @@ Reply with ONE JSON object and nothing else:
 export function reviewPrompt(items: AssistantItem[]): string {
   return `You are a technology radar analyst preparing a monthly ring review DRAFT for human reviewers. Write in English only.
 Task: for each technology in <radar_data>, decide whether it should move to another ring or stay. Only propose a move when you have a clear reason from general knowledge (maturity, adoption, deprecation, security). Never invent numbers or links.
+For every review whose "suggested" ring differs from the current ring, also give "details" so a reviewer can judge it: "evidence" (the facts behind it), "risks" (what could go wrong if accepted), "impact" (what changes for teams using it), and "confidence" ("low"|"medium"|"high"). Omit "details" for technologies that stay.
 For each review, set "source" to the concrete basis of your judgment, or exactly "general knowledge only" when there is none.
 ${UNTRUSTED}
 <radar_data>
 ${items.map((i) => JSON.stringify({ ref: i.id, name: i.name, quadrant: i.quadrant, ring: i.ring })).join("\n")}
 </radar_data>
 Reply with ONE JSON object and nothing else:
-{"summary": string, "reviews": [{"ref": string (exact ref from radar_data), "suggested": "adopt"|"trial"|"assess"|"hold", "reason": string, "source": string}]}`;
+{"summary": string, "reviews": [{"ref": string (exact ref from radar_data), "suggested": "adopt"|"trial"|"assess"|"hold", "reason": string, "source": string, "details"?: {"evidence": string, "risks": string, "impact": string, "confidence": "low"|"medium"|"high"}}]}`;
 }
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, "");
@@ -197,6 +224,8 @@ export function parseReviews(
       reason: clean(r["reason"], 600),
       source: clean(r["source"], 300) || GENERAL_KNOWLEDGE_SOURCE,
     });
+    const details = s === it.ring ? null : parseMoveDetails(r["details"]);
+    if (details) out[out.length - 1]!.details = details;
   }
   out.sort((a, b) => (a.action === b.action ? 0 : a.action === "move" ? -1 : 1));
   return { summary: clean(o["summary"], 2000), reviews: out };

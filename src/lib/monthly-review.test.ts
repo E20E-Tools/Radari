@@ -110,8 +110,8 @@ test("already_done skip still works without calling the provider", async () => {
 });
 
 test("chunk size fits the output limit and never drops below one item", () => {
-  expect(reviewChunkSize(6000)).toBe(62);
-  expect(reviewChunkSize(1000)).toBe(6);
+  expect(reviewChunkSize(6000)).toBe(40);
+  expect(reviewChunkSize(1000)).toBe(4);
   expect(reviewChunkSize(100)).toBe(1);
   expect(chunkItems([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
 });
@@ -134,7 +134,7 @@ test("300 items at a 1000-token limit: one reservation, many calls, complete mer
   expect(calls.length).toBe(2);
   expect(calls.every((c) => c.failOnTruncation === true)).toBe(true);
   const review = calls[1]!;
-  expect(review.prompts!.length).toBe(50); // 300 items / 6 per call
+  expect(review.prompts!.length).toBe(75); // 300 items / 4 per call
   const row = db.inserts.find((x) => x["kind"] === "monthly_ring_review")!;
   const content = row["content"] as { reviews: { ref: string; action: string }[]; summary: string };
   expect(content.reviews.length).toBe(300);
@@ -145,7 +145,7 @@ test("300 items at a 1000-token limit: one reservation, many calls, complete mer
   expect(content.reviews.slice(firstKeep).every((x) => x.action === "keep")).toBe(true);
   const moves = content.reviews.slice(0, firstKeep).map((x) => Number(x.ref.slice(1)));
   expect(moves).toEqual([...moves].sort((a, b) => a - b));
-  expect(row["prompt_version"]).toBe("monthly-v2");
+  expect(row["prompt_version"]).toBe("monthly-v3");
   expect(Object.keys(row).sort()).toEqual(
     [
       "content",

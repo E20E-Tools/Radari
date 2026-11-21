@@ -16,8 +16,9 @@ export const SYSTEM_USER = "00000000-0000-0000-0000-000000000000";
 
 /** Output tokens kept for the JSON envelope and summary of each ring-review call. */
 export const REVIEW_OVERHEAD_TOKENS = 400;
-/** Conservative output tokens one ring review entry needs (ref, ring, reason, source). */
-export const REVIEW_TOKENS_PER_ITEM = 90;
+/** Conservative output tokens one ring review entry needs (ref, ring, reason, source, and for
+ * moves the reviewer details: evidence, risks, impact, confidence). */
+export const REVIEW_TOKENS_PER_ITEM = 140;
 
 /** Items per ring-review call so the expected reply fits the gate's output-token limit. */
 export function reviewChunkSize(maxOutputTokens: number): number {

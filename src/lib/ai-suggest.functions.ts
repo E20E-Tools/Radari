@@ -6,6 +6,7 @@ import { featureGuard } from "./features.functions";
 import { isActiveAdminCaller } from "./admin-guard";
 import { acceptSuggestionItem } from "./ai-suggest-accept";
 import type { SuggestRow } from "./ai-suggest";
+import { moveReasonError, parseMoveReason } from "./move-reason";
 
 const keySchema = z.string().trim().min(1).max(300);
 const ringSchema = z.enum(["adopt", "trial", "assess", "hold"]);
@@ -26,7 +27,13 @@ const moveEditSchema = z.object({
   key: keySchema,
   itemId: z.string().min(1).max(200),
   ring: ringSchema,
-  reason: z.string().trim().min(1).max(5000),
+  // The same three-part reason a person's own move request needs (why now, evidence, what changes).
+  reason: z
+    .string()
+    .trim()
+    .min(1)
+    .max(5000)
+    .refine((r) => !moveReasonError(r), { message: "Explain the move clearly." }),
 });
 
 async function requireAdmin(context: unknown): Promise<boolean> {
@@ -134,9 +141,9 @@ export const approveSuggestedMove = createServerFn({ method: "POST" })
         itemId: data.itemId,
         payload: {
           ring: data.ring,
-          description: data.reason,
+          description: parseMoveReason(data.reason).why || data.reason,
           opportunities: data.reason,
-          reason: `AI monthly ring review: ${data.reason}`,
+          reason: data.reason,
         },
       });
     },

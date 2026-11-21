@@ -188,6 +188,14 @@ const SCHEMA_REPLY: Record<string, string> = {
     ring: "adopt",
     reason: "Proven.",
   }),
+  move_explain: JSON.stringify({
+    why: "Mature.",
+    evidence: "General knowledge only.",
+    risks: "Skills.",
+    impact: "Teams use it by default.",
+    confidence: "medium",
+    checks: [],
+  }),
   move_reason: JSON.stringify({
     why: "The pilot finished.",
     evidence: "[pilot results]",
@@ -504,6 +512,14 @@ const ENTRIES: Entry[] = [
         changes: "",
       },
     },
+    model: "configured",
+  },
+  {
+    name: "aiExplainMove",
+    fn: mods.tools.aiExplainMove as never,
+    feature: "ai_analyst",
+    guards: ["ai_analyst"],
+    data: { requestId: rid, itemId: "t1", toRing: "adopt", aiReason: "Mature", source: "x" },
     model: "configured",
   },
   {

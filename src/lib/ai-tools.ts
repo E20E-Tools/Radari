@@ -222,3 +222,24 @@ export const MOVE_REASON_SCHEMA = obj(["why", "evidence", "impact", "questions"]
   impact: str,
   questions: strList,
 });
+
+// AI ring-move recommendation: details a reviewer needs before approving or rejecting.
+export interface MoveExplanation {
+  why: string;
+  evidence: string;
+  risks: string;
+  impact: string;
+  confidence: "low" | "medium" | "high";
+  checks: string[];
+}
+export const MOVE_EXPLAIN_SCHEMA = obj(
+  ["why", "evidence", "risks", "impact", "confidence", "checks"],
+  {
+    why: str,
+    evidence: str,
+    risks: str,
+    impact: str,
+    confidence: { type: "string", enum: ["low", "medium", "high"] },
+    checks: strList,
+  },
+);
