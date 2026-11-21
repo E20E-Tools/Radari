@@ -4,6 +4,7 @@ import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { TechJourney } from "@/components/TechJourney";
+import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ItemTeams } from "@/components/ItemTeams";
@@ -353,6 +354,9 @@ function TechPage() {
               <p className="text-base font-medium text-card-foreground">{m.verdict}</p>
               <RingSteps m={m} className="mt-3 max-w-sm" />
               <IndicatorBadges m={m} className="mt-3" />
+            </div>
+            <div className="mt-4 max-w-xl print:hidden">
+              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
             </div>
             {user && c.ring !== "adopt" && (
               <div className="mt-4 max-w-xl print:hidden">

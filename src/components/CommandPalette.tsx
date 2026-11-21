@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { OPEN_PALETTE_EVENT } from "@/lib/shortcuts";
 import { AiSearchGroup } from "@/components/ai-tools/AiSearchGroup";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -48,8 +49,13 @@ export function CommandPalette({
         setOpenRef.current((v) => !v);
       }
     };
+    const openNow = () => setOpenRef.current(true);
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener(OPEN_PALETTE_EVENT, openNow);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener(OPEN_PALETTE_EVENT, openNow);
+    };
   }, []);
   const close = (value: boolean) => {
     setOpen(value);

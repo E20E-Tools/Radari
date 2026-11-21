@@ -1,9 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Network, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
-import { loadStewardship } from "@/lib/relation-data";
+import { useStewardshipAll } from "@/components/use-stewardship-all";
 import { usedBy } from "@/lib/relations";
 import { useFeature } from "@/lib/feature-provider";
 
@@ -12,12 +11,7 @@ export function RequestImpact({ itemId }: { itemId: string }) {
   const { tx } = useI18n();
   const { items } = useRadarStore();
   const depsOn = useFeature("dependencies").allowed;
-  const stew = useQuery({
-    queryKey: ["stewardship-relations"],
-    queryFn: loadStewardship,
-    enabled: depsOn,
-    staleTime: 5 * 60_000,
-  });
+  const stew = useStewardshipAll(depsOn);
   const item = items.find((i) => i.id === itemId);
   if (!item) return null;
   const name = (id: string) => items.find((i) => i.id === id)?.name ?? id;

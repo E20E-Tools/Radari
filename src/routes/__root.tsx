@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RadarUpdatesStrip } from "@/components/RadarUpdatesStrip";
 import {
@@ -124,6 +125,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
       { rel: "apple-touch-icon", type: "image/png", href: "/apple-touch-icon.png" },
+      // Lets people add the radar to their phone's home screen (no offline cache, no service worker).
+      { rel: "manifest", href: "/manifest.webmanifest" },
     ],
     // Streams polyfill must run before module scripts (older browsers crash
     // in the server-function transport without it); then the pre-paint theme.
@@ -205,6 +208,7 @@ function RootComponent() {
                   {!embed && <DesignBackground />}
                   <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
                     {!embed && <SkipLink />}
+                    {!embed && <KeyboardShortcuts />}
                     <div className="print:hidden">
                       {!embed && <SiteHeader />}
                       {!embed && <RadarUpdatesStrip />}
