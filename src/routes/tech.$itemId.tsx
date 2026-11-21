@@ -3,6 +3,7 @@ import { FeatureGate, useFeatures } from "@/lib/feature-provider";
 import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
+import { TechJourney } from "@/components/TechJourney";
 import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ItemTeams } from "@/components/ItemTeams";
@@ -46,7 +47,6 @@ import {
   RingChip,
   SiteBadge,
   Tags,
-  Timeline,
   sectionHeading,
 } from "@/components/item-detail/parts";
 import { ManageMenu, RingSteps } from "@/components/item-detail/quick-parts";
@@ -109,6 +109,7 @@ export const Route = createFileRoute("/tech/$itemId")({
 
 const TAB_LABEL: Record<TechTab, UiText> = {
   overview: "Overview",
+  journey: "Journey",
   guidance: "Guidance",
   details: "Details",
   usage: "Usage",
@@ -246,10 +247,8 @@ function TechPage() {
         // Owner, licence, security, review, links and tags live in the "At a glance" sidebar.
         hasDetails: false,
         hasUsage: features.allowed("team_usage") || !!m?.insights.usedBy || related.length > 0,
-        hasGovernance:
-          c.history.length > 0 ||
-          features.allowed("assessments") ||
-          features.allowed("governance_committee"),
+        // Ring history now lives in the Journey tab.
+        hasGovernance: features.allowed("assessments") || features.allowed("governance_committee"),
         discussionAllowed: features.allowed("discussion"),
       })
     : [];
@@ -514,6 +513,17 @@ function TechPage() {
             <ItemAiHelpers item={c} />
           </Panel>
 
+          {tabs.includes("journey") && (
+            <Panel id="journey" title={tx("Its journey on the radar")}>
+              <p className="-mt-2 mb-4 text-sm text-muted-foreground">
+                {tx(
+                  "Every stage from when it entered the radar to today, how long it stayed and what happened in each.",
+                )}
+              </p>
+              <TechJourney item={c} />
+            </Panel>
+          )}
+
           {tabs.includes("guidance") && (
             <Panel id="guidance" title={tx("Guidance")}>
               <dl className="grid gap-4 sm:grid-cols-3">
@@ -569,7 +579,6 @@ function TechPage() {
               <FeatureGate feature="governance_committee">
                 <ItemCommitteeDecision itemId={c.id} />
               </FeatureGate>
-              <Timeline m={m} className="" />
             </Panel>
           )}
 

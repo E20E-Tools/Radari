@@ -1,0 +1,60 @@
+import { describe, expect, test } from "bun:test";
+import { buildJourney, durationText } from "./tech-journey";
+
+const history = [
+  { date: "2024-01-10", ring: "assess" as const, note: "Spotted at a conference." },
+  { date: "2024-03-01", ring: "assess" as const, note: "Proof of concept started." },
+  { date: "2024-06-01", ring: "trial" as const, note: "Pilot in billing." },
+  { date: "2025-06-01", ring: "adopt" as const, note: "Pilot succeeded." },
+];
+
+describe("buildJourney", () => {
+  const j = buildJourney(
+    history,
+    [
+      { date: "2024-05-20", kind: "request", title: "Request to move to Trial approved" },
+      {
+        date: "2025-05-25T10:00:00Z",
+        kind: "clearance",
+        title: "Cleared for Adopt by cybersecurity",
+      },
+      { date: "2025-07-01", kind: "decision", title: "Committee: approved" },
+    ],
+    "adopt",
+    "2026-06-01",
+  );
+  test("one stage per ring, in order, with durations", () => {
+    expect(j.map((s) => [s.ring, s.from, s.to, s.days])).toEqual([
+      ["assess", "2024-01-10", "2024-06-01", 143],
+      ["trial", "2024-06-01", "2025-06-01", 365],
+      ["adopt", "2025-06-01", null, 365],
+    ]);
+    expect(j.map((s) => s.current)).toEqual([false, false, true]);
+  });
+  test("what happened is placed in the right stage", () => {
+    expect(j[0]!.events.map((e) => e.kind)).toEqual(["entered", "note", "request"]);
+    expect(j[0]!.events[0]!.title).toBe("Entered the radar in assess");
+    expect(j[1]!.events.map((e) => e.kind)).toEqual(["entered", "clearance"]);
+    expect(j[2]!.events.map((e) => e.title)).toEqual([
+      "Moved from trial to adopt",
+      "Committee: approved",
+    ]);
+  });
+  test("a live ring that history does not show yet gets its own current stage", () => {
+    const k = buildJourney(history.slice(0, 1), [], "trial", "2024-02-01");
+    expect(k.map((s) => s.ring)).toEqual(["assess", "trial"]);
+    expect(k[1]!.current).toBe(true);
+  });
+  test("no history: one current stage", () => {
+    const k = buildJourney([], [], "hold", "2026-01-01");
+    expect(k).toHaveLength(1);
+    expect(k[0]!.ring).toBe("hold");
+  });
+});
+
+test("durationText", () => {
+  expect(durationText(1)).toBe("1 day");
+  expect(durationText(143)).toBe("5 months");
+  expect(durationText(365)).toBe("1 year");
+  expect(durationText(430)).toBe("1 year 2 months");
+});

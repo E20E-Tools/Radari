@@ -106,7 +106,8 @@ export function lastChange(history: RadarItem["history"]): LastChange | null {
   };
 }
 
-export type TechTab = "overview" | "guidance" | "details" | "usage" | "governance" | "discussion";
+export type TechTab =
+  "overview" | "journey" | "guidance" | "details" | "usage" | "governance" | "discussion";
 export interface TabInput {
   canEdit: boolean;
   signedIn: boolean;
@@ -120,7 +121,8 @@ export interface TabInput {
 }
 /** Full-page tabs: only those with content or that the user can act on. */
 export function techPageTabs(p: TabInput): TechTab[] {
-  const tabs: TechTab[] = ["overview"];
+  // The journey (stages and what happened in each) is always available.
+  const tabs: TechTab[] = ["overview", "journey"];
   if (p.hasGuidance || p.canEdit) tabs.push("guidance");
   if (p.hasDetails || p.canEdit) tabs.push("details");
   if (p.hasUsage) tabs.push("usage");

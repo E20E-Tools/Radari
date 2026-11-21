@@ -82,12 +82,13 @@ describe("full page tabs by role", () => {
     hasGovernance: false,
     discussionAllowed: true,
   };
-  it("guest with an empty technology sees only Overview", () => {
-    expect(techPageTabs(base)).toEqual(["overview"]);
+  it("guest with an empty technology sees Overview and Journey", () => {
+    expect(techPageTabs(base)).toEqual(["overview", "journey"]);
   });
   it("editors also get Guidance and Details to complete them", () => {
     expect(techPageTabs({ ...base, canEdit: true, signedIn: true })).toEqual([
       "overview",
+      "journey",
       "guidance",
       "details",
       "discussion",
@@ -102,6 +103,6 @@ describe("full page tabs by role", () => {
   it("content-driven tabs appear for visitors", () => {
     expect(
       techPageTabs({ ...base, hasGuidance: true, hasUsage: true, hasGovernance: true }),
-    ).toEqual(["overview", "guidance", "usage", "governance"]);
+    ).toEqual(["overview", "journey", "guidance", "usage", "governance"]);
   });
 });

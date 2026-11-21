@@ -1,0 +1,100 @@
+import type { RingId } from "./radar-types";
+
+/**
+ * A technology's journey: the rings it has been in, in order, how long each lasted, and what
+ * happened in each stage (move notes, requests, committee decisions, clearances, reviews).
+ * Pure: callers pass only what the viewer is allowed to see.
+ */
+export type JourneyKind = "entered" | "note" | "request" | "decision" | "clearance" | "review";
+export interface JourneyEvent {
+  date: string; // YYYY-MM-DD or ISO
+  kind: JourneyKind;
+  title: string;
+  detail?: string | undefined;
+}
+export interface JourneyStage {
+  ring: RingId;
+  from: string;
+  to: string | null;
+  days: number;
+  current: boolean;
+  events: JourneyEvent[];
+}
+
+const day = (d: string) => d.slice(0, 10);
+const daysBetween = (a: string, b: string) =>
+  Math.max(0, Math.round((Date.parse(day(b)) - Date.parse(day(a))) / 86_400_000));
+
+export function buildJourney(
+  history: readonly { date: string; ring: RingId; note?: string | undefined }[],
+  extra: readonly JourneyEvent[],
+  currentRing: RingId,
+  today: string,
+  label: (r: RingId) => string = (r) => r,
+): JourneyStage[] {
+  const h = [...history]
+    .filter((x) => /^\d{4}-\d{2}-\d{2}/.test(x.date))
+    .sort((a, b) => day(a.date).localeCompare(day(b.date)));
+  const stages: JourneyStage[] = [];
+  for (const entry of h) {
+    const last = stages.at(-1);
+    const note = (entry.note ?? "").trim();
+    if (!last || last.ring !== entry.ring) {
+      if (last) last.to = day(entry.date);
+      stages.push({
+        ring: entry.ring,
+        from: day(entry.date),
+        to: null,
+        days: 0,
+        current: false,
+        events: [
+          {
+            date: day(entry.date),
+            kind: "entered",
+            title: last
+              ? `Moved from ${label(last.ring)} to ${label(entry.ring)}`
+              : `Entered the radar in ${label(entry.ring)}`,
+            detail: note || undefined,
+          },
+        ],
+      });
+    } else if (note)
+      last.events.push({ date: day(entry.date), kind: "note", title: "Note", detail: note });
+  }
+  // History can lag behind the live ring (e.g. an edit without a history entry).
+  if (!stages.length || stages.at(-1)!.ring !== currentRing) {
+    const last = stages.at(-1);
+    if (last) last.to = day(today);
+    stages.push({
+      ring: currentRing,
+      from: day(today),
+      to: null,
+      days: 0,
+      current: false,
+      events: [{ date: day(today), kind: "entered", title: `Now in ${label(currentRing)}` }],
+    });
+  }
+  for (const e of [...extra].sort((a, b) => a.date.localeCompare(b.date))) {
+    const d = day(e.date);
+    const s =
+      stages.find((st) => d >= st.from && (st.to === null || d < st.to)) ??
+      (d < stages[0]!.from ? stages[0]! : stages.at(-1)!);
+    s.events.push({ ...e, date: d });
+  }
+  for (const s of stages) {
+    s.events.sort((a, b) => a.date.localeCompare(b.date) || (a.kind === "entered" ? -1 : 1));
+    s.days = daysBetween(s.from, s.to ?? today);
+  }
+  stages.at(-1)!.current = true;
+  return stages;
+}
+
+/** "1 year 2 months", "3 months", "12 days" — rough, for reading at a glance. */
+export function durationText(days: number): string {
+  if (days < 31) return `${days} day${days === 1 ? "" : "s"}`;
+  const months = Math.round(days / 30.44);
+  if (months < 12) return `${months} month${months === 1 ? "" : "s"}`;
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return `${y} year${y === 1 ? "" : "s"}${m ? ` ${m} month${m === 1 ? "" : "s"}` : ""}`;
+}
