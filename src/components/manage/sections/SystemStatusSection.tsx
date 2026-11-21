@@ -88,7 +88,7 @@ export default function SystemStatusSection() {
           </p>
           <ul className="mt-2 grid gap-1 sm:grid-cols-2">
             {s.jobs.map((j) => (
-              <li key={j.path} className="flex items-center gap-2 text-xs">
+              <li key={`${j.feature}:${j.path}`} className="flex items-center gap-2 text-xs">
                 <span
                   className={`size-2 shrink-0 rounded-full ${j.on ? "bg-primary" : "bg-muted-foreground/50"}`}
                   aria-hidden="true"
