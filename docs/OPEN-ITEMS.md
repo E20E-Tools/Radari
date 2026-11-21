@@ -31,7 +31,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 
-- Grant at least one person the Cybersecurity approver role (Settings → Permissions); until then nothing can enter Adopt (rule from migration 0131).
+- Add at least one person to the "Cybersecurity approvers" group (Settings → Permissions → Groups); until then nothing can enter Adopt (rule from migration 0131).
 - Monthly report email and scheduled weekly backup are built but switched off and unscheduled; turning them on needs the owner (email provider + schedule).
 - Supabase → Authentication → Password security: turn on leaked-password protection (advisor warning; dashboard setting).
 - Remove unused packages from a machine that can reach cdn.sheetjs.com: `bun remove jspdf jspdf-autotable drizzle-orm @radix-ui/react-checkbox @tanstack/router-plugin` (verify the build after removing the router plugin).
