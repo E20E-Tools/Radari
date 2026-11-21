@@ -333,6 +333,25 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     visible: adminWith("reports_activity"),
   },
   {
+    id: "system-status",
+    group: "system",
+    title: "System status",
+    description:
+      "What is running, held or off: version, email, committee notices, jobs, errors and backups.",
+    keywords: [
+      "status",
+      "health",
+      "jobs",
+      "cron",
+      "schedule",
+      "email",
+      "backup",
+      "version",
+      "errors",
+    ],
+    visible: admin,
+  },
+  {
     id: "change-log",
     group: "system",
     title: "Change log",

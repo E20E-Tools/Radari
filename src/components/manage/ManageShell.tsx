@@ -28,6 +28,7 @@ import {
   Radar,
   ChevronRight,
   History,
+  Gauge,
   Palette,
   Scale,
   ScrollText,
@@ -112,6 +113,7 @@ const makeSections = (): Record<string, ComponentType<SectionProps>> => ({
   ai: lazy(() => import("./sections/AiSection")),
   "ai-tools": lazy(() => import("./sections/AiToolsSection")),
   email: lazy(() => import("./sections/EmailSection")),
+  "system-status": lazy(() => import("./sections/SystemStatusSection")),
   "change-log": lazy(() =>
     import("@/components/ActivitySection").then((m) => ({ default: m.ActivitySection })),
   ),
@@ -141,6 +143,7 @@ const ICONS: Record<string, typeof Blocks> = {
   ai: Sparkles,
   "ai-tools": WandSparkles,
   email: Mail,
+  "system-status": Gauge,
   "change-log": History,
   integrations: Workflow,
   features: ToggleRight,
