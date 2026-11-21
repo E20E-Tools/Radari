@@ -327,7 +327,6 @@ afterEach(() => {
 
 const { requireSupabaseAuth } = await import("@/integrations/supabase/auth-middleware");
 const { FEATURES } = await import("./features");
-const { ADVICE_MODEL } = await import("./ai-models");
 const mods = {
   assistant: await import("./assistant.functions"),
   insights: await import("./ai-insights.functions"),
@@ -412,7 +411,7 @@ type Entry = {
   guards: string[];
   data: unknown;
   /** Model the entry point calls: the admin-configured one or the code-fixed advice model. */
-  model?: "configured" | "advice";
+  model?: "configured";
 };
 const ENTRIES: Entry[] = [
   {
@@ -596,7 +595,8 @@ const ENTRIES: Entry[] = [
   },
 ];
 const AI = ENTRIES.filter((e) => e.model);
-const calledModel = (e: Entry) => (e.model === "advice" ? ADVICE_MODEL : S.configuredModel);
+// Every AI entry point calls the admin-configured provider model.
+const calledModel = (_e: Entry) => S.configuredModel;
 const begins = () => S.admin.filter((c) => c.fn.startsWith("ai_begin"));
 const finishes = () => S.admin.filter((c) => c.fn === "ai_finish_observed");
 const admittedModel = (c: Call) => (c.args["_model"] as string | undefined) ?? S.configuredModel;

@@ -2,7 +2,6 @@ import { z } from "zod";
 import { RINGS } from "./radar-types";
 import type { AssistantItem } from "./assistant-context";
 
-export const TREND_PROMPT_VERSION = "trends-v1";
 export const TREND_ITEM_CAP = 50;
 export const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const text = z.string().trim().min(1).max(1200);

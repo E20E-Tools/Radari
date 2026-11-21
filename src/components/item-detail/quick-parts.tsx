@@ -205,36 +205,6 @@ export function CompactFacts({ m, tiles = false }: { m: ItemDetailModel; tiles?:
   );
 }
 
-export function OverviewClamp({ m }: { m: ItemDetailModel }) {
-  const [open, setOpen] = useState(false);
-  const text = m.overview.text === "Not provided" ? "" : m.overview.text;
-  if (!text) return null;
-  const long = text.length > 220 || text.split("\n").length > 3;
-  return (
-    <section className="text-start">
-      <h3 className={sectionHeading}>{m.t("overview")}</h3>
-      <p
-        lang={m.overview.lang}
-        className={`mt-2 whitespace-pre-line break-words text-sm leading-relaxed text-card-foreground ${
-          long && !open ? "line-clamp-3" : ""
-        } print:line-clamp-none`}
-      >
-        {text}
-      </p>
-      {long && (
-        <button
-          type="button"
-          aria-expanded={open}
-          onClick={() => setOpen((o) => !o)}
-          className="mt-1 min-h-11 text-xs font-semibold text-primary print:hidden"
-        >
-          {open ? m.tx("Show less") : m.tx("Show more")}
-        </button>
-      )}
-    </section>
-  );
-}
-
 export function LastChangeLine({ m, onClose }: LayoutProps) {
   const c = m.lastChange;
   if (!c) return null;

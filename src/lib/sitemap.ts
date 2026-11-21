@@ -12,8 +12,6 @@ declare module "@tanstack/react-router" {
   }
 }
 
-export const sitemapRouteInventoryVersion = 1;
-
 type RouteMatch =
   | { routeParams: Record<string, unknown>; foundRoute?: AnyRoute; parseError?: unknown }
   | [AnyRoute[], Record<string, unknown>, AnyRoute | undefined];

@@ -1,7 +1,6 @@
 import { RINGS, type RingId } from "@/lib/radar-types";
 import type { AssistantItem } from "@/lib/assistant-context";
 
-export const INSIGHT_PROMPT_VERSION = "insight-v2";
 export const MONTHLY_PROMPT_VERSION = "monthly-v3";
 export const MATURITY = ["emerging", "growing", "mature", "declining"] as const;
 export type Maturity = (typeof MATURITY)[number];

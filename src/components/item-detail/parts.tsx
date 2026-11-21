@@ -4,7 +4,6 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ItemEditModal } from "@/components/ItemEditModal";
 import { RingMoveDialog } from "@/components/RingMoveDialog";
-import { RING_COLOR_VAR } from "@/lib/radar-types";
 import type { IndicatorTone, ItemDetailModel } from "./use-item-detail-model";
 
 export interface LayoutProps {
@@ -143,40 +142,5 @@ export function Tags({
         ))}
       </div>
     </div>
-  );
-}
-
-export function Timeline({
-  m,
-  className = "mt-6 border-t border-border pt-5",
-  heading = true,
-}: {
-  m: ItemDetailModel;
-  className?: string;
-  heading?: boolean;
-}) {
-  return (
-    <section className={className}>
-      {heading && <h3 className={sectionHeading}>{m.tx("Timeline")}</h3>}
-      {m.history.length === 0 && (
-        <p className="mt-2 text-sm text-muted-foreground">{m.tx("No history recorded")}</p>
-      )}
-      <ol className="mt-3 space-y-3 border-s border-border ps-4">
-        {m.history.map((h, i) => (
-          <li key={i} className="relative">
-            <span
-              className="absolute -start-[21px] top-1.5 size-2.5 rounded-full"
-              style={{ backgroundColor: RING_COLOR_VAR[h.ring] }}
-            />
-            <div className="text-sm font-medium text-card-foreground">
-              {h.date} · {m.ringLabel(h.ring)}
-            </div>
-            <p className="whitespace-pre-line break-words text-sm text-muted-foreground">
-              {(h.note ?? "") || m.tx("No notes recorded")}
-            </p>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

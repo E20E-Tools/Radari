@@ -561,12 +561,6 @@ export function radarImpact(
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export type ReviewDecision = "approve" | "reject" | "needs_info" | "committee";
-export const DECISION_LABEL: Record<ReviewDecision, string> = {
-  approve: "Approve",
-  reject: "Reject",
-  needs_info: "Request info",
-  committee: "Send to committee",
-};
 /** All decisions need a written reason (stored in the append-only decision log). */
 export const decisionReasonError = (reason: string) =>
   !reason.trim()

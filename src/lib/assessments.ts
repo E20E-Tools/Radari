@@ -35,8 +35,6 @@ export interface TechAssessment {
 export const MIN_SCORE = 1;
 export const MAX_SCORE = 5;
 export const MAX_EVIDENCE_LINKS = 20;
-export const EVIDENCE_STALE_DAYS = 180;
-
 /** Weighted score on a 1-5 scale, rounded to 2 decimals; null when any active criterion is missing. */
 export function computeWeightedScore(
   criteria: AssessmentCriterion[],

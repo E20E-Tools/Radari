@@ -23,17 +23,6 @@ const upsertSchema = z.object({
   assessmentId: z.string().uuid().nullable(),
 });
 
-const criteriaSchema = z.array(
-  z.object({
-    key: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
-    nameEn: z.string().min(2).max(120),
-    nameAr: z.string().max(120).optional(),
-    weight: z.number().int().min(0).max(100),
-    sort: z.number().int().min(0).max(1000),
-    active: z.boolean(),
-  }),
-);
-
 interface CriterionRow {
   key: string;
   name_en: string;
@@ -161,31 +150,6 @@ export const setAssessmentStatus = createServerFn({ method: "POST" })
     });
     if (error) throw dbError(error.message);
     return result as { id: string; status: AssessmentStatus };
-  });
-
-export const saveCriteria = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, featureGuard("assessments")])
-  .validator((d: unknown) => z.object({ criteria: criteriaSchema }).parse(d))
-  .handler(async ({ data, context }) => {
-    // English-only UI: the legacy stored Arabic name is passed through unchanged; a new
-    // criterion repeats the English name because the column is required.
-    const { data: current } = await context.supabase
-      .from("assessment_criteria")
-      .select("key, name_ar");
-    const storedAr = new Map((current ?? []).map((r) => [r.key, r.name_ar]));
-    const payload = data.criteria.map((c) => ({
-      key: c.key,
-      name_en: c.nameEn,
-      name_ar: storedAr.get(c.key) || c.nameEn,
-      weight: c.weight,
-      sort: c.sort,
-      active: c.active,
-    }));
-    const { data: result, error } = await typedRpc(context.supabase, "assessment_criteria_save", {
-      _criteria: payload,
-    });
-    if (error) throw dbError(error.message);
-    return result as { count: number; total_weight: number };
   });
 
 /** Latest approved assessment per item, for comparison. Signed-in only; RLS applies. */

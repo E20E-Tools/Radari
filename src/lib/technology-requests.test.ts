@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { reviewRequestSchema, submitRequestSchema } from "./technology-requests";
+import { submitRequestSchema } from "./technology-requests";
 const payload = {
   name: "Example tech",
   requesterName: "Requester",
@@ -59,24 +59,6 @@ describe("Technology requests", () => {
         kind: "move",
         itemId: "docker",
         payload: { ...payload, reason: "" },
-      }).success,
-    ).toBe(false));
-  test("review permits only approve, reject or request information", () => {
-    const id = "00000000-0000-4000-8000-000000000001";
-    for (const decision of ["approved", "rejected", "needs_info"])
-      expect(reviewRequestSchema.safeParse({ id, decision, note: "Assessment" }).success).toBe(
-        true,
-      );
-    expect(
-      reviewRequestSchema.safeParse({ id, decision: "publish", note: "Assessment" }).success,
-    ).toBe(false);
-  });
-  test("requesting more information requires a message", () =>
-    expect(
-      reviewRequestSchema.safeParse({
-        id: "00000000-0000-4000-8000-000000000001",
-        decision: "needs_info",
-        note: "",
       }).success,
     ).toBe(false));
 });

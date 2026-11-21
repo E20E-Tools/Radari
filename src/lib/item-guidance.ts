@@ -1,5 +1,3 @@
-import type { RadarItem } from "./radar-types";
-
 export type GuidanceKey =
   | "recommendedAlternative"
   | "whenToUse"
@@ -79,8 +77,4 @@ export function safeUrl(v: string | undefined): string | null {
   } catch {
     return null;
   }
-}
-
-export function hasGuidance(item: RadarItem, keys: GuidanceKey[]) {
-  return keys.some((k) => (item[k] ?? "").trim() !== "");
 }

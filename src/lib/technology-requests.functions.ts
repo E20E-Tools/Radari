@@ -7,7 +7,7 @@ import { MAX_LIST_ROWS } from "./pagination";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { reviewRequestSchema, type TechnologyRequest } from "./technology-requests";
+import type { TechnologyRequest } from "./technology-requests";
 import { requestSubmitSchema } from "./requests";
 import { typedRpc } from "@/lib/typed-rpc";
 
@@ -70,31 +70,6 @@ export const submitTechnologyRequest = createServerFn({ method: "POST" })
     });
     if (error) throw dbError(error.message);
     return id;
-  });
-
-export const reviewTechnologyRequest = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth, featureGuard("requests")])
-  .validator((input: unknown) => reviewRequestSchema.parse(input))
-  .handler(async ({ data, context }) => {
-    // Keep the legacy server endpoint, but never expose its retired internal wrapper.
-    // request_act validates the authenticated caller and the request revision itself.
-    if (data.decision === "approved")
-      throw new Error("Approval is decided by an administrator in the requests hub");
-    const { data: request, error: readError } = await context.supabase
-      .from("technology_requests")
-      .select("revision")
-      .eq("id", data.id)
-      .maybeSingle();
-    if (readError) throw new Error(readError.message);
-    if (!request) throw new Error("Request not found");
-    const { error } = await context.supabase.rpc("request_act", {
-      _id: data.id,
-      _action: data.decision === "rejected" ? "reject" : "needs_info",
-      _reason: data.note,
-      _expected_revision: request.revision,
-    });
-    if (error) throw dbError(error.message);
-    return { ok: true };
   });
 
 export const replyTechnologyRequest = createServerFn({ method: "POST" })

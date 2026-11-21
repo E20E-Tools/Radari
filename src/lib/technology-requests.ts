@@ -27,20 +27,6 @@ export const submitRequestSchema = z
         path: ["itemId"],
       });
   });
-export const reviewRequestSchema = z
-  .object({
-    id: z.string().uuid(),
-    decision: z.enum(["approved", "rejected", "needs_info"]),
-    note: z.string().trim().max(5000),
-  })
-  .superRefine((v, ctx) => {
-    if (v.decision !== "approved" && !v.note)
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Explain the decision",
-        path: ["note"],
-      });
-  });
 export type RequestPayload = z.infer<typeof requestPayloadSchema> & { fromRing?: RingId };
 export type RequestStatus = "pending" | "needs_info" | "approved" | "rejected" | "withdrawn";
 export interface TechnologyRequest {
@@ -80,10 +66,3 @@ export interface TechnologyRequest {
   /** First reviewer comment in the current round, added by the list function. */
   review_started_at?: string | null;
 }
-export const statusLabels: Record<RequestStatus, [string, string]> = {
-  pending: ["Pending review", "Pending review"],
-  needs_info: ["More information needed", "More information needed"],
-  approved: ["Approved", "Approved"],
-  rejected: ["Rejected", "Rejected"],
-  withdrawn: ["Withdrawn", "Withdrawn"],
-};

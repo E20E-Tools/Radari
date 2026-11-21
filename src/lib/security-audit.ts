@@ -32,7 +32,6 @@ export const CATEGORY_LABELS: Record<SecurityCategory, string> = {
 /** Matches the database bounds in `security_events_search`; the database re-clamps regardless. */
 export const PAGE_SIZE_MAX = 100;
 export const OFFSET_MAX = 10_000;
-export const RANGE_DAYS_MAX = 366;
 export const RETENTION_DAYS = 180;
 
 const isoDate = z.string().datetime({ offset: true }).max(40);

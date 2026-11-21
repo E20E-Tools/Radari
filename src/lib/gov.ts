@@ -357,9 +357,6 @@ export function dueState(
 export const isOpenItem = (i: Pick<GovItem, "status">) =>
   i.status !== "decided" && i.status !== "withdrawn";
 
-export const isFinalOutcome = (o: Outcome) =>
-  o === "approved" || o === "approved_with_conditions" || o === "rejected";
-
 /** The latest decision per item (several rounds are possible: deferred, then decided). */
 export function latestDecisionByItem(decisions: GovDecision[]): Map<string, GovDecision> {
   const out = new Map<string, GovDecision>();
