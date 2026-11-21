@@ -50,6 +50,17 @@ describe("buildJourney", () => {
     expect(k).toHaveLength(1);
     expect(k[0]!.ring).toBe("hold");
   });
+  test("no history: the stage starts at the earliest known event", () => {
+    const k = buildJourney(
+      [],
+      [{ date: "2026-09-15", kind: "decision", title: "Committee: Hold" }],
+      "hold",
+      "2026-11-21",
+    );
+    expect(k[0]!.from).toBe("2026-09-15");
+    expect(k[0]!.days).toBe(67);
+    expect(k[0]!.events[0]!.title).toBe("In hold (first recorded date)");
+  });
 });
 
 test("durationText", () => {

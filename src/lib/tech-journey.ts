@@ -61,17 +61,32 @@ export function buildJourney(
     } else if (note)
       last.events.push({ date: day(entry.date), kind: "note", title: "Note", detail: note });
   }
-  // History can lag behind the live ring (e.g. an edit without a history entry).
+  // History can lag behind the live ring (e.g. an edit without a history entry), or be empty:
+  // the live ring then starts at the earliest thing we know about after the last history entry.
   if (!stages.length || stages.at(-1)!.ring !== currentRing) {
     const last = stages.at(-1);
-    if (last) last.to = day(today);
+    const after = last ? last.from : "";
+    const known = extra
+      .map((e) => day(e.date))
+      .filter((d) => d > after && d <= day(today))
+      .sort();
+    const from = known[0] ?? day(today);
+    if (last) last.to = from;
     stages.push({
       ring: currentRing,
-      from: day(today),
+      from,
       to: null,
       days: 0,
       current: false,
-      events: [{ date: day(today), kind: "entered", title: `Now in ${label(currentRing)}` }],
+      events: [
+        {
+          date: from,
+          kind: "entered",
+          title: last
+            ? `Moved from ${label(last.ring)} to ${label(currentRing)}`
+            : `In ${label(currentRing)} (first recorded date)`,
+        },
+      ],
     });
   }
   for (const e of [...extra].sort((a, b) => a.date.localeCompare(b.date))) {
