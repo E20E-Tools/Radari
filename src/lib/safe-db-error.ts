@@ -1,4 +1,5 @@
 import { log } from "./logger";
+import { dbErrorText } from "./db-error-text";
 
 /**
  * Turns a database error into text safe to show users. Short codes and
@@ -19,6 +20,7 @@ export function setDbErrorSink(fn: typeof sink) {
 
 export function safeDbMessage(message: string | null | undefined, context = "db_error"): string {
   const m = (message ?? "").trim();
+  if (m === "adopt_clearance_required") return dbErrorText(m);
   if (CODE.test(m)) return m;
   if (/permission denied|42501|not_authorized|not authorized/i.test(m)) return "not_authorized";
   if (m && m.length <= 160 && !INTERNAL.test(m)) return m;

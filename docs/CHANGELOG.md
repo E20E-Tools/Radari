@@ -5,6 +5,7 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Cybersecurity clearance before Adopt (owner decision; migration 0131): any change that puts a technology into Adopt — ring move, new technology in Adopt, approved request, committee decision, Archy proposal — needs a single-use clearance (90 days) from a person with the Cybersecurity approver grant, who is not the person making the change. Admins cannot give it. Enforced by a database trigger; existing Adopt technologies, exact restores and import re-inserts are unaffected. Panel on the technology page and on Adopt requests; approve is blocked until cleared; clear message wherever the rule stops a change.
 - Settings → System → System status: running version, email provider, committee notices and request emails (held/released), every scheduled job and whether its switch is on, errors in the last 24 hours, latest backup snapshot, and features switched off.
 - Automated accessibility guard in the unit tests (runs in CI): text/background contrast for every theme token pair (156 pairs, WCAG AA), light-mode red text, and the skip link.
 - Archy reacts: hops when a request is approved, waves when one is sent, studies on report and analysis pages, exercises on the team dashboard (never under reduced motion).
@@ -15,7 +16,7 @@
 - Settings home: "Ownership and reviews" (review overdue, no owner) opening the review calendar on that filter.
 - Committee minutes: "Insert vote results" adds each agenda item's tally and result.
 - Scheduled weekly radar backup (keeps the newest 8): job /api/public/jobs/radar-backup and switch "Scheduled weekly backup", OFF and not scheduled until the owner approves.
-- A page left open across a deploy reloads itself once when it asks for code files from the old version (was "This section could not load").
+- A page left open across a deploy that asks for code files from the old version now shows the new-version notice (never reloads by itself, per the operations rule).
 - Accessibility pass (WCAG 2.2 AA): skip-to-content link; home page heading; red text and red badges darkened in light mode (were ~3.3:1); chart legend labels use body text colour (were as low as 1.5:1); visible keyboard focus on dependency-map nodes. Checked light and dark on 17 pages: no unlabeled controls or fields.
 - Committee calendar (meetings, open item deadlines, action due dates) on GovCom → Meetings; request templates (replace a tool, promote after trial, retire, correct guidance); Settings → System → Change log (activity log with people/workflow/system filters and search).
 - Features: two new switches (migration 0129) — "What's new strip" (`radar_updates`) and "Archy — change the radar" (`ai_radar_changes`, `proposeRadarChange` moved there). Each switch now lists everything it would also stop (`affectedBy`, transitive); `feature-isolation.test.ts` proves switching any feature off changes only features that require it, and core services never switch off.

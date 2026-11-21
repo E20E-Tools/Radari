@@ -2,6 +2,7 @@ import { PageHeading } from "@/components/PageHeading";
 import { FeatureGate, useFeatures } from "@/lib/feature-provider";
 import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
+import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ItemTeams } from "@/components/ItemTeams";
@@ -354,6 +355,11 @@ function TechPage() {
               <RingSteps m={m} className="mt-3 max-w-sm" />
               <IndicatorBadges m={m} className="mt-3" />
             </div>
+            {user && c.ring !== "adopt" && (
+              <div className="mt-4 max-w-xl print:hidden">
+                <AdoptClearancePanel itemId={c.id} />
+              </div>
+            )}
             <div className="mt-5 flex flex-wrap gap-2 print:hidden">
               <FeatureGate feature="follows">
                 <FollowAction id={c.id} />

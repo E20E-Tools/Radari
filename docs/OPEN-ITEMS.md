@@ -30,3 +30,5 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests. The committee DB tests in `rls` and `batch-f-requests-teams` still target the V1 `committee_*` objects; the V2 rehearsal is `supabase/tests/gov-v2-flow.sql`.
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
+
+- Grant at least one person the Cybersecurity approver role (Settings → Permissions); until then nothing can enter Adopt (rule from migration 0131).

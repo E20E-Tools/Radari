@@ -1,10 +1,11 @@
-import { describe, expect, it } from "bun:test";
-import { shouldReloadForStaleChunk } from "./stale-chunk";
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-describe("shouldReloadForStaleChunk", () => {
-  it("reloads the first time", () => expect(shouldReloadForStaleChunk(null, 1000)).toBe(true));
-  it("does not loop within a minute", () =>
-    expect(shouldReloadForStaleChunk(1000, 30_000)).toBe(false));
-  it("allows another reload after a minute", () =>
-    expect(shouldReloadForStaleChunk(1000, 62_000)).toBe(true));
+describe("stale code files after a deploy", () => {
+  test("ask the new-version notice instead of reloading the page", () => {
+    const src = readFileSync(join(import.meta.dir, "stale-chunk.ts"), "utf8");
+    expect(src).toContain("reportStaleBuildSuspected(true)");
+    expect(src).not.toContain("location.reload");
+  });
 });

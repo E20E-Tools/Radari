@@ -4235,6 +4235,11 @@ export type Database = {
       gov_vote_cast: { Args: { _item: string; _vote: string }; Returns: undefined }
       gov_vote_open: { Args: { _item: string }; Returns: string }
       gov_vote_record: { Args: { _item: string; _member: string; _vote: string }; Returns: undefined }
+      adopt_clearance_grant: {
+        Args: { _item: string | null; _note: string; _request: string | null }
+        Returns: string
+      }
+      adopt_clearance_withdraw: { Args: { _id: string }; Returns: undefined }
       active_admin_ids: { Args: never; Returns: string[] }
       admin_auth_events: {
         Args: { _limit?: number }
@@ -4649,6 +4654,7 @@ export type Database = {
         Returns: string
       }
       insights_require_admin: { Args: never; Returns: undefined }
+      is_cyber_approver: { Args: { _uid: string }; Returns: boolean }
       is_active_admin: { Args: { _user_id: string }; Returns: boolean }
       is_not_suspended: { Args: { _user_id: string }; Returns: boolean }
       is_role_holder: { Args: { _user_id: string }; Returns: boolean }

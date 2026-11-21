@@ -1,4 +1,4 @@
-import { installStaleChunkReload } from "@/lib/stale-chunk";
+import { installStaleChunkNotice } from "@/lib/stale-chunk";
 // Must stay first: older browsers lack ByteLengthQueuingStrategy, which the
 // server-function transport constructs at module load.
 import "./lib/streams-polyfill";
@@ -8,7 +8,7 @@ import { routeTree } from "./routeTree.gen";
 import { getGlobalStartContext } from "@tanstack/react-start";
 
 export const getRouter = () => {
-  installStaleChunkReload();
+  installStaleChunkNotice();
   const queryClient = new QueryClient();
   const requestContext: unknown = getGlobalStartContext();
   const nonce =

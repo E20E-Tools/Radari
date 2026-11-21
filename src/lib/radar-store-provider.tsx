@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { dbErrorText } from "./db-error-text";
 import { useRouterState } from "@tanstack/react-router";
 import { publishedHomeLayout, type HomeLayout } from "./home-layout";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,7 +54,7 @@ const toJson = (v: unknown) => JSON.parse(JSON.stringify(v)) as Json;
 function report(error: { message: string } | null) {
   if (error) {
     console.error(error);
-    toast.error(error.message, { duration: 8000 });
+    toast.error(dbErrorText(error.message), { duration: 8000 });
   }
 }
 const showFailure = (f: SaveFailure) => report({ message: f.message });

@@ -62,6 +62,8 @@ import { AttachmentList, StatusBadge } from "./RequestBits";
 import { RequestTracker } from "./RequestTracker";
 import { RequestImpact } from "./RequestImpact";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
+import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
+import { useAdoptClearance } from "@/components/use-adopt-clearance";
 import { requestQuestions } from "@/lib/assistant-prompt";
 import { archyReact } from "@/components/archy/archy-greeting";
 import { useRequestSla } from "./use-request-sla";
@@ -123,6 +125,9 @@ export function RequestDetail({
       <RequestTracker r={r} sla={sla} />
 
       {r.item_id && r.kind !== "add" && <RequestImpact itemId={r.item_id} />}
+      {(r.kind === "add" || r.kind === "move") && r.payload.ring === "adopt" && open && (
+        <AdoptClearancePanel requestId={r.id} />
+      )}
 
       {status === "needs_info" && <ReturnedBanner request={r} own={own} />}
 
@@ -569,6 +574,12 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   const [custom, setCustom] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const wantsAdopt =
+    (r.kind === "add" || r.kind === "move") &&
+    (r.payload.ring === "adopt" || edits.ring === "adopt");
+  const reqClear = useAdoptClearance({ requestId: r.id }, wantsAdopt);
+  const itemClear = useAdoptClearance({ itemId: r.item_id ?? "" }, wantsAdopt && !!r.item_id);
+  const cleared = !!(reqClear.data?.clearance || itemClear.data?.clearance);
   const decidable = r.status === "pending" || r.status === "needs_info";
   const publishable = r.status === "approved" && !r.published_at;
   if (!decidable && !publishable) return null;
@@ -587,17 +598,23 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   const reasonRequired = choice === "reject" || choice === "committee" || choice === "publish";
   const problem = !choice
     ? ""
-    : reasonRequired
-      ? decisionReasonError(reason)
-        ? tx("A reason is required.")
-        : ""
-      : choice === "approve_changes" && !Object.keys(changes).length
-        ? tx("Change at least one field.")
-        : choice === "needs_info" && !missing.length && !reason.trim()
-          ? tx("Pick what is missing or write a note.")
-          : reason.trim().length > LONG_MAX
-            ? tx("The note is too long.")
-            : "";
+    : wantsAdopt &&
+        !cleared &&
+        (choice === "approve" || choice === "approve_changes" || choice === "publish")
+      ? tx(
+          "Cybersecurity clearance is required before this can go to Adopt. A Cybersecurity approver must clear it on this request first.",
+        )
+      : reasonRequired
+        ? decisionReasonError(reason)
+          ? tx("A reason is required.")
+          : ""
+        : choice === "approve_changes" && !Object.keys(changes).length
+          ? tx("Change at least one field.")
+          : choice === "needs_info" && !missing.length && !reason.trim()
+            ? tx("Pick what is missing or write a note.")
+            : reason.trim().length > LONG_MAX
+              ? tx("The note is too long.")
+              : "";
   const start = (c: Choice) => {
     setChoice(c);
     setError("");
