@@ -255,7 +255,7 @@ export function ItemDiscussion({ itemId }: { itemId: string }) {
             onChange={(e) => setDraft(e.target.value)}
             maxLength={COMMENT_MAX}
             rows={3}
-            placeholder={tx("Ask a question or share experience…")}
+            placeholder={tx("Ask a question or share experience… Type @name to notify someone.")}
             aria-label={tx("New question")}
           />
           <div className="flex items-center justify-between">

@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import { ReviewCoverCard } from "@/components/requests/ReviewCoverCard";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Gavel, Landmark } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -89,6 +90,9 @@ export function RequestsReviewSection() {
           </Button>
         </SettingRow>
       </SettingsCard>
+      <div className="mt-4">
+        <ReviewCoverCard />
+      </div>
       <div className="mt-4">
         <FeatureGate feature="request_sla">
           <RequestSlaSettings />

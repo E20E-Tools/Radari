@@ -1,4 +1,6 @@
 import { guardFeatureRoute } from "@/lib/feature-provider";
+import { FollowScopes } from "@/components/FollowScopes";
+import { FeatureGate } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -164,6 +166,10 @@ function NotificationsPage() {
           {prefs.unsubscribed_all ? tx("Resume all notifications") : tx("Unsubscribe from all")}
         </Button>
       </section>
+
+      <FeatureGate feature="follows">
+        <FollowScopes />
+      </FeatureGate>
 
       <section className="space-y-2 rounded-lg border border-border bg-card p-4">
         <h2 className="font-semibold">{tx("Technologies you follow")}</h2>

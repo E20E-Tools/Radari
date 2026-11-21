@@ -5017,6 +5017,10 @@ export type Database = {
         Returns: Json
       }
       radar_scheduled_backup: { Args: never; Returns: string }
+      review_cover_set: {
+        Args: { _backup: string | null; _ends: string | null; _note: string | null; _starts: string | null }
+        Returns: undefined
+      }
       request_decide: {
         Args: {
           _action: string

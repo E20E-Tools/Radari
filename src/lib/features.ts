@@ -254,6 +254,10 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("reports_activity", "content", "Reports & activity", ["/manage/report"], {
     serverFns: ["downloadFullCsv"],
   }),
+  feature("monthly_report_email", "content", "Monthly report email", [], {
+    dependsOn: ["reports_activity"],
+    jobs: ["/api/public/jobs/monthly-report"],
+  }),
   feature("appearance", "content", "Appearance", [], {
     core: true,
     apiRoutes: ["/brand/$file"],

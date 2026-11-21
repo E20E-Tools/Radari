@@ -925,6 +925,13 @@
       "when": 1795193955860,
       "tag": "0131_adopt_cyber_clearance",
       "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1795194015860,
+      "tag": "0132_follow_scopes_mentions_cover",
+      "breakpoints": true
     }
   ]
 }

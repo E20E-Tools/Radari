@@ -5,6 +5,10 @@
 - Quick panel and the Mission layout now follow the site theme (the forced dark panel is gone).
 - Quick panel reads in order: what it is, the ring verdict panel, should I use it, at a glance, last change, actions.
 - Full technology page: simpler hero (name, what it is, verdict panel, actions), "At a glance" sidebar for owner/licence/security/review/links/tags, "Why it is in <ring>" section, sentence-case labels.
+- Follow whole sections or rings (Notifications page): any change to a public technology in them notifies you in-app; following single technologies works as before (migration 0132).
+- Mentions: "@name" in a request conversation notifies the person if they can already open the request (admins, requester, assigned reviewers); in a technology discussion, any signed-in staff member. In-app only.
+- Settings → Requests → "While you are away": a backup administrator receives requests assigned to you for chosen dates (max 120 days); open assignments move when the cover starts; logged in the change log.
+- Monthly summary email to administrators: job /api/public/jobs/monthly-report and switch "Monthly report email", OFF and not scheduled; sends at most once per month and only when the email provider is set up.
 - Risk score per technology (Hold, security, overdue review, no owner, dependents, licence — each reason listed) and "information complete" percentage with the missing fields; shown on the technology page (completeness and "Complete it" for editors) and in Settings home (highest risk, least complete, radar average).
 - Installable on phones: web app manifest and icons (no service worker, no offline cache).
 - Keyboard shortcuts: ? (list), / (search), n (new request), g then r/t/q/n/s to go to the radar, technologies, requests, notifications, settings; ignored while typing.

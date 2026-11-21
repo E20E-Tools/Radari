@@ -62,6 +62,7 @@ import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/j
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
 import { Route as ApiPublicJobsHealthChecksRouteImport } from './routes/api/public/jobs/health-checks'
+import { Route as ApiPublicJobsMonthlyReportRouteImport } from './routes/api/public/jobs/monthly-report'
 import { Route as ApiPublicJobsNotificationEmailRouteImport } from './routes/api/public/jobs/notification-email'
 import { Route as ApiPublicJobsRadarBackupRouteImport } from './routes/api/public/jobs/radar-backup'
 import { Route as ApiPublicJobsRequestUpdateEmailRouteImport } from './routes/api/public/jobs/request-update-email'
@@ -350,6 +351,12 @@ const ApiPublicJobsHealthChecksRoute =
     path: '/api/public/jobs/health-checks',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsMonthlyReportRoute =
+  ApiPublicJobsMonthlyReportRouteImport.update({
+    id: '/api/public/jobs/monthly-report',
+    path: '/api/public/jobs/monthly-report',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsNotificationEmailRoute =
   ApiPublicJobsNotificationEmailRouteImport.update({
     id: '/api/public/jobs/notification-email',
@@ -456,6 +463,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
@@ -519,6 +527,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
@@ -584,6 +593,7 @@ export interface FileRoutesById {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
@@ -649,6 +659,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-update-email'
@@ -712,6 +723,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-update-email'
@@ -776,6 +788,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-update-email'
@@ -822,6 +835,7 @@ export interface RootRouteChildren {
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
   ApiPublicJobsHealthChecksRoute: typeof ApiPublicJobsHealthChecksRoute
+  ApiPublicJobsMonthlyReportRoute: typeof ApiPublicJobsMonthlyReportRoute
   ApiPublicJobsNotificationEmailRoute: typeof ApiPublicJobsNotificationEmailRoute
   ApiPublicJobsRadarBackupRoute: typeof ApiPublicJobsRadarBackupRoute
   ApiPublicJobsRequestUpdateEmailRoute: typeof ApiPublicJobsRequestUpdateEmailRoute
@@ -1205,6 +1219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsHealthChecksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/monthly-report': {
+      id: '/api/public/jobs/monthly-report'
+      path: '/api/public/jobs/monthly-report'
+      fullPath: '/api/public/jobs/monthly-report'
+      preLoaderRoute: typeof ApiPublicJobsMonthlyReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/notification-email': {
       id: '/api/public/jobs/notification-email'
       path: '/api/public/jobs/notification-email'
@@ -1369,6 +1390,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,
   ApiPublicJobsHealthChecksRoute: ApiPublicJobsHealthChecksRoute,
+  ApiPublicJobsMonthlyReportRoute: ApiPublicJobsMonthlyReportRoute,
   ApiPublicJobsNotificationEmailRoute: ApiPublicJobsNotificationEmailRoute,
   ApiPublicJobsRadarBackupRoute: ApiPublicJobsRadarBackupRoute,
   ApiPublicJobsRequestUpdateEmailRoute: ApiPublicJobsRequestUpdateEmailRoute,

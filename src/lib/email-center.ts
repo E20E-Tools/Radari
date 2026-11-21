@@ -109,6 +109,18 @@ export const EMAIL_TOPICS: EmailTopic[] = [
     },
   },
   {
+    key: "monthly_report",
+    title: "Monthly summary for administrators",
+    who: "Active administrators",
+    when: "Once a month (its own scheduled job and switch)",
+    delivery: "job",
+    switchable: false,
+    sample: {
+      subject: "Technology Radar: monthly summary (2026-11)",
+      body: "• Radar summary: 24 technologies · 3 new\n• Recent changes: 4 moves in 31 days\n• Reviews: 2 overdue · 3 due in 30 days\n\nOpen Settings → Reports for the full tables.",
+    },
+  },
+  {
     key: "exec_briefing",
     title: "Executive briefing",
     who: "The admin who writes it (to forward to leadership)",

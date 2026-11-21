@@ -325,6 +325,9 @@ function Composer({ request: r, own }: { request: TechnologyRequest; own: boolea
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <span className="mt-1 block text-xs font-normal text-muted-foreground">
+          {tx("Type @name to notify someone who can open this request.")}
+        </span>
       </label>
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs tabular-nums text-muted-foreground">
@@ -891,6 +894,9 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
+            <span className="mt-1 block text-xs font-normal text-muted-foreground">
+              {tx("Type @name to notify someone who can open this request.")}
+            </span>
           </label>
           {(error || (problem && reason)) && (
             <p role="alert" className="text-sm text-destructive">
