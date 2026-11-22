@@ -62,6 +62,7 @@ import { AttachmentList, StatusBadge } from "./RequestBits";
 import { RequestTracker } from "./RequestTracker";
 import { RequestImpact } from "./RequestImpact";
 import { RequestBeforeAfter } from "./RequestBeforeAfter";
+import { RequestTriageCard } from "@/components/ai-tools/WorkAiCards";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { useAdoptClearance } from "@/components/use-adopt-clearance";
@@ -178,6 +179,7 @@ export function RequestDetail({
       )}
 
       {isAdmin && !r.published_at && <RequestBeforeAfter request={r} />}
+      {isAdmin && open && <RequestTriageCard id={r.id} />}
       {isAdmin && <AdminDecisionPanel request={r} />}
 
       <CommitteeStatus id={r.id} />

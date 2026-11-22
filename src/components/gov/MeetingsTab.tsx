@@ -23,7 +23,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getGovMeeting, govAiMinutesDraft, type GovBoard } from "@/lib/gov.functions";
+import {
+  getGovMeeting,
+  govAiMeetingPrep,
+  govAiMinutesDraft,
+  type GovBoard,
+} from "@/lib/gov.functions";
 import {
   MEETING_STEPS,
   allowedOutcomes,
@@ -424,6 +429,9 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
               </div>
             )}
           </Card>
+          {agenda.length > 0 && meeting.stage !== "closed" && (
+            <MeetingPrepCard meetingId={meeting.id} title={meeting.title} />
+          )}
           {meetingDecisions.length > 0 && (
             <Card title="Decisions in this meeting">
               <ul className="space-y-2 text-sm">
@@ -760,6 +768,73 @@ function MinutesPanel({
         <p className="whitespace-pre-wrap text-sm">{body}</p>
       ) : (
         <p className="text-sm text-muted-foreground">No minutes yet.</p>
+      )}
+    </Card>
+  );
+}
+
+/** Briefing pack before the meeting: one brief per agenda item plus earlier decisions as precedents. */
+function MeetingPrepCard({ meetingId, title }: { meetingId: string; title: string }) {
+  const prep = useServerFn(govAiMeetingPrep);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      const r = await prep({ data: { meeting: meetingId, requestId: crypto.randomUUID() } });
+      if (r.ok) setText(r.text);
+      else toast.error(r.error);
+    } catch {
+      toast.error("The briefing pack could not be prepared.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card
+      title="Briefing pack"
+      description="One short brief per agenda item, with earlier committee decisions on the same topic."
+      action={
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={busy}
+          onClick={() => void run()}
+          className="print:hidden"
+        >
+          <Sparkles className="size-4" aria-hidden="true" />{" "}
+          {busy ? "Preparing…" : text ? "Prepare again" : "Prepare with AI"}
+        </Button>
+      }
+    >
+      {text ? (
+        <>
+          <div className="whitespace-pre-wrap rounded-lg border border-border bg-background p-3 text-sm">
+            {text}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2 print:hidden">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(`${title}\n\n${text}`)
+                  .then(() => toast.success("Briefing pack copied."))
+                  .catch(() => toast.error("Could not copy. Select the text instead."))
+              }
+            >
+              Copy text
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            AI draft from the agenda and earlier recorded decisions only. Check it before you share
+            it. Nothing is saved.
+          </p>
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Prepare a short brief of every agenda item for members to read before the meeting.
+        </p>
       )}
     </Card>
   );

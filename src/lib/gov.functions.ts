@@ -608,6 +608,80 @@ export const govAiItemSummary = createServerFn({ method: "POST" })
     );
   });
 
+/**
+ * Briefing pack before a meeting: one short brief per agenda item, with earlier committee
+ * decisions on the same technology or kind of request as precedents. Any committee reader may use it.
+ */
+export const govAiMeetingPrep = createServerFn({ method: "POST" })
+  .middleware([...aiBase])
+  .validator((d: unknown) => z.object({ meeting: uuid, requestId }).parse(d))
+  .handler(async ({ data, context }): Promise<AiResult> => {
+    await requireAuthRate(context.userId, "governance:govAiMeetingPrep");
+    const acc = await access(context);
+    if (!acc.allowed) return { ok: false, error: "Only committee members can use this." };
+    const db = context.supabase;
+    const [meeting, items] = await Promise.all([
+      db.from("gov_meetings").select("title,scheduled_at").eq("id", data.meeting).maybeSingle(),
+      db
+        .from("gov_items")
+        .select("id,ref,kind,title,summary,technology_id,proposed_ring,risk,requirements")
+        .eq("meeting_id", data.meeting)
+        .order("agenda_order"),
+    ]);
+    if (!meeting.data) return { ok: false, error: "Meeting not found." };
+    const agenda = items.data ?? [];
+    if (!agenda.length) return { ok: false, error: "The agenda is empty." };
+    const { data: past } = await db
+      .from("gov_decisions")
+      .select("item_id,outcome,decision,conditions,decided_at")
+      .order("decided_at", { ascending: false })
+      .limit(40);
+    const pastIds = [...new Set((past ?? []).map((d) => d.item_id))];
+    const { data: pastItems } = pastIds.length
+      ? await db.from("gov_items").select("id,ref,kind,title,technology_id").in("id", pastIds)
+      : { data: [] };
+    const byId = new Map((pastItems ?? []).map((i) => [i.id, i]));
+    const agendaIds = new Set(agenda.map((i) => i.id));
+    const precedents = (past ?? [])
+      .filter((d) => !agendaIds.has(d.item_id) && byId.has(d.item_id))
+      .map((d) => {
+        const i = byId.get(d.item_id)!;
+        return {
+          ref: `GOV-${i.ref}`,
+          kind: i.kind,
+          title: i.title,
+          technology: i.technology_id,
+          outcome: d.outcome,
+          decided: String(d.decided_at).slice(0, 10),
+          decision: String(d.decision ?? "").slice(0, 200),
+          conditions: String(d.conditions ?? "").slice(0, 160),
+        };
+      });
+    const facts = {
+      meeting: meeting.data,
+      agenda: agenda.map((i) => ({
+        ref: `GOV-${i.ref}`,
+        kind: i.kind,
+        title: i.title,
+        summary: String(i.summary ?? "").slice(0, 800),
+        technology: i.technology_id,
+        proposedRing: i.proposed_ring,
+        risk: i.risk,
+        requirements: i.requirements,
+      })),
+      earlierDecisions: precedents,
+    };
+    return aiDraft(
+      context,
+      data.requestId,
+      "You prepare the briefing pack a technology governance committee reads before a meeting. Use only the facts given. Plain text. " +
+        "For each agenda item, in order: a line with its reference and title, then at most 80 words on what is asked, the main risk and the open questions, " +
+        "then 'Precedents:' listing earlier decisions on the same technology or the same kind of item (reference, outcome, date), or 'none'. " +
+        "End with 'For the chair:' and up to three points that need time in the meeting. Do not invent names, votes or reasons.",
+      JSON.stringify(facts),
+    );
+  });
+
 /** Impact of one committee item: which technologies and teams are affected, risks and a recommendation. */
 export const govAiImpact = createServerFn({ method: "POST" })
   .middleware([...aiBase])

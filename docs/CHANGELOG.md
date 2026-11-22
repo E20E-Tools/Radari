@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-22 (late night) — AI help for everyday work
+
+- Security brief for Cybersecurity approvers, in the Adopt clearance and the yearly re-check: data, integrations, access, what to ask and what to verify; "Use as starting note" fills the note box only.
+- Reviews page dialog: "Prepare my review" for the technology's owner (or editors), and "Draft an exit plan" for Hold technologies that fills the plan fields before Save.
+- Request page (admins, open requests): triage with priority, who should review, whether it needs the committee, overlaps and missing information.
+- Committee meeting page: "Briefing pack" with one brief per agenda item and earlier decisions as precedents.
+- Settings → AI tools: "Clean up weak texts" (placeholder or unclear descriptions and relationship notes, applied one by one; suggestions that do not match the stored text are dropped), and the executive briefing now covers this or last quarter, with Excel and print.
+- All on demand, behind the existing AI switches and daily limits; nothing is saved without a person. Tests: every new entry point is registered, guarded, budgeted, and refuses people without the right role before any AI call.
+
 ## 2026-11-22 (night) — No Lovable dependency; test accounts recreated
 
 - Packages now install from the public npm registry (the lockfile pointed at Lovable's package cache).

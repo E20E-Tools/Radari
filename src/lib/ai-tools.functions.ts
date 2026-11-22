@@ -179,17 +179,27 @@ export const aiConsistencyCheck = createServerFn({ method: "POST" })
 export const aiExecutiveBriefing = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_insights")])
   .validator((d: unknown) =>
-    z.object({ requestId, days: z.union([z.literal(30), z.literal(90), z.literal(365)]) }).parse(d),
+    z
+      .object({
+        requestId,
+        days: z.union([z.literal(30), z.literal(90), z.literal(365)]),
+        quarter: z.enum(["current", "previous"]).optional(),
+      })
+      .parse(d),
   )
   .handler(async ({ data, context }): Promise<ToolResult<Briefing>> => {
     await requireAuthRate(context.userId, "ai:aiExecutiveBriefing");
     if (!(await isAdmin(context))) return deny("Admins only.");
     const { loadRadarContext, runTool } = await import("./ai-tools.server");
+    const { quarterRange } = await import("./ai-work");
     const ctx = await loadRadarContext(context.supabase);
-    const since = new Date(Date.now() - data.days * 86_400_000).toISOString().slice(0, 10);
+    const q = data.quarter ? quarterRange(new Date(), data.quarter) : null;
+    const since =
+      q?.since ?? new Date(Date.now() - data.days * 86_400_000).toISOString().slice(0, 10);
+    const until = q?.until ?? "9999-12-31";
     const changes = ctx.items.flatMap((i) =>
       (i.history ?? [])
-        .filter((h) => h.date >= since)
+        .filter((h) => h.date >= since && h.date < until)
         .map(
           (h) => `${h.date}: ${i.name} → ${h.ring}${h.note ? ` (${h.note.slice(0, 120)})` : ""}`,
         ),
@@ -198,7 +208,8 @@ export const aiExecutiveBriefing = createServerFn({ method: "POST" })
       context.supabase
         .from("technology_requests")
         .select("kind,status,created_at,decided_at")
-        .gte("created_at", since),
+        .gte("created_at", since)
+        .lt("created_at", until),
       typedRpc(context.supabase, "gov_public_decisions", {}).then(
         (r) => (Array.isArray(r.data) ? r.data : []),
         () => [],
@@ -207,14 +218,16 @@ export const aiExecutiveBriefing = createServerFn({ method: "POST" })
     const rings = { adopt: 0, trial: 0, assess: 0, hold: 0 } as Record<string, number>;
     for (const i of ctx.items) rings[i.ring] = (rings[i.ring] ?? 0) + 1;
     const facts = {
-      period: `last ${data.days} days (since ${since})`,
+      period: q
+        ? `${q.label} (${since} to before ${until})`
+        : `last ${data.days} days (since ${since})`,
       totals: { technologies: ctx.items.length, byRing: rings },
       ringChanges: changes.slice(0, 80),
       requests: (reqs ?? []).map((r) => `${r.kind}/${r.status}`),
       committeeDecisions: (
         decisions as { decided_at?: string; title?: string; outcome?: string; decision?: string }[]
       )
-        .filter((d) => (d.decided_at ?? "") >= since)
+        .filter((d) => (d.decided_at ?? "") >= since && (d.decided_at ?? "") < until)
         .slice(0, 30)
         .map((d) => `${d.title}: ${d.outcome} — ${String(d.decision ?? "").slice(0, 160)}`),
     };

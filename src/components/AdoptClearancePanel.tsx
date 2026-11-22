@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { grantAdoptClearance, withdrawAdoptClearance } from "@/lib/adopt-clearance.functions";
 import { adoptClearanceKey, useAdoptClearance } from "./use-adopt-clearance";
+import { CyberBriefCard } from "./ai-tools/WorkAiCards";
 
 /**
  * Cybersecurity clearance before Adopt. Everyone sees whether it is cleared; Cybersecurity
@@ -86,6 +87,10 @@ export function AdoptClearancePanel({
           )}
           {canClear && !clearance && (
             <div className="space-y-2 pt-2">
+              <CyberBriefCard
+                target={itemId ? { itemId } : { techRequestId: requestId! }}
+                onUseNote={(n) => setNote(n.slice(0, 1000))}
+              />
               <label className="block text-xs font-medium text-foreground" htmlFor="clr-note">
                 {tx("What did you check? (security review, tests, conditions)")}
               </label>

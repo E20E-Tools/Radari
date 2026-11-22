@@ -51,7 +51,7 @@ test("expensive signed-in actions call the per-account limit", async () => {
     members: ["updateMember", "deleteMember"],
     "ai-provider": ["saveAiProvider"],
     // Governance committee writes and AI drafts are keyed "governance:<name>".
-    gov: ["govMutate", "govAiItemSummary", "govAiMinutesDraft"],
+    gov: ["govMutate", "govAiItemSummary", "govAiMinutesDraft", "govAiMeetingPrep"],
   })) {
     const src = await Bun.file(`src/lib/${file}.functions.ts`).text();
     const key = file === "gov" ? "governance" : file;

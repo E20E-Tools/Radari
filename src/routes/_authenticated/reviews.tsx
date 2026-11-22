@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { BellRing, CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ExitPlanCard, OwnerReviewCard } from "@/components/ai-tools/WorkAiCards";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore } from "@/lib/radar-store";
 import { useI18n } from "@/lib/i18n";
@@ -516,6 +517,20 @@ function StewardDialog({
         <DialogHeader>
           <DialogTitle>{row.item.name}</DialogTitle>
         </DialogHeader>
+        {(canEdit || (!!user && stew?.owner_user_id === user.id)) && (
+          <div className="grid gap-3">
+            <OwnerReviewCard
+              itemId={row.item.id}
+              onUseReason={canEdit ? (text) => set("reason", text) : undefined}
+            />
+            {canEdit && (row.item.ring === "hold" || f.plan_kind === "deprecation") && (
+              <ExitPlanCard
+                itemId={row.item.id}
+                onApply={(p) => setF((prev) => ({ ...prev, ...p }))}
+              />
+            )}
+          </div>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           {field(
             "Owner team",

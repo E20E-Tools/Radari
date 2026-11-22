@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Copy, Mail } from "lucide-react";
+import { Copy, FileDown, Mail, Printer } from "lucide-react";
 import { sendEmailToMe } from "@/lib/email-center.functions";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { FeatureGate } from "@/lib/feature-provider";
 import { useI18n } from "@/lib/i18n";
 import { AiCard, BulletList } from "@/components/ai-tools/AiCard";
 import { useAiTool } from "@/components/ai-tools/use-ai-tool";
+import { TextFixesCard } from "@/components/ai-tools/WorkAiCards";
+import { quarterRange } from "@/lib/ai-work";
+import { serializeReport } from "@/lib/report-serialization";
 
 const SEV: Record<ConsistencyIssue["severity"], string> = {
   high: "bg-destructive/10 text-destructive",
@@ -26,6 +29,7 @@ export default function AiToolsSection() {
     <FeatureGate feature="ai_insights">
       <div className="space-y-4">
         <ConsistencyCard />
+        <TextFixesCard />
         <BriefingCard />
       </div>
     </FeatureGate>
@@ -94,15 +98,41 @@ function briefingText(b: Briefing, title: string) {
   );
 }
 
+type Period = "30" | "90" | "365" | "q-current" | "q-previous";
+
+/** The briefing as report tables, for Excel and for printing. */
+function briefingTables(b: Briefing) {
+  const rows = (
+    [
+      ["Highlights", b.highlights],
+      ["Ring changes", b.changes],
+      ["Committee decisions", b.decisions],
+      ["Needs attention", b.risks],
+      ["Recommended next steps", b.next],
+    ] as [string, string[]][]
+  ).flatMap(([h, xs]) => xs.map((x) => [h, x]));
+  return [
+    { name: "Briefing", headers: ["Section", "Point"], rows: [["Summary", b.headline], ...rows] },
+  ];
+}
+
 function BriefingCard() {
   const { tx } = useI18n();
-  const [days, setDays] = useState<30 | 90 | 365>(90);
-  const tool = useAiTool<{ days: 30 | 90 | 365 }, Briefing>(
+  const [period, setPeriod] = useState<Period>("90");
+  const tool = useAiTool<{ days: 30 | 90 | 365; quarter?: "current" | "previous" }, Briefing>(
     useServerFn(aiExecutiveBriefing) as never,
   );
   const mailMe = useServerFn(sendEmailToMe);
   const b = tool.value;
-  const title = tx("Technology Radar briefing — last {n} days", { n: days });
+  const quarter =
+    period === "q-current" ? "current" : period === "q-previous" ? "previous" : undefined;
+  const title = quarter
+    ? tx("Technology Radar report — {q}", { q: quarterRange(new Date(), quarter).label })
+    : tx("Technology Radar briefing — last {n} days", { n: period });
+  const fileName = title
+    .replace(/[^\w-]+/g, "-")
+    .replace(/-+/g, "-")
+    .toLowerCase();
   return (
     <AiCard
       title={tx("Executive briefing")}
@@ -112,18 +142,29 @@ function BriefingCard() {
       action={tx("Write briefing")}
       busy={tool.busy}
       error={tool.error}
-      onRun={() => void tool.run({ days })}
+      onRun={() =>
+        void tool.run(quarter ? { days: 90, quarter } : { days: Number(period) as 30 | 90 | 365 })
+      }
     >
       <label className="flex items-center gap-2 text-sm">
         {tx("Period")}
         <select
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value) as 30 | 90 | 365)}
+          value={period}
+          onChange={(e) => {
+            setPeriod(e.target.value as Period);
+            tool.reset();
+          }}
           className="h-9 rounded-lg border border-input bg-background px-2"
         >
-          <option value={30}>{tx("Last 30 days")}</option>
-          <option value={90}>{tx("Last 90 days")}</option>
-          <option value={365}>{tx("Last 12 months")}</option>
+          <option value="30">{tx("Last 30 days")}</option>
+          <option value="90">{tx("Last 90 days")}</option>
+          <option value="365">{tx("Last 12 months")}</option>
+          <option value="q-current">
+            {tx("This quarter ({q})", { q: quarterRange(new Date(), "current").label })}
+          </option>
+          <option value="q-previous">
+            {tx("Last quarter ({q})", { q: quarterRange(new Date(), "previous").label })}
+          </option>
         </select>
       </label>
       {b && (
@@ -179,6 +220,45 @@ function BriefingCard() {
             }}
           >
             <Mail className="size-4" /> {tx("Email it to me")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              try {
+                const { exportExcel } = await import("@/lib/report-export");
+                await exportExcel(briefingTables(b), fileName);
+              } catch {
+                toast.error(tx("Could not create the Excel file."));
+              }
+            }}
+          >
+            <FileDown className="size-4" aria-hidden="true" /> {tx("Export to Excel")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const { content } = serializeReport(briefingTables(b), "html", title);
+              const w = window.open("", "_blank");
+              if (!w) {
+                toast.error(tx("Allow pop-ups for this site to print or save as PDF."));
+                return;
+              }
+              w.document.write(
+                content.replace(
+                  "<body>",
+                  "<style>body{font:12px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}</style><body>",
+                ),
+              );
+              w.document.close();
+              w.focus();
+              w.print();
+            }}
+          >
+            <Printer className="size-4" aria-hidden="true" /> {tx("Print or save as PDF")}
           </Button>
         </article>
       )}

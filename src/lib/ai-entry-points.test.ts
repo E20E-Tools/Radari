@@ -49,6 +49,8 @@ const S = {
   guardKeys: [] as string[],
   calledModels: [] as string[],
   fetched: [] as string[],
+  /** RPCs that answer false (permission checks), reset before each test. */
+  denied: new Set<string>(),
 };
 
 const items = [
@@ -91,6 +93,22 @@ const tables: Record<string, unknown[]> = {
   gov_attendance: [],
   gov_members: [],
   gov_decisions: [],
+  technology_stewardship: [
+    {
+      item_id: "t1",
+      owner_user_id: null,
+      criticality: "normal",
+      last_reviewed: null,
+      next_review: null,
+      plan_kind: "none",
+      migration_milestone: "",
+      sunset_date: null,
+      relations: [{ target: "t2", type: "integrates_with", note: "testgjgj" }],
+      dependencies: [],
+    },
+  ],
+  adopt_security_reviews: [],
+  review_events: [],
 };
 
 function builder(table: string) {
@@ -101,7 +119,19 @@ function builder(table: string) {
         ? []
         : (tables[table] ?? []);
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "limit", "order", "in", "gte", "lte", "is", "neq", "update"])
+  for (const m of [
+    "select",
+    "eq",
+    "limit",
+    "order",
+    "in",
+    "gte",
+    "lt",
+    "lte",
+    "is",
+    "neq",
+    "update",
+  ])
     q[m] = () => q;
   q["insert"] = () => ({
     ...q,
@@ -151,6 +181,7 @@ const userDb = {
       S.guardKeys.push(String(args["_key"]));
       return { data: !S.disabled.has(String(args["_key"])), error: null };
     }
+    if (S.denied.has(fn)) return { data: false, error: null };
     if (fn === "radar_config_public")
       return {
         data: [{ key: "categories", value: [{ id: "tools", name: "Tools" }] }],
@@ -248,6 +279,52 @@ const SCHEMA_REPLY: Record<string, string> = {
     recommendedAlternative: "",
     reply: "I prepared a move.",
   }),
+  cyber_brief: JSON.stringify({
+    summary: "Container platform.",
+    dataHandled: "Not stated",
+    integrations: "Not stated",
+    access: "Not stated",
+    gaps: [],
+    checks: [],
+    outcome: "need_info",
+    note: "To verify: [version in use]",
+  }),
+  owner_review: JSON.stringify({
+    summary: "Stable.",
+    changes: [],
+    ringFits: true,
+    ring: "adopt",
+    ringNote: "Still the default.",
+    questions: [],
+  }),
+  exit_plan: JSON.stringify({
+    replacement: "Terraform",
+    why: "Already in Trial.",
+    milestone: "Pilot one team.",
+    sunsetMonths: 12,
+    phases: [{ name: "Prepare", steps: ["List teams."] }],
+    risks: [],
+  }),
+  request_triage: JSON.stringify({
+    priority: "normal",
+    routes: ["section_editors"],
+    needsCommittee: false,
+    reason: "Small change.",
+    duplicates: [],
+    missing: [],
+  }),
+  text_fixes: JSON.stringify({
+    fixes: [
+      {
+        technology: "Kubernetes",
+        field: "relationNote",
+        relatedTo: "Terraform",
+        current: "testgjgj",
+        suggested: "Provisions clusters.",
+        reason: "Placeholder text",
+      },
+    ],
+  }),
   impact: JSON.stringify({
     summary: "Small.",
     affected: [],
@@ -286,17 +363,6 @@ async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> 
       ...(withUsage ? [{ choices: [], usage: { prompt_tokens: 11, completion_tokens: 7 } }] : []),
     ]);
   }
-  if (url === "https://ai.gateway.lovable.dev/v1/responses")
-    return sse([
-      {
-        type: "response.output_text.delta",
-        delta: SCHEMA_REPLY[String(JSON.parse(String(init?.body))?.text?.format?.name)] ?? REPLY,
-      },
-      {
-        type: "response.completed",
-        response: withUsage ? { usage: { input_tokens: 11, output_tokens: 7 } } : {},
-      },
-    ]);
   throw new Error(`unexpected fetch ${url}`);
 }
 
@@ -310,6 +376,7 @@ beforeEach(() => {
     guardKeys: [],
     calledModels: [],
     fetched: [],
+    denied: new Set<string>(),
   });
   currentRequest = undefined;
   Object.assign(process.env, {
@@ -333,6 +400,7 @@ const mods = {
   advice: await import("./request-advice.functions"),
   gov: await import("./gov.functions"),
   tools: await import("./ai-tools.functions"),
+  work: await import("./ai-work.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -585,6 +653,54 @@ const ENTRIES: Entry[] = [
     model: "configured",
   },
   {
+    name: "aiCyberBrief",
+    fn: mods.work.aiCyberBrief as never,
+    feature: "ai_insights",
+    guards: ["ai_insights"],
+    data: { requestId: rid, target: { itemId: "t1" } },
+    model: "configured",
+  },
+  {
+    name: "aiOwnerReview",
+    fn: mods.work.aiOwnerReview as never,
+    feature: "ai_insights",
+    guards: ["ai_insights"],
+    data: { requestId: rid, itemId: "t1" },
+    model: "configured",
+  },
+  {
+    name: "aiExitPlan",
+    fn: mods.work.aiExitPlan as never,
+    feature: "ai_insights",
+    guards: ["ai_insights"],
+    data: { requestId: rid, itemId: "t1" },
+    model: "configured",
+  },
+  {
+    name: "aiTriageRequest",
+    fn: mods.work.aiTriageRequest as never,
+    feature: "ai_classify",
+    guards: ["ai_classify"],
+    data: { requestId: rid, id: "00000000-0000-4000-8000-0000000000bb" },
+    model: "configured",
+  },
+  {
+    name: "aiTextFixes",
+    fn: mods.work.aiTextFixes as never,
+    feature: "ai_insights",
+    guards: ["ai_insights"],
+    data: { requestId: rid },
+    model: "configured",
+  },
+  {
+    name: "govAiMeetingPrep",
+    fn: mods.gov.govAiMeetingPrep as never,
+    feature: "governance_committee",
+    guards: ["ai", "governance_committee"],
+    data: { meeting: "00000000-0000-4000-8000-0000000000aa", requestId: rid },
+    model: "configured",
+  },
+  {
     name: "runMonthlyReviewNow",
     fn: mods.insights.runMonthlyReviewNow as never,
     feature: "ai_monthly_review",
@@ -735,4 +851,50 @@ describe("e. scheduled runs record the model they call", () => {
     expect(new Set(S.calledModels)).toEqual(new Set([S.configuredModel]));
     expect(finishes().length).toBe(begins().length);
   });
+});
+
+describe("work helpers refuse people without the right role, before any AI spend", () => {
+  const cases: [string, string, string[], Record<string, unknown>][] = [
+    [
+      "aiCyberBrief",
+      "Only Cybersecurity approvers",
+      ["is_cyber_approver"],
+      { target: { itemId: "t1" } },
+    ],
+    ["aiOwnerReview", "Only the technology's owner", ["can_edit_items"], { itemId: "t1" }],
+    ["aiExitPlan", "Only the technology's owner", ["can_edit_items"], { itemId: "t1" }],
+    [
+      "aiTriageRequest",
+      "Admins only",
+      ["is_active_admin"],
+      { id: "00000000-0000-4000-8000-0000000000bb" },
+    ],
+    ["aiTextFixes", "Only editors and admins", ["can_edit_items"], {}],
+  ];
+  test.each(cases)("%s", async (name, msg, rpcs, data) => {
+    for (const r of rpcs) S.denied.add(r);
+    const fn = (mods.work as unknown as Record<string, Fn>)[name]!;
+    const r = (await invoke(fn, { requestId: rid, ...data })) as { ok: boolean; error?: string };
+    expect(r.ok).toBe(false);
+    expect(r.error).toContain(msg);
+    expect(begins()).toEqual([]);
+    expect(S.fetched).toEqual([]);
+  });
+});
+
+test("the technology's owner may prepare its review without being an editor", async () => {
+  S.denied.add("can_edit_items");
+  const row = tables["technology_stewardship"]![0] as { owner_user_id: string | null };
+  row.owner_user_id = ctx.userId;
+  try {
+    const r = (await invoke(mods.work.aiOwnerReview as never, {
+      requestId: rid,
+      itemId: "t1",
+    })) as {
+      ok: boolean;
+    };
+    expect(r.ok).toBe(true);
+  } finally {
+    row.owner_user_id = null;
+  }
 });

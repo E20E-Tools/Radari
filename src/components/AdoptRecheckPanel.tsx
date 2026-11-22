@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { addAdoptRecheck, getAdoptRecheck } from "@/lib/cyber-review.functions";
+import { CyberBriefCard } from "./ai-tools/WorkAiCards";
 
 const key = (itemId: string) => ["adopt-recheck", itemId] as const;
 
@@ -94,6 +95,7 @@ export function AdoptRecheckPanel({ itemId }: { itemId: string }) {
           )}
           {canCheck && (
             <div className="space-y-2 pt-2">
+              <CyberBriefCard target={{ itemId }} onUseNote={(n) => setNote(n.slice(0, 2000))} />
               <label
                 className="block text-xs font-medium text-foreground"
                 htmlFor={`recheck-${itemId}`}

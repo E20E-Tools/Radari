@@ -16,6 +16,10 @@
 
 - AI tools (`ai-tools.functions.ts`, `govAiImpact`): request check, item gap drafts/review note, consistency check, executive briefing, natural-language search, follow digest, import column mapping and Archy change proposals. All are on demand (no schedule, no email), one `runJsonAi` call each via `ai-tools.server.ts` (public radar context, scope guard on typed text), rate keyed `ai:<name>`, registered in `features.ts` and `ai-entry-points.test.ts`. Replies are unstored drafts; a person applies them through the normal permission-checked paths (`upsert`/`remove` under their own session, or a pre-filled request for non-editors). Archy never saves by itself.
 
+## root-19c
+
+- Work helpers (`ai-work.functions.ts`, `govAiMeetingPrep`): security brief (Cybersecurity approvers only, `is_cyber_approver`), owner review and exit plan (the technology's owner or editors), request triage (admins, `ai_classify`), text clean-up (editors) and the committee briefing pack (any committee reader). Same rules as root-19b. Extra context (stewardship, re-checks, requests, review events) is read with the caller's own session, never the service client, so a reply cannot draw on rows the caller cannot open. Text clean-up drops any suggestion whose "current" text is not what is stored (`matchFixes`). The security brief never states that a check was done; its note marks what the approver must fill in. The executive briefing also accepts a calendar quarter (`quarterRange`).
+
 ## root-20
 
 - No secrets in DB (CHECKs): AI keys only from URL-matched env secrets, never cross-sent. Usage logs keep safe codes (`ai-provider-error.ts`).
