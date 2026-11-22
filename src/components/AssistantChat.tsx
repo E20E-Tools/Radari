@@ -11,11 +11,16 @@ import {
   ThumbsDown,
   Square,
   X,
+  MessageCircle,
+  BookOpenText,
+  PencilLine,
+  ExternalLink,
 } from "lucide-react";
 import { MEDIA } from "@/lib/media";
 import { proposeRadarChange } from "@/lib/ai-tools.functions";
 import { looksLikeChange } from "@/lib/ai-tools";
 import { ProposalCard, type Proposal } from "@/components/ai-tools/ProposalCard";
+import { searchOfficialDocs, type DocsResult } from "@/lib/ai-docs.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
@@ -245,10 +250,62 @@ function AssistantConversation({
   }, [prefill?.n]);
 
   const changesOn = useFeature("ai_radar_changes").allowed;
-  const [modeRaw, setMode] = useState<"ask" | "change">("ask");
-  const mode = changesOn ? modeRaw : "ask";
+  const modeKey = `archy-mode-v1:${userId}`;
+  const [modeRaw, setModeRaw] = useState<ArchyMode>(() => {
+    try {
+      const v = localStorage.getItem(modeKey);
+      return v === "search" || v === "change" ? v : "ask";
+    } catch {
+      return "ask";
+    }
+  });
+  const setMode = (m: ArchyMode) => {
+    setModeRaw(m);
+    try {
+      localStorage.setItem(modeKey, m);
+    } catch {
+      // a light per-browser convenience; the switch still works for this visit
+    }
+  };
+  const mode: ArchyMode = !changesOn && modeRaw === "change" ? "ask" : modeRaw;
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
+  const [docs, setDocs] = useState<Record<string, DocsResult>>({});
   const propose = useServerFn(proposeRadarChange);
+  const searchDocs = useServerFn(searchOfficialDocs);
+
+  /** "Search": answers from the technology's official documentation page. */
+  const sendSearch = async (text: string) => {
+    const gen = genRef.current;
+    const recordKey = conv.key;
+    const next: Msg[] = [...messages, { id: crypto.randomUUID(), role: "user", content: text }];
+    setInput("");
+    setError("", recordKey);
+    setMessages(next, recordKey);
+    setBusy(true);
+    setPhase({ phase: "generating", via: "stream" });
+    atBottom.current = true;
+    try {
+      const r = await searchDocs({
+        data: { question: text, requestId: `doc-${crypto.randomUUID()}` },
+      });
+      if (!mounted.current || genRef.current !== gen) return;
+      if (!r.ok) {
+        setError(tl(r.error), recordKey);
+        return;
+      }
+      const id = crypto.randomUUID();
+      setDocs((d) => ({ ...d, [id]: r.value }));
+      setMessages([...next, { id, role: "assistant", content: r.value.answer }], recordKey);
+    } catch {
+      if (mounted.current && genRef.current === gen)
+        setError(tx("Could not reach the assistant. Please try again."), recordKey);
+    } finally {
+      if (mounted.current && genRef.current === gen) {
+        setBusy(false);
+        setPhase(null);
+      }
+    }
+  };
 
   /** "Change the radar": Archy prepares one change; nothing is saved until the person confirms. */
   const sendChange = async (text: string) => {
@@ -285,6 +342,7 @@ function AssistantConversation({
   const send = async (suggestion?: string) => {
     const text = (suggestion ?? input).trim();
     if (!text || busy || Date.now() < blockedUntil || remaining === 0) return;
+    if (!suggestion && mode === "search") return sendSearch(text);
     if (changesOn && !suggestion && (mode === "change" || looksLikeChange(text)))
       return sendChange(text);
     const gen = genRef.current;
@@ -581,6 +639,7 @@ function AssistantConversation({
                   <BoldText text={m.content} />
                 </div>
                 {proposals[m.id] && <ProposalCard p={proposals[m.id]!} />}
+                {docs[m.id] && <DocsSourceCard d={docs[m.id]!} />}
                 {m.refs && m.refs.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground">{tx("Radar sources:")}</span>
@@ -712,27 +771,23 @@ function AssistantConversation({
       {/* Composer: one rounded field with the send/stop control inside it. */}
       <div className="shrink-0 border-t border-border bg-card px-3 pb-2 pt-2">
         <div
-          hidden={!changesOn}
           role="radiogroup"
           aria-label={tx("What do you want to do?")}
-          className="mb-2 inline-flex rounded-lg bg-muted p-0.5 text-xs"
+          className="mb-2 grid gap-1 rounded-xl bg-muted p-1 text-xs"
+          style={{ gridTemplateColumns: `repeat(${changesOn ? 3 : 2}, minmax(0, 1fr))` }}
         >
-          {(
-            [
-              ["ask", tx("Ask a question")],
-              ["change", tx("Change the radar")],
-            ] as const
-          ).map(([k, label]) => (
+          {MODES.filter((m) => changesOn || m.key !== "change").map(({ key, label, Icon }) => (
             <button
-              key={k}
+              key={key}
               type="button"
               role="radio"
-              aria-checked={mode === k}
+              aria-checked={mode === key}
               disabled={busy}
-              onClick={() => setMode(k)}
-              className={`rounded-md px-2.5 py-1 font-medium ${mode === k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => setMode(key)}
+              className={`flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 font-semibold transition-colors ${mode === key ? "bg-background text-foreground shadow-sm ring-1 ring-primary/40" : "text-muted-foreground hover:text-foreground"}`}
             >
-              {label}
+              <Icon className="size-4 shrink-0" aria-hidden />
+              {tx(label)}
             </button>
           ))}
         </div>
@@ -753,8 +808,10 @@ function AssistantConversation({
             rows={1}
             placeholder={
               mode === "change"
-                ? tx("e.g. Add Apache Kafka to Trial in Data & AI")
-                : tx("Ask Archy about the radar…")
+                ? tx("e.g. Set Kafka's license to Opensource")
+                : mode === "search"
+                  ? tx("e.g. What is the latest Kubernetes release?")
+                  : tx("Ask Archy about the radar…")
             }
             className="max-h-28 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
@@ -790,9 +847,13 @@ function AssistantConversation({
             ? tx(
                 "Archy prepares the change; nothing is saved until you confirm. Your permissions decide whether it is saved or sent as a request.",
               )
-            : tx(
-                "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
-              )}
+            : mode === "search"
+              ? tx(
+                  "Archy reads the technology's official documentation page (its saved Documentation link) and answers from it, with the source.",
+                )
+              : tx(
+                  "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
+                )}
         </p>
       </div>
     </section>
@@ -800,6 +861,56 @@ function AssistantConversation({
 }
 
 /** Small round portrait of Archy used in the header and next to answers. */
+type ArchyMode = "ask" | "search" | "change";
+const MODES: { key: ArchyMode; label: string; Icon: typeof MessageCircle }[] = [
+  { key: "ask", label: "Ask about the radar", Icon: MessageCircle },
+  { key: "search", label: "Search official docs", Icon: BookOpenText },
+  { key: "change", label: "Change a technology", Icon: PencilLine },
+];
+
+/** Where a "Search" answer came from: the official page, and the passages it relied on. */
+function DocsSourceCard({ d }: { d: DocsResult }) {
+  const { tx } = useI18n();
+  if (!d.source) return null;
+  let host = d.source;
+  try {
+    host = new URL(d.source).hostname;
+  } catch {
+    // keep the raw text
+  }
+  return (
+    <div className="rounded-xl border border-border bg-card p-3 text-xs shadow-sm">
+      {d.excerpts.length > 0 && (
+        <ul className="mb-2 space-y-1.5">
+          {d.excerpts.map((e, i) => (
+            <li
+              key={i}
+              className="border-s-2 border-primary/40 ps-2 italic text-muted-foreground [overflow-wrap:anywhere]"
+            >
+              “{e}”
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="flex flex-wrap items-center gap-1.5">
+        <span className="text-muted-foreground">{tx("Source:")}</span>
+        <a
+          href={d.source}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className="inline-flex min-w-0 items-center gap-1 font-medium text-primary hover:underline"
+        >
+          <span className="truncate">{d.sourceTitle || host}</span>
+          <ExternalLink className="size-3 shrink-0" aria-hidden />
+        </a>
+        {!d.found && (
+          <span className="text-muted-foreground">· {tx("the page does not answer this")}</span>
+        )}
+      </p>
+    </div>
+  );
+}
+
 function ArchyAvatar({ className = "" }: { className?: string }) {
   return (
     <span

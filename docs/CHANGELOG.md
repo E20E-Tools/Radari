@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-22 (night) — Archy: choose Ask, Search or Change
+
+- A clear three-way switch at the bottom of the Archy chat: Ask about the radar, Search official docs, Change a technology; Archy remembers the last choice.
+- Search official docs: Archy reads the technology's official documentation page (its saved Documentation link) and answers from that page only, showing the passages it used and the source link. Safe fetch: https, public addresses only, same-site redirects, 10 s and 600 KB limits.
+
 ## 2026-11-22 (night) — Update technologies from the Archy chat
 
 - Ask Archy to change a technology ("set Kafka's license to Opensource", "add tag streaming to Kafka", "next review for Jenkins on 2027-03-01"): it prepares the change and shows each field as current → new.

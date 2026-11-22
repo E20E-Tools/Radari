@@ -213,7 +213,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
     descEn: "Archy, welcome greeting, voice and assistant chat",
     dependsOn: ["ai"],
-    serverFns: ["askAssistant", "rateAnswer", "aiSearch"],
+    serverFns: ["askAssistant", "rateAnswer", "aiSearch", "searchOfficialDocs"],
     apiRoutes: ["/api/assistant"],
   }),
   feature("ai_radar_changes", "ai", "Archy — change the radar", [], {

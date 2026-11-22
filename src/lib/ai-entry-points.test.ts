@@ -54,7 +54,15 @@ const S = {
 };
 
 const items = [
-  { id: "t1", data: { name: "Kubernetes", quadrant: "tools", ring: "adopt" } },
+  {
+    id: "t1",
+    data: {
+      name: "Kubernetes",
+      quadrant: "tools",
+      ring: "adopt",
+      documentationUrl: "https://docs.example.com/k8s",
+    },
+  },
   { id: "t2", data: { name: "Terraform", quadrant: "tools", ring: "trial" } },
 ];
 const tables: Record<string, unknown[]> = {
@@ -288,6 +296,11 @@ const SCHEMA_REPLY: Record<string, string> = {
     removeTags: [],
     reply: "I prepared a move.",
   }),
+  docs_answer: JSON.stringify({
+    found: true,
+    answer: "Kubernetes orchestrates containers.",
+    excerpts: ["Kubernetes orchestrates containers."],
+  }),
   cyber_brief: JSON.stringify({
     summary: "Container platform.",
     dataHandled: "Not stated",
@@ -358,6 +371,13 @@ async function fakeFetch(input: unknown, init?: RequestInit): Promise<Response> 
         audience: "everyone",
       })),
     );
+  if (url.startsWith("https://docs.example.com/"))
+    return new Response(
+      "<title>Kubernetes docs</title><p>Kubernetes orchestrates containers.</p>",
+      {
+        headers: { "content-type": "text/html" },
+      },
+    );
   S.fetched.push(url);
   S.calledModels.push(String(JSON.parse(String(init?.body))["model"]));
   if (S.provider === "fail") return new Response("down", { status: 500 });
@@ -410,6 +430,7 @@ const mods = {
   gov: await import("./gov.functions"),
   tools: await import("./ai-tools.functions"),
   work: await import("./ai-work.functions"),
+  docs: await import("./ai-docs.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -659,6 +680,14 @@ const ENTRIES: Entry[] = [
     feature: "ai_radar_changes",
     guards: ["ai_radar_changes"],
     data: { requestId: rid, text: "Move Kubernetes to trial" },
+    model: "configured",
+  },
+  {
+    name: "searchOfficialDocs",
+    fn: mods.docs.searchOfficialDocs as never,
+    feature: "ai_assistant",
+    guards: ["ai_assistant"],
+    data: { requestId: rid, question: "What does Kubernetes do?" },
     model: "configured",
   },
   {
