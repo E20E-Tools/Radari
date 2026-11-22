@@ -4,6 +4,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Release
 
+- **Migration 0137 not yet applied to V2** (Adopt request notice to Cybersecurity approvers): the Supabase approval prompt timed out on 22 Nov; apply after the owner approves. Code does not depend on it.
 - **Older DB suite (`test:db`) needs PostgreSQL 17** (its snapshot uses PG17-only settings), which only CI has; with CI blocked it was not run since 21 Nov. On today's schema 48 of its files fail (most rely on its own replays). When CI runs again: update each failing file or retire it, keeping `test:db:current` as the suite that guards today's rules.
 - **GitHub Actions is not running** — since at least 21 Nov 2026 every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
 - **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
@@ -36,4 +37,3 @@ One line per gate that is still open. Details stay in the linked document. Close
 - Add at least one person to the "Cybersecurity approvers" group (Settings → Permissions → Groups); until then nothing can enter Adopt (rule from migration 0131).
 - Monthly report email and scheduled weekly backup are built but switched off and unscheduled; turning them on needs the owner (email provider + schedule).
 - Supabase → Authentication → Password security: turn on leaked-password protection (advisor warning; dashboard setting).
-- Remove unused packages from a machine that can reach cdn.sheetjs.com: `bun remove jspdf jspdf-autotable drizzle-orm @radix-ui/react-checkbox @tanstack/router-plugin` (verify the build after removing the router plugin).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-22 (evening) — Adopt request notice, restore drill, unused packages, cutover plan
+
+- Migration 0137 (file added; apply to V2 awaits the owner's approval): a request for Adopt sends each Cybersecurity approver one in-app notice; not the requester; once per request.
+- Restore drill as a permanent test (`backup-restore-drill`): backup, damage, restore → exact match including a technology back in Adopt; a failed restore changes nothing.
+- V2 had no backups; one was taken on 22 Nov 2026 (24 technologies, sections, settings).
+- Removed unused packages: jspdf, jspdf-autotable, drizzle-orm, @radix-ui/react-checkbox, @tanstack/router-plugin (xlsx still installs from its official address).
+- Cutover plan from the live site to V2 written as a doc (decisions, CS acceptance test, cutover steps, rollback).
+
 ## 2026-11-22 (later) — Dark-mode, zoom, keyboard and print checks; lighter first load
 
 - Checked on an isolated build with sample data: axe (WCAG 2.1 AA) finds no violations on 15 pages in dark (the site default) and light mode; all 24 radar controls (rings, sections, blips) are reachable by keyboard and named; no sideways scrolling at 200% zoom.

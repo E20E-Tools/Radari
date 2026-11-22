@@ -12,6 +12,8 @@ const snapshot = join(root, "supabase/tests/schema-current.sql");
 /** Tests that run on the current schema. Add a file here once it targets the current model. */
 export const CURRENT_TESTS = [
   "src/lib/adopt-flow.db.test.ts",
+  "src/lib/adopt-request-notify.db.test.ts",
+  "src/lib/backup-restore-drill.db.test.ts",
   "src/lib/adopt-security-recheck.db.test.ts",
   "src/lib/escalation-cleanup.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).
