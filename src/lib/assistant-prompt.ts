@@ -12,14 +12,26 @@ export function technologyQuestion(name: string): string {
   return `Tell me about ${name} on the radar: owner, ring, last approval or change, last update and next review.`;
 }
 
+/** The assistant loads after the page; a question asked before it is listening waits here. */
+let pendingAsk: string | null = null;
+let listening = false;
+export function markAssistantListening(on: boolean): void {
+  listening = on;
+}
+export function takePendingAsk(): string | null {
+  const q = pendingAsk;
+  pendingAsk = null;
+  return q;
+}
+
 export function askAssistantAbout(name: string, target: EventTarget = window): void {
-  const detail: AskAssistantDetail = { question: technologyQuestion(name) };
-  target.dispatchEvent(new CustomEvent(ASK_ASSISTANT_EVENT, { detail }));
+  askAssistant(technologyQuestion(name), target);
 }
 
 /** Opens the assistant with any question prefilled (the person still presses Send). */
 export function askAssistant(question: string, target: EventTarget = window): void {
   const detail: AskAssistantDetail = { question };
+  if (!listening) pendingAsk = question;
   target.dispatchEvent(new CustomEvent(ASK_ASSISTANT_EVENT, { detail }));
 }
 

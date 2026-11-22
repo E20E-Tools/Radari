@@ -68,3 +68,8 @@ describe("one rule for public and signed-in views", () => {
     );
   });
 });
+
+test("an unknown stored status displays as no-change, never a raw key", () => {
+  expect(effectiveStatus({ status: "unchanged" as never }, { now: Date.now() })).toBe("no-change");
+  expect(effectiveStatus({ status: "moved-in" }, { now: Date.now() })).toBe("moved-in");
+});

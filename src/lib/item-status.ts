@@ -36,11 +36,16 @@ export function firstSeen(
  * once NEW_STATUS_DAYS have passed since first appearance, or as soon as a review is completed.
  * Unknown dates never expire New. Stored item data is never rewritten.
  */
+const KNOWN = ["new", "moved-in", "moved-out", "no-change"] as const;
+
 export function effectiveStatus(
   item: { status?: ChangeStatus | undefined; history?: readonly Pick<HistoryEntry, "date">[] },
   { firstSeenAt, lastReviewedAt, now }: StatusDates & { now: number },
 ): ChangeStatus {
-  const status = item.status ?? "no-change";
+  // Unknown values (e.g. an imported "unchanged") display as "no-change" instead of a raw key.
+  const status: ChangeStatus = (KNOWN as readonly string[]).includes(item.status ?? "")
+    ? (item.status as ChangeStatus)
+    : "no-change";
   if (status !== "new") return status;
   if (parseDate(lastReviewedAt) !== null) return "no-change";
   const seen = firstSeen(item.history, firstSeenAt);

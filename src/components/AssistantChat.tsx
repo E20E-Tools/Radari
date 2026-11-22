@@ -19,7 +19,12 @@ import { ProposalCard, type Proposal } from "@/components/ai-tools/ProposalCard"
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
-import { ASK_ASSISTANT_EVENT, type AskAssistantDetail } from "@/lib/assistant-prompt";
+import {
+  ASK_ASSISTANT_EVENT,
+  type AskAssistantDetail,
+  markAssistantListening,
+  takePendingAsk,
+} from "@/lib/assistant-prompt";
 import { useRadarStore } from "@/lib/radar-store";
 import { useLocation } from "@tanstack/react-router";
 import { askAssistant, rateAnswer } from "@/lib/assistant.functions";
@@ -75,7 +80,17 @@ export function AssistantChat() {
       setPrefill((p) => ({ question: question.slice(0, 2000), n: (p?.n ?? 0) + 1 }));
     };
     window.addEventListener(ASK_ASSISTANT_EVENT, onAsk);
-    return () => window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    markAssistantListening(true);
+    // A question asked while this component was still loading.
+    const waiting = takePendingAsk();
+    if (waiting) {
+      setOpen(true);
+      setPrefill((p) => ({ question: waiting.slice(0, 2000), n: (p?.n ?? 0) + 1 }));
+    }
+    return () => {
+      markAssistantListening(false);
+      window.removeEventListener(ASK_ASSISTANT_EVENT, onAsk);
+    };
   }, []);
 
   useEffect(() => {

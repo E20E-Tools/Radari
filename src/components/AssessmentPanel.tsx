@@ -252,7 +252,12 @@ export function AssessmentPanel({ item }: { item: RadarItem }) {
       )}
 
       {canEdit && !editing && (!latest || latest.status === "approved") && (
-        <Button size="sm" variant="outline" className="mt-2" onClick={() => startEdit(null)}>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-2 print:hidden"
+          onClick={() => startEdit(null)}
+        >
           {t("assess.new")}
         </Button>
       )}

@@ -4,6 +4,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Release
 
+- **Older DB suite (`test:db`) needs PostgreSQL 17** (its snapshot uses PG17-only settings), which only CI has; with CI blocked it was not run since 21 Nov. On today's schema 48 of its files fail (most rely on its own replays). When CI runs again: update each failing file or retire it, keeping `test:db:current` as the suite that guards today's rules.
 - **GitHub Actions is not running** — since at least 21 Nov 2026 every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
 - **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
 

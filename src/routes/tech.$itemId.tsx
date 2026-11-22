@@ -162,10 +162,13 @@ function Field({
           <button
             type="button"
             onClick={m.startEdit}
-            className="inline-flex min-h-11 items-center gap-1 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 text-muted-foreground underline-offset-2 hover:text-foreground hover:underline print:hidden"
           >
             {m.tx("Missing")} <Pencil className="size-3" aria-hidden /> {m.tx("Edit")}
           </button>
+        )}
+        {!v && (
+          <span className="hidden text-muted-foreground print:inline">{m.tx("Not recorded")}</span>
         )}
       </dd>
     </div>
@@ -252,7 +255,9 @@ function TechPage() {
         // Ring history now lives in the Journey tab.
         hasGovernance: features.allowed("assessments") || features.allowed("governance_committee"),
         discussionAllowed: features.allowed("discussion"),
-      })
+        // The facts box sits at the top beside the overview, so it is not a section to jump to:
+        // listing it made the scroll-spy highlight "Details" while reading the top of the page.
+      }).filter((t) => t !== "details")
     : [];
 
   // Scroll-spy: highlight the section currently in view.
@@ -512,14 +517,17 @@ function TechPage() {
             ) : (
               <p className="text-sm text-muted-foreground">{tx("No rationale recorded yet.")}</p>
             )}
-            {m.insights.ai && (
-              <FeatureGate feature="ai_insights">
-                <LazyBox>
-                  <AiInsightPanel item={c} />
-                </LazyBox>
-              </FeatureGate>
-            )}
-            <ItemAiHelpers item={c} />
+            {/* AI tools are actions, not content: kept off the printed page. */}
+            <div className="space-y-4 print:hidden">
+              {m.insights.ai && (
+                <FeatureGate feature="ai_insights">
+                  <LazyBox>
+                    <AiInsightPanel item={c} />
+                  </LazyBox>
+                </FeatureGate>
+              )}
+              <ItemAiHelpers item={c} />
+            </div>
           </Panel>
 
           {tabs.includes("journey") && (

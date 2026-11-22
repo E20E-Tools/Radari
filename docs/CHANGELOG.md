@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-22 (later) — Dark-mode, zoom, keyboard and print checks; lighter first load
+
+- Checked on an isolated build with sample data: axe (WCAG 2.1 AA) finds no violations on 15 pages in dark (the site default) and light mode; all 24 radar controls (rings, sections, blips) are reachable by keyboard and named; no sideways scrolling at 200% zoom.
+- Fixed: Settings home overflowed at 200% zoom (section completeness table); print of a technology page showed AI buttons, "Missing ✎ Edit" links, the assessment button and the discussion box (now "Not recorded" and hidden controls).
+- Technology page: "Details" no longer shows as the current section while reading the top of the page.
+- An unknown stored change status (for example from an import) displays as "No change" instead of a raw label key (`effectiveStatus`).
+- Archy (launcher and chat) now loads after the page instead of in the download every page shares; an "Ask Archy" click made before it loads is kept and opens the chat.
+
 ## 2026-11-22 — Design and accessibility review fixes
 
 - Review: 11 pages, light/dark/mobile screenshots, axe (WCAG 2.1 AA) and keyboard checks on an isolated build with sample data. After the fixes axe reports no violations on those pages.

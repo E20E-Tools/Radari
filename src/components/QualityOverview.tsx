@@ -43,7 +43,7 @@ export function QualityOverview() {
   return (
     <section
       aria-labelledby="ov-quality"
-      className="grid gap-4 lg:grid-cols-2"
+      className="grid min-w-0 gap-4 lg:grid-cols-2 [&>*]:min-w-0"
       data-testid="quality-overview"
     >
       <h3 id="ov-quality" className="sr-only">
@@ -112,7 +112,7 @@ export function QualityOverview() {
         )}
       </div>
       <div
-        className="rounded-xl border border-border bg-card p-5 lg:col-span-2"
+        className="min-w-0 rounded-xl border border-border bg-card p-5 lg:col-span-2"
         data-testid="section-completeness"
       >
         <h4 className="font-display text-base font-semibold">{tx("Completeness by section")}</h4>

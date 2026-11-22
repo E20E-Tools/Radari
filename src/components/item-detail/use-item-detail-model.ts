@@ -36,6 +36,7 @@ const TONE: Record<IndicatorKind, IndicatorTone> = {
  * All data and behaviour of the technology details panel. Layouts only decide
  * how to arrange what this returns; every permission and feature gate lives here.
  */
+
 export function useItemDetailModel(
   item: RadarItem | null,
   opts: { frozen?: boolean; categories?: Category[] | undefined },

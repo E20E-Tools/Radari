@@ -249,7 +249,7 @@ export function ItemDiscussion({ itemId }: { itemId: string }) {
         <ol className="mt-3 space-y-3">{top.map((c) => renderComment(c, false))}</ol>
       )}
       {!replyTo && (
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 space-y-2 print:hidden">
           <Textarea
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

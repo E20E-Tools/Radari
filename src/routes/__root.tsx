@@ -11,7 +11,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { installGlobalErrorReporting, reportClientError } from "../lib/client-error-reporting";
@@ -29,7 +29,6 @@ import { DesignBackground } from "../components/design/DesignBackground";
 import { PRE_PAINT_SCRIPT } from "../lib/design-theme";
 import { STREAMS_POLYFILL_SCRIPT } from "../lib/streams-polyfill";
 import { FeatureProvider, FeatureGate, FeatureRouteBoundary } from "@/lib/feature-provider";
-import { AssistantChat } from "@/components/AssistantChat";
 
 function NotFoundComponent() {
   return (
@@ -90,6 +89,11 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     </div>
   );
 }
+
+// Archy (launcher + chat) loads after the page, not in the first download every page shares.
+const AssistantChat = lazy(() =>
+  import("@/components/AssistantChat").then((m) => ({ default: m.AssistantChat })),
+);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
@@ -199,7 +203,9 @@ function RootComponent() {
                   {!embed && (
                     <FeatureGate feature="ai_assistant">
                       <div className="print:hidden">
-                        <AssistantChat />
+                        <Suspense fallback={null}>
+                          <AssistantChat />
+                        </Suspense>
                       </div>
                     </FeatureGate>
                   )}
