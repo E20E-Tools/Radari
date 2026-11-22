@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-22 (night) — Update technologies from the Archy chat
+
+- Ask Archy to change a technology ("set Kafka's license to Opensource", "add tag streaming to Kafka", "next review for Jenkins on 2027-03-01"): it prepares the change and shows each field as current → new.
+- More fields: champion, teams, license, security status, review date, documentation and decision-record links, tags (besides the guidance texts, moves, additions and removals).
+- Follows each person's rights for that technology: section editors, the technology's owner (information fields only) and Cybersecurity (security status only). Fields the person cannot change are marked; the rest are applied, and what can be requested becomes a pre-filled request.
+- Values are checked first with the database's own rules (license choice, review date limit, https links, lengths). Arabic verbs "حدّث/اضبط" also start a change.
+
 ## 2026-11-22 (late night) — AI help for everyday work
 
 - Security brief for Cybersecurity approvers, in the Adopt clearance and the yearly re-check: data, integrations, access, what to ask and what to verify; "Use as starting note" fills the note box only.

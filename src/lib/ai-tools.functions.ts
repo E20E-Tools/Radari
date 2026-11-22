@@ -340,72 +340,138 @@ export const aiMapImportColumns = createServerFn({ method: "POST" })
     });
   });
 
-// ---------- 12. Archy change proposal ----------
+// ---------- 12. Archy: prepare one change from a chat message ----------
+/** What this person may do to the technology, from the same policy the technology page uses. */
+export interface ChatAccess {
+  /** null when the per-technology policy is installed; otherwise the global editor right. */
+  legacyEditor: boolean | null;
+  capability: { metadata: boolean; cybersecurity: boolean; move: boolean; delete: boolean } | null;
+  createQuadrants: string[];
+  /** Latest review date allowed for this technology (six months after its last review). */
+  reviewLimit: string | null;
+}
+export type ProposalResult = ChangeProposal & {
+  itemId: string | null;
+  canEdit: boolean;
+  access: ChatAccess;
+};
+
+async function chatAccess(ctx: Ctx, itemId: string | null): Promise<ChatAccess> {
+  const { data, error } = await ctx.supabase.rpc("technology_policy_status");
+  if (error) {
+    // Policy not installed: fall back to the global editor right (the database still decides).
+    if (error.code === "PGRST202" || error.code === "42883")
+      return {
+        legacyEditor: await canEdit(ctx),
+        capability: null,
+        createQuadrants: [],
+        reviewLimit: null,
+      };
+    return {
+      legacyEditor: null,
+      capability: { metadata: false, cybersecurity: false, move: false, delete: false },
+      createQuadrants: [],
+      reviewLimit: null,
+    };
+  }
+  const p = (data ?? {}) as {
+    items?: {
+      itemId: string;
+      metadata: boolean;
+      cybersecurity: boolean;
+      move: boolean;
+      delete: boolean;
+      reviewLimit?: string | null;
+    }[];
+    createQuadrants?: string[];
+  };
+  const c = itemId ? p.items?.find((i) => i.itemId === itemId) : undefined;
+  return {
+    legacyEditor: null,
+    capability: c
+      ? {
+          metadata: !!c.metadata,
+          cybersecurity: !!c.cybersecurity,
+          move: !!c.move,
+          delete: !!c.delete,
+        }
+      : null,
+    createQuadrants: Array.isArray(p.createQuadrants) ? p.createQuadrants : [],
+    reviewLimit: c?.reviewLimit ?? null,
+  };
+}
+
 export const proposeRadarChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("ai_radar_changes")])
   .validator((d: unknown) => z.object({ requestId, text: text(2000).min(3) }).parse(d))
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<ToolResult<ChangeProposal & { itemId: string | null; canEdit: boolean }>> => {
-      await requireAuthRate(context.userId, "ai:proposeRadarChange");
-      const { loadRadarContext, catalog, runTool } = await import("./ai-tools.server");
-      const ctx = await loadRadarContext(context.supabase);
-      const res = await runTool<ChangeProposal>({
-        db: context.supabase,
-        userId: context.userId,
-        requestId: data.requestId,
-        schemaName: "change_proposal",
-        schema: PROPOSAL_SCHEMA,
-        userText: data.text,
-        names: ctx.items.map((i) => i.name),
-        instructions:
-          "Turn the person's message into ONE proposed change to the radar. action: add (new technology), move (change ring), edit (change guidance text), remove, or none when the message is not a change. " +
-          "name: for move/edit/remove the exact existing name from the list; for add the new technology's name. " +
-          `quadrant: one of these ids (${ctx.categories.map((c) => `${c.id} = ${c.name}`).join(", ")}), or "" when not needed. ring: the target ring for add/move, else "". ` +
-          "For add, draft description (2-3 sentences) and rationale (why this ring); for edit, fill only the fields the person asked to change and leave the others empty. " +
-          "reply: one or two sentences telling the person what you prepared; nothing is saved until they confirm. " +
-          `Radar:\n${catalog(ctx)}`,
-        input: data.text,
-      });
-      if (!res.ok) return res;
-      const p = res.value;
-      const existing = ctx.items.find((i) => i.name.toLowerCase() === p.name.trim().toLowerCase());
-      const validQuadrant = ctx.categories.some((c) => c.id === p.quadrant);
-      if (p.action === "add" && existing)
-        return {
-          ok: true,
-          value: {
-            ...p,
-            action: "none",
-            reply: `${existing.name} is already on the radar (${existing.ring}). Ask me to move or edit it instead.`,
-            itemId: existing.id,
-            canEdit: false,
-          },
-        };
-      if (p.action !== "add" && p.action !== "none" && !existing)
-        return {
-          ok: true,
-          value: {
-            ...p,
-            action: "none",
-            reply: `I could not find "${p.name}" on the radar. Check the name and try again.`,
-            itemId: null,
-            canEdit: false,
-          },
-        };
-      return {
-        ok: true,
-        value: {
-          ...p,
-          quadrant: validQuadrant ? p.quadrant : (existing?.quadrant ?? ""),
-          itemId: existing?.id ?? null,
-          canEdit: await canEdit(context),
-        },
-      };
-    },
-  );
+  .handler(async ({ data, context }): Promise<ToolResult<ProposalResult>> => {
+    await requireAuthRate(context.userId, "ai:proposeRadarChange");
+    const { loadRadarContext, catalog, runTool } = await import("./ai-tools.server");
+    const ctx = await loadRadarContext(context.supabase);
+    const today = new Date().toISOString().slice(0, 10);
+    const res = await runTool<ChangeProposal>({
+      db: context.supabase,
+      userId: context.userId,
+      requestId: data.requestId,
+      schemaName: "change_proposal",
+      schema: PROPOSAL_SCHEMA,
+      userText: data.text,
+      names: ctx.items.map((i) => i.name),
+      instructions:
+        "Turn the person's message into ONE proposed change to the radar. action: add (new technology), move (change ring), edit (change information about an existing technology), remove, or none when the message is not a change. " +
+        "name: for move/edit/remove the exact existing name from the list; for add the new technology's name. " +
+        `quadrant: one of these ids (${ctx.categories.map((c) => `${c.id} = ${c.name}`).join(", ")}), or "" when not needed. ring: the target ring for add/move, else "". ` +
+        "For add, draft description (2-3 sentences) and rationale (why this ring). " +
+        "For edit, fill ONLY the fields the person asked to change, with the exact new value they gave, and leave every other field empty: " +
+        "description, rationale, whenToUse, whenNotToUse, recommendedAlternative (text); techChampion (owner team or person); teamsUsing (comma-separated teams); " +
+        "license (exactly Commercial or Opensource); securityStatus (exactly Approved, Pending review or Not approved); " +
+        `nextReviewDate (YYYY-MM-DD; today is ${today}; turn "in 3 months" into a date); documentationUrl and adrUrl (full https links); addTags and removeTags (tag words). ` +
+        "Never invent a value the person did not give; when a value is missing, use action none and ask for it in reply. " +
+        "reply: one or two sentences telling the person what you prepared; nothing is saved until they confirm. " +
+        `Radar:\n${catalog(ctx)}`,
+      input: data.text,
+    });
+    if (!res.ok) return res;
+    const { normaliseChoice } = await import("./chat-edit");
+    const p = {
+      ...res.value,
+      license: normaliseChoice("license", res.value.license ?? ""),
+      securityStatus: normaliseChoice("securityStatus", res.value.securityStatus ?? ""),
+      addTags: res.value.addTags ?? [],
+      removeTags: res.value.removeTags ?? [],
+    };
+    const existing = ctx.items.find((i) => i.name.toLowerCase() === p.name.trim().toLowerCase());
+    const validQuadrant = ctx.categories.some((c) => c.id === p.quadrant);
+    const none = (reply: string, itemId: string | null): ToolResult<ProposalResult> => ({
+      ok: true,
+      value: {
+        ...p,
+        action: "none",
+        reply,
+        itemId,
+        canEdit: false,
+        access: { legacyEditor: null, capability: null, createQuadrants: [], reviewLimit: null },
+      },
+    });
+    if (p.action === "add" && existing)
+      return none(
+        `${existing.name} is already on the radar (${existing.ring}). Ask me to move or edit it instead.`,
+        existing.id,
+      );
+    if (p.action !== "add" && p.action !== "none" && !existing)
+      return none(`I could not find "${p.name}" on the radar. Check the name and try again.`, null);
+    const access = await chatAccess(context, existing?.id ?? null);
+    return {
+      ok: true,
+      value: {
+        ...p,
+        quadrant: validQuadrant ? p.quadrant : (existing?.quadrant ?? ""),
+        itemId: existing?.id ?? null,
+        canEdit: await canEdit(context),
+        access,
+      },
+    };
+  });
 
 // ---------- Move requests: draft a clear reason (why now, evidence, what changes) ----------
 export const aiMoveReason = createServerFn({ method: "POST" })

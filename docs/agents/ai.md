@@ -20,6 +20,10 @@
 
 - Work helpers (`ai-work.functions.ts`, `govAiMeetingPrep`): security brief (Cybersecurity approvers only, `is_cyber_approver`), owner review and exit plan (the technology's owner or editors), request triage (admins, `ai_classify`), text clean-up (editors) and the committee briefing pack (any committee reader). Same rules as root-19b. Extra context (stewardship, re-checks, requests, review events) is read with the caller's own session, never the service client, so a reply cannot draw on rows the caller cannot open. Text clean-up drops any suggestion whose "current" text is not what is stored (`matchFixes`). The security brief never states that a check was done; its note marks what the approver must fill in. The executive briefing also accepts a calendar quarter (`quarterRange`).
 
+## root-19d
+
+- Archy chat edits (`proposeRadarChange` + `ProposalCard`, rules in `chat-edit.ts`): one change per message; edits may touch the guidance texts, champion, teams, license (Commercial/Opensource), security status (three values), review date (future, at most six months after the last review), links (https) and tags. Who may change what comes from `technology_policy_status()` under the caller's session and mirrors `technology_item_guard`: section editors everything but security status, the owner its information fields, Cybersecurity the security status. The card applies only permitted, valid fields through the normal `radar_mutate_item` save (the database re-checks); request-capable fields the person may not change become a pre-filled request. Keep `chat-edit.ts` in step with the guard when its field list changes.
+
 ## root-20
 
 - No secrets in DB (CHECKs): AI keys only from URL-matched env secrets, never cross-sent. Usage logs keep safe codes (`ai-provider-error.ts`).

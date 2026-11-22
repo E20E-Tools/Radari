@@ -159,7 +159,7 @@ export const MAPPING_SCHEMA = obj(["columns"], {
   },
 });
 
-// 12. Archy change proposal ("add Kafka to Trial", "move Jenkins to Hold"...).
+// 12. Archy change proposal ("add Kafka to Trial", "move Jenkins to Hold", "set Kafka's license to Apache-2.0"...).
 export interface ChangeProposal {
   action: "add" | "move" | "edit" | "remove" | "none";
   /** Existing technology name for move/edit/remove; the new name for add. */
@@ -171,38 +171,48 @@ export interface ChangeProposal {
   whenToUse: string;
   whenNotToUse: string;
   recommendedAlternative: string;
+  techChampion: string;
+  teamsUsing: string;
+  license: string;
+  securityStatus: string;
+  nextReviewDate: string;
+  documentationUrl: string;
+  adrUrl: string;
+  addTags: string[];
+  removeTags: string[];
   reply: string;
 }
+const PROPOSAL_TEXT = [
+  "description",
+  "rationale",
+  "whenToUse",
+  "whenNotToUse",
+  "recommendedAlternative",
+  "techChampion",
+  "teamsUsing",
+  "license",
+  "securityStatus",
+  "nextReviewDate",
+  "documentationUrl",
+  "adrUrl",
+] as const;
 export const PROPOSAL_SCHEMA = obj(
-  [
-    "action",
-    "name",
-    "quadrant",
-    "ring",
-    "description",
-    "rationale",
-    "whenToUse",
-    "whenNotToUse",
-    "recommendedAlternative",
-    "reply",
-  ],
+  ["action", "name", "quadrant", "ring", ...PROPOSAL_TEXT, "addTags", "removeTags", "reply"],
   {
     action: { type: "string", enum: ["add", "move", "edit", "remove", "none"] },
     name: str,
     quadrant: str,
     ring: { type: "string", enum: ["adopt", "trial", "assess", "hold", ""] },
-    description: str,
-    rationale: str,
-    whenToUse: str,
-    whenNotToUse: str,
-    recommendedAlternative: str,
+    ...Object.fromEntries(PROPOSAL_TEXT.map((k) => [k, str])),
+    addTags: strList,
+    removeTags: strList,
     reply: str,
   },
 );
 
 /** Words that turn an Archy message into a change proposal instead of a question. */
 export function looksLikeChange(text: string): boolean {
-  return /^\s*(please\s+)?(add|create|move|put|change|update|edit|set|remove|delete|retire|أضف|اضف|انقل|عدل|عدّل|غير|غيّر|احذف|امسح)(?=\s|$)/i.test(
+  return /^\s*(please\s+)?(add|create|move|put|change|update|edit|set|remove|delete|retire|أضف|اضف|انقل|عدل|عدّل|غير|غيّر|حدث|حدّث|اضبط|احذف|امسح)(?=\s|$)/i.test(
     text,
   );
 }
