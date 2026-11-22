@@ -17,9 +17,8 @@ const appEnv: Record<string, string> = {
   E2E_BACKEND_PORT: "54997",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e_local_only",
   SUPABASE_SERVICE_ROLE_KEY: "e2e-not-a-real-key",
-  LOVABLE_CRON_SECRET: "e2e-cron-secret-not-sent",
+  CRON_SECRET: "e2e-cron-secret-not-sent",
   RESEND_API_KEY: "",
-  LOVABLE_API_KEY: "",
   // Any server-side request to a non-local host goes to a dead proxy, so it fails instead of leaving.
   HTTP_PROXY: "http://127.0.0.1:9",
   HTTPS_PROXY: "http://127.0.0.1:9",

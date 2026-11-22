@@ -12,7 +12,6 @@ src/integrations/supabase/previewAuthStorage.ts
 .tanstack
 .nitro
 .wrangler
-.lovable
 dep-scan
 drizzle/**/meta/**
 public/archy/*.min.js

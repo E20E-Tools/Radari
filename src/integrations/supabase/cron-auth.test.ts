@@ -6,12 +6,7 @@ const req = (token?: string) =>
     method: "POST",
     headers: token ? { authorization: `Bearer ${token}` } : {},
   });
-const KEYS = [
-  "CRON_SECRET",
-  "CRON_SECRET_PREVIOUS",
-  "LOVABLE_CRON_SECRET",
-  "LOVABLE_CRON_SECRET_PREVIOUS",
-];
+const KEYS = ["CRON_SECRET", "CRON_SECRET_PREVIOUS", "LOVABLE_CRON_SECRET"];
 afterEach(() => {
   for (const k of KEYS) delete process.env[k];
 });
@@ -30,9 +25,9 @@ describe("scheduled job authentication", () => {
     expect(await authenticateCronRequest(req("old"))).toBeNull();
   });
 
-  test("the legacy LOVABLE_ names keep working", async () => {
+  test("the old LOVABLE_ name is no longer read", async () => {
     process.env["LOVABLE_CRON_SECRET"] = "legacy";
-    expect(await authenticateCronRequest(req("legacy"))).toBeNull();
+    expect((await authenticateCronRequest(req("legacy")))?.status).toBe(500);
   });
 
   test("no configured secret is a server configuration error", async () => {

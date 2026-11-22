@@ -3,20 +3,6 @@ export function createPageNonce(): string {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
 }
 
-/** Lovable editor origins allowed to frame the editor-only preview hosts. */
-export const PREVIEW_FRAME_ANCESTORS = "https://lovable.dev https://*.lovable.dev";
-
-/**
- * Editor preview hosts only (never the published or custom domains): the Lovable editor shows them
- * inside a frame, so they may be framed by the editor origins and nothing else.
- */
-export function isEditorPreviewHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
-  return (
-    /^id-preview--[a-z0-9-]+\.lovable\.app$/.test(h) || /^[a-z0-9-]+\.lovableproject\.com$/.test(h)
-  );
-}
-
 /** Wildcard used only when no backend URL is configured (keeps self-hosted setups working). */
 export const FALLBACK_BACKEND_CONNECT = "https://*.supabase.co wss://*.supabase.co";
 
@@ -47,7 +33,6 @@ export function backendConnectSources(url: string | undefined = configuredBacken
 export function pageCsp(
   nonce: string,
   embed = false,
-  previewFrame = false,
   backendUrl: string | undefined = configuredBackendUrl(),
 ): string {
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(nonce)) throw new Error("Invalid CSP nonce");
@@ -59,11 +44,7 @@ export function pageCsp(
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     `connect-src 'self' blob: data: ${backendConnectSources(backendUrl)}`,
-    embed
-      ? "frame-ancestors *"
-      : previewFrame
-        ? `frame-ancestors 'self' ${PREVIEW_FRAME_ANCESTORS}`
-        : "frame-ancestors 'none'",
+    embed ? "frame-ancestors *" : "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",

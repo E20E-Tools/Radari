@@ -33,9 +33,6 @@ test("ingestion refuses hosted origins and hosted sessions", () => {
       TRACK_BASE_URL: "https://radar.e20e.tools",
     }),
   ).toThrow("isolated_app_url_required");
-  expect(() =>
-    requireIsolatedIngestion({ ...isolated, LOVABLE_BROWSER_AUTH_STATUS: "injected" }),
-  ).toThrow("hosted_session_forbidden");
 });
 test("isolated launch contract accepts a separate loopback app", () => {
   expect(requireIsolatedIngestion(isolated)).toBe("http://127.0.0.1:18080");

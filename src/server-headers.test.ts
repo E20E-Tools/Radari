@@ -82,25 +82,7 @@ describe("API paths never fall through to the website", () => {
   });
 });
 
-describe("editor preview framing", () => {
-  it("allows only Lovable editor origins to frame editor preview hosts", async () => {
-    const { isEditorPreviewHost } = await import("./lib/page-security");
-    expect(isEditorPreviewHost("id-preview--7375727b-dc71.lovable.app")).toBe(true);
-    expect(isEditorPreviewHost("abc.lovableproject.com")).toBe(true);
-    expect(isEditorPreviewHost("technology-radar-live.lovable.app")).toBe(false);
-    expect(isEditorPreviewHost("radar.e20e.tools")).toBe(false);
-    expect(isEditorPreviewHost("id-preview--x.lovable.app.evil.com")).toBe(false);
-    const r = withSecurityHeaders(
-      new Response("", { headers: { "content-type": "text/html" } }),
-      "abc",
-      false,
-      true,
-    );
-    const csp = r.headers.get("Content-Security-Policy") ?? "";
-    expect(csp).toContain("frame-ancestors 'self' https://lovable.dev https://*.lovable.dev");
-    expect(csp).not.toContain("frame-ancestors *");
-    expect(r.headers.get("X-Frame-Options")).toBeNull();
-  });
+describe("framing", () => {
   it("published hosts keep framing denied", () => {
     const r = withSecurityHeaders(
       new Response("", { headers: { "content-type": "text/html" } }),

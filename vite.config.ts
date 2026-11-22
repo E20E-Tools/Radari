@@ -1,4 +1,4 @@
-// Standalone build config (independent of the Lovable wrapper).
+// Standalone build config.
 //   Dev:   bun run dev      → http://localhost:8080
 //   Build: bun run build    → Nitro picks the target: Vercel when built on Vercel,
 //          a plain Node server (.output/server/index.mjs) everywhere else.

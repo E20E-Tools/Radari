@@ -40,7 +40,6 @@ dist-ssr
 .vercel/
 
 # Project notes folder — kept out of the repository
-.lovable/
 __pycache__/
 
 # Generated dependency scan output (per run, never tracked)

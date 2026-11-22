@@ -6,8 +6,7 @@ import { isDisposableDatabase } from "./disposable-db";
 
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
 for (const key of Object.keys(process.env)) {
-  if (/SUPABASE|LOVABLE_BROWSER|LOVABLE_API_KEY|GITHUB_API_KEY/.test(key))
-    throw new Error("hosted_credentials_forbidden");
+  if (/SUPABASE|GITHUB_API_KEY/.test(key)) throw new Error("hosted_credentials_forbidden");
 }
 const socket = process.env.PGHOST;
 if (!socket) throw new Error("disposable_database_required");

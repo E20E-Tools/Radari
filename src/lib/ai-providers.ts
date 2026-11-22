@@ -16,7 +16,6 @@ export function providerFromUrl(url: string): AiProvider | undefined {
     "api.mistral.ai": "mistral",
     "api.deepseek.com": "deepseek",
     "api.together.xyz": "together",
-    "ai.gateway.lovable.dev": "ai_gateway",
     "api.openai.com": "openai",
   };
   try {

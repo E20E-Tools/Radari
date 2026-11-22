@@ -316,8 +316,7 @@ beforeEach(() => {
     SUPABASE_URL: "https://db.test",
     SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
     GROQ_API_KEY: "gsk_test",
-    LOVABLE_API_KEY: "lov_test",
-    LOVABLE_CRON_SECRET: "cron-secret-test",
+    CRON_SECRET: "cron-secret-test",
   });
   globalThis.fetch = fakeFetch as typeof fetch;
 });

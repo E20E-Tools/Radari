@@ -12,7 +12,7 @@ Core features:
 
 ## V2 — standalone edition
 
-This edition runs without Lovable: on your own machine (`localhost:8080`) and on Vercel, against its
+This edition has no Lovable dependency (code, packages, hosting or data): it runs on your own machine (`localhost:8080`) and on Vercel, against its
 own Supabase project. Specification: [spec/SPEC-v2.md](spec/SPEC-v2.md).
 
 ### First run (once)

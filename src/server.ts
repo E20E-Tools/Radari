@@ -2,7 +2,7 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
-import { createPageNonce, isEditorPreviewHost, pageCsp } from "./lib/page-security";
+import { createPageNonce, pageCsp } from "./lib/page-security";
 import { setDbErrorSink } from "./lib/safe-db-error";
 
 // Error monitoring sinks (server only). Recording is fire-and-forget and never alters responses.
@@ -79,20 +79,15 @@ export function isEmbedPath(pathname: string): boolean {
   return pathname === "/embed" || pathname === "/embed/";
 }
 
-export function withSecurityHeaders(
-  response: Response,
-  nonce: string,
-  embed = false,
-  previewFrame = false,
-): Response {
+export function withSecurityHeaders(response: Response, nonce: string, embed = false): Response {
   const headers = new Headers(response.headers);
   headers.delete("Content-Security-Policy-Report-Only");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   headers.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
   // Logo files carry their own stricter policy (default-src 'none'); keep it.
   if (!headers.get("Content-Security-Policy")?.startsWith("default-src 'none'"))
-    headers.set("Content-Security-Policy", pageCsp(nonce, embed, previewFrame && !embed));
-  if (embed || previewFrame) {
+    headers.set("Content-Security-Policy", pageCsp(nonce, embed));
+  if (embed) {
     headers.delete("X-Frame-Options");
   } else headers.set("X-Frame-Options", "DENY");
   if (headers.get("Content-Type")?.includes("text/html")) {
@@ -140,8 +135,6 @@ export default {
     const url = new URL(request.url);
     const pathname = url.pathname;
     const embed = isEmbedPath(pathname);
-    // Editor preview hosts only; published/custom domains keep frame-ancestors 'none' + DENY.
-    const previewFrame = isEditorPreviewHost(url.hostname);
     try {
       const handler = await getServerEntry();
       const response = refuseApiFallthrough(
@@ -149,12 +142,7 @@ export default {
         request.method,
         await handler.fetch(request, { context: { nonce } }),
       );
-      return withSecurityHeaders(
-        await normalizeCatastrophicSsrResponse(response),
-        nonce,
-        embed,
-        previewFrame,
-      );
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce, embed);
     } catch (error) {
       console.error(error);
       await reportSsrFailure(error, new URL(request.url).pathname);
@@ -165,7 +153,6 @@ export default {
         }),
         nonce,
         embed,
-        previewFrame,
       );
     }
   },

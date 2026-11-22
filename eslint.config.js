@@ -19,7 +19,6 @@ export default tseslint.config(
       ".tanstack/**",
       ".nitro/**",
       ".wrangler/**",
-      ".lovable/**",
       "dep-scan/**",
       "src/integrations/supabase/previewAuthStorage.ts",
       "src/integrations/supabase/types.ts",

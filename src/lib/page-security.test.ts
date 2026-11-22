@@ -5,7 +5,7 @@ const connect = (csp: string) => csp.split("; ").find((d) => d.startsWith("conne
 
 describe("CSP connect-src", () => {
   it("allows only the configured backend host over https and wss", () => {
-    const csp = pageCsp("abc", false, false, "https://abcd.supabase.co");
+    const csp = pageCsp("abc", false, "https://abcd.supabase.co");
     expect(connect(csp)).toBe(
       "connect-src 'self' blob: data: https://abcd.supabase.co wss://abcd.supabase.co",
     );
@@ -21,7 +21,7 @@ describe("CSP connect-src", () => {
     expect(backendConnectSources("not a url")).toBe(FALLBACK_BACKEND_CONNECT);
   });
   it("allows same-origin analytics and chunks while inline scripts still need a nonce", () => {
-    const csp = pageCsp("abc", false, false, "https://abcd.supabase.co");
+    const csp = pageCsp("abc", false, "https://abcd.supabase.co");
     expect(csp.split("; ").find((d) => d.startsWith("script-src "))).toBe(
       "script-src 'self' 'nonce-abc' 'wasm-unsafe-eval'",
     );

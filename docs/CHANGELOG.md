@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-22 (night) — No Lovable dependency; test accounts recreated
+
+- Packages now install from the public npm registry (the lockfile pointed at Lovable's package cache).
+- Removed Lovable-only code: editor preview framing, the preview sign-in broker, Lovable error hooks, the Lovable AI gateway host, and the old `LOVABLE_*` environment names (`CRON_SECRET`, `DATABASE_URL` only).
+- V2 accounts now mirror the live site: 17 test accounts (2 admin, 2 editor, 13 viewer) with their names and roles. Passwords could not be copied, so the 15 new accounts have none until an admin sets one in Users & roles.
+- Copied: quadrant groups and editor grants for power@ and cs@, the Cybersecurity grant, notification preferences and follows. Technology owners already matched. CS stays in Cybersecurity approvers. Live logs, analytics and error alerts were not copied (they describe the old site).
+
 ## 2026-11-22 (evening) — Adopt request notice, restore drill, unused packages, cutover plan
 
 - Migration 0137 (file added; apply to V2 awaits the owner's approval): a request for Adopt sends each Cybersecurity approver one in-app notice; not the requester; once per request.

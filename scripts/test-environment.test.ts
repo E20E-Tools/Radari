@@ -9,7 +9,6 @@ test("disposable tests keep browser/tool paths but discard hosted credentials an
       PLAYWRIGHT_BROWSERS_PATH: "/tmp/browsers",
       SUPABASE_SERVICE_ROLE_KEY: "fake",
       PGHOST: "hosted",
-      LOVABLE_BROWSER_AUTH_STATUS: "injected",
       NODE_OPTIONS: "--require fake",
       UNKNOWN_TOKEN: "fake",
     }),
