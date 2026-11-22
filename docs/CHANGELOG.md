@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-22 (evening, owner-approved) — Main site cutover settings
+
+- Migration 0137 applied to V2 (Adopt request notice to Cybersecurity approvers).
+- `SITE_URL` / `VITE_SITE_URL` set to https://radar.e20e.tools; Supabase Auth site URL set to it and `https://radar.e20e.tools/**` added to redirect URLs (the vercel.app address stays allowed).
+- radar.e20e.tools serves V2 from Vercel (DNS CNAME verified).
+
 ## 2026-11-22 (night) — Archy: choose Ask, Search or Change
 
 - A clear three-way switch at the bottom of the Archy chat: Ask about the radar, Search official docs, Change a technology; Archy remembers the last choice.
