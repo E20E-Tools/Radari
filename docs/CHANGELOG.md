@@ -7,7 +7,7 @@
 - Request page "Impact at a glance" uses a valid description list (screen readers).
 - Archy is smaller (120 px, 60 px on phones) and pages keep room at the bottom so it never hides the last content; the chat panel moved with it.
 - Technologies on phones: search takes its own line. Reports inside Settings: no duplicate heading; tabs stay on one scrollable row.
-- Technology page: side column with the locator radar (labels hidden at that size, caption names ring and section), an "At a glance" facts box, and the health and cybersecurity cards.
+- Technology page: side column with the locator radar (labels hidden at that size, caption names ring and section) and the existing "At a glance" facts box moved up from below (one box, editable when a field is missing); health and cybersecurity cards sit under the actions; the sections below use the full width. (A first version briefly showed a second, duplicate facts box; removed the same day.)
 - Radar section names wrap onto two lines instead of being cut ("Languages & Frameworks").
 - Robustness: technologies missing `history` (as well as `tags`) get safe defaults, so lists and reports cannot crash on an old or imported row.
 

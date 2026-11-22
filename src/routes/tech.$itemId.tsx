@@ -4,7 +4,6 @@ import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { AdoptRecheckPanel } from "@/components/AdoptRecheckPanel";
-import { AtAGlance } from "@/components/item-detail/AtAGlance";
 import { TechJourney } from "@/components/TechJourney";
 import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
@@ -393,8 +392,13 @@ function TechPage() {
                 {tx("Print / PDF")}
               </Button>
             </div>
+            <div className="mt-5 grid gap-4 print:hidden xl:grid-cols-2">
+              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
+              {user && c.ring !== "adopt" && <AdoptClearancePanel itemId={c.id} />}
+              {user && c.ring === "adopt" && <AdoptRecheckPanel itemId={c.id} />}
+            </div>
           </div>
-          {/* Side column: where it sits, key facts, then health and cybersecurity status. */}
+          {/* Side column: where it sits on the radar and the key facts (editable when missing). */}
           <aside aria-label={tx("Summary")} className="min-w-0 space-y-4">
             <figure
               className="radar-mini mx-auto w-48 lg:w-56"
@@ -405,20 +409,67 @@ function TechPage() {
                 {m.ringLabel(c.ring)} · {m.quadrantLabel}
               </figcaption>
             </figure>
-            <AtAGlance item={c} />
-            <div className="print:hidden">
-              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
-            </div>
-            {user && c.ring !== "adopt" && (
-              <div className="print:hidden">
-                <AdoptClearancePanel itemId={c.id} />
-              </div>
-            )}
-            {user && c.ring === "adopt" && (
-              <div className="print:hidden">
-                <AdoptRecheckPanel itemId={c.id} />
-              </div>
-            )}
+            <aside
+              id="details"
+              aria-labelledby="details-heading"
+              className="scroll-mt-32 rounded-xl border border-border p-4"
+            >
+              <h2 id="details-heading" className="text-sm font-semibold text-card-foreground">
+                {tx("At a glance")}
+              </h2>
+              <dl className="mt-2 space-y-3">
+                <Field m={m} label="Owner" value={c.techChampion} />
+                <Field m={m} label="Licence" value={c.license} />
+                <Field m={m} label="Security" value={c.securityStatus} />
+                <Field m={m} label="Next review" value={c.nextReviewDate}>
+                  {c.nextReviewDate}
+                  {m.reviewCountdown && (
+                    <span
+                      className={
+                        m.reviewDays !== null && m.reviewDays < 0
+                          ? " text-destructive"
+                          : " text-muted-foreground"
+                      }
+                    >
+                      {" "}
+                      ({m.reviewCountdown})
+                    </span>
+                  )}
+                </Field>
+                <Field m={m} label="Strategy objective" value={c.strategyObjective} />
+                <Field m={m} label="Documentation" value={c.documentationUrl}>
+                  {docs ? (
+                    <a
+                      href={docs}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline"
+                    >
+                      {tx("Open documentation")} <ExternalLink className="size-3 shrink-0" />
+                    </a>
+                  ) : undefined}
+                </Field>
+                <Field m={m} label="Internal ADR / RFC" value={c.adrUrl}>
+                  {adr ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={adr}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-primary hover:underline"
+                      >
+                        {tx("Open the decision record")}{" "}
+                        <ExternalLink className="size-3 shrink-0" />
+                      </a>
+                      <FeatureGate feature="adr_viewer">
+                        <AdrViewerButton url={adr} />
+                      </FeatureGate>
+                    </span>
+                  ) : undefined}
+                </Field>
+              </dl>
+              <Tags m={m} className="mt-4" />
+            </aside>
           </aside>
         </div>
       </section>
@@ -448,71 +499,8 @@ function TechPage() {
         </ul>
       </nav>
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <aside
-          id="details"
-          aria-labelledby="details-heading"
-          className="rounded-xl border border-border bg-card p-5 lg:sticky lg:top-36 lg:order-2"
-        >
-          <h2
-            id="details-heading"
-            className="font-display text-lg font-semibold text-card-foreground"
-          >
-            {tx("At a glance")}
-          </h2>
-          <dl className="mt-3 space-y-3">
-            <Field m={m} label="Owner" value={c.techChampion} />
-            <Field m={m} label="Licence" value={c.license} />
-            <Field m={m} label="Security" value={c.securityStatus} />
-            <Field m={m} label="Next review" value={c.nextReviewDate}>
-              {c.nextReviewDate}
-              {m.reviewCountdown && (
-                <span
-                  className={
-                    m.reviewDays !== null && m.reviewDays < 0
-                      ? " text-destructive"
-                      : " text-muted-foreground"
-                  }
-                >
-                  {" "}
-                  ({m.reviewCountdown})
-                </span>
-              )}
-            </Field>
-            <Field m={m} label="Strategy objective" value={c.strategyObjective} />
-            <Field m={m} label="Documentation" value={c.documentationUrl}>
-              {docs ? (
-                <a
-                  href={docs}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  {tx("Open documentation")} <ExternalLink className="size-3 shrink-0" />
-                </a>
-              ) : undefined}
-            </Field>
-            <Field m={m} label="Internal ADR / RFC" value={c.adrUrl}>
-              {adr ? (
-                <span className="flex flex-wrap items-center gap-2">
-                  <a
-                    href={adr}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary hover:underline"
-                  >
-                    {tx("Open the decision record")} <ExternalLink className="size-3 shrink-0" />
-                  </a>
-                  <FeatureGate feature="adr_viewer">
-                    <AdrViewerButton url={adr} />
-                  </FeatureGate>
-                </span>
-              ) : undefined}
-            </Field>
-          </dl>
-          <Tags m={m} className="mt-4" />
-        </aside>
-        <div className="min-w-0 space-y-5 lg:order-1">
+      <div className="mt-5">
+        <div className="min-w-0 space-y-5">
           <Panel id="overview" title={tx("Why it is in {ring}", { ring: m.ringLabel(c.ring) })}>
             {rationale ? (
               <p
