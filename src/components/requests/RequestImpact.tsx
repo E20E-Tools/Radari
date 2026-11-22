@@ -38,29 +38,29 @@ export function RequestImpact({ itemId }: { itemId: string }) {
         </Link>
       </div>
       <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-        <div className="flex gap-2">
-          <Network className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <div>
-            <dt className="text-xs text-muted-foreground">{tx("Technologies linked to it")}</dt>
-            <dd className="text-foreground">
-              {!depsOn
-                ? tx("Dependency map is off")
-                : stew.isLoading
-                  ? tx("Loading…")
-                  : sources.length
-                    ? `${sources.length} · ${sources.slice(0, 5).map(name).join(", ")}${sources.length > 5 ? "…" : ""}`
-                    : tx("None recorded")}
-            </dd>
-          </div>
+        <div>
+          <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Network className="size-4 shrink-0" aria-hidden="true" />
+            {tx("Technologies linked to it")}
+          </dt>
+          <dd className="ps-6 text-foreground">
+            {!depsOn
+              ? tx("Dependency map is off")
+              : stew.isLoading
+                ? tx("Loading…")
+                : sources.length
+                  ? `${sources.length} · ${sources.slice(0, 5).map(name).join(", ")}${sources.length > 5 ? "…" : ""}`
+                  : tx("None recorded")}
+          </dd>
         </div>
-        <div className="flex gap-2">
-          <Users className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <div>
-            <dt className="text-xs text-muted-foreground">{tx("Teams using it")}</dt>
-            <dd className="text-foreground">
-              {teams.length ? teams.slice(0, 6).join(", ") : tx("None recorded")}
-            </dd>
-          </div>
+        <div>
+          <dt className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            {tx("Teams using it")}
+          </dt>
+          <dd className="ps-6 text-foreground">
+            {teams.length ? teams.slice(0, 6).join(", ") : tx("None recorded")}
+          </dd>
         </div>
       </dl>
     </section>

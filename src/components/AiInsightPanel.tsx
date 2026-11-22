@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -127,11 +127,8 @@ export function AiInsightPanel({ item }: { item: RadarItem }) {
             )}
             {ins.suggestedRing && (
               <span
-                className="rounded-full px-2.5 py-1 font-semibold"
-                style={{
-                  backgroundColor: `color-mix(in oklab, ${RING_COLOR_VAR[ins.suggestedRing]} 20%, transparent)`,
-                  color: RING_COLOR_VAR[ins.suggestedRing],
-                }}
+                className="tone-chip rounded-full px-2.5 py-1 font-semibold"
+                style={{ "--tone": RING_COLOR_VAR[ins.suggestedRing] } as CSSProperties}
               >
                 {tx("Suggested ring")}: {t(`ring.${ins.suggestedRing}` as never)}
                 {ins.suggestedRing === item.ring ? ` ${tx("(same as now)")}` : ""}

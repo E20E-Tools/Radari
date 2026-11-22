@@ -154,7 +154,7 @@ export function TechJourney({ item }: { item: RadarItem }) {
                   aria-hidden="true"
                 />
                 {label(s.ring)}
-                {s.current && <span className="text-primary">· {tx("now")}</span>}
+                {s.current && <span className="font-semibold text-foreground">· {tx("now")}</span>}
               </span>
               <span className="block text-muted-foreground">{tl(durationText(s.days))}</span>
             </span>
@@ -177,7 +177,7 @@ export function TechJourney({ item }: { item: RadarItem }) {
               <h3 className="font-semibold text-foreground">
                 {tx("Stage {n}: {ring}", { n: i + 1, ring: label(s.ring) })}
                 {s.current && (
-                  <span className="ms-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+                  <span className="ms-2 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-foreground">
                     {tx("Current stage")}
                   </span>
                 )}

@@ -20,7 +20,12 @@ export interface ItemMeta {
 /** Stored rows may predate a field (e.g. no `tags`); give list fields safe defaults so one old row
  *  cannot crash every page that lists technologies. */
 export function withItemDefaults(data: RadarItem): RadarItem {
-  return Array.isArray(data.tags) ? data : { ...data, tags: [] };
+  if (Array.isArray(data.tags) && Array.isArray(data.history)) return data;
+  return {
+    ...data,
+    tags: Array.isArray(data.tags) ? data.tags : [],
+    history: Array.isArray(data.history) ? data.history : [],
+  };
 }
 
 /** Converts a raw realtime payload into an ItemEvent, or null when the payload

@@ -405,6 +405,10 @@
   --color-ring-trial: var(--ring-trial);
   --color-ring-assess: var(--ring-assess);
   --color-ring-hold: var(--ring-hold);
+  --color-ring-adopt-text: var(--ring-adopt-text);
+  --color-ring-trial-text: var(--ring-trial-text);
+  --color-ring-assess-text: var(--ring-assess-text);
+  --color-ring-hold-text: var(--ring-hold-text);
   --color-blip-label: var(--blip-label);
   --color-focus-indicator: var(--focus-indicator);
   --radius-sm: calc(var(--radius) - 4px);
@@ -1558,18 +1562,42 @@
   color: var(--chart-1, var(--primary));
 }
 
-/* Light mode: ring-coloured text needs a darker tone to meet 4.5:1; dots and fills keep the bright ring colour. */
+/*
+ * Ring colour tokens. --ring-* is the bright colour for dots, fills and lines; --ring-*-text is the
+ * tone for ring-coloured TEXT, mixed toward the foreground in light mode so it meets 4.5:1 on the
+ * page, a card or a soft ring tint. Use text-ring-*-text (or .tone-chip for a colour that comes from
+ * settings) for text; never put the bright colour on a light background as text.
+ */
+:root {
+  --ring-adopt-text: color-mix(in oklab, var(--ring-adopt) 50%, var(--foreground));
+  --ring-trial-text: color-mix(in oklab, var(--ring-trial) 50%, var(--foreground));
+  --ring-assess-text: color-mix(in oklab, var(--ring-assess) 42%, var(--foreground));
+  --ring-hold-text: color-mix(in oklab, var(--ring-hold) 60%, var(--foreground));
+  --tone-text-mix: 50%;
+}
+.dark {
+  --ring-adopt-text: var(--ring-adopt);
+  --ring-trial-text: var(--ring-trial);
+  --ring-assess-text: var(--ring-assess);
+  --ring-hold-text: var(--ring-hold);
+  --tone-text-mix: 100%;
+}
 :root:not(.dark) .text-ring-adopt {
-  color: color-mix(in oklab, var(--ring-adopt) 55%, var(--foreground));
+  color: var(--ring-adopt-text);
 }
 :root:not(.dark) .text-ring-trial {
-  color: color-mix(in oklab, var(--ring-trial) 55%, var(--foreground));
+  color: var(--ring-trial-text);
 }
 :root:not(.dark) .text-ring-assess {
-  color: color-mix(in oklab, var(--ring-assess) 45%, var(--foreground));
+  color: var(--ring-assess-text);
 }
 :root:not(.dark) .text-ring-hold {
-  color: color-mix(in oklab, var(--ring-hold) 65%, var(--foreground));
+  color: var(--ring-hold-text);
+}
+/* Chip in a colour that comes from settings (style="--tone: <colour>"): soft tint, readable text. */
+.tone-chip {
+  background-color: color-mix(in oklab, var(--tone) 18%, transparent);
+  color: color-mix(in oklab, var(--tone) var(--tone-text-mix), var(--foreground));
 }
 
 /* Site header: translucent bar with a thin accent glow along the bottom edge. */
@@ -1680,14 +1708,28 @@
   bottom: calc(20px + env(safe-area-inset-bottom));
 }
 .archy-body {
-  width: 150px;
-  height: 150px;
+  width: 120px;
+  height: 120px;
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (max-width: 639px) {
   .archy-body {
-    width: 76px;
-    height: 76px;
+    width: 60px;
+    height: 60px;
+  }
+}
+/* Keep the end of every page reachable above the floating assistant (it sits over the bottom corner). */
+body:has(.archy-dock) #main-content {
+  padding-bottom: 136px;
+}
+@media (max-width: 639px) {
+  body:has(.archy-dock) #main-content {
+    padding-bottom: 84px;
+  }
+}
+@media print {
+  body:has(.archy-dock) #main-content {
+    padding-bottom: 0;
   }
 }
 .archy-body:hover,
@@ -1811,4 +1853,10 @@
 }
 #main-content:focus {
   outline: none;
+}
+
+/* Small locator radar on the technology page: labels at this size are unreadable, so only shapes
+   and the highlighted blip show; the caption below names the ring and section. */
+.radar-mini svg text {
+  display: none;
 }

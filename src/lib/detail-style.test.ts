@@ -110,3 +110,12 @@ describe("radar quadrant label fitting", () => {
     expect(fitLabel("Tools", room, 6.7)).toBe("Tools");
   });
 });
+
+it("long section names wrap onto two lines instead of being cut", async () => {
+  const { wrapLabel } = await import("@/components/radar/styles/geometry");
+  expect(wrapLabel("Tools", 120, 6.2)).toEqual(["Tools"]);
+  expect(wrapLabel("Languages & Frameworks", 90, 6.2)).toEqual(["Languages &", "Frameworks"]);
+  const one = wrapLabel("Supercalifragilisticexpialidocious", 60, 6.2);
+  expect(one).toHaveLength(1);
+  expect(one[0]!.endsWith("…")).toBe(true);
+});

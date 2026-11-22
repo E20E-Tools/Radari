@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,11 +49,8 @@ export function CloseButton({ m, className = "" }: { m: ItemDetailModel; classNa
 export function RingChip({ m }: { m: ItemDetailModel }) {
   return (
     <span
-      className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
-      style={{
-        backgroundColor: `color-mix(in oklab, ${m.ringColor} 20%, transparent)`,
-        color: m.ringColor,
-      }}
+      className="tone-chip inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold"
+      style={{ "--tone": m.ringColor } as CSSProperties}
     >
       {m.ringLabel(m.current.ring)}
     </span>

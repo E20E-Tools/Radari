@@ -411,7 +411,7 @@ function AssistantConversation({
     <section
       data-assistant-panel=""
       aria-label={tx("Radar assistant")}
-      className="assistant-panel fixed bottom-44 end-5 z-50 flex h-[34rem] max-h-[calc(100dvh-12rem)] w-[24rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl max-sm:bottom-36"
+      className="assistant-panel fixed bottom-36 end-5 z-50 flex h-[34rem] max-h-[calc(100dvh-12rem)] w-[24rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-2xl max-sm:bottom-24"
     >
       {/* Header: who you are talking to, today's allowance, and two quiet actions. */}
       <header className="assistant-head flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">

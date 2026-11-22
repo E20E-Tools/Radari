@@ -225,14 +225,17 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
             </Link>
           </Button>
         )}
-        <PageHeading level={embedded ? 2 : 1}>{tx("Reports")}</PageHeading>
+        {/* Inside Settings the section header already says "Reports"; keep a heading for screen readers only. */}
+        <PageHeading level={embedded ? 2 : 1} className={embedded ? "sr-only" : ""}>
+          {tx("Reports")}
+        </PageHeading>
         <span className="ms-auto text-sm text-muted-foreground">
           {tx("{n} technologies", { n: items.length })}
         </span>
       </div>
       <Tabs defaultValue="ready">
         <TabsList
-          className="mb-5 flex h-auto flex-wrap justify-start gap-1 print:hidden"
+          className="mb-5 flex h-auto w-full justify-start gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:thin] print:hidden"
           aria-label={tx("Report views")}
         >
           <TabsTrigger value="ready">{tx("Ready reports")}</TabsTrigger>

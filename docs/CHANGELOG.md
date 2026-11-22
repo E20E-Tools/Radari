@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-22 — Design and accessibility review fixes
+
+- Review: 11 pages, light/dark/mobile screenshots, axe (WCAG 2.1 AA) and keyboard checks on an isolated build with sample data. After the fixes axe reports no violations on those pages.
+- Ring colour tokens: `--ring-*-text` (readable ring-coloured text in light mode) and `.tone-chip` for colours from settings; ring chips, AI suggested-ring chip, risk "low" badge and journey markers now meet 4.5:1.
+- Request page "Impact at a glance" uses a valid description list (screen readers).
+- Archy is smaller (120 px, 60 px on phones) and pages keep room at the bottom so it never hides the last content; the chat panel moved with it.
+- Technologies on phones: search takes its own line. Reports inside Settings: no duplicate heading; tabs stay on one scrollable row.
+- Technology page: side column with the locator radar (labels hidden at that size, caption names ring and section), an "At a glance" facts box, and the health and cybersecurity cards.
+- Radar section names wrap onto two lines instead of being cut ("Languages & Frameworks").
+- Robustness: technologies missing `history` (as well as `tags`) get safe defaults, so lists and reports cannot crash on an old or imported row.
+
 ## 2026-11-21 (later) — Cyber work list, yearly re-check, test database, reports
 
 - Yearly security re-check for Adopt (migration 0136): the technology page shows when it was last checked; Cybersecurity approvers record "Still approved" or "Raise a concern" (a concern notifies admins in-app). Due after a year, or when never checked.

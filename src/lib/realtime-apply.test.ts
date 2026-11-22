@@ -93,7 +93,17 @@ describe("stored rows missing list fields", () => {
     expect(item.tags).toEqual([]);
   });
   test("existing tags are kept as-is", () => {
-    const original = { id: "x", name: "X", tags: ["a"] } as never;
+    const original = { id: "x", name: "X", tags: ["a"], history: [] } as never;
     expect(withItemDefaults(original)).toBe(original);
+    expect(withItemDefaults({ id: "x", name: "X", tags: ["a"] } as never).tags).toEqual(["a"]);
   });
+});
+
+test("withItemDefaults fills missing tags and history so lists and reports never crash", async () => {
+  const { withItemDefaults } = await import("./realtime-apply");
+  const fixed = withItemDefaults({ id: "x", name: "X" } as never);
+  expect(fixed.tags).toEqual([]);
+  expect(fixed.history).toEqual([]);
+  const whole = { id: "y", name: "Y", tags: ["a"], history: [] } as never;
+  expect(withItemDefaults(whole)).toBe(whole);
 });

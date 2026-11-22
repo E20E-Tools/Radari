@@ -4,6 +4,7 @@ import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
 import { AdoptRecheckPanel } from "@/components/AdoptRecheckPanel";
+import { AtAGlance } from "@/components/item-detail/AtAGlance";
 import { TechJourney } from "@/components/TechJourney";
 import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
@@ -331,7 +332,7 @@ function TechPage() {
           className="absolute inset-x-0 top-0 h-1"
           style={{ backgroundColor: color }}
         />
-        <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_13rem] md:items-start">
+        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="min-w-0">
             <PageHeading className="text-3xl sm:text-4xl">{m.name}</PageHeading>
             {overview && (
@@ -356,19 +357,6 @@ function TechPage() {
               <RingSteps m={m} className="mt-3 max-w-sm" />
               <IndicatorBadges m={m} className="mt-3" />
             </div>
-            <div className="mt-4 max-w-xl print:hidden">
-              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
-            </div>
-            {user && c.ring !== "adopt" && (
-              <div className="mt-4 max-w-xl print:hidden">
-                <AdoptClearancePanel itemId={c.id} />
-              </div>
-            )}
-            {user && c.ring === "adopt" && (
-              <div className="mt-4 max-w-xl print:hidden">
-                <AdoptRecheckPanel itemId={c.id} />
-              </div>
-            )}
             <div className="mt-5 flex flex-wrap gap-2 print:hidden">
               <FeatureGate feature="follows">
                 <FollowAction id={c.id} />
@@ -406,9 +394,32 @@ function TechPage() {
               </Button>
             </div>
           </div>
-          <div className="mx-auto w-48 md:w-full">
-            <RadarChart blips={blips} onSelect={() => {}} highlightId={c.id} />
-          </div>
+          {/* Side column: where it sits, key facts, then health and cybersecurity status. */}
+          <aside aria-label={tx("Summary")} className="min-w-0 space-y-4">
+            <figure
+              className="radar-mini mx-auto w-48 lg:w-56"
+              aria-label={tx("Position on the radar")}
+            >
+              <RadarChart blips={blips} onSelect={() => {}} highlightId={c.id} />
+              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                {m.ringLabel(c.ring)} · {m.quadrantLabel}
+              </figcaption>
+            </figure>
+            <AtAGlance item={c} />
+            <div className="print:hidden">
+              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
+            </div>
+            {user && c.ring !== "adopt" && (
+              <div className="print:hidden">
+                <AdoptClearancePanel itemId={c.id} />
+              </div>
+            )}
+            {user && c.ring === "adopt" && (
+              <div className="print:hidden">
+                <AdoptRecheckPanel itemId={c.id} />
+              </div>
+            )}
+          </aside>
         </div>
       </section>
       <DetailModals m={m} />

@@ -26,6 +26,28 @@ export function fitLabel(label: string, room: number, charW: number): string {
   return `${label.slice(0, max - 1).trimEnd()}…`;
 }
 
+/**
+ * Splits a long label over at most two lines (at a word break) so section names stay whole;
+ * shortens with an ellipsis only when a line still does not fit.
+ */
+export function wrapLabel(label: string, room: number, charW: number): string[] {
+  const max = Math.max(4, Math.floor(room / charW));
+  if (label.length <= max) return [label];
+  const words = label.split(/\s+/);
+  let best: [string, string] | null = null;
+  for (let i = 1; i < words.length; i++) {
+    const a = words.slice(0, i).join(" ");
+    const b = words.slice(i).join(" ");
+    if (
+      a.length <= max &&
+      (!best || Math.abs(a.length - b.length) < Math.abs(best[0].length - best[1].length))
+    )
+      best = [a, b];
+  }
+  if (!best) return [fitLabel(label, room, charW)];
+  return [best[0], fitLabel(best[1], room, charW)];
+}
+
 export const ringColor = (i: number) => RING_COLOR_VAR[RINGS[i] ?? "adopt"];
 
 /** Deterministic pseudo-random sequence for star fields. */
