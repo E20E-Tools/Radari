@@ -1,4 +1,4 @@
-import { FeatureGate, guardFeatureRoute } from "@/lib/feature-provider";
+import { FeatureGate, guardFeatureRoute, useFeature } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { ProposalsOverview } from "@/components/ProposalsOverview";
@@ -57,6 +57,7 @@ function DashboardPage() {
     [items, today],
   );
   const unassigned = useMemo(() => items.filter((i) => !i.techChampion?.trim()), [items]);
+  const staleOn = useFeature("stale_reviews").allowed;
   const stale = useMemo(() => staleTechnologies(items, riyadhDate(new Date())), [items]);
   const staleSince = useMemo(
     () => new Map(stale.map((s) => [s.item.id, `since ${s.since.slice(0, 7)}`])),
@@ -141,14 +142,16 @@ function DashboardPage() {
           empty="Every technology has an owner."
           more={{ unassigned: true }}
         />
-        <AttentionList
-          title="Waiting for a decision"
-          icon={<Hourglass className="size-4 text-warning" aria-hidden />}
-          items={stale.map((s) => s.item)}
-          empty="Nothing has sat in Trial or Assess for a year."
-          detail={(i) => staleSince.get(i.id) ?? ""}
-          note="12 months or more in Trial or Assess without a move: adopt it, hold it, or note why it stays."
-        />
+        {staleOn && (
+          <AttentionList
+            title="Waiting for a decision"
+            icon={<Hourglass className="size-4 text-warning" aria-hidden />}
+            items={stale.map((s) => s.item)}
+            empty="Nothing has sat in Trial or Assess for a year."
+            detail={(i) => staleSince.get(i.id) ?? ""}
+            note="12 months or more in Trial or Assess without a move: adopt it, hold it, or note why it stays."
+          />
+        )}
       </div>
     </div>
   );

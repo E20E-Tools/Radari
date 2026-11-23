@@ -79,4 +79,24 @@ select public.ai_trends_read()->'previous'->'rings'->>'k8s', public.ai_trends_re
     expect(r.err).toBe("");
     expect(r.out.at(-1)).toBe("trial|adopt");
   });
+
+  test("switch off: job_alerts sends nothing; review_cover stops redirecting reviews", async () => {
+    const off = (k: string) =>
+      `insert into public.feature_flags(key,enabled,audience) values('${k}',false,'everyone') on conflict(key) do update set enabled=false;`;
+    const B = "e9100000-0000-4000-8000-000000000003";
+    const r = await run(`${off("job_alerts")}
+select public.ops_job_failed('weekly-digest','Error: boom');
+update public.ai_trends_state set weekly_enabled=true, updated_at=null where id=1;
+select public.ops_trends_late_check();
+${count(ADMIN, "ops:%")};
+insert into auth.users(id,email,aud,role,instance_id) values ('${B}','alerts-backup@fixture.invalid','authenticated','authenticated','00000000-0000-0000-0000-000000000000');
+delete from public.user_roles where user_id='${B}'; insert into public.user_roles(user_id,role) values ('${B}','admin');
+insert into public.request_review_cover(admin_id,backup_id,starts_on,ends_on,note) values ('${ADMIN}','${B}',current_date,current_date+3,'');
+select coalesce(public.review_cover_for('${ADMIN}')::text,'none');
+${off("review_cover")}
+select coalesce(public.review_cover_for('${ADMIN}')::text,'none');
+select count(*) from public.request_review_cover where admin_id='${ADMIN}'`);
+    expect(r.err).toBe("");
+    expect(r.out.slice(-5)).toEqual(["f", "0", B, "none", "1"]);
+  });
 });

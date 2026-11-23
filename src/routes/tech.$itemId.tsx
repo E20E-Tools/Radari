@@ -1,5 +1,5 @@
 import { PageHeading } from "@/components/PageHeading";
-import { FeatureGate, useFeatures } from "@/lib/feature-provider";
+import { FeatureGate, useFeature, useFeatures } from "@/lib/feature-provider";
 import { ItemAiHelpers } from "@/components/ai-tools/ItemAiHelpers";
 import { AskArchyMenu } from "@/components/AskArchyMenu";
 import { AdoptClearancePanel } from "@/components/AdoptClearancePanel";
@@ -324,6 +324,7 @@ function TechPage() {
   const m = useItemDetailModel(item, {});
   const { user } = useAuth();
   const features = useFeatures();
+  const moveNoteOn = useFeature("move_note").allowed;
   const { tx } = useI18n();
   const [activeTab, setActiveTab] = useState<TechTab>("overview");
   useEffect(() => {
@@ -391,7 +392,7 @@ function TechPage() {
   const rationale = m.rationale.text !== "Not provided" ? m.rationale : null;
   const overview = m.overview.text !== "Not provided" ? m.overview : null;
   // Signed-in readers see why it was last moved (visitors' data carries no move notes).
-  const move = user ? lastMove(c) : null;
+  const move = user && moveNoteOn ? lastMove(c) : null;
 
   const breadcrumb = (
     <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground print:hidden">

@@ -4635,6 +4635,7 @@ CREATE FUNCTION public.ops_job_failed(_job text, _detail text) RETURNS void
     SET search_path TO 'public', 'pg_temp'
     AS $_$
 BEGIN
+ IF NOT public.feature_enabled('job_alerts') THEN RETURN; END IF;
  IF _job IS NULL OR _job !~ '^[a-z0-9-]{1,60}$' THEN RAISE EXCEPTION 'bad_request'; END IF;
  PERFORM public.notify_users(ARRAY(SELECT DISTINCT r.user_id FROM public.user_roles r
    WHERE r.role = 'admin' AND public.is_active_admin(r.user_id)),
@@ -4790,6 +4791,7 @@ CREATE FUNCTION public.ops_trends_late_check() RETURNS boolean
     AS $$
 DECLARE s public.ai_trends_state;
 BEGIN
+ IF NOT public.feature_enabled('job_alerts') THEN RETURN false; END IF;
  IF NOT public.feature_enabled('trends') OR NOT public.feature_enabled('ai_trends') OR NOT public.feature_enabled('ai') THEN RETURN false; END IF;
  SELECT * INTO s FROM public.ai_trends_state WHERE id=1;
  IF NOT FOUND OR NOT s.weekly_enabled OR s.lease_token IS NOT NULL THEN RETURN false; END IF;
@@ -7119,7 +7121,8 @@ CREATE FUNCTION public.review_cover_for(_uid uuid) RETURNS uuid
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$ SELECT c.backup_id FROM public.request_review_cover c
-      WHERE c.admin_id = _uid AND current_date BETWEEN c.starts_on AND c.ends_on
+      WHERE public.feature_enabled('review_cover') AND c.admin_id = _uid
+        AND current_date BETWEEN c.starts_on AND c.ends_on
         AND public.is_active_admin(c.backup_id) $$;
 
 
@@ -7140,6 +7143,7 @@ BEGIN
     VALUES (uid, (SELECT email FROM auth.users WHERE id=uid), 'requests.review_cover_cleared', uid::text, NULL);
     RETURN;
   END IF;
+  IF NOT public.feature_enabled('review_cover') THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
   IF NOT public.is_active_admin(_backup) OR _backup = uid THEN RAISE EXCEPTION 'backup_must_be_another_admin'; END IF;
   IF _ends < _starts OR _ends > _starts + 120 OR _ends < current_date THEN RAISE EXCEPTION 'invalid_dates'; END IF;
   INSERT INTO public.request_review_cover(admin_id, backup_id, starts_on, ends_on, note)

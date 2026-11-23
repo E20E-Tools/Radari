@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertActiveAdmin } from "./admin-guard";
+import { featureGuard } from "./features.functions";
 
 /** Backup reviewer while an admin is away (migration 0132). */
 export interface ReviewCover {
@@ -13,7 +14,7 @@ export interface ReviewCover {
 }
 
 export const getReviewCover = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, featureGuard("review_cover")])
   .handler(async ({ context }) => {
     const db = (await assertActiveAdmin(context, "requests.review_cover")) as SupabaseClient;
     const [{ data: row }, { data: ids }] = await Promise.all([
@@ -45,7 +46,7 @@ export const getReviewCover = createServerFn({ method: "GET" })
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
 export const setReviewCover = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireSupabaseAuth, featureGuard("review_cover")])
   .validator((d: unknown) =>
     z
       .union([

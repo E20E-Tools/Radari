@@ -171,6 +171,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
       "getHealthSummary",
       "setServiceConfig",
       "runHealthChecksNow",
+      "getJobStatus",
       "previewMonitoringPrune",
     ],
     apiRoutes: ["/api/public/client-error"],
@@ -207,7 +208,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("ai_trends", "ai", "AI technology trends", [], {
     dependsOn: ["ai", "trends"],
     defaultOn: false,
-    serverFns: ["getAiTrends", "refreshAiTrendsNow"],
+    serverFns: ["getAiTrends", "refreshAiTrendsNow", "getTrendsLastRun"],
     jobs: ["/api/public/jobs/ai-trends"],
   }),
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
@@ -260,6 +261,8 @@ export const FEATURES: readonly FeatureDefinition[] = [
     serverFns: ["downloadFullCsv"],
   }),
   feature("monthly_report_email", "content", "Monthly report email", [], {
+    // Off until the owner approves email and a schedule (matches the database default).
+    defaultOn: false,
     dependsOn: ["reports_activity"],
     jobs: ["/api/public/jobs/monthly-report"],
   }),
@@ -274,6 +277,8 @@ export const FEATURES: readonly FeatureDefinition[] = [
     jobs: ["/api/public/jobs/data-cleanup"],
   }),
   feature("scheduled_backup", "content", "Scheduled weekly backup", [], {
+    // Off until the owner approves the schedule (matches the database default).
+    defaultOn: false,
     dependsOn: ["backups"],
     jobs: ["/api/public/jobs/radar-backup"],
   }),
@@ -355,7 +360,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("request_sla", "governance", "Request response-time targets", [], {
     dependsOn: ["requests"],
-    serverFns: ["getRequestSla", "saveRequestSla", "escalateOverdueRequests"],
+    serverFns: [
+      "getRequestSla",
+      "saveRequestSla",
+      "escalateOverdueRequests",
+      "savePublicHoliday",
+      "removePublicHoliday",
+    ],
     jobs: ["/api/public/jobs/request-escalation"],
   }),
   feature("request_update_email", "governance", "Request update emails", [], {
@@ -366,6 +377,28 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("teams_notifications", "integrations", "Microsoft Teams notifications", [], {
     defaultOn: false,
     dependsOn: ["webhooks"],
+  }),
+  // Added 24 Nov 2026: switches for services that previously had none. All on by default,
+  // so adding them changes nothing until an admin switches one off.
+  feature("review_cover", "governance", "Reviewer cover while away", [], {
+    descEn: "An admin names a backup reviewer for dates they are away; reviews go to the backup",
+    dependsOn: ["requests"],
+    serverFns: ["getReviewCover", "setReviewCover"],
+  }),
+  feature("job_alerts", "identity", "Scheduled job alerts", [], {
+    descEn:
+      "In-app alerts to admins when a scheduled job fails or the weekly trends report is late",
+  }),
+  feature("trends_changes", "ai", "Trends: changes since the last report", [], {
+    descEn: "Lists suggested-ring changes between the current and previous AI trends report",
+    dependsOn: ["ai_trends"],
+  }),
+  feature("move_note", "explore", "Latest move on technology pages", [], {
+    descEn: "Signed-in users see when and why a technology last moved ring",
+  }),
+  feature("stale_reviews", "governance", "Stale technology reminders", [], {
+    descEn: "Dashboard list of technologies 12 months or more in Trial or Assess without a move",
+    dependsOn: ["dashboard"],
   }),
 ];
 export interface FeatureFlag {

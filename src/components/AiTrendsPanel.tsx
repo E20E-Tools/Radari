@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
 import { useAuth } from "@/lib/auth";
+import { useFeature } from "@/lib/feature-provider";
 import { getAiTrends, getTrendsLastRun, refreshAiTrendsNow } from "@/lib/ai-trends.functions";
 import { AI_PRICES_CHECKED } from "@/lib/ai-prices";
 import { AI_KNOWLEDGE_NOTE, formatRunTime } from "@/lib/ai-insights";
@@ -40,8 +41,11 @@ export function AiTrendsPanel() {
       setBusy(false);
     }
   };
+  const changesOn = useFeature("trends_changes").allowed;
   const changes =
-    state?.report && state.previous ? trendChanges(state.report, state.previous.rings) : null;
+    changesOn && state?.report && state.previous
+      ? trendChanges(state.report, state.previous.rings)
+      : null;
   const ringName = (ring: string) => t(`ring.${ring}` as never);
   const stale = state?.updatedAt ? Date.now() - Date.parse(state.updatedAt) >= WEEK_MS : false;
   return (

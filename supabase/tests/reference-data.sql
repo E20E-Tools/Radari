@@ -8,6 +8,8 @@ INSERT INTO public.feature_registry VALUES ('technologies_list', false, true, '{
 INSERT INTO public.feature_registry VALUES ('sections', false, true, '{}', '{}');
 INSERT INTO public.feature_registry VALUES ('search_palette', false, true, '{}', '{}');
 INSERT INTO public.feature_registry VALUES ('compare', false, true, '{}', '{}');
+INSERT INTO public.feature_registry VALUES ('radar_updates', false, true, '{}', '{}');
+INSERT INTO public.feature_registry VALUES ('ai_radar_changes', false, true, '{ai}', '{}');
 INSERT INTO public.feature_registry VALUES ('inspector', false, true, '{}', '{}');
 INSERT INTO public.feature_registry VALUES ('follows', false, true, '{}', '{}');
 INSERT INTO public.feature_registry VALUES ('discussion', false, true, '{}', '{}');
@@ -67,6 +69,11 @@ INSERT INTO public.feature_registry VALUES ('request_update_email', false, false
 INSERT INTO public.feature_registry VALUES ('teams_notifications', false, false, '{webhooks}', '{}');
 INSERT INTO public.feature_registry VALUES ('scheduled_backup', false, false, '{backups}', '{}');
 INSERT INTO public.feature_registry VALUES ('monthly_report_email', false, false, '{reports_activity}', '{}');
+INSERT INTO public.feature_registry VALUES ('review_cover', false, true, '{requests}', '{}');
+INSERT INTO public.feature_registry VALUES ('job_alerts', false, true, '{}', '{}');
+INSERT INTO public.feature_registry VALUES ('trends_changes', false, true, '{ai_trends}', '{}');
+INSERT INTO public.feature_registry VALUES ('move_note', false, true, '{}', '{}');
+INSERT INTO public.feature_registry VALUES ('stale_reviews', false, true, '{dashboard}', '{}');
 INSERT INTO public.gov_settings VALUES (true, 'auto', 0, 'simple', 14, 5, '[{"key": "owner", "label": "Owner named"}, {"key": "security", "label": "Security review done"}, {"key": "assessment", "label": "Assessment attached"}, {"key": "summary", "label": "Short summary written"}]', false, '2026-11-20 20:53:54.447124+03', NULL);
 INSERT INTO public.governance_policy VALUES (true, 2, false, true, false, '{"triage": 2, "security": 5, "committee": 7, "financial": 5, "architecture": 5}', '2026-10-30 00:46:54.614456+03', NULL, 'proposal', true);
 INSERT INTO public.integration_connectors VALUES ('entra', false, '{}', false, 'not_configured', NULL, NULL, NULL, '2026-11-01 15:10:21.52821+03', NULL);

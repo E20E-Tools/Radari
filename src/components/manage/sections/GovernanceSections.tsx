@@ -91,9 +91,11 @@ export function RequestsReviewSection() {
           </Button>
         </SettingRow>
       </SettingsCard>
-      <div className="mt-4">
-        <ReviewCoverCard />
-      </div>
+      <FeatureGate feature="review_cover">
+        <div className="mt-4">
+          <ReviewCoverCard />
+        </div>
+      </FeatureGate>
       <div className="mt-4">
         <FeatureGate feature="request_sla">
           <RequestSlaSettings />
