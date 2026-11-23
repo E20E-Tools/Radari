@@ -6744,6 +6744,38 @@ END $$;
 
 
 --
+-- Name: request_stage_entered_at(public.technology_requests); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_stage_entered_at(_r public.technology_requests) RETURNS timestamp with time zone
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  WITH c AS (
+    SELECT e, n, (e->>'date')::timestamptz AS d
+    FROM jsonb_array_elements(coalesce(_r.conversation, '[]'::jsonb)) WITH ORDINALITY x(e, n)
+    WHERE coalesce(e->>'date', '') <> ''
+  ), last_info AS (
+    SELECT d FROM c WHERE e->>'action' = 'needs_info' ORDER BY n DESC LIMIT 1
+  ), mark AS (
+    SELECT min(m.started_at) AS d FROM public.request_review_marks m WHERE m.request_id = _r.id AND m.round = _r.round
+  )
+  SELECT CASE public.request_track_stage(_r)
+    WHEN 'submitted' THEN _r.created_at
+    WHEN 'in_review' THEN coalesce(
+      (SELECT coalesce((SELECT min(c.d) FROM c WHERE c.e->>'author' = 'requester' AND c.d > li.d
+                          AND coalesce(c.e->>'action', '') <> 'withdrawn'), li.d) FROM last_info li),
+      least((SELECT d FROM mark), (SELECT min(d) FROM c WHERE e->>'author' = 'admin')),
+      _r.created_at)
+    WHEN 'committee' THEN coalesce(
+      (SELECT d FROM c WHERE coalesce(e->>'message', '') LIKE 'Sent to committee%' ORDER BY n LIMIT 1),
+      greatest((SELECT d FROM mark), (SELECT min(d) FROM c WHERE e->>'author' = 'admin')),
+      _r.updated_at)
+  END
+$$;
+
+
+--
 -- Name: request_track_announce(public.technology_requests, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -17926,6 +17958,14 @@ GRANT ALL ON FUNCTION public.request_sla_get() TO authenticated;
 REVOKE ALL ON FUNCTION public.request_sla_save(_submitted integer, _in_review integer, _committee integer, _due_soon integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.request_sla_save(_submitted integer, _in_review integer, _committee integer, _due_soon integer) TO service_role;
 GRANT ALL ON FUNCTION public.request_sla_save(_submitted integer, _in_review integer, _committee integer, _due_soon integer) TO authenticated;
+
+
+--
+-- Name: FUNCTION request_stage_entered_at(_r public.technology_requests); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_stage_entered_at(_r public.technology_requests) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_stage_entered_at(_r public.technology_requests) TO service_role;
 
 
 --

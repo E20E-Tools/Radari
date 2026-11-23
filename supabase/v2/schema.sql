@@ -9353,3 +9353,32 @@ INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
  ('request-attachments', 'request-attachments', false, 10485760, ARRAY['application/pdf','image/png','image/jpeg','image/webp','image/gif','text/plain','text/csv','application/vnd.ms-excel','application/csv','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.openxmlformats-officedocument.presentationml.presentation']),
  ('branding', 'branding', false, 1048576, ARRAY['image/png','image/jpeg','image/webp'])
 ON CONFLICT (id) DO NOTHING;
+
+-- 0142: stage start used for the one-time due-date backfill
+CREATE OR REPLACE FUNCTION public.request_stage_entered_at(_r public.technology_requests)
+ RETURNS timestamptz LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $$
+  WITH c AS (
+    SELECT e, n, (e->>'date')::timestamptz AS d
+    FROM jsonb_array_elements(coalesce(_r.conversation, '[]'::jsonb)) WITH ORDINALITY x(e, n)
+    WHERE coalesce(e->>'date', '') <> ''
+  ), last_info AS (
+    SELECT d FROM c WHERE e->>'action' = 'needs_info' ORDER BY n DESC LIMIT 1
+  ), mark AS (
+    SELECT min(m.started_at) AS d FROM public.request_review_marks m WHERE m.request_id = _r.id AND m.round = _r.round
+  )
+  SELECT CASE public.request_track_stage(_r)
+    WHEN 'submitted' THEN _r.created_at
+    WHEN 'in_review' THEN coalesce(
+      (SELECT coalesce((SELECT min(c.d) FROM c WHERE c.e->>'author' = 'requester' AND c.d > li.d
+                          AND coalesce(c.e->>'action', '') <> 'withdrawn'), li.d) FROM last_info li),
+      least((SELECT d FROM mark), (SELECT min(d) FROM c WHERE e->>'author' = 'admin')),
+      _r.created_at)
+    WHEN 'committee' THEN coalesce(
+      (SELECT d FROM c WHERE coalesce(e->>'message', '') LIKE 'Sent to committee%' ORDER BY n LIMIT 1),
+      greatest((SELECT d FROM mark), (SELECT min(d) FROM c WHERE e->>'author' = 'admin')),
+      _r.updated_at)
+  END
+$$;
+REVOKE ALL ON FUNCTION public.request_stage_entered_at(public.technology_requests) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.request_stage_entered_at(public.technology_requests) TO service_role;
