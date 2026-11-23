@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-24 — Alerts, trend changes, feature switches
+
+- Migration 0142: open requests that predate 0140 got the same frozen due dates as new stage changes (one request in V2). The stage start matches the client's `stageEnteredAt`; a test compares both.
+- Migration 0143: admins get an in-app alert once a day when a scheduled job fails, and once a week when the weekly AI trends report is switched on but late (checked on every job run, the Monitoring jobs tab and the Trends page). The previous trends report is kept, and the Trends page lists suggested-ring changes since it (no AI cost).
+- Migration 0144: five new switches in Settings › Features, all on: Reviewer cover while away, Scheduled job alerts, Trends: changes since the last report, Latest move on technology pages, Stale technology reminders. Switching one off stops only that service (database gates for cover and alerts); stored data is kept. The catalog now matches the database for Monthly report email and Scheduled weekly backup (both off by default). Blocked rows on the Features page no longer fade below the contrast minimum.
+- Ring moves: "Start from the rationale" fills the reason with the rationale's first sentence, in the move dialog and the editor.
+- Public API and export include `license` (already in the public projection). `nextReviewDate` stays internal: the public projection does not carry it.
+- Dependency map: on phones it is drawn at phone width, so labels stay readable (they were 4.6 px); link counts use the label size.
+- Tests: the History/Trends and move/monitoring browser checks follow today's pages; `test:db:current` now includes the feature-switch isolation suite and can run the staged R03/R04 acceptance files. Pre-push skips the browser UI gate when a push changes no UI files.
+
 ## 2026-11-23 — Movement history fixes and features
 
 - Migration 0140 (frozen request due dates) applied to V2 with the owner's approval.

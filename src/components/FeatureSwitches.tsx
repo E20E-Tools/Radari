@@ -297,7 +297,7 @@ export function FeatureSwitches() {
                         return (
                           <li
                             key={f.key}
-                            className={`grid gap-3 py-4 sm:grid-cols-[1fr_auto_12rem] sm:items-start ${missing.length ? "opacity-60" : ""}`}
+                            className={`grid gap-3 py-4 sm:grid-cols-[1fr_auto_12rem] sm:items-start ${missing.length ? "-mx-2 rounded-md bg-muted/40 px-2" : ""}`}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2 font-medium">

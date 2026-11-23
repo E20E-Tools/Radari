@@ -91,6 +91,30 @@ try {
     "auth-triggers.sql",
   ])
     sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, "supabase/tests", f)]);
+  // Staged security candidates (R03, R04) are loaded only for their own acceptance files,
+  // so they can be checked against today's schema before they become migrations.
+  const psqlFile = (f: string) => sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, f)]);
+  const psqlCmd = (c: string) => sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-c", c]);
+  if (process.env["RADAR_STAGED"] !== "0") {
+    if (
+      files.some((f) =>
+        /(?:admin-action-approval|identity-concurrency|identity-account-flow)\.db\.test\.ts$/.test(
+          f,
+        ),
+      )
+    )
+      psqlFile("supabase/tests/r03-admin-approval.sql");
+    if (files.some((f) => /signup-(?:confirmation|concurrency)\.db\.test\.ts$/.test(f))) {
+      psqlCmd("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS invited_at timestamptz");
+      psqlCmd(
+        "SET app.security_settings='on'; INSERT INTO public.radar_config(key,value) VALUES('settings','{\"allowedDomains\":[\"company.com\"]}') ON CONFLICT(key) DO UPDATE SET value=excluded.value; INSERT INTO auth.users(id,email,email_confirmed_at) VALUES ('d4000000-0000-4000-8000-000000000090','existing@r04.invalid',now()),('d4000000-0000-4000-8000-000000000091','pending@r04.invalid',NULL)",
+      );
+      psqlFile("supabase/tests/r04-signup-confirmation.sql");
+      // R04 fixtures predate R05: as the database owner they write settings directly. Signed-in
+      // and anonymous roles stay blocked by the R05 guard regardless of this setting.
+      Object.assign(env, { PGOPTIONS: "-c app.security_settings=on" });
+    }
+  }
   const p = Bun.spawn(["bun", "--no-env-file", "scripts/test-no-skip.ts", ...files], {
     cwd: root,
     env,

@@ -9,9 +9,9 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Security and identity
 
-- **R01 global default EXECUTE** — creator's global PUBLIC EXECUTE default not yet removed; needs the authorized platform operator. [Procedure](r01-authorized-default-privileges.md)
-- **R03 admin approval for account actions** — staged and rehearsed, not applied; needs owner review and approval of a forward migration. [Status](r03-identity-rollout.md)
-- **R04 signup confirmation receipts** — staged, not installed; needs hosted isolated verification and approval. [Checklist](r04-installation-readiness.md)
+- **R01 global default EXECUTE** — owner approved 2026-11-24. Rechecked: still not applied (2 public-schema grants plus the implicit global grant), and the project's database role cannot act for `supabase_admin`, so only Supabase can run the two statements. Next: the owner opens a Supabase support request with the statements in the procedure. [Procedure](r01-authorized-default-privileges.md)
+- **R03 admin approval for account actions** — owner approved 2026-11-24; not installed yet. On today's schema the SQL loads and the concurrency (7) and account-flow (12) suites pass; the approval suite fails because its approval screen is not in today's Settings (19 pass, 52 fail after the first browser step). Next: rebuild the approval screen on the members page, then install with execution off. [Status](r03-identity-rollout.md)
+- **R04 signup confirmation receipts** — owner approved 2026-11-24; not installed yet. Its prerequisite R05 is in place, and all 49 R04 tests pass on today's schema. V2 has no domain list and no signup mode, so after R04 only invited people would get a role automatically (today any new account gets Viewer); SSO first sign-ins would wait for an admin. Waiting for the owner to choose the signup rule. [Checklist](r04-installation-readiness.md)
 
 ## Notifications and delivery (live-notification hold still applies)
 
@@ -26,7 +26,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Testing
 
-- **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23. The default run passes except the font phase of `home-layout-visual-font`, which needs internet access to Google Fonts. Named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`), reviewed 2026-11-23: keep the staged-change rehearsals that test objects not yet in V2 (`admin-action-approval`, `identity-*`, `signup-*` for R01/R03/R04; `request-workspace` for the isolated request workspace; `r18-member-stats`); `adopt-flow-browser` already passes on today's schema (run it with `bun scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts`; kept out of the pre-push suite for time); the unpriced-spend case of `ai-trends` was retired with AI pricing (0122), and its history/trends browser acceptance needs updating for the current History filters. Move or retire the rest when their feature is next touched.
+- **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23. The default run passes except the font phase of `home-layout-visual-font`, which needs internet access to Google Fonts. Named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`), reviewed 2026-11-23: keep the staged-change rehearsals that test objects not yet in V2 (`admin-action-approval`, `identity-*`, `signup-*` for R01/R03/R04; `request-workspace` for the isolated request workspace; `r18-member-stats`); `adopt-flow-browser` already passes on today's schema (run it with `bun scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts`; kept out of the pre-push suite for time); the unpriced-spend case of `ai-trends` was retired with AI pricing (0122); its History/Trends and move/monitoring browser acceptance was updated 2026-11-24 and passes (20/20). Move or retire the rest when their feature is next touched.
 
 ## Other
 
