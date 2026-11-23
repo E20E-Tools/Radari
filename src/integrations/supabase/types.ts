@@ -3840,6 +3840,10 @@ export type Database = {
           published_by: string | null
           revision: number
           round: number
+          sla_decision_due_at: string | null
+          sla_due_at: string | null
+          sla_entered_at: string | null
+          sla_stage: string | null
           stage: string
           stage_due_at: string | null
           status: string
@@ -3861,6 +3865,10 @@ export type Database = {
           published_by?: string | null
           revision?: number
           round?: number
+          sla_decision_due_at?: string | null
+          sla_due_at?: string | null
+          sla_entered_at?: string | null
+          sla_stage?: string | null
           stage?: string
           stage_due_at?: string | null
           status?: string
@@ -3882,6 +3890,10 @@ export type Database = {
           published_by?: string | null
           revision?: number
           round?: number
+          sla_decision_due_at?: string | null
+          sla_due_at?: string | null
+          sla_entered_at?: string | null
+          sla_stage?: string | null
           stage?: string
           stage_due_at?: string | null
           status?: string
@@ -5016,6 +5028,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      add_working_days: { Args: { _from: string; _n: number }; Returns: string }
       is_working_day: { Args: { _d: string }; Returns: boolean }
       public_holiday_remove: { Args: { _day: string }; Returns: Json }
       public_holiday_save: { Args: { _day: string; _name: string }; Returns: Json }

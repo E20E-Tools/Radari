@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-23 — Ten follow-up improvements
+
+- Frozen request due dates (migration 0140; applying it to V2 awaits the owner's approval): when a request enters Submitted, In review or Committee, the database stores that stage's working-day due date (`sla_stage`, `sla_entered_at`, `sla_due_at`, `sla_decision_due_at`, `add_working_days()`), so later target or holiday edits do not move it. The client uses the stored dates while the stage still matches and computes them otherwise.
+- Public holidays: a warning on the card and on the team dashboard when the calendar runs out within 180 days; CSV download and import (date,name; header optional; invalid lines listed before importing; formula-safe export).
+- Request page: the stage target says which holidays it includes ("Includes 3 holidays for Eid al-Fitr").
+- Monitoring › Scheduled jobs (admins): every job with its schedule, last recorded run and result, and a warning while `CRON_SECRET` is missing. Authenticated job calls are recorded in the audit log as `job.run`.
+- Trends: admins see the last run's tokens and an estimated list-price cost; fixed a doubled "Retry" label.
+- Page layouts: Preview links open the technology page or GovCom with `?layout=` in a new tab, with a banner and "Close preview"; nothing is saved.
+- Fonts: the last theme's font stylesheet is cached in the browser and requested from the page head on the next visit, before the app loads.
+- Rehearsals reviewed: staged-change rehearsals kept; the unpriced-spend case of `ai-trends` retired with AI pricing. Dead-code scan: no unreferenced modules; the remaining Lovable mentions are regression tests that keep it out.
+
 ## 2026-11-23 — Public holidays, weekly AI trends, old DB suite on PostgreSQL 16
 
 - Public holidays (migration 0139, applied to V2 on 2026-11-23 with the owner's approval; 140 migration rows): working days are Sunday–Thursday minus listed official holidays. Admins keep the calendar in Settings › Requests › Public holidays (add, rename, remove with confirmation; audited). Seeded with the Saudi official holidays for 2026 and 2027 (Founding Day, four days each Eid, National Day); Eid dates follow the official announcement and can be adjusted. Request response-time targets, the "Due soon" chip and the monthly first-working-day notices (evaluation reminder, feedback summary) skip them.

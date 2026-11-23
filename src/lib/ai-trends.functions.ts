@@ -42,3 +42,34 @@ export const refreshAiTrendsNow = createServerFn({ method: "POST" })
       scheduled: false,
     });
   });
+
+/** Admin-only: the latest trends run's usage (tokens, model) and an estimated cost. */
+export const getTrendsLastRun = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth, featureGuard("ai_trends")])
+  .handler(async ({ context }) => {
+    if (!(await isActiveAdminCaller(context, "ai_trends"))) return null;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("ai_usage")
+      .select(
+        "status,started_at,finished_at,tokens_in,tokens_out,tokens_estimated,model,request_key",
+      )
+      .or("request_key.like.cron-trends-%,request_key.like.trends-%")
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error || !data) return null;
+    const { estimateCost } = await import("./ai-prices");
+    const tokensIn = data.tokens_in ?? 0;
+    const tokensOut = data.tokens_out ?? 0;
+    return {
+      at: data.finished_at ?? data.started_at,
+      status: data.status,
+      scheduled: data.request_key.startsWith("cron-"),
+      model: data.model,
+      tokensIn,
+      tokensOut,
+      estimated: Boolean(data.tokens_estimated),
+      cost: estimateCost(data.model, tokensIn, tokensOut),
+    };
+  });

@@ -9,6 +9,7 @@ import { ERROR_RETENTION_DAYS } from "@/lib/error-monitoring";
 import { getMonitoringAccess } from "@/lib/monitoring.functions";
 import { Errors } from "./monitoring/Errors";
 import { Services } from "./monitoring/Services";
+import { Jobs } from "./monitoring/Jobs";
 
 export function MonitoringPage() {
   const { tx } = useI18n();
@@ -51,6 +52,7 @@ export function MonitoringPage() {
             <TabsList>
               <TabsTrigger value="services">{tx("Services")}</TabsTrigger>
               <TabsTrigger value="errors">{tx("Errors")}</TabsTrigger>
+              {access.data.admin && <TabsTrigger value="jobs">{tx("Scheduled jobs")}</TabsTrigger>}
             </TabsList>
             <TabsContent value="services">
               <Services admin={access.data.admin} />
@@ -58,6 +60,11 @@ export function MonitoringPage() {
             <TabsContent value="errors">
               <Errors admin={access.data.admin} />
             </TabsContent>
+            {access.data.admin && (
+              <TabsContent value="jobs">
+                <Jobs />
+              </TabsContent>
+            )}
           </Tabs>
         )}
       </div>

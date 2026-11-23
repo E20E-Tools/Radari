@@ -8,6 +8,7 @@ export const CURRENT_TESTS = [
   "src/lib/adopt-security-recheck.db.test.ts",
   "src/lib/escalation-cleanup.db.test.ts",
   "src/lib/public-holidays.db.test.ts",
+  "src/lib/request-sla-freeze.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).

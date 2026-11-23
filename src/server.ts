@@ -142,6 +142,10 @@ export default {
         request.method,
         await handler.fetch(request, { context: { nonce } }),
       );
+      if (pathname.startsWith("/api/public/jobs/")) {
+        const { recordJobRun } = await import("./lib/job-runs.server");
+        await recordJobRun(pathname, request, response);
+      }
       return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce, embed);
     } catch (error) {
       console.error(error);

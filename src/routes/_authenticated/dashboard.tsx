@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { RingPill } from "@/components/analyze/AnalyzePage";
 import { Kpi } from "@/components/dashboard/parts";
 import { MyWeek } from "@/components/dashboard/MyWeek";
+import { HolidayCalendarNotice } from "@/components/dashboard/HolidayCalendarNotice";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore } from "@/lib/radar-store";
 import type { RadarItem } from "@/lib/radar-types";
@@ -85,6 +86,9 @@ function DashboardPage() {
         </Link>
       </div>
 
+      <FeatureGate feature="request_sla">
+        <HolidayCalendarNotice />
+      </FeatureGate>
       <MyWeek />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label={"Key figures"}>

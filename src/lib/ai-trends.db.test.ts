@@ -215,13 +215,7 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
     expect(r.ok).toBe(true);
     expect(r.out.trim().split("\n").at(-1)).toBe("unknown_outcome");
   });
-  test("weekly admission preserves unpriced model spend protection", async () => {
-    const r =
-      await run(`insert into public.ai_budget_settings(id,org_monthly_usd,max_output_tokens) values(1,1,1000) on conflict(id) do update set org_monthly_usd=1,breaker_open_until=null;
-update public.ai_trends_state set weekly_enabled=true,updated_at=null,paused=null,lease_token=null;select public.ai_trends_claim('cron-trends-en-'||${week}::text,true,${week});set local role service_role;select set_config('request.jwt.claims','{"role":"service_role"}',true);select public.ai_begin_scheduled('cron-trends-en-'||${week}::text,10,'unpriced/trends')->>'code'`);
-    expect(r.ok).toBe(true);
-    expect(r.out).toContain("model_unpriced");
-  });
+  // Unpriced-model spend protection was retired with AI pricing in migration 0122 (V2).
   test("both monthly overloads retain their key validation", async () => {
     const r = await run(
       `set local role service_role;select public.ai_begin_scheduled('cron-c-en-2000-01',10,'m')->>'code';select public.ai_begin_scheduled('cron-c-en-2000-01',10)->>'code'`,

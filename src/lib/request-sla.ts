@@ -158,7 +158,13 @@ export type TrackedRequest = Pick<
   | "published_at"
   | "decided_at"
   | "committee_outcome"
-> & { review_started_at?: string | null };
+> & {
+  review_started_at?: string | null;
+  sla_stage?: string | null;
+  sla_entered_at?: string | null;
+  sla_due_at?: string | null;
+  sla_decision_due_at?: string | null;
+};
 
 const conv = (r: TrackedRequest) => r.conversation ?? [];
 const handOffEntry = (r: TrackedRequest) =>
@@ -306,11 +312,17 @@ export function slaState(
   now: Date | number = Date.now(),
 ): SlaState {
   const stage = trackStage(r);
-  const enteredAt = stageEnteredAt(r, stage);
   const off = holidaySet(sla.holidays);
   let stageDue: Date | null = null;
   let decisionDue: Date | null = null;
-  if (stage === "submitted") {
+  // Dates frozen by the database when this stage began win: later target or holiday edits must
+  // not move them. Computed only when nothing was stored for the current stage.
+  const frozen = r.sla_stage === stage && !!r.sla_due_at;
+  const enteredAt = frozen && r.sla_entered_at ? r.sla_entered_at : stageEnteredAt(r, stage);
+  if (frozen) {
+    stageDue = new Date(r.sla_due_at!);
+    decisionDue = new Date(r.sla_decision_due_at ?? r.sla_due_at!);
+  } else if (stage === "submitted") {
     stageDue = addWorkingDays(enteredAt, sla.submitted, off);
     decisionDue = addWorkingDays(enteredAt, sla.submitted + sla.inReview, off);
   } else if (stage === "in_review") {

@@ -1,4 +1,10 @@
-import { googleFontsUrl, neededFonts } from "@/lib/theme-fonts";
+import {
+  FONT_BOOT_SCRIPT,
+  FONT_CACHE_KEY,
+  familiesInUrl,
+  googleFontsUrl,
+  neededFonts,
+} from "@/lib/theme-fonts";
 import { useI18n } from "@/lib/i18n";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -135,7 +141,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     // Streams polyfill must run before module scripts (older browsers crash
     // in the server-function transport without it); then the pre-paint theme.
-    scripts: [{ children: STREAMS_POLYFILL_SCRIPT }, { children: PRE_PAINT_SCRIPT }],
+    scripts: [
+      { children: STREAMS_POLYFILL_SCRIPT },
+      { children: PRE_PAINT_SCRIPT },
+      { children: FONT_BOOT_SCRIPT },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -164,16 +174,30 @@ function RootShell({ children }: { children: ReactNode }) {
 function DeferredFonts() {
   useEffect(() => {
     const loaded = new Set<string>();
+    // Families the head script already requested from last visit's cache.
+    document.head
+      .querySelectorAll<HTMLLinkElement>('link[data-theme-fonts="boot"]')
+      .forEach((l) => familiesInUrl(l.href).forEach((f) => loaded.add(f)));
     const add = () => {
       const root = document.documentElement;
       const css = getComputedStyle(root);
-      const want = neededFonts(
+      const all = neededFonts(
         // The resolved tokens, so a theme without its own display font still loads the default one.
         [css.getPropertyValue("--font-sans"), css.getPropertyValue("--font-display")],
         root.dataset["designTheme"] && MONO_THEMES.has(root.dataset["designTheme"])
           ? ["JetBrains Mono"]
           : [],
-      ).filter((f) => !loaded.has(f));
+      );
+      // Only once the saved theme is on the page (not the pre-paint default).
+      if (root.dataset["fontTheme"]) {
+        try {
+          const cached = googleFontsUrl(all);
+          if (cached) localStorage.setItem(FONT_CACHE_KEY, cached);
+        } catch {
+          // Storage blocked: fonts still load below, just not early next time.
+        }
+      }
+      const want = all.filter((f) => !loaded.has(f));
       const href = googleFontsUrl(want);
       if (!href) return;
       want.forEach((f) => loaded.add(f));

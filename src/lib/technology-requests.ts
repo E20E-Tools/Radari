@@ -65,4 +65,9 @@ export interface TechnologyRequest {
   committee_outcome?: "pending" | "approved" | "rejected" | "deferred" | "changes_requested" | null;
   /** First reviewer comment in the current round, added by the list function. */
   review_started_at?: string | null;
+  /** Due dates frozen when the request entered `sla_stage` (migration 0140). */
+  sla_stage?: string | null;
+  sla_entered_at?: string | null;
+  sla_due_at?: string | null;
+  sla_decision_due_at?: string | null;
 }

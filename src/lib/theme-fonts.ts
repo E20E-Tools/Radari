@@ -47,3 +47,21 @@ export function loadFonts(families: string[], doc: Document = document): void {
   link.href = href;
   doc.head.appendChild(link);
 }
+
+/** Browser key for the last font stylesheet this visitor needed (fonts only, no settings). */
+export const FONT_CACHE_KEY = "radar-theme-fonts-v1";
+const SAFE_FONT_URL = /^https:\/\/fonts\.googleapis\.com\/css2\?[A-Za-z0-9+:;=&@._-]+$/;
+export const isSafeFontUrl = (v: unknown): v is string =>
+  typeof v === "string" && SAFE_FONT_URL.test(v);
+
+/** Families named in a stylesheet URL built by googleFontsUrl. */
+export function familiesInUrl(href: string): string[] {
+  return [...href.matchAll(/family=([^:&]+)/g)].map((m) => m[1]!.replace(/\+/g, " "));
+}
+
+/**
+ * Head script: on a return visit, start loading last visit's theme fonts before the app hydrates
+ * (the theme itself still comes from the saved settings). Only a fonts.googleapis.com URL of the
+ * expected shape is used.
+ */
+export const FONT_BOOT_SCRIPT = `(function(){try{var u=localStorage.getItem(${JSON.stringify(FONT_CACHE_KEY)});if(!u||!${SAFE_FONT_URL.toString()}.test(u))return;var l=document.createElement("link");l.rel="stylesheet";l.href=u;l.setAttribute("data-theme-fonts","boot");document.head.appendChild(l);}catch(e){}})();`;

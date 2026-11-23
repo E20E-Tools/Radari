@@ -22,7 +22,8 @@ import { TeamTab } from "./TeamTab";
 import { ReportsTab } from "./ReportsTab";
 import { BoardroomOverview, MissionOverview } from "./OverviewLayouts";
 import { useRadarStore } from "@/lib/radar-store";
-import { parseGovcomLayout } from "@/lib/page-layouts";
+import { GOVCOM_LAYOUT_INFO, parseGovcomLayout } from "@/lib/page-layouts";
+import { LayoutPreviewBanner } from "@/components/appearance/LayoutPreviewBanner";
 import { isOpenItem } from "@/lib/gov";
 
 import { GOV_TABS, type GovTab } from "./tabs";
@@ -39,12 +40,42 @@ const NAV: { tab: GovTab; label: string; icon: typeof Gavel }[] = [
   { tab: "reports", label: "Reports", icon: BarChart3 },
 ];
 
-/** Committee workspace: heading, section navigation and the access check (the server re-checks every call). */
+/** Committee workspace, plus the banner while a `?layout=` preview is shown. */
 export function GovShell() {
+  const search = useSearch({ from: "/_authenticated/manage_/committee" });
+  const saved = parseGovcomLayout(useRadarStore().settings.govcomLayout);
+  const name = (id: string) => GOVCOM_LAYOUT_INFO.find((l) => l.id === id)?.name ?? id;
+  return (
+    <>
+      {search.layout && (
+        <div className="px-4 sm:px-6">
+          <LayoutPreviewBanner
+            previewName={name(search.layout)}
+            savedName={name(saved)}
+            closeTo={
+              <Link
+                to="/manage/committee"
+                search={{ tab: search.tab }}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Close preview
+              </Link>
+            }
+          />
+        </div>
+      )}
+      <GovShellLayout />
+    </>
+  );
+}
+
+/** Committee workspace: heading, section navigation and the access check (the server re-checks every call). */
+function GovShellLayout() {
   const { data } = useSuspenseQuery(govBoardQuery());
   const search = useSearch({ from: "/_authenticated/manage_/committee" });
   const tab: GovTab = search.tab ?? "overview";
-  const layout = parseGovcomLayout(useRadarStore().settings.govcomLayout);
+  const savedLayout = parseGovcomLayout(useRadarStore().settings.govcomLayout);
+  const layout = search.layout ?? savedLayout;
   if (!data.access.allowed)
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
@@ -108,7 +139,11 @@ export function GovShell() {
                 <li key={n.tab}>
                   <Link
                     to="/manage/committee"
-                    search={n.tab === "overview" ? {} : { tab: n.tab }}
+                    search={
+                      n.tab === "overview"
+                        ? { layout: search.layout }
+                        : { tab: n.tab, layout: search.layout }
+                    }
                     aria-current={on ? "page" : undefined}
                     className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       on
@@ -152,7 +187,11 @@ export function GovShell() {
                   <li key={n.tab}>
                     <Link
                       to="/manage/committee"
-                      search={n.tab === "overview" ? {} : { tab: n.tab }}
+                      search={
+                        n.tab === "overview"
+                          ? { layout: search.layout }
+                          : { tab: n.tab, layout: search.layout }
+                      }
                       aria-current={on ? "page" : undefined}
                       className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         on
@@ -187,7 +226,11 @@ export function GovShell() {
             <li key={n.tab}>
               <Link
                 to="/manage/committee"
-                search={n.tab === "overview" ? {} : { tab: n.tab }}
+                search={
+                  n.tab === "overview"
+                    ? { layout: search.layout }
+                    : { tab: n.tab, layout: search.layout }
+                }
                 aria-current={tab === n.tab ? "page" : undefined}
                 className={`-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   tab === n.tab

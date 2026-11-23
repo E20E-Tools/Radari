@@ -172,3 +172,42 @@ export const previewMonitoringPrune = createServerFn({ method: "POST" })
       }
     >(context, "ops_monitoring_prune_preview");
   });
+
+/**
+ * Admin-only: every scheduled job with its schedule, whether this deployment can call it on a
+ * schedule (CRON_SECRET present; the value is never read out) and its last recorded run.
+ */
+export const getJobStatus = createServerFn({ method: "GET" })
+  .middleware([...base])
+  .handler(async ({ context }) => {
+    await assertActiveAdmin(context, "job_status");
+    const { JOBS, JOB_RUN_ACTION } = await import("./job-runs");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("admin_activity")
+      .select("target,outcome,details,created_at")
+      .eq("action", JOB_RUN_ACTION)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error("Could not load job runs.");
+    const latest = new Map<string, (typeof data)[number]>();
+    for (const r of data ?? []) if (r.target && !latest.has(r.target)) latest.set(r.target, r);
+    const cronSecret = Boolean(process.env["CRON_SECRET"]);
+    const jobs = JOBS.map((j) => {
+      const r = latest.get(j.id);
+      const status = Number.parseInt(r?.details ?? "", 10);
+      return {
+        ...j,
+        scheduled: Boolean(j.cron) && cronSecret,
+        last: r
+          ? {
+              at: r.created_at,
+              ok: r.outcome === "success",
+              status: Number.isFinite(status) ? status : 0,
+              summary: (r.details ?? "").replace(/^\d+\s*/, ""),
+            }
+          : null,
+      };
+    });
+    return { cronSecret, jobs };
+  });

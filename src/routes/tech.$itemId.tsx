@@ -7,7 +7,9 @@ import { AdoptRecheckPanel } from "@/components/AdoptRecheckPanel";
 import { TechJourney } from "@/components/TechJourney";
 import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
+import { previewTechLayout } from "@/lib/layout-preview";
+import { LayoutPreviewBanner } from "@/components/appearance/LayoutPreviewBanner";
 import { ItemTeams } from "@/components/ItemTeams";
 import { AdrViewerButton } from "@/components/AdrViewer";
 import { UsedBy } from "@/components/UsedBy";
@@ -69,7 +71,11 @@ import { ManageMenu, RingSteps } from "@/components/item-detail/quick-parts";
 import { copyTechLink } from "@/lib/copy-tech-link";
 import { useI18n, type UiText } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
-import { parseTechPageLayout, type TechPageLayout } from "@/lib/page-layouts";
+import {
+  parseTechPageLayout,
+  TECH_PAGE_LAYOUT_INFO,
+  type TechPageLayout,
+} from "@/lib/page-layouts";
 import { TechPageView } from "@/components/tech-look/TechPageViews";
 import { panelClass } from "@/lib/tech-look";
 
@@ -308,7 +314,9 @@ function ShareMenu({ id, name }: { id: string; name: string }) {
 function TechPage() {
   const { itemId } = Route.useParams();
   const { items, settings } = useRadarStore();
-  const look = parseTechPageLayout(settings.techPageLayout);
+  const savedLook = parseTechPageLayout(settings.techPageLayout);
+  const preview = previewTechLayout(useRouterState({ select: (s) => s.location.search }));
+  const look = preview ?? savedLook;
   const allBlips = useBlips(items);
   const item = items.find((i) => i.id === itemId) ?? null;
   const m = useItemDetailModel(item, {});
@@ -634,10 +642,30 @@ function TechPage() {
   );
   const feedback = <TechFeedback itemId={c.id} className="mt-6" />;
   const nav = tabs.map((id) => ({ id, label: tx(TAB_LABEL[id]) }));
+  const layoutName = (id: TechPageLayout) =>
+    TECH_PAGE_LAYOUT_INFO.find((l) => l.id === id)?.name ?? id;
+  const previewBanner = preview ? (
+    <div className="px-4 sm:px-6">
+      <LayoutPreviewBanner
+        previewName={layoutName(preview)}
+        savedName={layoutName(savedLook)}
+        closeTo={
+          <Link
+            to="/tech/$itemId"
+            params={{ itemId }}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Close preview
+          </Link>
+        }
+      />
+    </div>
+  ) : null;
 
   if (look !== "classic")
     return (
       <>
+        {previewBanner}
         <DetailModals m={m} />
         <TechPageView
           layout={look}
@@ -661,101 +689,104 @@ function TechPage() {
     );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      {breadcrumb}
+    <>
+      {previewBanner}
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        {breadcrumb}
 
-      <section className="relative mt-3 overflow-hidden rounded-2xl border border-border bg-card">
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-1"
-          style={{ backgroundColor: color }}
-        />
-        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          <div className="min-w-0">
-            <PageHeading className="text-3xl sm:text-4xl">{m.name}</PageHeading>
-            {overview && (
-              <p
-                lang={overview.lang}
-                className="mt-2 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground"
+        <section className="relative mt-3 overflow-hidden rounded-2xl border border-border bg-card">
+          <span
+            aria-hidden
+            className="absolute inset-x-0 top-0 h-1"
+            style={{ backgroundColor: color }}
+          />
+          <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+            <div className="min-w-0">
+              <PageHeading className="text-3xl sm:text-4xl">{m.name}</PageHeading>
+              {overview && (
+                <p
+                  lang={overview.lang}
+                  className="mt-2 max-w-prose whitespace-pre-line text-base leading-relaxed text-muted-foreground"
+                >
+                  {overview.text}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <Chip>{m.quadrantLabel}</Chip>
+                <RingChip m={m} />
+                <Chip>{m.statusLabel}</Chip>
+                <SiteBadge m={m} />
+              </div>
+              <div
+                className="mt-5 max-w-xl rounded-xl p-4"
+                style={{ background: `color-mix(in oklab, ${color} 10%, var(--card))` }}
               >
-                {overview.text}
-              </p>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <Chip>{m.quadrantLabel}</Chip>
-              <RingChip m={m} />
-              <Chip>{m.statusLabel}</Chip>
-              <SiteBadge m={m} />
+                <p className="text-base font-medium text-card-foreground">{m.verdict}</p>
+                <RingSteps m={m} className="mt-3 max-w-sm" />
+                <IndicatorBadges m={m} className="mt-3" />
+              </div>
+              <div className="mt-5 grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
+                {actions}
+              </div>
+              <div className="mt-5 grid gap-4 print:hidden xl:grid-cols-2">
+                {health}
+                {clearance}
+              </div>
             </div>
-            <div
-              className="mt-5 max-w-xl rounded-xl p-4"
-              style={{ background: `color-mix(in oklab, ${color} 10%, var(--card))` }}
-            >
-              <p className="text-base font-medium text-card-foreground">{m.verdict}</p>
-              <RingSteps m={m} className="mt-3 max-w-sm" />
-              <IndicatorBadges m={m} className="mt-3" />
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
-              {actions}
-            </div>
-            <div className="mt-5 grid gap-4 print:hidden xl:grid-cols-2">
-              {health}
-              {clearance}
-            </div>
-          </div>
-          {/* Side column: where it sits on the radar and the key facts (editable when missing). */}
-          <aside aria-label={tx("Summary")} className="min-w-0 space-y-4">
-            <figure
-              className="radar-mini mx-auto w-48 lg:w-56"
-              aria-label={tx("Position on the radar")}
-            >
-              <RadarChart blips={blips} onSelect={() => {}} highlightId={c.id} />
-              <figcaption className="mt-1 text-center text-xs text-muted-foreground">
-                {m.ringLabel(c.ring)} · {m.quadrantLabel}
-              </figcaption>
-            </figure>
-            <aside
-              id="details"
-              aria-labelledby="details-heading"
-              className="scroll-mt-32 rounded-xl border border-border p-4"
-            >
-              {glance}
+            {/* Side column: where it sits on the radar and the key facts (editable when missing). */}
+            <aside aria-label={tx("Summary")} className="min-w-0 space-y-4">
+              <figure
+                className="radar-mini mx-auto w-48 lg:w-56"
+                aria-label={tx("Position on the radar")}
+              >
+                <RadarChart blips={blips} onSelect={() => {}} highlightId={c.id} />
+                <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                  {m.ringLabel(c.ring)} · {m.quadrantLabel}
+                </figcaption>
+              </figure>
+              <aside
+                id="details"
+                aria-labelledby="details-heading"
+                className="scroll-mt-32 rounded-xl border border-border p-4"
+              >
+                {glance}
+              </aside>
             </aside>
-          </aside>
-        </div>
-      </section>
-      <DetailModals m={m} />
+          </div>
+        </section>
+        <DetailModals m={m} />
 
-      <nav
-        aria-label={tx("On this page")}
-        className="sticky top-[58px] z-30 -mx-4 mt-5 overflow-x-auto border-b border-border bg-background/85 px-4 backdrop-blur sm:top-[74px] print:hidden"
-      >
-        <ul className="flex gap-1">
-          {tabs.map((id) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                aria-current={activeTab === id ? "true" : undefined}
-                onClick={() => setActiveTab(id)}
-                className={`inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium ${
-                  activeTab === id
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {tx(TAB_LABEL[id])}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+        <nav
+          aria-label={tx("On this page")}
+          className="sticky top-[58px] z-30 -mx-4 mt-5 overflow-x-auto border-b border-border bg-background/85 px-4 backdrop-blur sm:top-[74px] print:hidden"
+        >
+          <ul className="flex gap-1">
+            {tabs.map((id) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  aria-current={activeTab === id ? "true" : undefined}
+                  onClick={() => setActiveTab(id)}
+                  className={`inline-flex min-h-11 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium ${
+                    activeTab === id
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {tx(TAB_LABEL[id])}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
-      <div className="mt-5">
-        <div className="min-w-0 space-y-5">
-          {sections}
-          {feedback}
+        <div className="mt-5">
+          <div className="min-w-0 space-y-5">
+            {sections}
+            {feedback}
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

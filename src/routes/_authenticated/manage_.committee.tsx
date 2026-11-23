@@ -5,11 +5,14 @@ import { GovShell } from "@/components/gov/GovShell";
 import { GovError, GovLoading } from "@/components/gov/GovStates";
 import { GOV_TABS } from "@/components/gov/tabs";
 import { govBoardQuery } from "@/components/gov/query";
+import { GOVCOM_LAYOUTS } from "@/lib/page-layouts";
 
 const search = z.object({
   tab: z.enum(GOV_TABS).optional().catch(undefined),
   item: z.string().uuid().optional().catch(undefined),
   meeting: z.string().uuid().optional().catch(undefined),
+  /** Layout preview from Settings › Appearance › Page layouts (this tab only). */
+  layout: z.enum(GOVCOM_LAYOUTS).optional().catch(undefined),
 });
 
 // Open to admins, committee managers and members; every server and database call re-checks access.

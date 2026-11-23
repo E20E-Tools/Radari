@@ -26,7 +26,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Testing
 
-- **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23 (no PostgreSQL 17 needed). Its snapshot still predates migration 0122, so the named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`, e.g. R03/R04 staged security changes, V1 committee flows) keep testing older objects; move each into `test:db:current` or retire it when its feature is next touched. The default `test:db` run passes locally except the font phase of `home-layout-visual-font`, which needs internet access to Google Fonts (blocked in the local sandbox; run it where CI can reach fonts.googleapis.com). The V2 committee rehearsal is `supabase/tests/gov-v2-flow.sql`.
+- **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23. The default run passes except the font phase of `home-layout-visual-font`, which needs internet access to Google Fonts. Named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`), reviewed 2026-11-23: keep the staged-change rehearsals that test objects not yet in V2 (`admin-action-approval`, `identity-*`, `signup-*` for R01/R03/R04; `request-workspace` for the isolated request workspace; `r18-member-stats`); `adopt-flow-browser` already passes on today's schema (run it with `bun scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts`; kept out of the pre-push suite for time); the unpriced-spend case of `ai-trends` was retired with AI pricing (0122), and its history/trends browser acceptance needs updating for the current History filters. Move or retire the rest when their feature is next touched.
 
 ## Other
 

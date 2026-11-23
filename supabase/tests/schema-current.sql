@@ -56,6 +56,24 @@ $$;
 
 
 --
+-- Name: add_working_days(timestamp with time zone, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.add_working_days(_from timestamp with time zone, _n integer) RETURNS timestamp with time zone
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE d date := (_from AT TIME ZONE 'Asia/Riyadh')::date; left_n integer := greatest(0, coalesce(_n, 0));
+BEGIN
+ WHILE left_n > 0 LOOP
+  d := d + 1;
+  IF public.is_working_day(d) THEN left_n := left_n - 1; END IF;
+ END LOOP;
+ RETURN ((d + 1)::timestamp AT TIME ZONE 'Asia/Riyadh') - interval '1 millisecond';
+END $$;
+
+
+--
 -- Name: admin_activity_immutable(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -4092,11 +4110,22 @@ CREATE TABLE public.technology_requests (
     published_by uuid,
     board_required boolean,
     committee_outcome text,
+    sla_stage text,
+    sla_entered_at timestamp with time zone,
+    sla_due_at timestamp with time zone,
+    sla_decision_due_at timestamp with time zone,
     CONSTRAINT technology_requests_committee_outcome_check CHECK (((committee_outcome IS NULL) OR (committee_outcome = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'deferred'::text, 'changes_requested'::text])))),
     CONSTRAINT technology_requests_kind_check CHECK ((kind = ANY (ARRAY['add'::text, 'move'::text, 'edit'::text, 'remove'::text]))),
     CONSTRAINT technology_requests_stage_check CHECK ((stage = ANY (ARRAY['triage'::text, 'architecture'::text, 'security'::text, 'financial'::text, 'committee'::text, 'decided'::text]))),
     CONSTRAINT technology_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'needs_info'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text])))
 );
+
+
+--
+-- Name: COLUMN technology_requests.sla_due_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.technology_requests.sla_due_at IS 'Working-day due date of the current tracked stage, frozen when the stage began.';
 
 
 --
@@ -8834,6 +8863,35 @@ END $$;
 
 
 --
+-- Name: technology_requests_sla_freeze(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.technology_requests_sla_freeze() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE s text := public.request_track_stage(NEW); t public.request_tracking_settings;
+BEGIN
+ IF TG_OP = 'UPDATE' AND s IS NOT DISTINCT FROM OLD.sla_stage THEN
+  NEW.sla_stage := OLD.sla_stage; NEW.sla_entered_at := OLD.sla_entered_at;
+  NEW.sla_due_at := OLD.sla_due_at; NEW.sla_decision_due_at := OLD.sla_decision_due_at;
+  RETURN NEW;
+ END IF;
+ SELECT * INTO t FROM public.request_tracking_settings WHERE id;
+ NEW.sla_stage := s;
+ NEW.sla_entered_at := now();
+ NEW.sla_due_at := CASE s
+   WHEN 'submitted' THEN public.add_working_days(now(), coalesce(t.sla_submitted, 5))
+   WHEN 'in_review' THEN public.add_working_days(now(), coalesce(t.sla_in_review, 10))
+   WHEN 'committee' THEN public.add_working_days(now(), coalesce(t.sla_committee, 10)) END;
+ NEW.sla_decision_due_at := CASE s
+   WHEN 'submitted' THEN public.add_working_days(now(), coalesce(t.sla_submitted, 5) + coalesce(t.sla_in_review, 10))
+   ELSE NEW.sla_due_at END;
+ RETURN NEW;
+END $$;
+
+
+--
 -- Name: technology_review_baseline(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -13528,6 +13586,13 @@ CREATE TRIGGER technology_requests_webhook AFTER INSERT OR UPDATE OF status ON p
 
 
 --
+-- Name: technology_requests technology_requests_zz_sla_freeze; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER technology_requests_zz_sla_freeze BEFORE INSERT OR UPDATE ON public.technology_requests FOR EACH ROW EXECUTE FUNCTION public.technology_requests_sla_freeze();
+
+
+--
 -- Name: technology_stewardship technology_review_limit; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -15532,6 +15597,14 @@ GRANT USAGE ON SCHEMA public TO service_role;
 
 REVOKE ALL ON FUNCTION public.active_admin_ids() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.active_admin_ids() TO service_role;
+
+
+--
+-- Name: FUNCTION add_working_days(_from timestamp with time zone, _n integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.add_working_days(_from timestamp with time zone, _n integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.add_working_days(_from timestamp with time zone, _n integer) TO service_role;
 
 
 --
@@ -18520,6 +18593,13 @@ REVOKE ALL ON FUNCTION public.technology_requests_move_reason() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION public.technology_requests_notify_cyber() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION technology_requests_sla_freeze(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.technology_requests_sla_freeze() FROM PUBLIC;
 
 
 --

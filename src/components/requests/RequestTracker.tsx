@@ -1,5 +1,6 @@
 import { AlarmClock, Check, Circle, Hourglass } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { holidaysWithin } from "@/lib/public-holidays";
 import {
   SLA_CHIP_LABEL,
   slaState,
@@ -70,6 +71,22 @@ export function RequestTracker({ r, sla }: { r: TrackedRequest; sla: SlaTargets 
   const { tx, tl, fmtDate } = useI18n();
   const steps = trackerSteps(r);
   const s = sla ? slaState(r, sla) : null;
+  // Which listed holidays pushed the stage target out ("2 days later for Eid al-Fitr").
+  const pushed =
+    s?.stageDue && sla?.holidays?.length
+      ? holidaysWithin(sla.holidays, s.enteredAt, s.stageDue)
+      : [];
+  const holidayNote = pushed.length
+    ? tx("Includes {list}.", {
+        list: pushed
+          .map((g) =>
+            g.days.length === 1
+              ? tx("1 holiday for {name}", { name: g.name })
+              : tx("{n} holidays for {name}", { n: g.days.length, name: g.name }),
+          )
+          .join(", "),
+      })
+    : null;
   const current = steps.find((x) => x.state === "current");
   return (
     <section
@@ -149,6 +166,9 @@ export function RequestTracker({ r, sla }: { r: TrackedRequest; sla: SlaTargets 
               <dt className="text-muted-foreground">{tx("Stage target")}</dt>
               <dd>
                 <bdi>{fmtDate(s.stageDue.toISOString())}</bdi>
+                {holidayNote && (
+                  <span className="block text-xs text-muted-foreground">{holidayNote}</span>
+                )}
               </dd>
             </>
           )}

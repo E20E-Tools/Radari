@@ -92,3 +92,70 @@ describe("public holidays", () => {
     expect(firstWorkingDay("2027-09", ["2027-09-01", "2027-09-02"])).toBe("2027-09-05");
   });
 });
+
+describe("frozen stage dates", () => {
+  test("stored dates for the current stage win over computed ones", () => {
+    const r = {
+      status: "pending",
+      created_at: "2027-03-08T06:00:00Z",
+      updated_at: "2027-03-08T06:00:00Z",
+      conversation: [],
+      published_at: null,
+      decided_at: null,
+      committee_outcome: null,
+      sla_stage: "submitted",
+      sla_entered_at: "2027-03-08T06:00:00Z",
+      sla_due_at: "2027-03-20T20:59:59.999Z",
+      sla_decision_due_at: "2027-04-01T20:59:59.999Z",
+    } as unknown as Parameters<typeof slaState>[0];
+    const base = { submitted: 1, inReview: 10, committee: 10, dueSoon: 0 };
+    const s = slaState(r, { ...base, holidays: [] }, Date.parse("2027-03-08T07:00:00Z"));
+    expect(s.stageDue!.toISOString()).toBe("2027-03-20T20:59:59.999Z");
+    expect(s.decisionDue!.toISOString()).toBe("2027-04-01T20:59:59.999Z");
+    // A different stored stage (reviewer moved it without a row update) falls back to computing.
+    const moved = { ...r, sla_stage: "committee" } as typeof r;
+    expect(
+      slaState(moved, base, Date.parse("2027-03-08T07:00:00Z")).stageDue!.toISOString(),
+    ).not.toBe("2027-03-20T20:59:59.999Z");
+  });
+});
+
+import { holidayCoverage, holidaysToCsv, holidaysWithin, parseHolidayCsv } from "./public-holidays";
+
+describe("calendar helpers", () => {
+  test("coverage warns when the list ends within the horizon", () => {
+    expect(holidayCoverage([], "2026-11-23")).toEqual({ lastDay: null, short: true });
+    expect(holidayCoverage(eid, "2026-09-01").short).toBe(false);
+    expect(holidayCoverage(eid, "2027-01-01")).toEqual({ lastDay: "2027-03-12", short: true });
+  });
+
+  test("CSV round trip with quotes, header, BOM and bad lines", () => {
+    const csv = holidaysToCsv([
+      { day: "2027-02-22", name: "Founding Day" },
+      { day: "2027-03-09", name: 'Eid, "al-Fitr"' },
+      { day: "2027-09-23", name: "=SUM(A1)" },
+    ]);
+    expect(csv).toBe(
+      'date,name\n2027-02-22,Founding Day\n2027-03-09,"Eid, ""al-Fitr"""\n2027-09-23,\'=SUM(A1)\n',
+    );
+    expect(parseHolidayCsv("﻿" + csv).rows).toEqual([
+      { day: "2027-02-22", name: "Founding Day" },
+      { day: "2027-03-09", name: 'Eid, "al-Fitr"' },
+      { day: "2027-09-23", name: "=SUM(A1)" },
+    ]);
+    const bad = parseHolidayCsv(
+      "date,name\n2027-02-30,Nope\n\nnot a row\n2027-05-15, Eid al-Adha \n2027-05-16,",
+    );
+    expect(bad.rows).toEqual([{ day: "2027-05-15", name: "Eid al-Adha" }]);
+    expect(bad.invalid).toEqual([2, 4, 6]);
+  });
+
+  test("holidays inside a stage window, weekends left out", () => {
+    const g = holidaysWithin(
+      [...eid, { day: "2027-03-13", name: "Saturday holiday" }],
+      "2027-03-08T06:00:00Z",
+      "2027-03-15T20:59:59Z",
+    );
+    expect(g.map((x) => [x.name, x.days.length])).toEqual([["Eid al-Fitr", 3]]);
+  });
+});

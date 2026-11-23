@@ -4,7 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "./ui/button";
 import { useAuth } from "@/lib/auth";
-import { getAiTrends, refreshAiTrendsNow } from "@/lib/ai-trends.functions";
+import { getAiTrends, getTrendsLastRun, refreshAiTrendsNow } from "@/lib/ai-trends.functions";
+import { AI_PRICES_CHECKED } from "@/lib/ai-prices";
 import { AI_KNOWLEDGE_NOTE, formatRunTime } from "@/lib/ai-insights";
 import { WEEK_MS } from "@/lib/ai-trends";
 import { useI18n } from "@/lib/i18n";
@@ -15,6 +16,13 @@ export function AiTrendsPanel() {
   const read = useServerFn(getAiTrends);
   const refresh = useServerFn(refreshAiTrendsNow);
   const query = useQuery({ queryKey: ["ai-trends"], queryFn: () => read(), retry: false });
+  const readLast = useServerFn(getTrendsLastRun);
+  const last = useQuery({
+    queryKey: ["ai-trends-last-run"],
+    queryFn: () => readLast(),
+    enabled: isAdmin,
+    retry: false,
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = query.data?.state;
@@ -25,7 +33,7 @@ export function AiTrendsPanel() {
     try {
       const result = await refresh({ data: { requestId: `trends-${crypto.randomUUID()}` } });
       if (!result.ok) setError(tl(result.error));
-      await query.refetch();
+      await Promise.all([query.refetch(), last.refetch()]);
     } catch {
       setError(tx("Unable to confirm the refresh. Check its status before trying again."));
     } finally {
@@ -76,6 +84,24 @@ export function AiTrendsPanel() {
               : tx("Weekly refresh not activated")}
             {stale ? ` · ${tx("Update due")}` : ""}
           </p>
+          {isAdmin && last.data && (
+            <p className="text-xs text-muted-foreground">
+              {tx("Last run {when} ({kind}, {status}): {in} input and {out} output tokens", {
+                when: formatRunTime(last.data.at),
+                kind: last.data.scheduled ? tx("scheduled") : tx("manual"),
+                status: last.data.status,
+                in: last.data.tokensIn.toLocaleString("en-US"),
+                out: last.data.tokensOut.toLocaleString("en-US"),
+              })}
+              {last.data.cost != null
+                ? `, ${tx("about {cost} at list price ({date})", {
+                    cost: `$${last.data.cost.toFixed(last.data.cost < 0.01 ? 4 : 2)}`,
+                    date: AI_PRICES_CHECKED,
+                  })}`
+                : ""}
+              {last.data.estimated ? ` ${tx("(token counts estimated)")}` : ""}.
+            </p>
+          )}
           {state.running && (
             <p className="text-sm" role="status">
               {tx("A refresh is in progress or awaiting review.")}
