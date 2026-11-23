@@ -178,11 +178,15 @@ function Trends() {
         title={tx("Ring distribution by month")}
         description={tx("How many technologies sat in each ring at the end of every month.")}
       >
-        <div className="h-80" dir="ltr" aria-hidden="true">
-          <Suspense fallback={chartFallback}>
-            <MonthlyRingChart data={result.monthly} ringNames={names} />
-          </Suspense>
-        </div>
+        {result.monthly.length >= 2 ? (
+          <div className="h-80" dir="ltr" aria-hidden="true">
+            <Suspense fallback={chartFallback}>
+              <MonthlyRingChart data={result.monthly} ringNames={names} />
+            </Suspense>
+          </div>
+        ) : (
+          <SingleMonth row={result.monthly[0]} names={names} />
+        )}
         <div className="sr-only">
           <table aria-labelledby="monthly-ring-heading">
             <thead>
@@ -367,5 +371,53 @@ function Trends() {
         )}
       </AnalyzeCard>
     </AnalyzePage>
+  );
+}
+
+/** One month only: a line chart would be scattered points, so show that month's split and say why. */
+function SingleMonth({
+  row,
+  names,
+}: {
+  row: ({ month: string } & Partial<Record<(typeof RINGS)[number], number>>) | undefined;
+  names: Record<string, string>;
+}) {
+  const { tx } = useI18n();
+  const total = RINGS.reduce((s, r) => s + (row?.[r] ?? 0), 0);
+  return (
+    <div className="space-y-3">
+      {row && total > 0 && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {tx("{month}: {n} technologies", { month: row.month, n: total })}
+          </p>
+          <div className="flex h-6 w-full overflow-hidden rounded-md" aria-hidden="true">
+            {RINGS.map((r) =>
+              row[r] ? (
+                <span
+                  key={r}
+                  style={{ width: `${pct(row[r] ?? 0, total)}%`, background: RING_COLOR_VAR[r] }}
+                />
+              ) : null,
+            )}
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {RINGS.map((r) => (
+              <li key={r} className="flex items-center gap-1.5">
+                <span
+                  className="size-2.5 rounded-full"
+                  style={{ background: RING_COLOR_VAR[r] }}
+                  aria-hidden="true"
+                />
+                {names[r]} <span className="font-semibold tabular-nums">{row[r] ?? 0}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {tx("The month-by-month trend appears once there are two months of recorded history.")}
+      </p>
+    </div>
   );
 }

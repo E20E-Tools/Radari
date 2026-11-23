@@ -161,9 +161,40 @@ export function journeyFromChanges(
       events.push({
         date: row.created_at,
         kind: "note",
-        title: `Updated: ${changed.slice(0, 6).join(", ")}${changed.length > 6 ? "…" : ""}`,
+        title: `Updated ${changed.slice(0, 6).map(fieldName).join(", ")}${changed.length > 6 ? "…" : ""}`,
         detail: reason || undefined,
       });
   }
   return { history: out, events };
+}
+
+const FIELD_NAMES: Record<string, string> = {
+  name: "name",
+  quadrant: "section",
+  description: "description",
+  rationale: "rationale",
+  whenToUse: "when to use",
+  whenNotToUse: "when not to use",
+  recommendedAlternative: "recommended alternative",
+  techChampion: "champion",
+  teamsUsing: "teams using it",
+  license: "licence",
+  securityStatus: "security status",
+  nextReviewDate: "next review date",
+  documentationUrl: "documentation link",
+  adrUrl: "decision record link",
+  strategyObjective: "strategy objective",
+  badge: "badge",
+  tags: "tags",
+};
+
+/** A stored field key in words people use ("strategyObjective" → "strategy objective"). */
+export function fieldName(key: string): string {
+  return (
+    FIELD_NAMES[key] ??
+    key
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .replace(/[_-]+/g, " ")
+      .toLowerCase()
+  );
 }

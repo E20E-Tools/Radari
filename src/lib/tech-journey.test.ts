@@ -106,9 +106,16 @@ describe("journeyFromChanges", () => {
       {
         date: "2025-03-01T09:00:00Z",
         kind: "note",
-        title: "Updated: license",
+        title: "Updated licence",
         detail: "licence checked",
       },
     ]);
   });
+});
+
+test("field keys are shown in plain words", async () => {
+  const { fieldName } = await import("./tech-journey");
+  expect(fieldName("strategyObjective")).toBe("strategy objective");
+  expect(fieldName("whenNotToUse")).toBe("when not to use");
+  expect(fieldName("someNewField")).toBe("some new field");
 });

@@ -1402,6 +1402,12 @@
   .ui-button:has(> svg:only-child) {
     min-width: 44px;
   }
+  /* Checkboxes and radios: at least 24px on touch screens (WCAG 2.5.8). */
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+  }
 }
 
 /* Section/ring captions: same chip as the controls they introduce, with a slow colour drift. */

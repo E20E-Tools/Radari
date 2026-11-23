@@ -254,10 +254,10 @@ function DashboardPage() {
       <section className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-4">
         <input
           className={control}
-          placeholder={"Search (Arabic or English)"}
+          placeholder="Search technologies"
           value={f.q}
           onChange={(e) => set("q", e.target.value)}
-          aria-label={"Search"}
+          aria-label="Search technologies"
         />
         <select
           className={control}

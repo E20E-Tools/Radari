@@ -59,7 +59,7 @@ export function CyberWorkPage() {
     retry: false,
   });
   return (
-    <div dir="ltr" className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+    <div dir="ltr" className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
       <div>
         <PageHeading>{tx("Cybersecurity work list")}</PageHeading>
         <p className="mt-1 text-muted-foreground">
@@ -78,7 +78,7 @@ export function CyberWorkPage() {
       )}
       {q.isLoading && <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>}
       {q.data && (
-        <>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <Block
             title={tx("Requests to Adopt")}
             hint={tx(
@@ -181,7 +181,7 @@ export function CyberWorkPage() {
               </li>
             ))}
           </Block>
-        </>
+        </div>
       )}
     </div>
   );

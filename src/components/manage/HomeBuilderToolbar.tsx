@@ -1,6 +1,6 @@
 import { Redo2, Undo2, Upload, Download, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChoiceTabs } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
 import { EDITABLE_HOME_SCREENS, type HomeScreenId } from "@/lib/home-layout";
 import { SettingsToolbar } from "./settings-ui";
@@ -54,15 +54,15 @@ export function HomeBuilderToolbar({
   const { tx } = useI18n();
   return (
     <SettingsToolbar label={tx("Builder tools")}>
-      <Tabs value={screen} onValueChange={(v) => onScreenChange(v as HomeScreenId)}>
-        <TabsList>
-          {EDITABLE_HOME_SCREENS.map((s) => (
-            <TabsTrigger key={s} value={s}>
-              {s === "entry" ? tx("Entry") : tx("Radar")}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <ChoiceTabs
+        label={tx("Screen")}
+        value={screen}
+        onChange={onScreenChange}
+        options={EDITABLE_HOME_SCREENS.map((s) => ({
+          value: s,
+          label: s === "entry" ? tx("Entry") : tx("Radar"),
+        }))}
+      />
       <select
         aria-label={tx("Device preview")}
         className="h-9 rounded-md border border-border bg-background text-sm"

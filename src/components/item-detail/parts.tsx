@@ -68,7 +68,7 @@ export function Chip({ children }: { children: ReactNode }) {
 export function SiteBadge({ m }: { m: ItemDetailModel }) {
   if (!m.badge) return null;
   return (
-    <span className="inline-flex rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+    <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
       {m.badge}
     </span>
   );

@@ -120,7 +120,7 @@ export function RequestsCenter({
       description={tx(
         "Propose radar changes, follow your requests and — for admins — decide on them.",
       )}
-      width="max-w-6xl"
+      width="max-w-7xl"
       actions={
         tab !== "new" && (
           <Button onClick={() => go("new")}>
@@ -358,8 +358,8 @@ function RequestCard({
           {tl(kindTitle(r.kind))} · {r.payload.requesterName} · {fmtDate(r.created_at)}
         </span>
         {highlight && (
-          <span className="mt-1 flex items-center gap-1 text-xs font-medium text-warning-foreground">
-            <AlarmClock className="size-3.5" aria-hidden="true" />
+          <span className="mt-1 flex items-center gap-1 text-xs font-medium text-foreground">
+            <AlarmClock className="size-3.5 text-warning" aria-hidden="true" />
             {highlight}
           </span>
         )}

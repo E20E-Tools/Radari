@@ -353,9 +353,36 @@ function TechnologiesPage() {
         </div>
       </div>
 
-      {view === "table" && <TechTable items={filtered} />}
+      {filtered.length === 0 && items.length > 0 && (
+        <div
+          role="status"
+          className="mt-6 rounded-xl border border-dashed border-border bg-card/60 p-6 text-center"
+        >
+          <p className="font-medium">{tx("No technologies match these filters")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {tx("Try another section or change type, or clear the filters to see all {n}.", {
+              n: items.length,
+            })}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="mt-3 min-h-11"
+            onClick={() => {
+              setQ("");
+              setStatus("all");
+              setSection("all");
+              setOnlyFollowed(false);
+            }}
+          >
+            {tx("Clear filters")}
+          </Button>
+        </div>
+      )}
+      {view === "table" && filtered.length > 0 && <TechTable items={filtered} />}
       <div
-        hidden={view === "table"}
+        hidden={view === "table" || filtered.length === 0}
         className="mt-6 grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4"
       >
         {RINGS.map((r: RingId) => {
@@ -378,7 +405,7 @@ function TechnologiesPage() {
                 <span className="text-muted-foreground">({list.length})</span>
               </h2>
               {list.length === 0 ? (
-                <p className="text-sm text-muted-foreground">—</p>
+                <p className="text-sm text-muted-foreground">{tx("None in this ring.")}</p>
               ) : (
                 <ul className="space-y-2">
                   {list.map((i) => {
@@ -401,10 +428,10 @@ function TechnologiesPage() {
                               className={`size-4 shrink-0 text-muted-foreground transition-transform ${isOpen ? "rotate-180" : ""}`}
                             />
                             <span className="min-w-0">
-                              <span className="block truncate text-sm font-medium text-foreground">
+                              <span className="block text-sm font-medium leading-snug text-foreground [overflow-wrap:anywhere]">
                                 {name}
                               </span>
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <span className="block text-xs leading-snug text-muted-foreground [overflow-wrap:anywhere]">
                                 {label(i.quadrant)}
                                 {i.status !== "no-change" ? ` · ${t(`status.${i.status}`)}` : ""}
                               </span>

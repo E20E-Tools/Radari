@@ -51,7 +51,7 @@ import {
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 import { RINGS, type RingId } from "@/lib/radar-types";
 import { useI18n } from "@/lib/i18n";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChoiceTabs } from "@/components/ui/tabs";
 import { EMPTY_FILTER, downloadText, matchesFacets, type FacetFilter } from "@/lib/analyze";
 import {
   AnalyzePage,
@@ -326,16 +326,15 @@ function AiSuggestPage() {
       </p>
       {loadError && <ErrorState message={tl(loadError)} onRetry={() => void load()} />}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-        <TabsList className="h-auto max-w-full flex-wrap">
-          <TabsTrigger value="candidate">
-            {tx("New technologies")} ({stats.candidates})
-          </TabsTrigger>
-          <TabsTrigger value="move">
-            {tx("Suggested moves")} ({stats.moves})
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <ChoiceTabs
+        label={tx("Suggestion type")}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "candidate", label: `${tx("New technologies")} (${stats.candidates})` },
+          { value: "move", label: `${tx("Suggested moves")} (${stats.moves})` },
+        ]}
+      />
       <FilterToolbar
         value={filter}
         onChange={setFilter}

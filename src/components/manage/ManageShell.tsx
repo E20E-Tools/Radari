@@ -818,7 +818,10 @@ export function ManageShell({
                     <nav aria-label={tx("Breadcrumb")} className="text-xs text-muted-foreground">
                       <ol className="flex flex-wrap items-center gap-1">
                         <li>
-                          <Link to="/manage" className="hover:text-foreground hover:underline">
+                          <Link
+                            to="/manage"
+                            className="-my-1 inline-flex min-h-6 items-center hover:text-foreground hover:underline"
+                          >
                             {tx("Settings")}
                           </Link>
                         </li>

@@ -155,7 +155,12 @@ export function ActivitySection() {
       {shown.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">{tx("No activity yet.")}</p>
       ) : (
-        <div className="mt-4 overflow-x-auto">
+        <div
+          className="mt-4 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          tabIndex={0}
+          role="region"
+          aria-label={tx("Admin activity log table")}
+        >
           <table className="w-full text-sm">
             <thead className="text-start text-xs text-muted-foreground">
               <tr>

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-23 — Interface review and polish (all internal pages, both technology views)
+
+- Reviewed 45 pages and the quick panel on desktop (light and dark) and phone; after the fixes: 0 axe violations, no horizontal scroll, no console errors, one h1 per page across 135 views.
+- Request page uses the request name as its h1. AI Suggest and the home-page builder use `ChoiceTabs` (pressed buttons) instead of tabs without panels. Overdue note on Requests readable in dark mode. Change log table scrolls by keyboard.
+- Security "Events over time" draws every day in the range (`fillDays`) with date and maximum labels instead of one stretched bar.
+- Workspace pages share one width (max-w-7xl): requests, decisions, cybersecurity work list (two columns on wide screens), governance, monitoring, dependency monitoring.
+- Technology page: Follow, Request change, Ask Archy, Manage and one Share menu (copy link, QR code, print); two-column action grid on phones. Journey shows field names in words ("Updated strategy objective"). "Teams using it" and "Technologies that rely on it" (linked) replace two "Used by" headings.
+- Technologies board: clear empty state with Clear filters; ring columns say "None in this ring."; card names and sections wrap instead of being cut off. Badge chip matches the other chips.
+- Trends: with one month of history, a labelled split bar and a note instead of scattered points. Dashboard search no longer mentions Arabic. Checkboxes and radios are 24px on touch screens; the Settings breadcrumb link is taller.
+
 ## 2026-11-22 (evening, owner-approved) — Main site cutover settings
 
 - Migration 0137 applied to V2 (Adopt request notice to Cybersecurity approvers).

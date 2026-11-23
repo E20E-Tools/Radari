@@ -83,10 +83,14 @@ const errMsg = (e: unknown, fallback: string) =>
 export function RequestDetail({
   request: r,
   existing,
+  asPage = false,
 }: {
   request: TechnologyRequest;
   existing: TechnologyRequest[];
+  /** On its own page the request name is the page's main heading (h1). */
+  asPage?: boolean;
 }) {
+  const Title = asPage ? "h1" : "h2";
   const { user, isAdmin } = useAuth();
   const { t, tx, tl, fmtDate } = useI18n();
   const qLabel = useCategoryLabel();
@@ -109,9 +113,9 @@ export function RequestDetail({
           </span>
           <div className="min-w-0">
             <p className="text-xs text-muted-foreground">{tl(kindTitle(r.kind))}</p>
-            <h2 id={`req-${r.id}`} className="text-xl font-semibold [overflow-wrap:anywhere]">
+            <Title id={`req-${r.id}`} className="text-xl font-semibold [overflow-wrap:anywhere]">
               {p.name}
-            </h2>
+            </Title>
             <p className="mt-1 text-xs text-muted-foreground">
               {tx("Sent {date} by {name}", { date: fmtDate(r.created_at), name: p.requesterName })}{" "}
               · {p.department}

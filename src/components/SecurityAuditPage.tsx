@@ -33,6 +33,7 @@ import {
   type SecurityEvent,
   type SecuritySeverity,
 } from "@/lib/security-audit";
+import { fillDays } from "@/lib/chart-days";
 import {
   getSecurityAccess,
   getSecuritySummary,
@@ -162,7 +163,8 @@ function Overview({
   if (q.error || !q.data)
     return <p className="text-sm text-destructive">{tx("Unable to load the security summary.")}</p>;
   const s = q.data;
-  const maxDay = Math.max(1, ...s.daily.map((d) => d.count));
+  const series = fillDays(s.daily, days);
+  const maxDay = Math.max(1, ...series.map((d) => d.count));
   const maxRes = Math.max(1, ...s.topResources.map((d) => d.count));
   return (
     <div className="space-y-6">
@@ -196,15 +198,28 @@ function Overview({
           <p className="text-sm text-muted-foreground">{tx("No events in this range.")}</p>
         ) : (
           <>
-            <div className="flex h-32 items-end gap-0.5" aria-hidden="true">
-              {s.daily.map((d) => (
-                <div
-                  key={d.day}
-                  title={`${d.day}: ${d.count}`}
-                  className="flex-1 rounded-t bg-primary"
-                  style={{ height: `${Math.max(4, (d.count / maxDay) * 100)}%` }}
-                />
-              ))}
+            <div aria-hidden="true" className="space-y-1">
+              <div className="flex items-end gap-2">
+                <span className="w-6 shrink-0 self-start text-end text-[11px] tabular-nums text-muted-foreground">
+                  {maxDay}
+                </span>
+                <div className="flex h-32 flex-1 items-end gap-px border-b border-s border-border">
+                  {series.map((d) => (
+                    <div
+                      key={d.day}
+                      title={`${d.day}: ${d.count}`}
+                      className="mx-auto w-full max-w-6 flex-1 rounded-t-sm bg-primary/80 hover:bg-primary"
+                      style={{
+                        height: d.count ? `${Math.max(3, (d.count / maxDay) * 100)}%` : "0",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="flex justify-between ps-8 text-[11px] text-muted-foreground">
+                <span>{series[0]?.day}</span>
+                <span>{series[series.length - 1]?.day}</span>
+              </div>
             </div>
             <div className="sr-only">
               <table>

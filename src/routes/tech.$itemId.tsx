@@ -25,6 +25,8 @@ import {
   Pencil,
   Printer,
   QrCode,
+  Share2,
+  ChevronDown,
 } from "lucide-react";
 import { useRadarStore } from "@/lib/radar-store";
 import { useAuth } from "@/lib/auth";
@@ -33,7 +35,19 @@ import { supabase } from "@/integrations/supabase/client";
 import { safeUrl } from "@/lib/item-guidance";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { RadarChart } from "@/components/RadarChart";
 import { useBlips } from "@/lib/radar-geometry";
 import { RING_COLOR_VAR } from "@/lib/radar-types";
@@ -193,35 +207,66 @@ function FollowAction({ id }: { id: string }) {
   );
 }
 
-function QrAction({ id }: { id: string }) {
-  const [src, setSrc] = useState<string | null>(null);
+/** Copy link, QR code and print in one menu, so the page keeps a few clear actions. */
+function ShareMenu({ id, name }: { id: string; name: string }) {
   const { tx } = useI18n();
+  const [qr, setQr] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
+  const showQr = () => {
+    setQrOpen(true);
+    if (qr) return;
+    void import("qrcode").then((QR) =>
+      QR.toDataURL(`${window.location.origin}/tech/${encodeURIComponent(id)}`, {
+        margin: 1,
+        width: 192,
+      }).then(setQr),
+    );
+  };
   return (
-    <Popover
-      onOpenChange={(open) => {
-        if (!open || src) return;
-        void import("qrcode").then((QR) =>
-          QR.toDataURL(`${window.location.origin}/tech/${encodeURIComponent(id)}`, {
-            margin: 1,
-            width: 192,
-          }).then(setSrc),
-        );
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="min-h-11" aria-label={tx("Show QR code")}>
-          <QrCode className="size-4" />
-          {tx("QR")}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-3">
-        {src ? (
-          <img src={src} alt={tx("QR code linking to this technology")} width={192} height={192} />
-        ) : (
-          <Skeleton className="size-48" />
-        )}
-      </PopoverContent>
-    </Popover>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="sm" className="min-h-11">
+            <Share2 className="size-4" aria-hidden="true" />
+            {tx("Share")}
+            <ChevronDown className="size-3.5 opacity-60" aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onSelect={() => void copyTechLink(id)}>
+            <Link2 className="size-4" aria-hidden="true" />
+            {tx("Copy link")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={showQr}>
+            <QrCode className="size-4" aria-hidden="true" />
+            {tx("Show QR code")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => window.setTimeout(() => window.print(), 0)}>
+            <Printer className="size-4" aria-hidden="true" />
+            {tx("Print or save as PDF")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+        <DialogContent className="w-auto max-w-xs">
+          <DialogHeader>
+            <DialogTitle>{tx("QR code")}</DialogTitle>
+            <DialogDescription>{tx("Scan to open {name} on a phone.", { name })}</DialogDescription>
+          </DialogHeader>
+          {qr ? (
+            <img
+              src={qr}
+              alt={tx("QR code linking to this technology")}
+              width={192}
+              height={192}
+              className="mx-auto"
+            />
+          ) : (
+            <Skeleton className="mx-auto size-48" />
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -361,7 +406,7 @@ function TechPage() {
               <RingSteps m={m} className="mt-3 max-w-sm" />
               <IndicatorBadges m={m} className="mt-3" />
             </div>
-            <div className="mt-5 flex flex-wrap gap-2 print:hidden">
+            <div className="mt-5 grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
               <FeatureGate feature="follows">
                 <FollowAction id={c.id} />
               </FeatureGate>
@@ -377,25 +422,7 @@ function TechPage() {
                 <AskArchyMenu questions={technologyQuestions(c.name)} className="min-h-11" />
               )}
               <ManageMenu m={m} />
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11"
-                onClick={() => void copyTechLink(c.id)}
-              >
-                <Link2 className="size-4" />
-                {tx("Copy link")}
-              </Button>
-              <QrAction id={c.id} />
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-11"
-                onClick={() => window.print()}
-              >
-                <Printer className="size-4" />
-                {tx("Print / PDF")}
-              </Button>
+              <ShareMenu id={c.id} name={c.name} />
             </div>
             <div className="mt-5 grid gap-4 print:hidden xl:grid-cols-2">
               <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />

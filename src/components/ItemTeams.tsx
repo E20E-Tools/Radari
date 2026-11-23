@@ -44,9 +44,9 @@ export function ItemTeams({
     >
       <h2
         id="used-by-heading"
-        className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground"
+        className="flex items-center gap-2 text-sm font-semibold text-foreground"
       >
-        <Users className="h-3.5 w-3.5" aria-hidden /> {tx("Used by")}
+        <Users className="h-4 w-4 text-muted-foreground" aria-hidden /> {tx("Teams using it")}
       </h2>
       {user ? (
         error ? (

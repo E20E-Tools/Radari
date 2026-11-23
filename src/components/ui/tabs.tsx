@@ -50,4 +50,45 @@ const TabsContent = React.forwardRef<
 ));
 TabsContent.displayName = TabsPrimitive.Content.displayName;
 
-export { Tabs, TabsList, TabsTrigger, TabsContent };
+/**
+ * Looks like TabsList but is a set of pressed buttons, for switches that filter or swap content
+ * below without separate tab panels (tabs must point at a panel; these don't need one).
+ */
+function ChoiceTabs<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: React.ReactNode }[];
+  onChange: (v: T) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className={cn(
+        "inline-flex h-auto max-w-full flex-wrap items-center rounded-lg bg-muted p-1 text-foreground",
+        className,
+      )}
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className="inline-flex min-h-7 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium text-muted-foreground ring-offset-background transition-all hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow"
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, ChoiceTabs };
