@@ -153,7 +153,7 @@ function TechnologiesPage() {
               <div className="text-lg font-semibold text-foreground">
                 {filtered.filter((i) => i.ring === r).length}
               </div>
-              <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+              <div className="text-xs uppercase tracking-widest text-muted-foreground">
                 {t(`ring.${r}` as never)}
               </div>
             </div>

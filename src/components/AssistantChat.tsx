@@ -492,7 +492,7 @@ function AssistantConversation({
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold leading-tight text-foreground">
             Archy
-            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
               {busy ? tx("Answering") : tx("Radar assistant")}
             </span>
@@ -842,7 +842,7 @@ function AssistantConversation({
             </Button>
           )}
         </div>
-        <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+        <p className="mt-1.5 px-1 text-xs text-muted-foreground">
           {mode === "change"
             ? tx(
                 "Archy prepares the change; nothing is saved until you confirm. Your permissions decide whether it is saved or sent as a request.",

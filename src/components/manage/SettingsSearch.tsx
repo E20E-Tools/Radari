@@ -119,7 +119,7 @@ export function SettingsSearch({
           placeholder={tx("Search settings — logo, MFA, webhooks, AI limit…")}
           className="h-11 w-full rounded-lg border border-input bg-card ps-9 pe-9 text-sm text-foreground shadow-ss-card outline-none focus:border-ring"
         />
-        <kbd className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 text-[10px] text-muted-foreground">
+        <kbd className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground">
           /
         </kbd>
       </label>

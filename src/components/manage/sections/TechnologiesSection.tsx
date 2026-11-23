@@ -428,7 +428,7 @@ function TechnologyList({
                     .map((k) => (
                       <li
                         key={k}
-                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
                       >
                         {INDICATOR_KINDS.find((x) => x.kind === k)?.label}
                       </li>
@@ -440,7 +440,7 @@ function TechnologyList({
                   <Link
                     to="/tech/$itemId"
                     params={{ itemId: item.id }}
-                    aria-label={tx("Technology page")}
+                    aria-label={tx("Open the {name} page", { name: item.name })}
                   >
                     <ExternalLink className="size-4" />
                   </Link>

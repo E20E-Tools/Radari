@@ -233,7 +233,7 @@ function SideNav({
                     </span>
                     {!!n && (
                       <span
-                        className="rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground"
+                        className="rounded-full bg-primary px-1.5 text-xs font-semibold leading-4 text-primary-foreground"
                         aria-label={tx("{n} need attention", { n })}
                       >
                         {n}
@@ -428,7 +428,7 @@ function Landing({
                         />
                         <span className="min-w-0 flex-1 truncate">{tl(s.title)}</span>
                         {!!badges[s.id] && (
-                          <span className="rounded-full bg-primary px-1.5 text-[10px] font-semibold leading-4 text-primary-foreground">
+                          <span className="rounded-full bg-primary px-1.5 text-xs font-semibold leading-4 text-primary-foreground">
                             {badges[s.id]}
                           </span>
                         )}

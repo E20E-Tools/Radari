@@ -220,7 +220,7 @@ export function RequestsOverview({
                     className="w-full max-w-8 rounded-t-md bg-primary/80"
                     style={{ height: `${Math.max(4, (m.count / monthMax) * 72)}px` }}
                   />
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {fmtDate(`${m.key}-15T00:00:00Z`, { month: "short" })}
                   </span>
                 </div>

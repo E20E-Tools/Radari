@@ -39,6 +39,7 @@ function Row({
         <Link
           to="/manage"
           search={{ section: to }}
+          aria-label={`Open ${title}`}
           className="inline-flex min-h-9 items-center rounded-md border border-border px-3 text-xs font-medium hover:bg-accent"
         >
           Open

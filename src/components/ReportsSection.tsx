@@ -412,7 +412,7 @@ export function VisitorsSection() {
           <div key={label} className={card}>
             <div className="text-2xl font-semibold text-foreground">{n}</div>
             <div className="text-xs text-muted-foreground">{label}</div>
-            {hint && <div className="text-[11px] text-muted-foreground">{hint}</div>}
+            {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
           </div>
         ))}
       </div>

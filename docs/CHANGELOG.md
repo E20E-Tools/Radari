@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-23 — Measured UX audit round (UX/UI Audit probes, VectorLab checklists)
+
+- Probes run on 24 pages × 3 views (desktop light, dark, phone): contrast, target sizes, accessible names, focus ring, Hick/Fitts, type scale, Gestalt, English copy. Baseline: 0 contrast failures, focus ring 4.93:1 at 2px everywhere.
+- Hand cursor on every enabled button, role=button, summary, select and checkbox label (Tailwind 4 had reset buttons to the arrow).
+- Checkboxes and radios are 16px with a 24px label target; switches are 24×44 (were 20×36); the Ctrl K shortcut button is 24px tall.
+- No interface text below 12px outside the radar canvas (22 files moved from 10–11px to 12px). Monitoring values use body size.
+- Accessible names: technology-list links name the technology ("Open the Argo CD page") instead of 24 identical "Technology page"; System status links name their target; review-note fields and the core-service lock icon are labelled.
+- Governance headings in sentence case ("Governance center", "Operational health", "Admin change review").
+
 ## 2026-11-23 — Colours, dashboard and settings round
 
 - Colour contrast measured for every theme (WCAG and APCA). Field borders (`--input`) now reach 3:1 in every theme and mode; Adopt, Trial and Assess ring colours and the warning colour reach 3:1 on light cards; Hub focus ring darkened. Mission Control's selected/hover state is green instead of amber, so selection no longer looks like a warning. Mission no longer sets table cells in a monospace font (numbers and tabs keep it).

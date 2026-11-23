@@ -256,7 +256,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
                 {c.to}
               </span>
               {(c.problem || c.denial) && (
-                <span className="flex items-start gap-1 text-[11px] text-destructive">
+                <span className="flex items-start gap-1 text-xs text-destructive">
                   <Lock className="mt-0.5 size-3 shrink-0" aria-hidden />
                   {c.problem ? tl(PROBLEM_TEXT[c.problem]) : tl(DENIAL_TEXT[c.denial!])}
                 </span>
@@ -325,12 +325,12 @@ export function ProposalCard({ p }: { p: Proposal }) {
         </div>
       )}
       {!editor && !done && (p.action !== "edit" || changes.some((c) => isRequestable(c.field))) && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {tx("You can't make this change directly, so it becomes a request for a reviewer.")}
         </p>
       )}
       {!done && deniedOther.length > 0 && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {tx(
             "{fields} cannot be requested here. Ask the technology's owner or a section editor.",
             {
@@ -340,7 +340,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
         </p>
       )}
       {p.action === "edit" && changes.length === 0 && (
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {tx("Nothing to change — the values are already the same.")}
         </p>
       )}

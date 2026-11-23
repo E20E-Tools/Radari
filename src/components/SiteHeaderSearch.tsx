@@ -56,14 +56,14 @@ export function HeaderSearchField({
       ) : (
         !mobile && (
           <span className="absolute end-1.5 top-1/2 hidden -translate-y-1/2 items-center gap-1 @[14.5rem]:flex">
-            <kbd className="pointer-events-none rounded border border-border bg-muted/60 px-1.5 text-[11px] text-muted-foreground">
+            <kbd className="pointer-events-none rounded border border-border bg-muted/60 px-1.5 text-xs text-muted-foreground">
               /
             </kbd>
             <button
               type="button"
               onClick={onOpenFinder}
               aria-label={tx("Open quick finder (Ctrl K or ⌘K)")}
-              className="rounded border border-border bg-muted/60 px-1.5 text-[11px] text-muted-foreground hover:border-primary hover:text-foreground"
+              className="inline-flex min-h-6 items-center rounded border border-border bg-muted/60 px-1.5 text-xs text-muted-foreground hover:border-primary hover:text-foreground"
             >
               Ctrl K / ⌘K
             </button>

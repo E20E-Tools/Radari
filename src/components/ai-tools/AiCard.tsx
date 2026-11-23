@@ -53,7 +53,7 @@ export function AiCard({
       )}
       {children && <div className="mt-3 space-y-2 text-sm">{children}</div>}
       {children && (
-        <p className="mt-3 text-[11px] text-muted-foreground">
+        <p className="mt-3 text-xs text-muted-foreground">
           {tx("AI suggestion — check it before you use it. Nothing is saved automatically.")}
         </p>
       )}

@@ -121,7 +121,7 @@ export function CommitteeCalendar({ board }: { board: GovBoard }) {
                                 key={n}
                                 to="/manage/committee"
                                 search={{ tab: "meetings", meeting: e.meeting }}
-                                className={`truncate rounded px-1.5 py-0.5 text-[11px] font-medium ${KIND[e.kind].cls}`}
+                                className={`truncate rounded px-1.5 py-0.5 text-xs font-medium ${KIND[e.kind].cls}`}
                                 title={e.title}
                               >
                                 {e.title}
@@ -129,7 +129,7 @@ export function CommitteeCalendar({ board }: { board: GovBoard }) {
                             ) : (
                               <span
                                 key={n}
-                                className={`truncate rounded px-1.5 py-0.5 text-[11px] font-medium ${KIND[e.kind].cls}`}
+                                className={`truncate rounded px-1.5 py-0.5 text-xs font-medium ${KIND[e.kind].cls}`}
                                 title={`${KIND[e.kind].label}: ${e.title}`}
                               >
                                 {e.title}
@@ -137,7 +137,7 @@ export function CommitteeCalendar({ board }: { board: GovBoard }) {
                             ),
                           )}
                           {list.length > 3 && (
-                            <span className="text-[11px] text-muted-foreground">
+                            <span className="text-xs text-muted-foreground">
                               +{list.length - 3} more
                             </span>
                           )}

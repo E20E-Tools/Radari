@@ -25,7 +25,7 @@ const choice = (selected: boolean) =>
 
 function SavedTag({ show }: { show: boolean }) {
   const { tx } = useI18n();
-  return show ? <span className="text-[11px] text-muted-foreground">{tx("Saved")}</span> : null;
+  return show ? <span className="text-xs text-muted-foreground">{tx("Saved")}</span> : null;
 }
 
 export function ColourPalettePicker({ site }: { site: SiteLookApi }) {

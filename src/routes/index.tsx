@@ -190,7 +190,7 @@ export function RadarPage({ preview = false }: { preview?: boolean }) {
   const timeline = (
     <Link
       to="/timeline"
-      className="absolute end-1.5 top-1.5 z-10 inline-flex items-center gap-1.5 rounded-md border border-border bg-card/80 px-2 py-0.5 text-[11px] font-medium text-muted-foreground backdrop-blur-sm hover:bg-accent hover:text-foreground"
+      className="absolute end-1.5 top-1.5 z-10 inline-flex items-center gap-1.5 rounded-md border border-border bg-card/80 px-2 py-0.5 text-xs font-medium text-muted-foreground backdrop-blur-sm hover:bg-accent hover:text-foreground"
     >
       <LineChart className="size-3" />
       {timelineProps.label || tx("Over time")}

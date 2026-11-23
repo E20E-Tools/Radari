@@ -1394,6 +1394,29 @@
 }
 
 /* Small desktop controls remain comfortable touch targets without changing navigation. */
+
+/* Everything clickable shows the hand cursor (Tailwind 4 resets buttons to default). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(> input:not(:disabled)),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Native checkboxes and radios: 16px boxes, and the wrapping label gives a 24px target (WCAG 2.5.8). */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--primary);
+  }
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="radio"]) {
+    min-height: 1.5rem;
+  }
+}
+
 @media (pointer: coarse) {
   .ui-button,
   .radar-nav-control {

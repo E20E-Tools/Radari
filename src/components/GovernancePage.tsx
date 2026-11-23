@@ -160,7 +160,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          {!embedded && <PageHeading level={1}>{tx("Governance Center")}</PageHeading>}
+          {!embedded && <PageHeading level={1}>{tx("Governance center")}</PageHeading>}
           <p className="text-sm text-muted-foreground">
             {"Live checks read directly from the database. Nothing here changes the radar."}
           </p>
@@ -196,7 +196,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
         </Button>
       </SettingsCard>
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title={tx("Security & Compliance")}>
+        <Card title={tx("Security and compliance")}>
           {sec && ss ? (
             <>
               <Line
@@ -259,7 +259,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
           )}
         </Card>
 
-        <Card title={tx("Operational Health")}>
+        <Card title={tx("Operational health")}>
           {ops && os ? (
             <>
               <Line
@@ -313,7 +313,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
         </Card>
       </div>
 
-      <Card title={tx("Pre-Publish Validation")}>
+      <Card title={tx("Pre-publish validation")}>
         {issues === null ? (
           <p className="text-muted-foreground">{tx("Loading…")}</p>
         ) : (
@@ -349,7 +349,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
         )}
       </Card>
 
-      <Card title={tx("Admin Change Review")}>
+      <Card title={tx("Admin change review")}>
         <p className="text-muted-foreground">
           {
             "Sensitive admin changes (roles, AI, publishing, restore). A second admin must review each one; you cannot review your own."
@@ -378,7 +378,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
                   <span className="font-medium text-foreground">
                     {ACTION_LABEL[c.action] ?? c.action}
                     {noOp && (
-                      <span className="ms-2 rounded-full border border-border px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                      <span className="ms-2 rounded-full border border-border px-2 py-0.5 text-xs font-normal text-muted-foreground">
                         {"No effective change"}
                       </span>
                     )}
@@ -407,6 +407,9 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
                     <input
                       className="min-w-0 flex-1 rounded-md border border-input bg-background px-2 py-1 text-xs text-foreground"
                       placeholder={tx("Note (required to flag)")}
+                      aria-label={tx("Review note for {action}", {
+                        action: ACTION_LABEL[c.action] ?? c.action,
+                      })}
                       maxLength={500}
                       value={notes[c.id] ?? ""}
                       onChange={(e) => setNotes((n) => ({ ...n, [c.id]: e.target.value }))}

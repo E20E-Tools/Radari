@@ -203,7 +203,7 @@ export function AssessmentPanel({ item }: { item: RadarItem }) {
               {t("assess.nextReview")}: {latest.nextReviewDate}
             </p>
           )}
-          <p className="text-[11px] italic text-muted-foreground">{t("assess.disclaimer")}</p>
+          <p className="text-xs italic text-muted-foreground">{t("assess.disclaimer")}</p>
           <div className="flex flex-wrap gap-2 pt-1">
             <Button
               size="sm"

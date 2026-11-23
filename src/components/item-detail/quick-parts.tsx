@@ -57,7 +57,7 @@ export function RingSteps({ m, className = "" }: { m: ItemDetailModel; className
               }}
             />
             <span
-              className={`mt-1 block truncate text-center text-[10px] uppercase tracking-wider ${
+              className={`mt-1 block truncate text-center text-xs uppercase tracking-wider ${
                 on ? "font-bold text-foreground" : "text-muted-foreground"
               }`}
             >

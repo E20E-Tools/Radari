@@ -37,7 +37,7 @@ import { LoginStyleGallery } from "./LoginStyleGallery";
 function ScopeBadge({ scope: _scope }: { scope: "everyone" }) {
   const { tx } = useI18n();
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+    <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
       <Globe className="size-3" aria-hidden="true" /> {tx("Everyone")}
     </span>
   );

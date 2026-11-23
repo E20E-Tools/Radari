@@ -377,7 +377,7 @@ export function SiteHeader() {
         {!compact && !scrolled && (
           <span
             dir="ltr"
-            className="site-header-tagline hidden max-w-full truncate text-start text-[10px] leading-tight text-muted-foreground min-[400px]:block sm:text-[11px]"
+            className="site-header-tagline hidden max-w-full truncate text-start text-xs leading-tight text-muted-foreground min-[400px]:block sm:text-xs"
           >
             {tx("EA Tools built by EA, for EA")}
           </span>

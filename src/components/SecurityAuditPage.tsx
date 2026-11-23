@@ -203,7 +203,7 @@ function Overview({
           <>
             <div aria-hidden="true" className="space-y-1">
               <div className="flex items-end gap-2">
-                <span className="w-6 shrink-0 self-start text-end text-[11px] tabular-nums text-muted-foreground">
+                <span className="w-6 shrink-0 self-start text-end text-xs tabular-nums text-muted-foreground">
                   {maxDay}
                 </span>
                 <div className="flex h-32 flex-1 items-end gap-px border-b border-s border-border">
@@ -219,7 +219,7 @@ function Overview({
                   ))}
                 </div>
               </div>
-              <div className="flex justify-between ps-8 text-[11px] text-muted-foreground">
+              <div className="flex justify-between ps-8 text-xs text-muted-foreground">
                 <span>{series[0]?.day}</span>
                 <span>{series[series.length - 1]?.day}</span>
               </div>
@@ -313,7 +313,7 @@ function Overview({
                   <TableCell className="whitespace-nowrap">
                     <button
                       type="button"
-                      className="hover:underline focus-visible:underline"
+                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline"
                       onClick={() => onOpen({ eventId: e.eventId })}
                     >
                       {fmt(e.occurredAt)}
@@ -495,7 +495,7 @@ function Investigate({ initial }: { initial: { eventId?: string; resource?: stri
                   <TableCell className="whitespace-nowrap">
                     <button
                       type="button"
-                      className="hover:underline focus-visible:underline"
+                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline"
                       onClick={() => setOpen(e)}
                     >
                       {fmt(e.occurredAt)}

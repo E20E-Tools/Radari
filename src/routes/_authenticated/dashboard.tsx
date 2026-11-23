@@ -579,7 +579,7 @@ function Kpi({
       >
         {value}
       </span>
-      {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
     </>
   );
   const base = "block rounded-lg border bg-card p-4 text-start";

@@ -314,8 +314,16 @@ export function FeatureSwitches() {
                                 {f.core && (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
-                                      <span tabIndex={0}>
-                                        <LockKeyhole className="size-4 text-muted-foreground" />
+                                      <span
+                                        tabIndex={0}
+                                        role="img"
+                                        aria-label={tx("Core service — always on")}
+                                        className="inline-flex size-6 items-center justify-center rounded"
+                                      >
+                                        <LockKeyhole
+                                          className="size-4 text-muted-foreground"
+                                          aria-hidden="true"
+                                        />
                                       </span>
                                     </TooltipTrigger>
                                     <TooltipContent>

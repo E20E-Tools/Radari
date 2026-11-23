@@ -174,7 +174,7 @@ export function ServiceCard({ svc, admin }: { svc: ServiceHealth; admin: boolean
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
             <dt className="text-muted-foreground">{tx("Availability")}</dt>
             <dd>{svc.availability === null ? tx("Unknown") : `${svc.availability}%`}</dd>
             <dt className="text-muted-foreground">{tx("Response time")}</dt>

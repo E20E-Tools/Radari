@@ -289,7 +289,7 @@ function ComparePage() {
                               {kinds.map((k) => (
                                 <span
                                   key={k}
-                                  className="rounded-full bg-background px-1.5 py-0.5 text-[11px] text-foreground"
+                                  className="rounded-full bg-background px-1.5 py-0.5 text-xs text-foreground"
                                 >
                                   {tx(k)}
                                 </span>
