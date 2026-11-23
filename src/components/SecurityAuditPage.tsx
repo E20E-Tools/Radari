@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeading } from "@/components/PageHeading";
+import { useUserLabel } from "@/hooks/useUserEmails";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { SecurityViewersSection } from "@/components/SecurityViewersSection";
 import {
@@ -39,6 +40,7 @@ import {
   getSecuritySummary,
   searchSecurityEvents,
 } from "@/lib/security-audit.functions";
+import { formatDateTime } from "@/lib/format-date";
 
 const PAGE = 25;
 const RANGES = [
@@ -52,7 +54,7 @@ const field =
   "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
 const sevTone = (s: SecuritySeverity) =>
   s === "critical" || s === "high" ? "destructive" : s === "medium" ? "secondary" : "outline";
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB");
+const fmt = (iso: string) => formatDateTime(iso);
 const sinceDays = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
 
 export function SecurityAuditPage() {
@@ -154,6 +156,7 @@ function Overview({
   onOpen: (f: { eventId?: string; resource?: string }) => void;
 }) {
   const { tl, tx } = useI18n();
+  const who = useUserLabel();
   const load = useServerFn(getSecuritySummary);
   const q = useQuery({
     queryKey: ["security-summary", days],
@@ -267,7 +270,9 @@ function Overview({
                   onClick={() => onOpen({ resource: r.resource })}
                 >
                   <span className="flex justify-between gap-3">
-                    <span className="truncate">{r.resource}</span>
+                    <span className="truncate" title={r.resource}>
+                      {who(r.resource)}
+                    </span>
                     <span className="font-medium">{r.count}</span>
                   </span>
                   <span className="mt-1 block h-1.5 rounded bg-muted" aria-hidden="true">
@@ -319,8 +324,10 @@ function Overview({
                     {tl(CATEGORY_LABELS[e.category])}
                   </TableCell>
                   <TableCell>{e.action}</TableCell>
-                  <TableCell className="max-w-48 truncate">{e.resource}</TableCell>
-                  <TableCell>{e.actor ?? "—"}</TableCell>
+                  <TableCell className="max-w-48 truncate" title={e.resource ?? undefined}>
+                    {who(e.resource)}
+                  </TableCell>
+                  <TableCell>{who(e.actor)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -333,6 +340,7 @@ function Overview({
 
 function Investigate({ initial }: { initial: { eventId?: string; resource?: string } }) {
   const { tl, tx } = useI18n();
+  const who = useUserLabel();
   const search = useServerFn(searchSecurityEvents);
   const [days, setDays] = useState(30);
   const [cats, setCats] = useState<SecurityCategory[]>([]);
@@ -498,8 +506,10 @@ function Investigate({ initial }: { initial: { eventId?: string; resource?: stri
                   </TableCell>
                   <TableCell>{tl(CATEGORY_LABELS[e.category]) ?? e.category}</TableCell>
                   <TableCell>{e.action}</TableCell>
-                  <TableCell className="max-w-48 truncate">{e.resource}</TableCell>
-                  <TableCell>{e.actor ?? "—"}</TableCell>
+                  <TableCell className="max-w-48 truncate" title={e.resource ?? undefined}>
+                    {who(e.resource)}
+                  </TableCell>
+                  <TableCell>{who(e.actor)}</TableCell>
                   <TableCell>
                     {e.trust === "server"
                       ? tx("Server")
@@ -558,10 +568,10 @@ function Investigate({ initial }: { initial: { eventId?: string; resource?: stri
                   ["Type", CATEGORY_LABELS[open.category] ?? open.category],
                   ["Severity", open.severity],
                   ["Action", open.action],
-                  ["Resource", open.resource || "—"],
+                  ["Resource", who(open.resource)],
                   ["Request ID", open.requestId ?? "—"],
                   ["User ID", open.userId ?? "—"],
-                  ["Actor", open.actor ?? "—"],
+                  ["Actor", who(open.actor)],
                   ["Network (hashed)", open.ipHash ?? "—"],
                   ["Source", open.source],
                   [

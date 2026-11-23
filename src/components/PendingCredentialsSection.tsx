@@ -11,6 +11,7 @@ import {
   type CredentialRequest,
 } from "@/lib/credential-requests.functions";
 import { SettingsCard } from "@/components/manage/settings-ui";
+import { formatDateTime } from "@/lib/format-date";
 
 const ERR: Record<string, [string, string]> = {
   self: [
@@ -105,7 +106,7 @@ export function PendingCredentialsSection() {
                   {tx("Requested by {requesterEmail} · expires", {
                     requesterEmail: r.requesterEmail,
                   })}{" "}
-                  {new Date(r.expiresAt).toLocaleString("en-GB")}
+                  {formatDateTime(r.expiresAt)}
                 </div>
               </div>
               {r.mine || r.aboutMe ? (

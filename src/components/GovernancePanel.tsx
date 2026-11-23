@@ -35,6 +35,7 @@ import {
   type Stage,
 } from "@/lib/governance";
 import type { TechnologyRequest } from "@/lib/technology-requests";
+import { formatDateTime } from "@/lib/format-date";
 
 const actionLabels: Record<string, [string, string]> = {
   comment: ["Comment", "Comment"],
@@ -274,7 +275,7 @@ export function GovernancePanel({ request: r }: { request: TechnologyRequest }) 
                 <p className="text-xs text-muted-foreground">
                   {L(actionLabels[d.action] ?? [d.action, d.action])} ·{" "}
                   {L(stageLabels[d.stage as Stage] ?? [d.stage, d.stage])} · {"round"} {d.round} ·{" "}
-                  {emailOf(d.actor_id)} · {new Date(d.created_at).toLocaleString("en")}
+                  {emailOf(d.actor_id)} · {formatDateTime(d.created_at)}
                 </p>
                 {d.reason && <p className="whitespace-pre-wrap break-words">{d.reason}</p>}
               </li>

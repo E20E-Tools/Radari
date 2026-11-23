@@ -4,6 +4,7 @@ import { useI18n } from "@/lib/i18n";
 import { safeCsvCell } from "@/lib/item-field-rules";
 import { Button } from "@/components/ui/button";
 import { activityChanges, activityLabel, activityTarget } from "@/lib/activity-labels";
+import { formatDateTime } from "@/lib/format-date";
 
 interface Row {
   id: string;
@@ -174,7 +175,7 @@ export function ActivitySection() {
               {shown.map((r) => (
                 <tr key={r.id} className="border-t border-border text-foreground">
                   <td className="whitespace-nowrap p-2 text-muted-foreground">
-                    {new Date(r.created_at).toLocaleString("en")}
+                    {formatDateTime(r.created_at)}
                   </td>
                   <td className="p-2">{r.email ?? "—"}</td>
                   <td className="p-2">
@@ -203,10 +204,8 @@ export function ActivitySection() {
         <ul className="mt-2 space-y-1 text-sm text-foreground">
           {auth.map((a, i) => (
             <li key={i}>
-              <span className="text-muted-foreground">
-                {new Date(a.created_at).toLocaleString("en")}
-              </span>{" "}
-              · {a.email ?? "—"} · {a.action === "last_sign_in" ? tx("last sign-in") : a.action}
+              <span className="text-muted-foreground">{formatDateTime(a.created_at)}</span> ·{" "}
+              {a.email ?? "—"} · {a.action === "last_sign_in" ? tx("last sign-in") : a.action}
             </li>
           ))}
         </ul>

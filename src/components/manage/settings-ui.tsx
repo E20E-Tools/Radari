@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -14,6 +15,8 @@ export function SettingsCard({
   headingId,
   id,
   layout = "rows",
+  collapsed,
+  onToggle,
 }: {
   title: ReactNode;
   description?: ReactNode;
@@ -26,6 +29,9 @@ export function SettingsCard({
   id?: string;
   /** "rows": divided SettingRows. "stack": free content with even spacing. */
   layout?: "rows" | "stack";
+  /** With onToggle the title becomes a disclosure button and `collapsed` hides the body. */
+  collapsed?: boolean | undefined;
+  onToggle?: (() => void) | undefined;
 }) {
   const autoId = useId();
   const hid = headingId ?? autoId;
@@ -43,14 +49,37 @@ export function SettingsCard({
             tabIndex={-1}
             className="flex outline-none focus-visible:ring-2 focus-visible:ring-ring items-center gap-2 font-display text-base font-semibold text-foreground"
           >
-            {Icon && <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />}
-            {title}
+            {onToggle ? (
+              <button
+                type="button"
+                aria-expanded={!collapsed}
+                aria-controls={`${hid}-body`}
+                onClick={onToggle}
+                className="-m-1 flex min-h-8 items-center gap-2 rounded-md p-1 text-start hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <ChevronRight
+                  className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${collapsed ? "" : "rotate-90"}`}
+                  aria-hidden="true"
+                />
+                {Icon && <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                {title}
+              </button>
+            ) : (
+              <>
+                {Icon && <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />}
+                {title}
+              </>
+            )}
           </h3>
           {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      <div className={layout === "rows" ? "mt-4 divide-y divide-border" : "mt-4 space-y-4"}>
+      <div
+        id={`${hid}-body`}
+        hidden={Boolean(onToggle && collapsed)}
+        className={layout === "rows" ? "mt-4 divide-y divide-border" : "mt-4 space-y-4"}
+      >
         {children}
       </div>
     </section>

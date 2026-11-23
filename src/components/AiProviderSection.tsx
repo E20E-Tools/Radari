@@ -19,6 +19,7 @@ import {
   SettingsCard,
   settingsInput,
 } from "@/components/manage/settings-ui";
+import { formatDateTime } from "@/lib/format-date";
 
 const PRESETS = [
   {
@@ -277,7 +278,7 @@ export function AiProviderSection() {
             <div>
               <dt className="inline text-muted-foreground">{tx("Last change:")} </dt>
               <dd className="inline text-foreground">
-                {info.updatedAt ? new Date(info.updatedAt).toLocaleString("en") : "—"}
+                {info.updatedAt ? formatDateTime(info.updatedAt) : "—"}
                 {info.updatedBy ? ` — ${info.updatedBy}` : ""}
               </dd>
             </div>

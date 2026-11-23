@@ -9,6 +9,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useConfirmDialog } from "./ConfirmDialog";
+import { formatDateTime } from "@/lib/format-date";
 
 export function PendingAdminActions() {
   const { tx } = useI18n();
@@ -76,7 +77,7 @@ export function PendingAdminActions() {
               <p className="text-muted-foreground">
                 {tx("{status} · expires {v}", {
                   status: row.status,
-                  v: new Date(row.expires_at).toLocaleString("en-GB"),
+                  v: formatDateTime(row.expires_at),
                 })}
               </p>
             </div>

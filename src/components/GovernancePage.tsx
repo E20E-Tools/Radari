@@ -20,6 +20,18 @@ import {
   type Signal,
 } from "@/lib/ops-governance";
 import { SettingsCard } from "@/components/manage/settings-ui";
+import { useUserLabel } from "@/hooks/useUserEmails";
+
+const ACTION_LABEL: Record<string, string> = {
+  role_update: "Role changed",
+  role_insert: "Role granted",
+  role_delete: "Role removed",
+};
+/** "viewer -> viewer" style details that record no real change. */
+const isNoOp = (details: string | null) => {
+  const m = details?.match(/^\s*([\w-]+)\s*(?:->|→)\s*([\w-]+)\s*$/);
+  return Boolean(m && m[1] === m[2]);
+};
 
 interface ChangeRow {
   id: string;
@@ -70,6 +82,7 @@ function Line({ s, label, value }: { s: Signal; label: string; value: React.Reac
 
 export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
   const { isAdmin, loading, user } = useAuth();
+  const who = useUserLabel();
   const features = useFeatures();
   const { tx, tl } = useI18n();
   const fmt = (iso: string | null) =>
@@ -358,14 +371,22 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
         <ul className="space-y-3">
           {changes.map((c) => {
             const mine = c.actor === user?.id;
+            const noOp = isNoOp(c.details);
             return (
               <li key={c.id} className="rounded-lg border border-border p-3">
                 <div className="flex flex-wrap justify-between gap-2">
-                  <span className="font-medium text-foreground">{c.action}</span>
+                  <span className="font-medium text-foreground">
+                    {ACTION_LABEL[c.action] ?? c.action}
+                    {noOp && (
+                      <span className="ms-2 rounded-full border border-border px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                        {"No effective change"}
+                      </span>
+                    )}
+                  </span>
                   <span className="text-xs text-muted-foreground">{fmt(c.created_at)}</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {c.email ?? "system"} {c.target ? `· ${c.target}` : ""}
+                  {c.email ?? "system"} {c.target ? `· ${who(c.target)}` : ""}
                 </p>
                 {c.details && (
                   <p className="mt-1 break-all text-xs text-muted-foreground">{c.details}</p>

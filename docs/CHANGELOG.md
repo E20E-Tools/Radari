@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-23 — Colours, dashboard and settings round
+
+- Colour contrast measured for every theme (WCAG and APCA). Field borders (`--input`) now reach 3:1 in every theme and mode; Adopt, Trial and Assess ring colours and the warning colour reach 3:1 on light cards; Hub focus ring darkened. Mission Control's selected/hover state is green instead of amber, so selection no longer looks like a warning. Mission no longer sets table cells in a monospace font (numbers and tabs keep it).
+- Team dashboard: heading first, then a compact request pipeline (one count per stage, names only where there is work, "Waiting for my review" and "Overdue" only when not empty). The duplicate "Proposals" tab is gone, so only one workspace tab is highlighted. "Review overdue" filters the table, "Open governance requests" opens the requests center. Ring and security show as pills; overdue review dates carry an icon and "Overdue"; owner job titles sit on their own line.
+- One date style app-wide (`formatDate`, `formatDateTime`: 2026-11-23 01:03) replaces the mixed locale formats.
+- Security audit and admin change review show account emails to admins instead of raw user ids (the lookup is admin-only). Role changes read "Role changed / granted / removed"; entries that changed nothing are marked "No effective change".
+- Monitoring: a service with no data shows one line instead of a block of dashes.
+- Delete buttons in the technology and people lists are quiet icons that turn red on hover or focus (confirmation unchanged).
+- Archy's button is 88px on desktop so it no longer covers the edge of tables; Appearance sections fold, with Themes open and the category chips opening the section they jump to.
+
 ## 2026-11-23 — Interface review and polish (all internal pages, both technology views)
 
 - Reviewed 45 pages and the quick panel on desktop (light and dark) and phone; after the fixes: 0 axe violations, no horizontal scroll, no console errors, one h1 per page across 135 views.

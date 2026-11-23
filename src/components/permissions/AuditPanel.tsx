@@ -8,6 +8,7 @@ import { safeCsvCell } from "@/lib/item-field-rules";
 import { auditGroupNames } from "@/lib/perm-matrix";
 import { permRead } from "./perm-api";
 import { usePermGroupList, useStaffList } from "./perm-hooks";
+import { formatDateTime } from "@/lib/format-date";
 
 type AuditRow = {
   id: number;
@@ -147,9 +148,7 @@ export function AuditPanel() {
             <tbody>
               {list.map((r) => (
                 <tr key={r.id} className="border-b border-border">
-                  <td className="py-2 pe-3 whitespace-nowrap">
-                    {new Date(r.created_at).toLocaleString()}
-                  </td>
+                  <td className="py-2 pe-3 whitespace-nowrap">{formatDateTime(r.created_at)}</td>
                   <td className="py-2 pe-3">{who(r.actor)}</td>
                   <td className="py-2 pe-3">{tl(label(r.action))}</td>
                   <td className="py-2 pe-3">{subject(r)}</td>

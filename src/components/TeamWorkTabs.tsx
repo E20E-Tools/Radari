@@ -14,13 +14,6 @@ export function TeamWorkTabs() {
       aria-label={tx("Team workspace")}
       className="inline-flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5 text-[13px]"
     >
-      <Link
-        to="/dashboard"
-        hash="proposals"
-        className="radar-nav-control inline-flex min-h-8 items-center rounded-md px-2.5 py-1"
-      >
-        {tx("Proposals")}
-      </Link>
       {tabs.map((t) => (
         <Link
           key={t.to}

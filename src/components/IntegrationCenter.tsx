@@ -27,6 +27,7 @@ import {
   settingsInput,
 } from "@/components/manage/settings-ui";
 import { Switch } from "@/components/ui/switch";
+import { formatDateTime } from "@/lib/format-date";
 
 interface Row {
   key: string;
@@ -339,10 +340,10 @@ function ConnectorCard({
           </ol>
           <p className="mt-2 text-xs text-muted-foreground">
             {tx("Last test: {v} ·", {
-              v: row?.last_test_at ? new Date(row.last_test_at).toLocaleString() : "—",
+              v: row?.last_test_at ? formatDateTime(row.last_test_at) : "—",
             })}{" "}
             {tx("Last sync: {v}", {
-              v: row?.last_sync_at ? new Date(row.last_sync_at).toLocaleString() : "—",
+              v: row?.last_sync_at ? formatDateTime(row.last_sync_at) : "—",
             })}
             {row?.last_error ? ` · ${row.last_error}` : ""}
           </p>

@@ -37,6 +37,7 @@ import {
   SettingsCard,
   settingsInput,
 } from "@/components/manage/settings-ui";
+import { formatDateTime } from "@/lib/format-date";
 
 /**
  * Admin SSO readiness, invite-only domains and admin MFA policy. The SSO cards
@@ -482,7 +483,7 @@ export function SsoSettings({ ssoAllowed = true }: { ssoAllowed?: boolean }) {
                   })}{" "}
                   {tx("{reason} · expires {v}", {
                     reason: r.reason,
-                    v: new Date(r.expires_at).toLocaleString(),
+                    v: formatDateTime(r.expires_at),
                   })}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">

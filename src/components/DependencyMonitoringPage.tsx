@@ -18,8 +18,9 @@ import {
   getDependencySummary,
   type DependencyAdvisory,
 } from "@/lib/dependency-monitoring.functions";
+import { formatDateTime } from "@/lib/format-date";
 
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB") : "—");
+const fmt = (iso: string | null) => (iso ? formatDateTime(iso) : "—");
 const SEVERITIES = ["critical", "high", "moderate", "low", "unknown"] as const;
 const sevTone = (s: DependencyAdvisory["severity"]) =>
   s === "critical" || s === "high" ? "destructive" : s === "moderate" ? "secondary" : "outline";

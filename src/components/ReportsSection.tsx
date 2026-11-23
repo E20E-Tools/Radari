@@ -22,6 +22,7 @@ import {
 import { exportExcel } from "@/lib/report-export";
 
 import { snapshotAt } from "@/lib/snapshot";
+import { formatDateTime } from "@/lib/format-date";
 
 const box = "mt-8 rounded-xl border border-border bg-card/60 p-5";
 
@@ -465,7 +466,7 @@ export function VisitorsSection() {
         {latest.map((e) => (
           <li key={e.id} className="flex flex-wrap gap-3 px-3 py-2">
             <span className="w-40 shrink-0 text-muted-foreground">
-              {new Date(e.created_at).toLocaleString("en")}
+              {formatDateTime(e.created_at)}
             </span>
             <span className="font-medium text-foreground">
               {e.kind === "search"

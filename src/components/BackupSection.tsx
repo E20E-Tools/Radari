@@ -9,6 +9,7 @@ import { Download, Upload } from "lucide-react";
 import { useRadarStore } from "@/lib/radar-store";
 import { useI18n } from "@/lib/i18n";
 import type { Category, RadarItem, RadarSettings } from "@/lib/radar-types";
+import { formatDateTime } from "@/lib/format-date";
 
 const README = {
   en: {
@@ -192,8 +193,7 @@ export function BackupSection() {
                   className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border px-3 py-1.5"
                 >
                   <span className="text-muted-foreground">
-                    {new Date(s.created_at).toLocaleString("en")} · {s.operation} · {s.item_count}{" "}
-                    {"technologies"}
+                    {formatDateTime(s.created_at)} · {s.operation} · {s.item_count} {"technologies"}
                   </span>
                   <Button
                     variant="destructive"

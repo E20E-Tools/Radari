@@ -10,6 +10,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { parseDailyLimit, parseUsageSummary, type UsageSummary } from "@/lib/ai-limits";
 import { useI18n } from "@/lib/i18n";
+import { formatDateTime } from "@/lib/format-date";
 
 const n = (v: number) => v.toLocaleString("en-US");
 
@@ -153,7 +154,7 @@ export function AiLimitsSection() {
                     {summary.recent.map((r, i) => (
                       <tr key={`${r.at}-${i}`} className="border-t border-border">
                         <td className="whitespace-nowrap px-3 py-2">
-                          {r.at ? new Date(r.at).toLocaleString("en") : "—"}
+                          {r.at ? formatDateTime(r.at) : "—"}
                         </td>
                         <td className="px-3 py-2" dir="ltr">
                           {r.who}

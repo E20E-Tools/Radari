@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   Globe,
@@ -49,6 +50,14 @@ export function AppearanceSettings() {
 
 function AdminLook() {
   const { tx, tl } = useI18n();
+  const [open, setOpen] = useState<Set<string>>(() => new Set(["look-themes"]));
+  const toggle = (id: string) =>
+    setOpen((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const site = useSiteLook();
   const { confirm, confirmationDialog } = useConfirmDialog();
   return (
@@ -99,17 +108,31 @@ function AdminLook() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => document.getElementById(id)?.scrollIntoView({ block: "start" })}
+            onClick={() => {
+              setOpen((s) => new Set(s).add(id));
+              requestAnimationFrame(() =>
+                document.getElementById(id)?.scrollIntoView({ block: "start" }),
+              );
+            }}
           >
             <Icon className="size-4" aria-hidden="true" /> {tl(label)}
           </Button>
         ))}
       </nav>
-      <SettingsCard id="look-themes" icon={Palette} title={tx("Themes · 17")} layout="stack">
+      <SettingsCard
+        id="look-themes"
+        collapsed={!open.has("look-themes")}
+        onToggle={() => toggle("look-themes")}
+        icon={Palette}
+        title={tx("Themes · 17")}
+        layout="stack"
+      >
         <RestoredThemeGallery site={site} />
       </SettingsCard>
       <SettingsCard
         id="look-settings-style"
+        collapsed={!open.has("look-settings-style")}
+        onToggle={() => toggle("look-settings-style")}
         icon={Monitor}
         title={tx("Settings styles · 6")}
         layout="stack"
@@ -118,6 +141,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-colours"
+        collapsed={!open.has("look-colours")}
+        onToggle={() => toggle("look-colours")}
         icon={Palette}
         title={
           <>
@@ -129,6 +154,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-login"
+        collapsed={!open.has("look-login")}
+        onToggle={() => toggle("look-login")}
         icon={Monitor}
         title={
           <>
@@ -141,6 +168,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-fonts"
+        collapsed={!open.has("look-fonts")}
+        onToggle={() => toggle("look-fonts")}
         icon={Type}
         title={
           <>
@@ -153,6 +182,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-mode"
+        collapsed={!open.has("look-mode")}
+        onToggle={() => toggle("look-mode")}
         icon={Moon}
         title={
           <>
@@ -183,6 +214,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-radar"
+        collapsed={!open.has("look-radar")}
+        onToggle={() => toggle("look-radar")}
         icon={Radar}
         title={
           <>
@@ -194,6 +227,8 @@ function AdminLook() {
       </SettingsCard>
       <SettingsCard
         id="look-details"
+        collapsed={!open.has("look-details")}
+        onToggle={() => toggle("look-details")}
         icon={PanelRight}
         title={
           <>

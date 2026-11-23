@@ -31,6 +31,7 @@ import {
   type ReadyReportId,
 } from "@/lib/ready-reports";
 import { useI18n } from "@/lib/i18n";
+import { formatDate } from "@/lib/format-date";
 
 const ICON: Record<ReadyReportId, typeof LayoutGrid> = {
   summary: LayoutGrid,
@@ -161,8 +162,7 @@ function ReportView({
           {tl(report.title)}
         </h2>
         <p className="text-sm text-muted-foreground">
-          {report.headline} ·{" "}
-          {tx("Generated {date}", { date: new Date().toLocaleDateString("en-GB") })}
+          {report.headline} · {tx("Generated {date}", { date: formatDate(new Date()) })}
         </p>
       </header>
       {t.rows.length === 0 ? (

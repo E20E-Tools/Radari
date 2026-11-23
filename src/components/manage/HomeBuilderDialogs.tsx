@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 import type { HomeConfig } from "@/lib/home-layout";
+import { formatDateTime } from "@/lib/format-date";
 
 type Version = HomeConfig["history"][number];
 
@@ -37,7 +38,7 @@ export function HomeHistoryDialog({
           {history.map((v) => (
             <li key={v.id} className="border-b border-border py-3">
               <p className="break-all text-xs">
-                {new Date(v.at).toLocaleString()} ·{" "}
+                {formatDateTime(v.at)} ·{" "}
                 {v.actor === userId ? tx("You") : v.actorName || v.actor.slice(0, 8)}
               </p>
               <div className="mt-2 flex gap-2">

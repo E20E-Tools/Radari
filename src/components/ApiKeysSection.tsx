@@ -16,6 +16,7 @@ import {
   revokeApiKey,
   type ApiKeySummary,
 } from "@/lib/api-keys.functions";
+import { formatDateTime } from "@/lib/format-date";
 export function ApiKeysSection() {
   const { confirm, confirmationDialog } = useConfirmDialog();
   const { tx } = useI18n();
@@ -70,7 +71,7 @@ export function ApiKeysSection() {
         await revokeApiKey({ data: { id: key.id } });
       });
   };
-  const when = (v: string | null) => (v ? new Date(v).toLocaleString("en") : null);
+  const when = (v: string | null) => (v ? formatDateTime(v) : null);
   return (
     <div className="space-y-4 text-foreground" dir={"ltr"}>
       {confirmationDialog}

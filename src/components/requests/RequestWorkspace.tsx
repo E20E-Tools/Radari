@@ -18,6 +18,7 @@ import type { RequestAccess } from "@/lib/request-workspace";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Download, Plus, Pencil, ShieldCheck } from "lucide-react";
+import { formatDate, formatDateTime } from "@/lib/format-date";
 const input = "rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
 const state = (r: TechnologyRequest) =>
   r.published_at
@@ -234,7 +235,7 @@ export function RequestWorkspace({
                           <td className="p-3">{r.payload.name}</td>
                           <td className="p-3">{state(r)}</td>
                           <td className="p-3">{r.payload.quadrant}</td>
-                          <td className="p-3">{new Date(r.created_at).toLocaleDateString()}</td>
+                          <td className="p-3">{formatDate(r.created_at)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -353,7 +354,7 @@ export function RequestWorkspace({
                               {r.conversation.map((m, i) => (
                                 <li key={i}>
                                   <p className="text-xs text-muted-foreground">
-                                    {m.author} · {new Date(m.date).toLocaleString()}
+                                    {m.author} · {formatDateTime(m.date)}
                                   </p>
                                   <p className="whitespace-pre-wrap break-words text-sm">
                                     {m.message}

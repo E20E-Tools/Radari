@@ -4,6 +4,7 @@ import { RadarChart } from "@/components/RadarChart";
 import { ReportPrintTable } from "@/components/ReportPrintTable";
 import type { PlottedBlip } from "@/lib/radar-geometry";
 import type { ReportPart, ReportTable } from "@/lib/report-data";
+import { formatDate } from "@/lib/format-date";
 
 /** Report preview; stays mounted (hidden) so print and Word export can capture it. */
 export function ReportPreview({
@@ -36,7 +37,7 @@ export function ReportPreview({
         </h3>
         <span className="text-sm text-muted-foreground">
           {tx("{v} · {length} technologies", {
-            v: new Date().toLocaleDateString("en-GB"),
+            v: formatDate(new Date()),
             length: chosen.length,
           })}
         </span>

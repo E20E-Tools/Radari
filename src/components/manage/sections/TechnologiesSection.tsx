@@ -460,8 +460,9 @@ function TechnologyList({
                       <Pencil className="size-4" />
                     </Button>
                     <Button
-                      variant="destructive"
+                      variant="ghost"
                       size="icon-sm"
+                      className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
                       onClick={async () => {
                         if (await confirm(tx("Delete {name}?", { name: item.name })))
                           await remove(item.id);

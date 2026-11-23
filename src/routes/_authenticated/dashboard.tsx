@@ -7,7 +7,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Save, Share2, Trash2 } from "lucide-react";
+import { AlertTriangle, Save, Share2, Trash2 } from "lucide-react";
+import { RingPill } from "@/components/analyze/AnalyzePage";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
@@ -228,24 +229,32 @@ function DashboardPage() {
   return (
     <div dir={"ltr"} className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <TeamWorkTabs />
+      <PageHeading>{"Team dashboard"}</PageHeading>
       <FeatureGate feature="requests">
         <ProposalsOverview />
       </FeatureGate>
-      <PageHeading>{"Team dashboard"}</PageHeading>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-5" aria-label={"Key figures"}>
-        {[
-          ["Technologies", kpis.total],
-          ["Needing review", kpis.needingReview],
-          ["Review overdue", kpis.overdue],
-          ["Health", `${kpis.health}%`],
-          ["Open governance requests", openReq.data ?? "…"],
-        ].map(([k, v]) => (
-          <div key={String(k)} className="rounded-lg border border-border bg-card p-4">
-            <div className="text-xs text-muted-foreground">{k}</div>
-            <div className="mt-1 text-2xl font-semibold">{v}</div>
-          </div>
-        ))}
+        <Kpi label="Technologies" value={kpis.total} />
+        <Kpi label="Needing review" value={kpis.needingReview} />
+        <Kpi
+          label="Review overdue"
+          value={kpis.overdue}
+          tone={kpis.overdue ? "alert" : undefined}
+          pressed={f.overdue}
+          onClick={() => {
+            set("overdue", !f.overdue);
+            document.getElementById("dash-table")?.scrollIntoView({ behavior: "smooth" });
+          }}
+          hint={f.overdue ? "Showing only overdue · click to show all" : "Click to show only these"}
+        />
+        <Kpi label="Health" value={`${kpis.health}%`} />
+        <Kpi
+          label="Open governance requests"
+          value={openReq.data ?? "…"}
+          to="/requests"
+          hint="Open the requests center"
+        />
       </section>
       <p className="text-xs text-muted-foreground">
         {"Health = share with an owner, security approval and a current review date."}
@@ -464,8 +473,12 @@ function DashboardPage() {
           )}
         </section>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <div
+          id="dash-table"
+          className="scroll-mt-20 overflow-x-auto rounded-lg border border-border"
+        >
           <table className="w-full text-sm">
+            <caption className="sr-only">{`${rows.length} technologies`}</caption>
             <thead className="bg-muted text-start">
               <tr>
                 {canEdit && (
@@ -500,17 +513,29 @@ function DashboardPage() {
                     </Link>
                   </td>
                   <td className="p-2">{catLabel(i.quadrant)}</td>
-                  <td className="p-2">{i.ring}</td>
                   <td className="p-2">
-                    {i.techChampion || (
+                    <RingPill ring={i.ring} />
+                  </td>
+                  <td className="p-2">
+                    {i.techChampion ? (
+                      <OwnerCell value={i.techChampion} />
+                    ) : (
                       <span className="text-muted-foreground">{"Unassigned"}</span>
                     )}
                   </td>
-                  <td className="p-2">{i.securityStatus || "—"}</td>
-                  <td
-                    className={`p-2 ${isReviewOverdue(i, today) ? "text-destructive font-medium" : ""}`}
-                  >
-                    {i.nextReviewDate || "—"}
+                  <td className="p-2">
+                    <SecurityPill status={i.securityStatus} />
+                  </td>
+                  <td className="whitespace-nowrap p-2 tabular-nums">
+                    {isReviewOverdue(i, today) ? (
+                      <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                        <AlertTriangle className="size-3.5" aria-hidden />
+                        {i.nextReviewDate}
+                        <span className="text-xs">{"Overdue"}</span>
+                      </span>
+                    ) : (
+                      i.nextReviewDate || "—"
+                    )}
                   </td>
                 </tr>
               ))}
@@ -526,5 +551,92 @@ function DashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function Kpi({
+  label,
+  value,
+  tone,
+  pressed,
+  onClick,
+  to,
+  hint,
+}: {
+  label: string;
+  value: string | number;
+  tone?: "alert" | undefined;
+  pressed?: boolean;
+  onClick?: () => void;
+  to?: "/requests";
+  hint?: string;
+}) {
+  const body = (
+    <>
+      <span className="block text-xs text-muted-foreground">{label}</span>
+      <span
+        className={`mt-1 block text-2xl font-semibold tabular-nums ${tone === "alert" ? "text-destructive" : ""}`}
+      >
+        {value}
+      </span>
+      {hint && <span className="mt-1 block text-[11px] text-muted-foreground">{hint}</span>}
+    </>
+  );
+  const base = "block rounded-lg border bg-card p-4 text-start";
+  const interactive =
+    "transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  if (onClick)
+    return (
+      <button
+        type="button"
+        aria-pressed={pressed}
+        onClick={onClick}
+        className={`${base} ${interactive} ${pressed ? "border-primary bg-primary/5" : "border-border"}`}
+      >
+        {body}
+      </button>
+    );
+  if (to)
+    return (
+      <Link
+        to={to}
+        search={{ item: "", tab: "review" }}
+        className={`${base} ${interactive} border-border`}
+      >
+        {body}
+      </Link>
+    );
+  return <div className={`${base} border-border`}>{body}</div>;
+}
+
+/** "Name — Job title" shows the title on its own muted line. */
+function OwnerCell({ value }: { value: string }) {
+  const [name, ...rest] = value.split(" — ");
+  return (
+    <span className="block min-w-40">
+      <span className="block">{name}</span>
+      {rest.length > 0 && (
+        <span className="block text-xs text-muted-foreground">{rest.join(" — ")}</span>
+      )}
+    </span>
+  );
+}
+
+const SECURITY_TONE: Record<string, string> = {
+  Approved: "border-success/50 bg-success/10",
+  "Pending review": "border-warning/60 bg-warning/10",
+  "Not approved": "border-destructive/50 bg-destructive/10",
+};
+
+function SecurityPill({ status }: { status?: string | undefined }) {
+  if (!status) return <span className="text-muted-foreground">{"—"}</span>;
+  return (
+    <span
+      className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium text-foreground ${
+        SECURITY_TONE[status] ?? "border-border"
+      }`}
+    >
+      {status}
+    </span>
   );
 }

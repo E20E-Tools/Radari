@@ -475,7 +475,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.984 0.003 247.858);
   --border: oklch(0.905 0.012 165);
-  --input: oklch(0.905 0.012 165);
+  --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
   --ring: oklch(0.6 0.12 165);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -490,15 +490,15 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
-  --ring-adopt: oklch(0.68 0.15 165);
-  --ring-trial: oklch(0.7 0.15 230);
-  --ring-assess: oklch(0.75 0.15 80);
+  --ring-adopt: oklch(0.6 0.15 165);
+  --ring-trial: oklch(0.6 0.15 230);
+  --ring-assess: oklch(0.63 0.15 80);
   --ring-hold: oklch(0.63 0.19 20);
   --blip-label: oklch(0.16 0.03 260);
   --focus-indicator: var(--foreground);
   --success: oklch(0.55 0.13 155);
   --success-foreground: oklch(0.985 0.005 165);
-  --warning: oklch(0.68 0.14 75);
+  --warning: oklch(0.6 0.14 75);
   --warning-foreground: oklch(0.18 0.02 165);
   --info: oklch(0.55 0.11 240);
   --attention: oklch(0.58 0.2 300);
@@ -527,7 +527,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.17 0.02 22);
   --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 12%);
+  --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
   --ring: oklch(0.7 0.12 165);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -569,13 +569,13 @@
   --muted: oklch(0.965 0.008 165);
   --muted-foreground: oklch(0.5 0.025 165);
   --accent-foreground: oklch(0.25 0.035 165);
-  --input: oklch(0.905 0.012 165);
+  --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
   --ring: oklch(0.6 0.12 165);
   --card-foreground: oklch(0.17 0.02 165);
   --popover-foreground: oklch(0.17 0.02 165);
   --success: oklch(0.55 0.13 155);
   --success-foreground: oklch(0.985 0.005 165);
-  --warning: oklch(0.68 0.14 75);
+  --warning: oklch(0.6 0.14 75);
   --warning-foreground: oklch(0.18 0.02 165);
   --info: oklch(0.55 0.11 240);
   --attention: oklch(0.58 0.2 300);
@@ -597,7 +597,7 @@
   --muted: oklch(0.26 0.02 165);
   --muted-foreground: oklch(0.74 0.025 165);
   --accent-foreground: oklch(0.95 0.01 165);
-  --input: oklch(1 0 0 / 12%);
+  --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
   --ring: oklch(0.7 0.12 165);
   --blip-label: oklch(0.95 0.01 165);
   --success: oklch(0.72 0.13 155);
@@ -655,7 +655,7 @@
   --accent-foreground: var(--foreground);
   --muted-foreground: oklch(0.48 0.012 70);
   --border: oklch(0.205 0.009 48 / 15%);
-  --ring: oklch(0.704 0.04 256.788);
+  --ring: oklch(0.55 0.04 256.788);
 }
 :root.dark[data-color-theme="emerald"],
 .dark .theme-preview[data-color-theme="emerald"] {
@@ -708,7 +708,7 @@
   --secondary: var(--accent);
   --secondary-foreground: var(--foreground);
   --muted: var(--accent);
-  --input: var(--border);
+  --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
 }
 
 @layer base {
@@ -1714,8 +1714,8 @@
   bottom: calc(20px + env(safe-area-inset-bottom));
 }
 .archy-body {
-  width: 120px;
-  height: 120px;
+  width: 88px;
+  height: 88px;
   transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 @media (max-width: 639px) {
@@ -1726,7 +1726,7 @@
 }
 /* Keep the end of every page reachable above the floating assistant (it sits over the bottom corner). */
 body:has(.archy-dock) #main-content {
-  padding-bottom: 136px;
+  padding-bottom: 112px;
 }
 @media (max-width: 639px) {
   body:has(.archy-dock) #main-content {

@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { pageCount, roleErrorText, type RoleError } from "@/lib/roles";
 import { SettingsCard } from "@/components/manage/settings-ui";
+import { formatDateTime } from "@/lib/format-date";
 
 const ROLE: Record<string, [string, string]> = {
   admin: ["Full admin", "Full admin"],
@@ -107,7 +108,7 @@ export function MembersSection() {
     void refresh();
   }
 
-  const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("en") : "—");
+  const fmt = (d: string | null) => (d ? formatDateTime(d) : "—");
   const shown = rows ?? [];
 
   return (
@@ -254,8 +255,9 @@ export function MembersSection() {
                         </Button>
                         {r.userId !== user?.id && (
                           <Button
-                            variant="destructive"
+                            variant="ghost"
                             size="icon-sm"
+                            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:text-destructive"
                             aria-label={tx("Delete {email}", { email: r.email })}
                             onClick={() => void del(r)}
                             type="button"

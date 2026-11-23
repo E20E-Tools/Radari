@@ -146,6 +146,12 @@ export function Services({ admin }: { admin: boolean }) {
 export function ServiceCard({ svc, admin }: { svc: ServiceHealth; admin: boolean }) {
   const { tl, tx } = useI18n();
   const [editing, setEditing] = useState(false);
+  const noData =
+    svc.checks === 0 &&
+    !svc.lastCheckedAt &&
+    !svc.lastSuccessAt &&
+    !svc.lastFailureAt &&
+    svc.failureCount === 0;
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
@@ -160,41 +166,53 @@ export function ServiceCard({ svc, admin }: { svc: ServiceHealth; admin: boolean
         </div>
         <Badge variant={healthTone(svc.status)}>{tl(STATUS_LABELS[svc.status])}</Badge>
       </div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-        <dt className="text-muted-foreground">{tx("Availability")}</dt>
-        <dd>{svc.availability === null ? tx("Unknown") : `${svc.availability}%`}</dd>
-        <dt className="text-muted-foreground">{tx("Response time")}</dt>
-        <dd>{svc.latencyMs === null ? "—" : `${svc.latencyMs} ms`}</dd>
-        <dt className="text-muted-foreground">{tx("Last success")}</dt>
-        <dd>{fmt(svc.lastSuccessAt)}</dd>
-        <dt className="text-muted-foreground">{tx("Last failure")}</dt>
-        <dd>{fmt(svc.lastFailureAt)}</dd>
-        <dt className="text-muted-foreground">{tx("Failures (total)")}</dt>
-        <dd>{svc.failureCount}</dd>
-        <dt className="text-muted-foreground">{tx("Recent error")}</dt>
-        <dd className="font-mono">{svc.lastErrorCode ?? "—"}</dd>
-        <dt className="text-muted-foreground">{tx("Last checked")}</dt>
-        <dd>
-          {fmt(svc.lastCheckedAt)}
-          {svc.stale && svc.enabled ? tx(" (no recent check)") : ""}
-        </dd>
-      </dl>
-      <div>
-        <p className="mb-1 text-xs text-muted-foreground">{tx("Uptime per day")}</p>
-        <Bars
-          caption={tx("{label} uptime per day", { label: svc.label })}
-          unit="%"
-          data={svc.daily.map((d) => ({ label: d.day, value: d.uptime }))}
-        />
-      </div>
-      <div>
-        <p className="mb-1 text-xs text-muted-foreground">{tx("Average response time per day")}</p>
-        <Bars
-          caption={tx("{label} response time per day", { label: svc.label })}
-          unit=" ms"
-          data={svc.daily.map((d) => ({ label: d.day, value: d.avgMs }))}
-        />
-      </div>
+      {noData ? (
+        <p className="rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
+          {svc.mode === "active"
+            ? tx("No checks recorded yet. Use Check now to run the first one.")
+            : tx("No activity recorded in this range yet.")}
+        </p>
+      ) : (
+        <>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+            <dt className="text-muted-foreground">{tx("Availability")}</dt>
+            <dd>{svc.availability === null ? tx("Unknown") : `${svc.availability}%`}</dd>
+            <dt className="text-muted-foreground">{tx("Response time")}</dt>
+            <dd>{svc.latencyMs === null ? "—" : `${svc.latencyMs} ms`}</dd>
+            <dt className="text-muted-foreground">{tx("Last success")}</dt>
+            <dd>{fmt(svc.lastSuccessAt)}</dd>
+            <dt className="text-muted-foreground">{tx("Last failure")}</dt>
+            <dd>{fmt(svc.lastFailureAt)}</dd>
+            <dt className="text-muted-foreground">{tx("Failures (total)")}</dt>
+            <dd>{svc.failureCount}</dd>
+            <dt className="text-muted-foreground">{tx("Recent error")}</dt>
+            <dd className="font-mono">{svc.lastErrorCode ?? "—"}</dd>
+            <dt className="text-muted-foreground">{tx("Last checked")}</dt>
+            <dd>
+              {fmt(svc.lastCheckedAt)}
+              {svc.stale && svc.enabled ? tx(" (no recent check)") : ""}
+            </dd>
+          </dl>
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">{tx("Uptime per day")}</p>
+            <Bars
+              caption={tx("{label} uptime per day", { label: svc.label })}
+              unit="%"
+              data={svc.daily.map((d) => ({ label: d.day, value: d.uptime }))}
+            />
+          </div>
+          <div>
+            <p className="mb-1 text-xs text-muted-foreground">
+              {tx("Average response time per day")}
+            </p>
+            <Bars
+              caption={tx("{label} response time per day", { label: svc.label })}
+              unit=" ms"
+              data={svc.daily.map((d) => ({ label: d.day, value: d.avgMs }))}
+            />
+          </div>
+        </>
+      )}
       {admin && svc.config && (
         <div>
           <Button
