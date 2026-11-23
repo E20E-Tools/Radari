@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-23 — Twelve improvements round
+
+- Permanent UI quality gate before every push (axe, sideways scroll, one h1, page errors, names, 24px targets) on 16 pages × light/dark/phone. `axe-core` added as a dev dependency.
+- Team dashboard split: `/dashboard` is an overview (Your week, key figures, proposals, overdue reviews, technologies without an owner); the filters, saved views, bulk edit and table moved to `/dashboard/technologies` (Technology workbench), which accepts `?overdue=1` and `?unassigned=1` and downloads the filtered rows as CSV.
+- Your week (in-app stand-in for the email digest): reviews you own due within 14 days, requests waiting for your review, your requests needing information, radar changes in the last 7 days. Every read uses the signed-in client, so RLS decides what each person sees.
+- Quick finder (Ctrl K): Actions (request a technology, ask Archy with the typed text, compare) and Settings sections, filtered by the same visibility rules as the settings sidebar.
+- Archy on phones shrinks and fades while the page scrolls, and returns 0.7 s after scrolling stops.
+- Fonts: a chosen font theme now outranks the design theme's display font (Hub headings use Alexandria instead of an extra Space Grotesk download); other pages load only the active theme's families instead of eight; Appearance loads all of them for its previews.
+- Charts: Mission light chart colours 1, 2, 3, 6 and 8 and default chart colours 4 and 5 darkened to reach 3:1 on cards; raw amber classes replaced by the warning token.
+- Compare adds Licence and Next review rows (signed-in role holders only); History adds a Quarter view.
+- Report pages load the Word/Excel export library (132 KB gz) only when an export is pressed.
+- Production check: no runtime errors in 7 days apart from two on 20 November from older deployments.
+
 ## 2026-11-23 — Measured UX audit round (UX/UI Audit probes, VectorLab checklists)
 
 - Probes run on 24 pages × 3 views (desktop light, dark, phone): contrast, target sizes, accessible names, focus ring, Hick/Fitts, type scale, Gestalt, English copy. Baseline: 0 contrast failures, focus ring 4.93:1 at 2px everywhere.

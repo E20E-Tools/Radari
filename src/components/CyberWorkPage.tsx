@@ -106,7 +106,7 @@ export function CyberWorkPage() {
                   </span>
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.cleared ? "bg-primary/10 text-primary" : "bg-amber-500/15 text-foreground"}`}
+                  className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.cleared ? "bg-primary/10 text-primary" : "bg-warning/15 text-foreground"}`}
                 >
                   {r.cleared ? tx("Cleared") : tx("Needs clearance")}
                 </span>

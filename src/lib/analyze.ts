@@ -57,7 +57,7 @@ export function stepIndex(index: number, length: number, delta: number): number 
   return Math.min(length - 1, Math.max(0, index + delta));
 }
 
-export type Granularity = "year" | "month" | "week";
+export type Granularity = "year" | "quarter" | "month" | "week";
 export interface PeriodStep {
   key: string;
   label: string;
@@ -82,6 +82,18 @@ export function periodSteps(firstYear: number, today: string, g: Granularity): P
   for (let y = Math.min(firstYear, ty); y <= ty; y++) {
     if (g === "year") {
       out.push({ key: `${y}`, label: `${y}`, start: iso(y, 1, 1), end: cap(iso(y, 12, 31)) });
+      continue;
+    }
+    if (g === "quarter") {
+      for (let q = 1; q <= (y === ty ? Math.ceil(tm / 3) : 4); q++) {
+        const em = q * 3;
+        out.push({
+          key: `${y}-Q${q}`,
+          label: `Q${q} ${y}`,
+          start: iso(y, em - 2, 1),
+          end: cap(iso(y, em, monthDays(y, em))),
+        });
+      }
       continue;
     }
     for (let m = 1; m <= (y === ty ? tm : 12); m++) {

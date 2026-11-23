@@ -480,8 +480,8 @@
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.63 0.16 84.4);
+  --chart-5: oklch(0.62 0.17 70);
   --sidebar: oklch(0.984 0.003 247.858);
   --sidebar-foreground: oklch(0.129 0.042 264.695);
   --sidebar-primary: oklch(0.208 0.042 265.755);
@@ -842,24 +842,25 @@
   }
 }
 
-/* Font themes — applied to the site title, technology names, sections and ring labels. */
-:root[data-font-theme="classic"] {
+/* Font themes — applied to the site title, technology names, sections and ring labels.
+   A chosen font theme outranks the design theme's display font (two id-level :not()s beat one). */
+:root:not(#dt):not(#ft)[data-font-theme="classic"] {
   --font-sans-active: "Segoe UI", ui-sans-serif;
   --font-display-active: Georgia, "Times New Roman", serif;
 }
-:root[data-font-theme="rounded"] {
+:root:not(#dt):not(#ft)[data-font-theme="rounded"] {
   --font-sans-active: "Nunito";
   --font-display-active: "Nunito";
 }
-:root[data-font-theme="mono"] {
+:root:not(#dt):not(#ft)[data-font-theme="mono"] {
   --font-sans-active: "IBM Plex Mono", ui-monospace;
   --font-display-active: "IBM Plex Mono", ui-monospace;
 }
-:root[data-font-theme="elegant"] {
+:root:not(#dt):not(#ft)[data-font-theme="elegant"] {
   --font-sans-active: "DM Sans";
   --font-display-active: "Playfair Display", Georgia, serif;
 }
-:root[data-font-theme="hub"] {
+:root:not(#dt):not(#ft)[data-font-theme="hub"] {
   --font-sans-active: "Alexandria", "Geist", ui-sans-serif;
   --font-display-active: "Alexandria", "Geist", ui-sans-serif;
 }
@@ -1764,6 +1765,18 @@ body:has(.archy-dock) #main-content {
 .archy-body:hover,
 .archy-body:focus-visible {
   transform: scale(1.06);
+}
+/* Phones: while the page scrolls, Archy shrinks into the corner and fades so cards stay readable. */
+@media (max-width: 639px) {
+  .archy-dock {
+    transition: opacity 0.2s ease;
+  }
+  .archy-dock[data-scrolling="true"] {
+    opacity: 0.35;
+  }
+  .archy-dock[data-scrolling="true"] .archy-body {
+    transform: translate(18px, 18px) scale(0.5);
+  }
 }
 .archy-viewer {
   background: transparent;

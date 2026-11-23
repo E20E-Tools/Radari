@@ -36,6 +36,8 @@ export type CompareKey =
   | "owners"
   | "score"
   | "security"
+  | "license"
+  | "nextReview"
   | "cost"
   | "risk"
   | "readiness"
@@ -111,6 +113,16 @@ export function buildCompareRows(items: RadarItem[], ctx: Ctx): CompareRow[] {
         label: ["Security status", "Security status"],
         values: items.map((i) => clean(i.securityStatus)),
       },
+      {
+        key: "license",
+        label: ["Licence", "Licence"],
+        values: items.map((i) => clean(i.license)),
+      },
+      {
+        key: "nextReview",
+        label: ["Next review", "Next review"],
+        values: items.map((i) => clean(i.nextReviewDate)),
+      },
     );
   }
   if (ctx.assessments) {
@@ -182,10 +194,12 @@ const GROUP_OF: Record<CompareKey, CompareGroup> = {
   risk: "Decision",
   readiness: "Decision",
   lastReview: "Decision",
+  nextReview: "Decision",
   description: "Facts",
   tags: "Facts",
   owners: "Facts",
   security: "Facts",
+  license: "Facts",
   whenToUse: "Guidance",
   whenNotToUse: "Guidance",
   alternative: "Guidance",

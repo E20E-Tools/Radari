@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ALL_THEME_FONTS, loadFonts } from "@/lib/theme-fonts";
 import { useI18n } from "@/lib/i18n";
 import {
   Globe,
@@ -51,6 +52,8 @@ export function AppearanceSettings() {
 function AdminLook() {
   const { tx, tl } = useI18n();
   const [open, setOpen] = useState<Set<string>>(() => new Set(["look-themes"]));
+  // The other pages load only the active theme's fonts; previews here need all of them.
+  useEffect(() => loadFonts(ALL_THEME_FONTS), []);
   const toggle = (id: string) =>
     setOpen((s) => {
       const next = new Set(s);

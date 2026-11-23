@@ -9,7 +9,7 @@ import { useStewardshipAll } from "./use-stewardship-all";
 
 const LEVEL = {
   high: "bg-destructive/15 text-destructive",
-  medium: "bg-amber-500/15 text-foreground",
+  medium: "bg-warning/15 text-foreground",
   low: "bg-primary/15 text-foreground",
 };
 

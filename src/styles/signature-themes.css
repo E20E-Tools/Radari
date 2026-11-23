@@ -258,6 +258,12 @@
 :root:not(.dark) .dt-scope[data-design-theme="mission"] {
   --success: oklch(0.55 0.14 160);
   --warning: oklch(0.62 0.15 70);
+  /* Chart series: same hues, darker so bars and lines reach 3:1 on light cards (WCAG 1.4.11). */
+  --chart-1: oklch(0.6 0.17 160);
+  --chart-2: oklch(0.63 0.16 75);
+  --chart-3: oklch(0.61 0.11 190);
+  --chart-6: oklch(0.62 0.12 120);
+  --chart-8: oklch(0.63 0.12 60);
 }
 
 /* Scoped previews (gallery cards): re-resolve the radar's colour aliases locally. */

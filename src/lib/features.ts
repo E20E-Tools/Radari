@@ -124,7 +124,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
     ],
   }),
   feature("reviews", "governance", "Team workspace & reviews", ["/reviews"]),
-  feature("dashboard", "governance", "Dashboard", ["/dashboard"]),
+  feature("dashboard", "governance", "Dashboard", ["/dashboard", "/dashboard/technologies"]),
   feature("saved_views", "explore", "Saved views", [], { dependsOn: ["dashboard"] }),
   feature("dependencies", "governance", "Dependency map", ["/dependencies"]),
   feature("governance_center", "governance", "Governance center", ["/manage/governance"], {

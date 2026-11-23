@@ -19,7 +19,6 @@ import { requestsQueryOptions } from "@/lib/requests-query";
 import { useAuth } from "@/lib/auth";
 import { useFeature } from "@/lib/feature-provider";
 import { useRadarStore } from "@/lib/radar-store";
-import { exportExcel, exportTextReport } from "@/lib/report-export";
 import {
   changesReport,
   decisionsReport,
@@ -142,13 +141,21 @@ function ReportView({
               <option value={365}>{tx("Last 12 months")}</option>
             </select>
           )}
-          <Button size="sm" variant="outline" onClick={() => void exportExcel([t], file)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void import("@/lib/report-export").then((m) => m.exportExcel([t], file))}
+          >
             <FileSpreadsheet className="size-4" /> Excel
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() => exportTextReport([t], "csv", report.title, file)}
+            onClick={() =>
+              void import("@/lib/report-export").then((m) =>
+                m.exportTextReport([t], "csv", report.title, file),
+              )
+            }
           >
             <FileText className="size-4" /> CSV
           </Button>

@@ -48,7 +48,7 @@ function Facts({ rows }: { rows: [string, string][] }) {
 
 const OUTCOME: Record<CyberBrief["outcome"], { label: string; tone: string }> = {
   looks_clear: { label: "Nothing major missing", tone: "bg-primary/10 text-primary" },
-  need_info: { label: "Needs more information", tone: "bg-amber-500/15 text-foreground" },
+  need_info: { label: "Needs more information", tone: "bg-warning/15 text-foreground" },
   concern: { label: "Possible concern", tone: "bg-destructive/10 text-destructive" },
 };
 

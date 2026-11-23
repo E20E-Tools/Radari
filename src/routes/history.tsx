@@ -38,6 +38,7 @@ export const Route = createFileRoute("/history")({
 
 const GRANULARITY: { id: Granularity; label: UiText }[] = [
   { id: "year", label: "Year" },
+  { id: "quarter", label: "Quarter" },
   { id: "month", label: "Month" },
   { id: "week", label: "Week" },
 ];

@@ -19,7 +19,6 @@ import {
   type Preset,
   type Range,
 } from "@/lib/metrics";
-import { exportExcel } from "@/lib/report-export";
 
 import { snapshotAt } from "@/lib/snapshot";
 import { formatDateTime } from "@/lib/format-date";
@@ -305,16 +304,18 @@ export function VisitorsSection() {
   };
   const xlsx = () => {
     const [h, r] = exportRows();
-    void exportExcel(
-      [
-        { name: "Daily", headers: h, rows: r },
-        {
-          name: "Technologies",
-          headers: ["technology", "views"],
-          rows: (m?.top_technologies ?? []).map((t) => [name(t.item_id), t.views]),
-        },
-      ] as never,
-      file,
+    void import("@/lib/report-export").then(({ exportExcel }) =>
+      exportExcel(
+        [
+          { name: "Daily", headers: h, rows: r },
+          {
+            name: "Technologies",
+            headers: ["technology", "views"],
+            rows: (m?.top_technologies ?? []).map((t) => [name(t.item_id), t.views]),
+          },
+        ] as never,
+        file,
+      ),
     );
   };
 

@@ -44,17 +44,23 @@ describe("permissions", () => {
     securityStatus: "Pen-test failed",
     techChampion: "Sara",
     teamsUsing: "Payments",
+    license: "Commercial",
+    nextReviewDate: "2027-01-15",
   });
   it("visitors never get owner or security rows", () => {
     const keys = buildCompareRows([secret, item("y")], ctx).map((r) => r.key);
     expect(keys).not.toContain("security");
     expect(keys).not.toContain("owners");
     expect(keys).not.toContain("score");
+    expect(keys).not.toContain("license");
+    expect(keys).not.toContain("nextReview");
   });
   it("signed-in role holders see them", () => {
     const rows = buildCompareRows([secret, item("y")], { ...ctx, authorized: true });
     expect(rows.find((r) => r.key === "security")?.values).toEqual(["Pen-test failed", null]);
     expect(rows.find((r) => r.key === "owners")?.values).toEqual(["Sara · Payments", null]);
+    expect(rows.find((r) => r.key === "license")?.values).toEqual(["Commercial", null]);
+    expect(rows.find((r) => r.key === "nextReview")?.values).toEqual(["2027-01-15", null]);
   });
 });
 

@@ -44,6 +44,7 @@ import { Route as BrandFileRouteImport } from './routes/brand.$file'
 import { Route as DownloadsE20eTechRadarHelpBookletDotpdfRouteImport } from './routes/downloads/e20e-tech-radar-help-booklet[.]pdf'
 import { Route as SectionsSectionIdRouteImport } from './routes/sections.$sectionId'
 import { Route as TechItemIdRouteImport } from './routes/tech.$itemId'
+import { Route as AuthenticatedDashboardTechnologiesRouteImport } from './routes/_authenticated/dashboard_.technologies'
 import { Route as AuthenticatedManageCommitteeRouteImport } from './routes/_authenticated/manage_.committee'
 import { Route as AuthenticatedManageGovernanceRouteImport } from './routes/_authenticated/manage_.governance'
 import { Route as AuthenticatedManageHelpRouteImport } from './routes/_authenticated/manage_.help'
@@ -255,6 +256,12 @@ const TechItemIdRoute = TechItemIdRouteImport.update({
   path: '/tech/$itemId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedDashboardTechnologiesRoute =
+  AuthenticatedDashboardTechnologiesRouteImport.update({
+    id: '/dashboard_/technologies',
+    path: '/dashboard/technologies',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedManageCommitteeRoute =
   AuthenticatedManageCommitteeRouteImport.update({
     id: '/manage_/committee',
@@ -466,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
+  '/dashboard/technologies': typeof AuthenticatedDashboardTechnologiesRoute
   '/manage/committee': typeof AuthenticatedManageCommitteeRoute
   '/manage/governance': typeof AuthenticatedManageGovernanceRoute
   '/manage/help': typeof AuthenticatedManageHelpRoute
@@ -533,6 +541,7 @@ export interface FileRoutesByTo {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
+  '/dashboard/technologies': typeof AuthenticatedDashboardTechnologiesRoute
   '/manage/committee': typeof AuthenticatedManageCommitteeRoute
   '/manage/governance': typeof AuthenticatedManageGovernanceRoute
   '/manage/help': typeof AuthenticatedManageHelpRoute
@@ -602,6 +611,7 @@ export interface FileRoutesById {
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
   '/sections/$sectionId': typeof SectionsSectionIdRoute
   '/tech/$itemId': typeof TechItemIdRoute
+  '/_authenticated/dashboard_/technologies': typeof AuthenticatedDashboardTechnologiesRoute
   '/_authenticated/manage_/committee': typeof AuthenticatedManageCommitteeRoute
   '/_authenticated/manage_/governance': typeof AuthenticatedManageGovernanceRoute
   '/_authenticated/manage_/help': typeof AuthenticatedManageHelpRoute
@@ -671,6 +681,7 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
+    | '/dashboard/technologies'
     | '/manage/committee'
     | '/manage/governance'
     | '/manage/help'
@@ -738,6 +749,7 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
+    | '/dashboard/technologies'
     | '/manage/committee'
     | '/manage/governance'
     | '/manage/help'
@@ -806,6 +818,7 @@ export interface FileRouteTypes {
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
     | '/sections/$sectionId'
     | '/tech/$itemId'
+    | '/_authenticated/dashboard_/technologies'
     | '/_authenticated/manage_/committee'
     | '/_authenticated/manage_/governance'
     | '/_authenticated/manage_/help'
@@ -1134,6 +1147,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TechItemIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/dashboard_/technologies': {
+      id: '/_authenticated/dashboard_/technologies'
+      path: '/dashboard/technologies'
+      fullPath: '/dashboard/technologies'
+      preLoaderRoute: typeof AuthenticatedDashboardTechnologiesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/manage_/committee': {
       id: '/_authenticated/manage_/committee'
       path: '/manage/committee'
@@ -1368,6 +1388,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
   AuthenticatedTrendsRoute: typeof AuthenticatedTrendsRoute
+  AuthenticatedDashboardTechnologiesRoute: typeof AuthenticatedDashboardTechnologiesRoute
   AuthenticatedManageCommitteeRoute: typeof AuthenticatedManageCommitteeRoute
   AuthenticatedManageGovernanceRoute: typeof AuthenticatedManageGovernanceRoute
   AuthenticatedManageHelpRoute: typeof AuthenticatedManageHelpRoute
@@ -1392,6 +1413,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
   AuthenticatedTrendsRoute: AuthenticatedTrendsRoute,
+  AuthenticatedDashboardTechnologiesRoute:
+    AuthenticatedDashboardTechnologiesRoute,
   AuthenticatedManageCommitteeRoute: AuthenticatedManageCommitteeRoute,
   AuthenticatedManageGovernanceRoute: AuthenticatedManageGovernanceRoute,
   AuthenticatedManageHelpRoute: AuthenticatedManageHelpRoute,

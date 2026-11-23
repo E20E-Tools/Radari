@@ -148,7 +148,7 @@ export function InfoTip({ text }: { text: string }) {
           <button
             type="button"
             aria-label={text}
-            className="inline-grid size-5 place-items-center rounded-full text-muted-foreground hover:text-foreground"
+            className="inline-grid size-6 place-items-center rounded-full text-muted-foreground hover:text-foreground"
           >
             <Info className="size-3.5" aria-hidden="true" />
           </button>

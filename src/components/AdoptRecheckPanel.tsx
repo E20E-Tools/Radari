@@ -52,7 +52,7 @@ export function AdoptRecheckPanel({ itemId }: { itemId: string }) {
     <section
       aria-label={tx("Yearly security re-check")}
       data-testid="adopt-recheck"
-      className={`rounded-xl border p-4 text-sm ${attention ? "border-amber-500/50 bg-amber-500/10" : "border-primary/40 bg-primary/5"}`}
+      className={`rounded-xl border p-4 text-sm ${attention ? "border-warning/60 bg-warning/10" : "border-primary/40 bg-primary/5"}`}
     >
       <div className="flex items-start gap-3">
         {attention ? (

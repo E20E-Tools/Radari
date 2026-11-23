@@ -1,0 +1,133 @@
+"""UI quality gate: key pages in desktop light, desktop dark and phone, checked on every push.
+
+Fails when a page has an axe WCAG 2.1 A/AA violation, scrolls sideways, has no single h1,
+throws a page error, has a control smaller than 24px, or has a control without a name.
+Runs against the isolated app and the throwaway database only (see the .db.test.ts runner).
+"""
+import asyncio
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "security"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from playwright.async_api import async_playwright  # noqa: E402
+from fixtures import USERS, FakeBackend, seed_users, sql  # noqa: E402
+from adopt_flow import go, sign_in  # noqa: E402
+
+AXE = (Path(__file__).resolve().parents[2] / "node_modules/axe-core/axe.min.js").read_text()
+
+ITEMS = [
+    ("qa-argo", "Argo QA", "platforms", "adopt", "Approved", "Commercial", "2026-01-10"),
+    ("qa-kafka", "Kafka QA", "platforms", "trial", "Pending review", "Opensource", "2099-03-01"),
+    ("qa-react", "React QA", "languages", "adopt", "Approved", "Opensource", "2099-06-01"),
+    ("qa-cobol", "Cobol QA", "languages", "hold", "Not approved", "Commercial", "2025-12-01"),
+    ("qa-vault", "Vault QA", "tools", "assess", "Pending review", "Commercial", "2099-01-15"),
+]
+
+PAGES = [
+    ("home", "/"),
+    ("technologies", "/technologies"),
+    ("tech-detail", "/tech/qa-argo"),
+    ("compare", "/compare?ids=qa-argo,qa-kafka"),
+    ("history", "/history"),
+    ("dashboard", "/dashboard"),
+    ("workbench", "/dashboard/technologies"),
+    ("requests", "/requests"),
+    ("reviews", "/reviews"),
+    ("monitoring", "/monitoring"),
+    ("security", "/security"),
+    ("governance", "/manage/governance"),
+    ("settings-technologies", "/manage?section=technologies"),
+    ("settings-users", "/manage?section=users"),
+    ("settings-features", "/manage?section=features"),
+    ("settings-appearance", "/manage?section=appearance"),
+]
+
+CHECK = """async () => {
+  const r = await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}});
+  const vw = document.documentElement.clientWidth;
+  const shown = (e) => { const b = e.getBoundingClientRect(); const s = getComputedStyle(e);
+    return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && !e.closest('.sr-only,[aria-hidden=true]'); };
+  // Buttons and form fields; links in running text and checkboxes in spaced rows are WCAG 2.5.8 exceptions.
+  // Exempt: the radar drawing (its blips and legend are governed by the radar rules) and sliders.
+  const controls = [...document.querySelectorAll('main button, main [role=button], main select, main input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range])')]
+    .filter(shown).filter((e) => !e.closest('svg, [data-radar-canvas], .radar-stage, [role=slider]'));
+  const small = controls.filter((e) => { const b = e.getBoundingClientRect(); return Math.min(b.width, b.height) < 23.5; })
+    .slice(0, 5).map((e) => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
+  const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || e.textContent || (e.labels && e.labels.length) || e.getAttribute('placeholder') || '').toString().trim();
+  const unnamed = [...document.querySelectorAll('main a[href], main button, main [role=button], main select, main input:not([type=hidden])')]
+    .filter(shown).filter((e) => !name(e) && !e.querySelector('img[alt]:not([alt=""]), svg[aria-label]')).slice(0, 5).map((e) => e.outerHTML.slice(0, 90));
+  return {
+    axe: r.violations.map((v) => v.id + ' (' + v.nodes.length + ') ' + v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')),
+    hscroll: document.documentElement.scrollWidth > vw + 1,
+    h1: document.querySelectorAll('h1').length,
+    small, unnamed,
+  };
+}"""
+
+
+def seed():
+    seed_users()
+    cats = [{"id": "techniques", "name": "Techniques"}, {"id": "platforms", "name": "Platforms"},
+            {"id": "tools", "name": "Tools"}, {"id": "languages", "name": "Languages & Frameworks"}]
+    sql("insert into public.radar_config(key, value) values ('categories', "
+        f"'{json.dumps(cats)}'::jsonb) on conflict (key) do nothing")
+    for item_id, name, quad, ring, sec, lic, review in ITEMS:
+        data = {"id": item_id, "name": name, "quadrant": quad, "ring": ring, "securityStatus": sec,
+                "license": lic, "nextReviewDate": review, "techChampion": "QA Owner — Architect",
+                "description": f"{name} is used for UI quality checks.", "tags": ["qa"]}
+        sql("insert into public.radar_items(id, data) values ("
+            f"'{item_id}', '{json.dumps(data)}'::jsonb) on conflict (id) do update set data = excluded.data")
+
+
+async def main():
+    seed()
+    backend = FakeBackend()
+    backend.serve()
+    problems = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch()
+        for variant, size, theme, pages in [
+            ("desktop-light", (1440, 900), "light", PAGES),
+            ("desktop-dark", (1440, 900), "dark", PAGES[:8]),
+            ("phone", (375, 812), "light", PAGES),
+        ]:
+            # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
+            ctx = await browser.new_context(bypass_csp=True, viewport={"width": size[0], "height": size[1]},
+                                            reduced_motion="reduce")
+            ctx.set_default_timeout(20000)
+            await ctx.add_init_script(
+                f"try{{localStorage.setItem('radar-night-mode-v1','{theme}');"
+                "localStorage.setItem('e20e-radar-tour-v1','done')}catch(e){}")
+            await ctx.route("**/*", backend.handle)
+            page = await ctx.new_page()
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)[:160]))
+            await sign_in(page, USERS["admin"])
+            for name, path in pages:
+                errors.clear()
+                await go(page, path)
+                await page.wait_for_timeout(1000)
+                await page.add_script_tag(content=AXE)
+                res = await page.evaluate(CHECK)
+                issues = [f"axe: {a}" for a in res["axe"]]
+                if res["hscroll"]:
+                    issues.append("page scrolls sideways")
+                if res["h1"] != 1:
+                    issues.append(f"{res['h1']} h1 elements (expected 1)")
+                issues += [f"target under 24px: {s}" for s in res["small"]]
+                issues += [f"control without a name: {u}" for u in res["unnamed"]]
+                issues += [f"page error: {e}" for e in errors]
+                problems += [f"{variant} {path}: {i}" for i in issues]
+                print(f"{variant:14} {path:34} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+            await ctx.close()
+        await browser.close()
+    if problems:
+        print("\n".join(problems))
+        sys.exit(1)
+    print("UI quality gate passed")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

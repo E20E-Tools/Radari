@@ -394,6 +394,23 @@ export function ArchyGuide({ open, onToggle }: Props) {
     if (open) dismiss();
   }, [open, dismiss]);
 
+  // Phones: Archy steps aside while the page scrolls, and comes back a moment after it stops.
+  const [scrolling, setScrolling] = useState(false);
+  useEffect(() => {
+    if (!window.matchMedia("(max-width: 639px)").matches) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onScroll = () => {
+      setScrolling(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setScrolling(false), 700);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(timer);
+    };
+  }, []);
+
   const activate = () => {
     welcomeRef.current = false;
     speechCleanup.current.clear();
@@ -407,7 +424,11 @@ export function ArchyGuide({ open, onToggle }: Props) {
   };
 
   return (
-    <div className="archy-dock fixed z-40" style={{ insetInlineEnd: 20 }}>
+    <div
+      className="archy-dock fixed z-40"
+      data-scrolling={scrolling && !open ? "true" : undefined}
+      style={{ insetInlineEnd: 20 }}
+    >
       {bubble && (
         <div className="archy-bubble absolute bottom-full end-0 mb-2 grid w-64 min-w-[14rem] max-w-[calc(100vw-2.5rem)] grid-cols-[minmax(0,1fr)_1.75rem] gap-x-2 rounded-xl border border-border bg-card p-3 text-sm text-card-foreground shadow-md">
           <Button

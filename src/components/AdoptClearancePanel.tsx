@@ -47,7 +47,7 @@ export function AdoptClearancePanel({
     <section
       aria-label={tx("Cybersecurity clearance for Adopt")}
       data-testid="adopt-clearance"
-      className={`rounded-xl border p-4 text-sm ${clearance ? "border-primary/40 bg-primary/5" : "border-amber-500/50 bg-amber-500/10"}`}
+      className={`rounded-xl border p-4 text-sm ${clearance ? "border-primary/40 bg-primary/5" : "border-warning/60 bg-warning/10"}`}
     >
       <div className="flex items-start gap-3">
         {clearance ? (

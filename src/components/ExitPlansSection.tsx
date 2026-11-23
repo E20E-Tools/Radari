@@ -19,7 +19,7 @@ import {
 
 const STATUS: Record<ExitStatus, { label: string; tone: string }> = {
   overdue: { label: "Past retirement date", tone: "bg-destructive/15 text-destructive" },
-  no_plan: { label: "No exit plan", tone: "bg-amber-500/15 text-foreground" },
+  no_plan: { label: "No exit plan", tone: "bg-warning/15 text-foreground" },
   not_started: { label: "Not started", tone: "bg-muted text-foreground" },
   on_track: { label: "In progress", tone: "bg-primary/10 text-primary" },
   done: { label: "All teams moved off", tone: "bg-primary/15 text-primary" },

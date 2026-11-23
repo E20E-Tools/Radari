@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowLeftRight } from "lucide-react";
+import { ArrowLeftRight, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -244,7 +244,8 @@ export function RelationDialog({
             </p>
           )}
           {check.warning && (
-            <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+            <p role="status" className="flex items-start gap-1.5 text-sm text-foreground">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
               {tl(check.warning)}
             </p>
           )}

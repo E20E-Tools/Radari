@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // Rule (Khaled, 2026-10-31): the "Changed since edition" option is hidden from the
 // team dashboard, while the general news summary stays exactly as it is.
 describe("dashboard hides 'Changed since edition', news summary kept", () => {
-  const dashboard = readFileSync("src/routes/_authenticated/dashboard.tsx", "utf8");
+  const dashboard = readFileSync("src/routes/_authenticated/dashboard_.technologies.tsx", "utf8");
   const home = readFileSync("src/routes/index.tsx", "utf8");
 
   it("dashboard filter panel offers no 'Changed since edition' option", () => {

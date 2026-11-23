@@ -34,7 +34,6 @@ import {
   type ReportFilters,
   type ReportField,
 } from "@/lib/report-filters";
-import { exportExcel, exportTextReport, exportWord } from "@/lib/report-export";
 import type { TextReportFormat } from "@/lib/report-serialization";
 
 const field =
@@ -190,6 +189,7 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
         if (audit.error) throw new Error("Activity export could not be recorded. Please retry.");
       }
       const name = `radar-report-${new Date().toISOString().slice(0, 10)}`;
+      const { exportExcel, exportTextReport, exportWord } = await import("@/lib/report-export");
       if (format === "xlsx") await exportExcel(tables, name);
       else if (format === "docx" && root.current)
         await exportWord(settings.title + " — report", tables, root.current, name);

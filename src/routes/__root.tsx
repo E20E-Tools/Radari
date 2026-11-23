@@ -1,3 +1,4 @@
+import { googleFontsUrl, neededFonts } from "@/lib/theme-fonts";
 import { useI18n } from "@/lib/i18n";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -156,30 +157,51 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Injects the personal-theme font families once the browser is idle (never blocks first paint). */
+/**
+ * Loads only the font families the active theme uses, once the browser is idle (never blocks
+ * first paint), and adds more when the theme changes (Appearance previews, personal themes).
+ */
 function DeferredFonts() {
   useEffect(() => {
+    const loaded = new Set<string>();
     const add = () => {
-      if (document.getElementById("deferred-theme-fonts")) return;
+      const root = document.documentElement;
+      const css = getComputedStyle(root);
+      const want = neededFonts(
+        [css.getPropertyValue("--font-sans-active"), css.getPropertyValue("--font-display-active")],
+        root.dataset["designTheme"] && MONO_THEMES.has(root.dataset["designTheme"])
+          ? ["JetBrains Mono"]
+          : [],
+      ).filter((f) => !loaded.has(f));
+      const href = googleFontsUrl(want);
+      if (!href) return;
+      want.forEach((f) => loaded.add(f));
       const link = document.createElement("link");
-      link.id = "deferred-theme-fonts";
       link.rel = "stylesheet";
-      link.href =
-        "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Nunito:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Playfair+Display:wght@500;600;700&family=Alexandria:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Orbitron:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap";
+      link.href = href;
+      link.dataset["themeFonts"] = want.join(",");
       document.head.appendChild(link);
     };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+    const idle = (window as { requestIdleCallback?: unknown }).requestIdleCallback as
+      ((cb: () => void, opts?: { timeout: number }) => number) | undefined;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    if (typeof idle === "function") idle.call(window, add, { timeout: 3000 });
+    else t = setTimeout(add, 1500);
+    const watch = new MutationObserver(() => add());
+    watch.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-font-theme", "data-design-theme", "data-color-theme"],
+    });
+    return () => {
+      if (t) clearTimeout(t);
+      watch.disconnect();
     };
-    if (w.requestIdleCallback) {
-      w.requestIdleCallback(add, { timeout: 3000 });
-      return undefined;
-    }
-    const t = setTimeout(add, 1500);
-    return () => clearTimeout(t);
   }, []);
   return null;
 }
+
+/** Design themes that set numbers and labels in JetBrains Mono. */
+const MONO_THEMES = new Set(["mission", "tobe", "doppler", "circuit"]);
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();

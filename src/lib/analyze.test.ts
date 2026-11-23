@@ -69,6 +69,19 @@ describe("period stepping", () => {
     expect(weeks.map((s) => s.start)).toEqual(["2026-03-01", "2026-03-08"]);
     expect(weeks.at(-1)!.end).toBe(today);
   });
+  it("builds quarter steps that stop at today's quarter", () => {
+    const q = periodSteps(2025, "2026-05-02", "quarter");
+    expect(q.map((s) => s.label)).toEqual([
+      "Q1 2025",
+      "Q2 2025",
+      "Q3 2025",
+      "Q4 2025",
+      "Q1 2026",
+      "Q2 2026",
+    ]);
+    expect(q[3]).toMatchObject({ start: "2025-10-01", end: "2025-12-31" });
+    expect(q.at(-1)).toMatchObject({ start: "2026-04-01", end: "2026-05-02" });
+  });
 });
 
 describe("snapshotDiff", () => {

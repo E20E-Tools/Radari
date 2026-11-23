@@ -1,4 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { useFeatures } from "@/lib/feature-provider";
+import { isFeatureAllowed } from "@/lib/features";
+import { visibleSections } from "@/lib/manage-sections";
+import { askAssistant } from "@/lib/assistant-prompt";
 import { OPEN_PALETTE_EVENT } from "@/lib/shortcuts";
 import { AiSearchGroup } from "@/components/ai-tools/AiSearchGroup";
 import { useNavigate } from "@tanstack/react-router";
@@ -42,6 +47,48 @@ export function CommandPalette({
   const trigger = useRef<HTMLButtonElement>(null);
   const { items } = useRadarStore();
   const navigate = useNavigate();
+  const { user, isAdmin, canEdit } = useAuth();
+  const features = useFeatures();
+  // Same visibility rules as the settings sidebar: nobody is offered a section they cannot open.
+  const settings = useMemo(
+    () =>
+      visibleSections({
+        signedIn: Boolean(user),
+        isAdmin,
+        canEdit,
+        allowed: (k: string) => isFeatureAllowed(k, features.flags, features.role),
+      }),
+    [user, isAdmin, canEdit, features.flags, features.role],
+  );
+  const actions = [
+    ...(user && features.allowed("requests")
+      ? [
+          {
+            id: "new-request",
+            label: "Request a new technology",
+            go: () => void navigate({ to: "/requests", search: { item: "", tab: "new" } }),
+          },
+        ]
+      : []),
+    ...(user && features.allowed("ai_assistant")
+      ? [
+          {
+            id: "ask-archy",
+            label: query.trim() ? `Ask Archy: “${query.trim()}”` : "Ask Archy",
+            go: () => askAssistant(query.trim()),
+          },
+        ]
+      : []),
+    ...(features.allowed("compare")
+      ? [
+          {
+            id: "compare",
+            label: "Compare technologies",
+            go: () => void navigate({ to: "/compare" }),
+          },
+        ]
+      : []),
+  ];
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -136,6 +183,37 @@ export function CommandPalette({
                 })
               }
             />
+            {actions.length > 0 && (
+              <CommandGroup heading={"Actions"}>
+                {actions.map((a) => (
+                  <CommandItem
+                    key={a.id}
+                    value={`${a.id} ${a.label} ${a.id === "ask-archy" ? query : ""}`}
+                    onSelect={() => run(a.go)}
+                  >
+                    {a.label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {settings.length > 0 && (
+              <CommandGroup heading={"Settings"}>
+                {settings.map((s) => (
+                  <CommandItem
+                    key={s.id}
+                    value={`settings ${s.title} ${s.keywords.join(" ")}`}
+                    onSelect={() =>
+                      run(() => {
+                        void navigate({ to: "/manage", search: { section: s.id } as never });
+                      })
+                    }
+                  >
+                    <span className="text-muted-foreground">{"Settings ›"}</span>
+                    {highlight(s.title)}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
             <CommandGroup heading={"Go to"}>
               {destinations.map((d) => (
                 <CommandItem
