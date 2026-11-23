@@ -12550,7 +12550,9 @@ CREATE OR REPLACE FUNCTION public.technology_requests_sla_freeze()
 AS $$
 DECLARE s text := public.request_track_stage(NEW); t public.request_tracking_settings;
 BEGIN
- IF TG_OP = 'UPDATE' AND s IS NOT DISTINCT FROM OLD.sla_stage THEN
+ -- Freeze only on a real stage change. An edit inside the same stage keeps what was stored,
+ -- including nothing for requests that predate this migration (their dates stay computed).
+ IF TG_OP = 'UPDATE' AND s IS NOT DISTINCT FROM public.request_track_stage(OLD) THEN
   NEW.sla_stage := OLD.sla_stage; NEW.sla_entered_at := OLD.sla_entered_at;
   NEW.sla_due_at := OLD.sla_due_at; NEW.sla_decision_due_at := OLD.sla_decision_due_at;
   RETURN NEW;

@@ -27,6 +27,11 @@ UPDATE public.technology_requests SET status = 'needs_info' WHERE id = '${R}';
 SELECT 'waiting:' || sla_stage || ':' || (sla_due_at IS NULL) FROM public.technology_requests WHERE id = '${R}';
 UPDATE public.technology_requests SET status = 'pending' WHERE id = '${R}';
 SELECT 'refrozen:' || sla_stage || ':' || (sla_due_at > (SELECT sla_due_at FROM before_due)) FROM public.technology_requests WHERE id = '${R}';
+ALTER TABLE public.technology_requests DISABLE TRIGGER technology_requests_zz_sla_freeze;
+UPDATE public.technology_requests SET sla_stage = NULL, sla_entered_at = NULL, sla_due_at = NULL, sla_decision_due_at = NULL WHERE id = '${R}';
+ALTER TABLE public.technology_requests ENABLE TRIGGER technology_requests_zz_sla_freeze;
+UPDATE public.technology_requests SET payload = payload || '{"note":"legacy edit"}' WHERE id = '${R}';
+SELECT 'legacy-untouched:' || (sla_stage IS NULL AND sla_due_at IS NULL) FROM public.technology_requests WHERE id = '${R}';
 SELECT 'auth-awd:' || has_function_privilege('authenticated','public.add_working_days(timestamptz,integer)','EXECUTE');
 ROLLBACK;`;
 
@@ -63,6 +68,7 @@ describe.skipIf(!isolated)("frozen request due dates", () => {
       "kept:true",
       "waiting:changes_requested:true",
       "refrozen:submitted:true",
+      "legacy-untouched:true",
       "auth-awd:false",
     ])
       expect(out).toContain(line);
