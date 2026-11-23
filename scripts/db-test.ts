@@ -1,6 +1,8 @@
 // Runs the database permission tests against a throwaway local Postgres built from the committed schema snapshot.
 // Usage: bun run test:db   (refresh snapshot first with: bun run test:db:snapshot)
-import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from "node:fs";
+import { portableSnapshot } from "./portable-snapshot";
+import { CURRENT_TESTS } from "./db-current-tests";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { localTestEnvironment } from "./test-environment";
@@ -25,7 +27,11 @@ const OWN_DATABASE =
 
 if (Bun.argv.length <= 2) {
   const all = [...new Bun.Glob("src/lib/*.db.test.ts").scanSync(root)].sort();
-  const shared = all.filter((f) => !SEPARATE_REHEARSALS.test(f) && !OWN_DATABASE.test(f));
+  // Files that target today's schema belong to test:db:current, not this older snapshot.
+  const current = new Set(CURRENT_TESTS);
+  const shared = all.filter(
+    (f) => !SEPARATE_REHEARSALS.test(f) && !OWN_DATABASE.test(f) && !current.has(f),
+  );
   const runs = [shared, ...all.filter((f) => OWN_DATABASE.test(f)).map((f) => [f])];
   const failed: string[] = [];
   for (const run of runs) {
@@ -96,7 +102,12 @@ try {
       "start",
     ]),
   );
-  for (const f of [stub, snapshot, triggers]) {
+  // The snapshot was dumped by PostgreSQL 17. Two lines are 17-only and change nothing the tests
+  // check: the `transaction_timeout` session setting and the MAINTAIN table privilege. Strip them so
+  // the suite runs on the PostgreSQL 16 tools local machines and CI images have.
+  const portable = join(dir, "schema-portable.sql");
+  writeFileSync(portable, portableSnapshot(readFileSync(snapshot, "utf8")));
+  for (const f of [stub, portable, triggers]) {
     sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", f]);
   }
   // The snapshot also predates demo snapshots; keep the expected RPCs in the fixture

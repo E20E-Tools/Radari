@@ -1718,7 +1718,7 @@ BEGIN
  SELECT * INTO cfg FROM public.evaluation_reminder_settings WHERE id;
  IF NOT cfg.delivery_released THEN RETURN jsonb_build_object('skipped','live_delivery_hold'); END IF;
  first_day:=date_trunc('month',today)::date;
- WHILE extract(isodow FROM first_day) IN (5,6) LOOP first_day:=first_day+1; END LOOP;
+ WHILE NOT public.is_working_day(first_day) LOOP first_day:=first_day+1; END LOOP;
  IF today<>first_day THEN RETURN jsonb_build_object('skipped','not_first_working_day'); END IF;
  PERFORM pg_advisory_xact_lock(hashtext('evaluation:'||month_key));
  IF EXISTS(SELECT 1 FROM public.evaluation_reminder_runs WHERE month=month_key) THEN RETURN jsonb_build_object('skipped','already_run'); END IF;
@@ -3533,6 +3533,19 @@ $$;
 
 
 --
+-- Name: is_working_day(date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_working_day(_d date) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT extract(isodow FROM _d) NOT IN (5, 6)
+     AND NOT EXISTS (SELECT 1 FROM public.public_holidays h WHERE h.day = _d)
+$$;
+
+
+--
 -- Name: item_comment_add(text, text, uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -5221,6 +5234,49 @@ END $$;
 
 
 --
+-- Name: public_holiday_remove(date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.public_holiday_remove(_day date) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF coalesce((SELECT (value->>'requireAdminMfa')::boolean FROM public.radar_config WHERE key='settings'),false) AND coalesce(auth.jwt()->>'aal','')<>'aal2' THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+ DELETE FROM public.public_holidays WHERE day = _day;
+ IF FOUND THEN
+  PERFORM public.audit_record(auth.uid(),'public_holiday.remove','public_holidays','success', to_char(_day,'YYYY-MM-DD'));
+ END IF;
+ RETURN public.request_sla_get();
+END $$;
+
+
+--
+-- Name: public_holiday_save(date, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.public_holiday_save(_day date, _name text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF coalesce((SELECT (value->>'requireAdminMfa')::boolean FROM public.radar_config WHERE key='settings'),false) AND coalesce(auth.jwt()->>'aal','')<>'aal2' THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+ IF _day IS NULL OR _day NOT BETWEEN DATE '2020-01-01' AND DATE '2100-12-31'
+    OR _name IS NULL OR char_length(btrim(_name)) NOT BETWEEN 1 AND 80 THEN
+  RAISE EXCEPTION 'invalid_holiday';
+ END IF;
+ INSERT INTO public.public_holidays(day, name, created_by) VALUES (_day, btrim(_name), auth.uid())
+ ON CONFLICT (day) DO UPDATE SET name = excluded.name;
+ PERFORM public.audit_record(auth.uid(),'public_holiday.save','public_holidays','success', to_char(_day,'YYYY-MM-DD')||' '||btrim(_name));
+ RETURN public.request_sla_get();
+END $$;
+
+
+--
 -- Name: r11_may_inspect(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -6611,7 +6667,9 @@ BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
  IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RETURN NULL; END IF;
  SELECT * INTO s FROM public.request_tracking_settings WHERE id;
- RETURN jsonb_build_object('submitted',s.sla_submitted,'inReview',s.sla_in_review,'committee',s.sla_committee,'dueSoon',s.due_soon_days);
+ RETURN jsonb_build_object('submitted',s.sla_submitted,'inReview',s.sla_in_review,'committee',s.sla_committee,'dueSoon',s.due_soon_days,
+  'holidays', coalesce((SELECT jsonb_agg(jsonb_build_object('day',to_char(h.day,'YYYY-MM-DD'),'name',h.name) ORDER BY h.day)
+                        FROM public.public_holidays h), '[]'::jsonb));
 END $$;
 
 
@@ -8334,7 +8392,7 @@ BEGIN
  IF NOT public.feature_enabled('tech_feedback_summary') THEN RETURN jsonb_build_object('skipped','feature_disabled'); END IF;
  IF NOT coalesce((SELECT summary_delivery_released FROM public.tech_feedback_settings WHERE id),false) THEN RETURN jsonb_build_object('skipped','live_delivery_hold'); END IF;
  first_day := date_trunc('month', today)::date;
- WHILE extract(isodow FROM first_day) IN (5,6) LOOP first_day := first_day + 1; END LOOP;
+ WHILE NOT public.is_working_day(first_day) LOOP first_day := first_day + 1; END LOOP;
  IF today <> first_day THEN RETURN jsonb_build_object('skipped','not_first_working_day'); END IF;
  PERFORM pg_advisory_xact_lock(hashtext('feedback-summary:'||month_key));
  IF EXISTS (SELECT 1 FROM public.tech_feedback_summary_runs WHERE month=month_key) THEN RETURN jsonb_build_object('skipped','already_run'); END IF;
@@ -10362,6 +10420,26 @@ CREATE TABLE public.perm_user_technologies (
 
 
 --
+-- Name: public_holidays; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.public_holidays (
+    day date NOT NULL,
+    name text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid,
+    CONSTRAINT public_holidays_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)))
+);
+
+
+--
+-- Name: TABLE public_holidays; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.public_holidays IS 'Official public holidays (non-working days) for working-day targets and monthly jobs.';
+
+
+--
 -- Name: radar_analytics_salt; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11953,6 +12031,14 @@ ALTER TABLE ONLY public.perm_user_quadrants
 
 ALTER TABLE ONLY public.perm_user_technologies
     ADD CONSTRAINT perm_user_technologies_pkey PRIMARY KEY (user_id, item_id);
+
+
+--
+-- Name: public_holidays public_holidays_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.public_holidays
+    ADD CONSTRAINT public_holidays_pkey PRIMARY KEY (day);
 
 
 --
@@ -15066,6 +15152,12 @@ ALTER TABLE public.perm_user_quadrants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.perm_user_technologies ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: public_holidays; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.public_holidays ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: radar_analytics_salt; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -16766,6 +16858,14 @@ GRANT ALL ON FUNCTION public.is_role_holder(_user_id uuid) TO service_role;
 
 
 --
+-- Name: FUNCTION is_working_day(_d date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.is_working_day(_d date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.is_working_day(_d date) TO service_role;
+
+
+--
 -- Name: FUNCTION item_comment_add(_item_id text, _body text, _parent_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -17320,6 +17420,24 @@ GRANT ALL ON FUNCTION public.perm_sync_quadrant_groups_core() TO service_role;
 
 REVOKE ALL ON FUNCTION public.perm_technology_locked(_uid uuid, _item text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.perm_technology_locked(_uid uuid, _item text) TO service_role;
+
+
+--
+-- Name: FUNCTION public_holiday_remove(_day date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.public_holiday_remove(_day date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.public_holiday_remove(_day date) TO authenticated;
+GRANT ALL ON FUNCTION public.public_holiday_remove(_day date) TO service_role;
+
+
+--
+-- Name: FUNCTION public_holiday_save(_day date, _name text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.public_holiday_save(_day date, _name text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.public_holiday_save(_day date, _name text) TO authenticated;
+GRANT ALL ON FUNCTION public.public_holiday_save(_day date, _name text) TO service_role;
 
 
 --
@@ -19115,6 +19233,13 @@ GRANT ALL ON TABLE public.perm_user_quadrants TO service_role;
 
 GRANT SELECT ON TABLE public.perm_user_technologies TO authenticated;
 GRANT ALL ON TABLE public.perm_user_technologies TO service_role;
+
+
+--
+-- Name: TABLE public_holidays; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.public_holidays TO service_role;
 
 
 --

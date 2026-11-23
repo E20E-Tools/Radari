@@ -2,29 +2,59 @@ import type { TechnologyRequest } from "./technology-requests";
 import { COMMITTEE_PREFIX } from "./requests";
 
 /**
- * Request response-time targets in Saudi working days (Sunday–Thursday, Asia/Riyadh, UTC+3 all year)
- * and the requester-facing stage tracker. Display only: the database decides who may act.
+ * Request response-time targets in Saudi working days (Sunday–Thursday minus listed public
+ * holidays, Asia/Riyadh, UTC+3 all year) and the requester-facing stage tracker.
+ * Display only: the database decides who may act.
  */
+export interface PublicHoliday {
+  /** YYYY-MM-DD, Riyadh calendar day. */
+  day: string;
+  name: string;
+}
 export interface SlaTargets {
   submitted: number;
   inReview: number;
   committee: number;
   dueSoon: number;
+  /** Official holidays kept by admins; absent or empty means weekends only. */
+  holidays?: PublicHoliday[];
 }
+/** The four numeric targets (everything in SlaTargets except the holiday list). */
+export type SlaKey = "submitted" | "inReview" | "committee" | "dueSoon";
 export const DEFAULT_SLA: SlaTargets = { submitted: 5, inReview: 10, committee: 10, dueSoon: 2 };
 export const SLA_BOUNDS = {
   submitted: [1, 60],
   inReview: [1, 60],
   committee: [1, 90],
   dueSoon: [0, 10],
-} as const satisfies Record<keyof SlaTargets, readonly [number, number]>;
+} as const satisfies Record<SlaKey, readonly [number, number]>;
 
 export function validSla(t: SlaTargets): boolean {
-  return (Object.keys(SLA_BOUNDS) as (keyof SlaTargets)[]).every((k) => {
+  return (Object.keys(SLA_BOUNDS) as SlaKey[]).every((k) => {
     const v = t[k];
     const [lo, hi] = SLA_BOUNDS[k];
     return Number.isInteger(v) && v >= lo && v <= hi;
   });
+}
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+/** Keeps well-formed entries only, sorted by day, one per day. */
+export function parseHolidays(raw: unknown): PublicHoliday[] {
+  if (!Array.isArray(raw)) return [];
+  const byDay = new Map<string, PublicHoliday>();
+  for (const h of raw) {
+    if (!h || typeof h !== "object") continue;
+    const day = (h as Record<string, unknown>)["day"];
+    const name = (h as Record<string, unknown>)["name"];
+    if (
+      typeof day !== "string" ||
+      !ISO_DAY.test(day) ||
+      Number.isNaN(Date.parse(`${day}T00:00:00Z`))
+    )
+      continue;
+    if (typeof name !== "string" || !name.trim()) continue;
+    byDay.set(day, { day, name: name.trim() });
+  }
+  return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
 }
 export function parseSla(raw: unknown): SlaTargets | null {
   if (!raw || typeof raw !== "object") return null;
@@ -35,7 +65,7 @@ export function parseSla(raw: unknown): SlaTargets | null {
     committee: Number(o["committee"]),
     dueSoon: Number(o["dueSoon"]),
   };
-  return validSla(t) ? t : null;
+  return validSla(t) ? { ...t, holidays: parseHolidays(o["holidays"]) } : null;
 }
 
 // ---------- Working-day math (Riyadh) ----------
@@ -45,28 +75,43 @@ const RIYADH_OFFSET = 3 * 3_600_000;
 export const riyadhDay = (ms: number) => Math.floor((ms + RIYADH_OFFSET) / DAY);
 /** 0 = Sunday … 6 = Saturday. */
 export const weekday = (day: number) => (((day + 4) % 7) + 7) % 7;
-/** Friday and Saturday are the Saudi weekend. */
-export const isWorkingDay = (day: number) => weekday(day) !== 5 && weekday(day) !== 6;
+/** Riyadh day number for a YYYY-MM-DD calendar date. */
+export const dayNumber = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
+/** Day numbers of the listed holidays, for the working-day helpers. */
+export const holidaySet = (holidays: readonly PublicHoliday[] = []): ReadonlySet<number> =>
+  new Set(holidays.map((h) => dayNumber(h.day)));
+const NO_HOLIDAYS: ReadonlySet<number> = new Set();
+/** Friday and Saturday are the Saudi weekend; listed public holidays are off too. */
+export const isWorkingDay = (day: number, holidays: ReadonlySet<number> = NO_HOLIDAYS) =>
+  weekday(day) !== 5 && weekday(day) !== 6 && !holidays.has(day);
 /** Last millisecond of a Riyadh day, as an instant. */
 export const endOfRiyadhDay = (day: number) => (day + 1) * DAY - RIYADH_OFFSET - 1;
 
 /** Deadline `n` working days after `start`: the end of the n-th working day following the start day. */
-export function addWorkingDays(start: string | number | Date, n: number): Date {
+export function addWorkingDays(
+  start: string | number | Date,
+  n: number,
+  holidays: ReadonlySet<number> = NO_HOLIDAYS,
+): Date {
   let day = riyadhDay(new Date(start).getTime());
   let left = Math.max(0, Math.floor(n));
   if (left === 0) return new Date(endOfRiyadhDay(day));
   while (left > 0) {
     day++;
-    if (isWorkingDay(day)) left--;
+    if (isWorkingDay(day, holidays)) left--;
   }
   return new Date(endOfRiyadhDay(day));
 }
 /** Working days after today up to and including the due day (0 when due today or past). */
-export function workingDaysLeft(now: number | Date, due: number | Date): number {
+export function workingDaysLeft(
+  now: number | Date,
+  due: number | Date,
+  holidays: ReadonlySet<number> = NO_HOLIDAYS,
+): number {
   const today = riyadhDay(new Date(now).getTime());
   const end = riyadhDay(new Date(due).getTime());
   let n = 0;
-  for (let d = today + 1; d <= end; d++) if (isWorkingDay(d)) n++;
+  for (let d = today + 1; d <= end; d++) if (isWorkingDay(d, holidays)) n++;
   return n;
 }
 
@@ -75,9 +120,10 @@ export function slaChip(
   due: Date | number,
   now: Date | number = Date.now(),
   dueSoon = DEFAULT_SLA.dueSoon,
+  holidays: ReadonlySet<number> = NO_HOLIDAYS,
 ): SlaChip {
   if (new Date(now).getTime() > new Date(due).getTime()) return "overdue";
-  return workingDaysLeft(now, due) <= dueSoon ? "due_soon" : "on_track";
+  return workingDaysLeft(now, due, holidays) <= dueSoon ? "due_soon" : "on_track";
 }
 export const SLA_CHIP_LABEL: Record<SlaChip, string> = {
   on_track: "On track",
@@ -261,21 +307,22 @@ export function slaState(
 ): SlaState {
   const stage = trackStage(r);
   const enteredAt = stageEnteredAt(r, stage);
+  const off = holidaySet(sla.holidays);
   let stageDue: Date | null = null;
   let decisionDue: Date | null = null;
   if (stage === "submitted") {
-    stageDue = addWorkingDays(enteredAt, sla.submitted);
-    decisionDue = addWorkingDays(enteredAt, sla.submitted + sla.inReview);
+    stageDue = addWorkingDays(enteredAt, sla.submitted, off);
+    decisionDue = addWorkingDays(enteredAt, sla.submitted + sla.inReview, off);
   } else if (stage === "in_review") {
-    stageDue = decisionDue = addWorkingDays(enteredAt, sla.inReview);
+    stageDue = decisionDue = addWorkingDays(enteredAt, sla.inReview, off);
   } else if (stage === "committee") {
-    stageDue = decisionDue = addWorkingDays(enteredAt, sla.committee);
+    stageDue = decisionDue = addWorkingDays(enteredAt, sla.committee, off);
   }
   const chip =
     stage === "changes_requested"
       ? "waiting"
       : stageDue
-        ? slaChip(stageDue, now, sla.dueSoon)
+        ? slaChip(stageDue, now, sla.dueSoon, off)
         : null;
   return { stage, enteredAt, stageDue, decisionDue, chip };
 }

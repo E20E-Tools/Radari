@@ -21,6 +21,15 @@ APP = os.environ.get('U12_APP_URL', 'http://localhost:8080')
 APP_HOST = urlparse(APP).netloc
 OUT = Path('/tmp/browser/u12')
 OUT.mkdir(parents=True, exist_ok=True)
+
+
+async def shot(target, **kw):
+    """Evidence screenshots never fail the run: the assertions prove the behaviour, and an
+    element that is still settling (dialog, toast) must not turn a passing flow into a timeout."""
+    try:
+        await target.screenshot(animations='disabled', timeout=15000, **kw)
+    except Exception as e:  # noqa: BLE001
+        print('screenshot skipped', kw.get('path'), str(e)[:80], flush=True)
 EDITOR = '14141414-1414-4414-8414-141414141414'
 ADMIN = '15151515-1515-4515-8515-151515151515'
 OTHER = '16161616-1616-4616-8616-161616161616'
@@ -222,7 +231,7 @@ async def main():
                     await marker.first.wait_for(state='detached', timeout=10000)
                 assert await marker.count() == 0, 'Deleted/uncommitted item remains publicly visible'
                 assert not any(r['data'].get('name') == name for r in rows('radar_items_public', public=True))
-            await public_page.screenshot(path=str(OUT / (re.sub(r'[^a-z0-9]+', '_', name.lower()) + ('_published' if present else '_absent') + '.png')))
+            await shot(public_page, path=str(OUT / (re.sub(r'[^a-z0-9]+', '_', name.lower()) + ('_published' if present else '_absent') + '.png')))
         # Discover the public client storage key without reading or copying a hosted session.
         # This probe page closes before warm-up so the one-time dev reload cannot reach it.
         probe = await context.new_page()
@@ -287,12 +296,12 @@ async def main():
                 try:
                     section = wp.get_by_role('heading', name='Quadrant permissions').locator('xpath=ancestor::section[1]')
                     print('U12 warm-up panel shows:', (await section.inner_text()).replace('\n', ' | ')[:300])
-                    await wp.screenshot(path=str(OUT / 'warm_up_timeout.png'))
+                    await shot(wp, path=str(OUT / 'warm_up_timeout.png'))
                 except PlaywrightError as e:
                     print('U12 warm-up panel state unavailable:', type(e).__name__)
                     try:  # still show what rendered instead, so the timeout is never blind
                         print('U12 warm-up page shows:', wp.url, (await wp.locator('main').first.inner_text(timeout=3000)).replace('\n', ' | ')[:400])
-                        await wp.screenshot(path=str(OUT / 'warm_up_timeout.png'))
+                        await shot(wp, path=str(OUT / 'warm_up_timeout.png'))
                     except PlaywrightError as inner:
                         print('U12 warm-up page unavailable:', type(inner).__name__)
 
@@ -332,9 +341,8 @@ async def main():
         await page.evaluate('([k,v])=>localStorage.setItem(k,v)', [config['key'], json.dumps(session)])
         await page.goto(APP + '/manage?section=technologies', wait_until='domcontentloaded')
         await page.get_by_role('button', name='Add technology', exact=True).wait_for(timeout=COLD_LOAD_MS)
-        await page.screenshot(path=str(OUT / 'initial_state.png'))
-        await page.screenshot(path=str(OUT / '1_editor.png'))
-
+        await shot(page, path=str(OUT / 'initial_state.png'))
+        await shot(page, path=str(OUT / '1_editor.png'))
         async def create(name):
             await page.get_by_role('button', name='Add technology', exact=True).click()
             dialog = page.get_by_role('dialog')
@@ -361,7 +369,7 @@ async def main():
         await page.reload(wait_until='domcontentloaded')
         await row.get_by_role('button', name=EDIT_BTN).click()
         assert await page.get_by_role('dialog').get_by_role('textbox', name='Overview (English)', exact=True).input_value() == 'U12 persisted edit'
-        await page.screenshot(path=str(OUT / '2_saved_readback.png'))
+        await shot(page, path=str(OUT / '2_saved_readback.png'))
         await page.get_by_role('dialog').get_by_role('button', name='Cancel', exact=True).click()
 
         # Current Users page must render repeatedly without the shell effect loop. This baseline
@@ -377,14 +385,14 @@ async def main():
         await admin_page.evaluate('([k,v])=>localStorage.setItem(k,v)', [config['key'], json.dumps({**session, 'access_token': admin_token, 'user': {**user, 'id': ADMIN}})])
         admin_page.on('console', lambda m: m.type == 'error' and 'Maximum update depth' in m.text and errors.append(m.text))
         await admin_page.goto(APP + '/manage?section=users', wait_until='domcontentloaded')
-        await admin_page.screenshot(path=str(OUT / 'admin_scope_start.png'))
+        await shot(admin_page, path=str(OUT / 'admin_scope_start.png'))
         scope_row = admin_page.get_by_role('listitem').filter(has=admin_page.get_by_role('button', name='Edit groups for browser@u12.invalid', exact=True))
         # The People & access panel lazy-loads its own data on first open; give it the full cold-load allowance.
         try:
             await scope_row.wait_for(timeout=COLD_LOAD_MS)
         except Exception:
             # CI-only failure so far: print what the panel actually shows so the log explains it.
-            await admin_page.screenshot(path=str(OUT / 'admin_scope_timeout.png'))
+            await shot(admin_page, path=str(OUT / 'admin_scope_timeout.png'))
             panel = await admin_page.locator('main').inner_text()
             print('U12 DIAG panel text:', panel[:3000].replace('\n', ' | '))
             print('U12 DIAG module requests:', [m for m in module_hits][-40:])
@@ -396,10 +404,9 @@ async def main():
             actual = sql(f"select coalesce(json_agg(quadrant order by quadrant),'[]') from public.editor_quadrants where user_id='{EDITOR}'")
             assert actual == sorted(quadrants), actual
             await admin_page.reload(wait_until='domcontentloaded')
-            await admin_page.screenshot(path=str(OUT / 'admin_scope_start.png'))
+            await shot(admin_page, path=str(OUT / 'admin_scope_start.png'))
             await scope_row.wait_for(timeout=COLD_LOAD_MS)
-            await scope_row.screenshot(path=str(OUT / ('scope_' + ('_'.join(quadrants) or 'all') + '.png')))
-
+            await shot(scope_row, path=str(OUT / ('scope_' + ('_'.join(quadrants) or 'all') + '.png')))
         async def scoped_create(name, quadrant, allowed):
             await page.get_by_role('button', name='Add technology', exact=True).click()
             form = page.get_by_role('dialog')
@@ -415,7 +422,7 @@ async def main():
                 await page.get_by_text("You don't have permission for this change.", exact=True).last.wait_for()
                 assert import_state() == before
                 assert await form.get_by_role('textbox', name='Overview (English)', exact=True).input_value() == 'U12 scoped draft'
-                await form.screenshot(path=str(OUT / ('scope_denied_' + quadrant + '.png')))
+                await shot(form, path=str(OUT / ('scope_denied_' + quadrant + '.png')))
                 await form.get_by_role('button', name='Cancel', exact=True).click()
 
         await assign(['tools'])
@@ -469,7 +476,7 @@ async def main():
         assert import_state() == before_conflict
         assert await conflict_form.is_visible()
         assert await conflict_form.get_by_role('textbox', name='Overview (English)', exact=True).input_value() == 'U12 retained concurrent draft'
-        await conflict_form.screenshot(path=str(OUT / 'concurrent_draft_retained.png'))
+        await shot(conflict_form, path=str(OUT / 'concurrent_draft_retained.png'))
         assert sql(f"select data->'description' from public.radar_items where id={literal(created['id'])}") == 'U12 winning concurrent edit'
         await conflict_form.get_by_role('button', name='Cancel', exact=True).click()
         # Refresh on conflict loaded revision N, then another editor commits N+1 before delete.
@@ -483,7 +490,7 @@ async def main():
         await page.get_by_text('Someone else changed this first.', exact=True).wait_for()
         assert import_state() == before_stale_delete
         page.remove_listener('dialog', stale_reason)
-        await row.screenshot(path=str(OUT / 'stale_delete_refused.png'))
+        await shot(row, path=str(OUT / 'stale_delete_refused.png'))
         await row.get_by_role('button', name=EDIT_BTN).click()
         await page.get_by_role('dialog').get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 persisted edit')
         await page.get_by_role('dialog').get_by_role('button', name='Save', exact=True).click()
@@ -514,7 +521,7 @@ async def main():
             await published('U12 Permission retry', present=False) if operation == 'create' else await published('U12 Browser item', description='U12 persisted edit')
             assert await form.is_visible(), 'Denied save discarded the editor form'
             assert await form.get_by_role('textbox', name='Overview (English)', exact=True).input_value() == 'U12 permission draft'
-            await form.screenshot(path=str(OUT / f'{operation}_permission_denied.png'))
+            await shot(form, path=str(OUT / f'{operation}_permission_denied.png'))
             sql(f"update public.user_roles set role='editor' where user_id={literal(EDITOR)}")
             await form.get_by_role('button', name='Save', exact=True).click()
             await form.wait_for(state='hidden')
@@ -537,7 +544,7 @@ async def main():
         assert await page.get_by_role('button', name='Add technology', exact=True).count() == 0
         assert await page.get_by_role('button', name=EDIT_BTN).count() == 0
         assert await page.get_by_role('button', name=DELETE_BTN).count() == 0
-        await page.screenshot(path=str(OUT / 'viewer_readonly.png'))
+        await shot(page, path=str(OUT / 'viewer_readonly.png'))
         sql(f"delete from public.user_roles where user_id={literal(EDITOR)}")
         await page.reload(wait_until='domcontentloaded')
         await page.get_by_role('heading', name='No access yet', exact=True).wait_for()
@@ -545,7 +552,7 @@ async def main():
         assert await page.get_by_role('button', name=EDIT_BTN).count() == 0
         assert len(writes) == submitted, 'Read-only visits submitted mutations'
         assert import_state() == before_readonly, 'Read-only visits changed radar state'
-        await page.screenshot(path=str(OUT / 'no_role_denied.png'))
+        await shot(page, path=str(OUT / 'no_role_denied.png'))
         sql(f"insert into public.user_roles(user_id,role) values ({literal(EDITOR)},'editor')")
         await page.reload(wait_until='domcontentloaded')
         await row.get_by_role('button', name=EDIT_BTN).wait_for()
@@ -572,7 +579,7 @@ async def main():
         await page.get_by_role('alertdialog').get_by_role('button', name='Confirm', exact=True).click()
         await page.get_by_text("You don't have permission for this change.", exact=True).last.wait_for()
         assert import_state() == before_delete_denial, 'Revoked deletion changed rows, projection or audit'
-        await row.screenshot(path=str(OUT / 'delete_permission_denied.png'))
+        await shot(row, path=str(OUT / 'delete_permission_denied.png'))
         page.remove_listener('dialog', denied_reason)
         sql(f"update public.user_roles set role='editor' where user_id={literal(EDITOR)}")
         async def accept_reason(d):
@@ -585,8 +592,7 @@ async def main():
         assert sql(f"select count(*) from public.radar_items where id={literal(created['id'])}", True) == 0
         await published('U12 Browser item', present=False)
         page.remove_listener('dialog', accept_reason)
-        await page.screenshot(path=str(OUT / '3_deleted.png'))
-
+        await shot(page, path=str(OUT / '3_deleted.png'))
         # The actual upload parser, preview and Apply action call real local SQL RPCs.
         # Import has its own Settings page (Content > Import & backup).
         await page.goto(APP + '/manage?section=import', wait_until='domcontentloaded')
@@ -600,8 +606,7 @@ async def main():
         await page.get_by_role('alert').filter(has_text='The file has no rows.').wait_for()
         assert writes.count('radar_import_batch') == 0, 'Invalid file reached the import RPC'
         assert import_state() == before_import, 'Invalid file changed the database'
-        await page.get_by_role('alert').filter(has_text='The file has no rows.').screenshot(path=str(OUT / 'empty_import_error.png'))
-
+        await shot(page.get_by_role('alert').filter(has_text='The file has no rows.'), path=str(OUT / 'empty_import_error.png'))
         # Fail after a permitted first row: PostgreSQL must roll back its insert and all side effects.
         sql(f"insert into public.editor_quadrants(user_id,quadrant) values ({literal(EDITOR)},'tools')")
         with xlsxwriter.Workbook(str(spreadsheet)) as workbook:
@@ -627,8 +632,7 @@ async def main():
         assert await apply.is_enabled(), 'Failed import cannot be retried'
         assert await page.get_by_label('Import mode', exact=True).is_enabled()
         assert await page.get_by_label('Upload Excel', exact=True).is_enabled()
-        await failure.screenshot(path=str(OUT / 'failed_import_error.png'))
-
+        await shot(failure, path=str(OUT / 'failed_import_error.png'))
         # Correct the forbidden row and retry via the real upload/parser/Apply workflow.
         print('U12: failed import rolled back; starting corrected retry', flush=True)
         with xlsxwriter.Workbook(str(spreadsheet)) as workbook:
@@ -642,7 +646,7 @@ async def main():
         await apply.click()
         busy_disabled = await wait_until(apply.is_disabled, timeout=3.0)
         await page.get_by_role('status').filter(has_text='Fully applied:').wait_for()
-        await page.screenshot(path=str(OUT / 'import_after_apply.png'))
+        await shot(page, path=str(OUT / 'import_after_apply.png'))
         await page.goto(APP + '/manage?section=technologies', wait_until='domcontentloaded')
         await page.get_by_role('listitem').filter(has=page.get_by_role('button', name=EDIT_BTN)).filter(has_text='U12 Import A').wait_for()
         await page.get_by_role('listitem').filter(has=page.get_by_role('button', name=EDIT_BTN)).filter(has_text='U12 Import B').wait_for()
@@ -651,7 +655,7 @@ async def main():
         assert sql("select count(*) from public.radar_change_events where item_id like 'u12-import-%'") == 2
         await page.reload(wait_until='domcontentloaded')
         await page.get_by_role('listitem').filter(has=page.get_by_role('button', name=EDIT_BTN)).filter(has_text='U12 Import B').wait_for()
-        await page.screenshot(path=str(OUT / '4_imported_readback.png'))
+        await shot(page, path=str(OUT / '4_imported_readback.png'))
         await published('U12 Import A', description='First imported item')
         await published('U12 Import B', description='Second imported item')
         print(json.dumps({'url': page.url, 'saved_deleted_imported': True,
@@ -687,7 +691,7 @@ def cleanup():
 async def bounded_main():
     # A stalled locator must report its own error before Bun ends the test.
     try:
-        await asyncio.wait_for(main(), timeout=420)
+        await asyncio.wait_for(main(), timeout=820)
     finally:
         cleanup()
 

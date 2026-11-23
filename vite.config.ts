@@ -12,6 +12,13 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
+// Vercel Cron for the weekly AI trends report (src/lib/ai-trends-job.ts TRENDS_SCHEDULE: Monday
+// 05:17 UTC = 08:17 Riyadh). Added only when CRON_SECRET exists in the build environment, so the
+// job is never called without its bearer secret. A call still does nothing while the "ai_trends"
+// service or weekly admission is off.
+const TRENDS_CRON = { path: "/api/public/jobs/ai-trends", schedule: "17 5 * * 1" };
+const vercelCrons = process.env["CRON_SECRET"] ? [TRENDS_CRON] : [];
+
 // Opaque per-build identifier for the new-version notice (src/lib/build-id.ts); not sensitive.
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -29,7 +36,9 @@ export default defineConfig(({ command }) => ({
         client: { files: ["**/server/**"], specifiers: ["server-only"] },
       },
     }),
-    ...(command === "build" ? [nitro()] : []),
+    ...(command === "build"
+      ? [nitro({ vercel: { config: { version: 3, crons: vercelCrons } } })]
+      : []),
     viteReact(),
   ],
   css: { transformer: "lightningcss" },

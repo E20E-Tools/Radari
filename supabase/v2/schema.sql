@@ -4431,7 +4431,7 @@ BEGIN
  SELECT * INTO cfg FROM public.evaluation_reminder_settings WHERE id;
  IF NOT cfg.delivery_released THEN RETURN jsonb_build_object('skipped','live_delivery_hold'); END IF;
  first_day:=date_trunc('month',today)::date;
- WHILE extract(isodow FROM first_day) IN (5,6) LOOP first_day:=first_day+1; END LOOP;
+ WHILE NOT public.is_working_day(first_day) LOOP first_day:=first_day+1; END LOOP;
  IF today<>first_day THEN RETURN jsonb_build_object('skipped','not_first_working_day'); END IF;
  PERFORM pg_advisory_xact_lock(hashtext('evaluation:'||month_key));
  IF EXISTS(SELECT 1 FROM public.evaluation_reminder_runs WHERE month=month_key) THEN RETURN jsonb_build_object('skipped','already_run'); END IF;
@@ -7540,7 +7540,9 @@ BEGIN
  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
  IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RETURN NULL; END IF;
  SELECT * INTO s FROM public.request_tracking_settings WHERE id;
- RETURN jsonb_build_object('submitted',s.sla_submitted,'inReview',s.sla_in_review,'committee',s.sla_committee,'dueSoon',s.due_soon_days);
+ RETURN jsonb_build_object('submitted',s.sla_submitted,'inReview',s.sla_in_review,'committee',s.sla_committee,'dueSoon',s.due_soon_days,
+  'holidays', coalesce((SELECT jsonb_agg(jsonb_build_object('day',to_char(h.day,'YYYY-MM-DD'),'name',h.name) ORDER BY h.day)
+                        FROM public.public_holidays h), '[]'::jsonb));
 END $function$
 ;
 
@@ -9080,7 +9082,7 @@ BEGIN
  IF NOT public.feature_enabled('tech_feedback_summary') THEN RETURN jsonb_build_object('skipped','feature_disabled'); END IF;
  IF NOT coalesce((SELECT summary_delivery_released FROM public.tech_feedback_settings WHERE id),false) THEN RETURN jsonb_build_object('skipped','live_delivery_hold'); END IF;
  first_day := date_trunc('month', today)::date;
- WHILE extract(isodow FROM first_day) IN (5,6) LOOP first_day := first_day + 1; END LOOP;
+ WHILE NOT public.is_working_day(first_day) LOOP first_day := first_day + 1; END LOOP;
  IF today <> first_day THEN RETURN jsonb_build_object('skipped','not_first_working_day'); END IF;
  PERFORM pg_advisory_xact_lock(hashtext('feedback-summary:'||month_key));
  IF EXISTS (SELECT 1 FROM public.tech_feedback_summary_runs WHERE month=month_key) THEN RETURN jsonb_build_object('skipped','already_run'); END IF;
@@ -12448,6 +12450,76 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.feature_flags;
 CREATE SCHEMA IF NOT EXISTS drizzle; CREATE TABLE IF NOT EXISTS drizzle.__drizzle_migrations (id serial PRIMARY KEY, hash text NOT NULL, created_at bigint);
 
 INSERT INTO drizzle.__drizzle_migrations(id, hash, created_at) VALUES (1,'6ee9a98edf4ed09bb0f93aa8000724a2f0ebeab87493d991b14cbea867990bf6',1792662036408),(2,'8d652f2fecadb2687f52c20d8dc2773c0dc279226ba72f984b8812444936619c',1792670053281),(3,'4f701626425c85441d7b4b7b095293f47dbe5ab0146848098758a984b13002c9',1792693884704),(4,'1588f8428fa97f14c09de54f802f54b8d99d978f5e1c494274d01f5c573515f0',1792694663776),(5,'4e002175eb078a2d49513e64877c42290c313f60f6ca7217efad074cf6c0bdc6',1793308386135),(6,'6294abeeb186a00c00ac4f1b4f0f4c69aaa75fc9021e75d74f6e136eda4ca59d',1793309903950),(7,'4d188184a596288362564f3dd184742a4b925ceaf7c009be3a87e487a867deda',1793309910716),(8,'ff38a1bd9ad8b7ea4229dc3dfdebbcf6f21223db019bf07be74ad9e128ce9a61',1793309949063),(9,'6ef1e7c5c81b0b7978e56213fdc862fd813bff804143574d1e0f2dce2dd47b16',1793310121187),(10,'2756cc0411ee94c4447c2c2d9350b0284f3d12f83031508c51e4ddaf5082fb38',1793310610062),(11,'df993ae61f9af6c529f7bb09b371d9a420bdd46e0c5fef23498509524d980a75',1793310796277),(12,'d5f7af450132c2d9b39b02df9c2b0bca1a028d9f9122f24266901669077cc5a4',1793311174417),(13,'4ac3107eb7fc3246995779595d6b3bf888f98c738794fb4ba121bd4dc65c0e36',1793311749325),(14,'be02a74a078233d0523a0ba21b5877c896b7180e6bc2f89aab5d344faf84c2a4',1793311785138),(15,'142588728b80f08f2faad0caf7c20dfa36b609b18f2a8a5811bcf098ea1bea35',1793312106462),(16,'6ffa3539289b7dd2a92e2583aa9c7348955dcc7dc9649d05cb0a58e9fbf1ad2d',1793312273404),(17,'c672596a150901283a1fc4818c3e5503cd83744f66bbbdd57d9dc0796432d226',1793312925760),(18,'ecebb990f7621f89810befcc50a20390bff0a2df4a5e1a7b2bcc83191a833026',1793312946660),(19,'3506c6a9dfa383f4e8c73ca1c652d487b9494ffd8f5ebfac088534129fcfd1fa',1793313276767),(20,'9bbdd1fc97b992bde66c1222680cc7020f7ca2c6e26244b8c570e815ad4663bd',1793313951572),(21,'8c607f97ead51c2cbc36a92ebe1db90f7c1b6ba999448ee866c0870356718e2e',1793313979815),(22,'8aee6065471c80730631bab5a975e93ced346d78f82fd3166e1aeb9b5305ca32',1793314042775),(23,'7abe48d4984ba780e44a4f678f8081b9d6801bcb47b4ecc265267310288703ef',1793314162655),(24,'d33c1660492da19f31502678a20830e886f456120394bf7f6cc82c5a08cd82fe',1793314561441),(25,'05f7ce24835af6b472a22ffb4d73c460e3213ce81848c5df4353e3e6afa6e6fe',1793315068924),(26,'e46e21ae21f5b4a1eae4457cbd76512ce99917741f85bfa737edf2cd96f94570',1793316020216),(27,'47ecac2ab20ce0dac596788bddd51fb6b70a80218fb88f5b1859aaa160c8ef7f',1793354091530),(28,'302df5e9a19fea2fe0e91fdcda2ee1ecebe3d4b423e91444083ce388c396d775',1793354386498),(29,'a5ada298ac90da9a209d013e19d536a713f34aaa84dd5f4987ad1cd1d2b97259',1793354485821),(30,'b1c743b09a146740de751696b95fe8654d46821c60baf30cca5297cd4f82b930',1793357155789),(31,'2188a4b85a5245d9a078ae3a72b8f05ee4fc0ab0fb7af423c6bd869a25229f2d',1793381219547),(32,'bdf77820c7ec6fa2500d936bb358213f42a45acf30ad42ac2686bc72a175c74b',1793395310733),(33,'4dfd38104739f1184d7c2d03f4b1224d59b8a59515936a5d7fc3ef9a1930b332',1793396833153),(34,'e18644ef89362dc8991d4ea512042c0da10a051f74e1a4247691f6e0aa1ec6bb',1793397439930),(35,'2843fb58ec3fd57ab46f1910bd2400284a5b55b485cb8bb0475e86b7a4fa8354',1793401525439),(36,'2ed482910c34eaf16c72491e0b49fcedaf54bc87c85687be9ca9da92aa04c415',1793401754866),(37,'8783930fcf3608543c4ba69934c63cdc6ea000a50dad8d44d3667cd8382c88e6',1793401845862),(38,'bdb0adb2d58871ee64944b9b119d9c73c4a16d730bb33424b9601e427c63e8e4',1793436864423),(39,'b61f9fb875d8fc5f31c47fcf486c58c25d5bc07b20a4238b1d4de13b0c9616d1',1793444961572),(40,'1f1780072212c10c4de68aa88de8d3b9955f54ab7c35493cadd7b7931b71fcc5',1793449624793),(41,'d2bf99a3ef088247af572243218cdb826ac24aad7187941194bce60dacbf70bb',1793475028781),(42,'557336b2d01b5b5952f173ac8a7c97a9f5bbe2f35c77c1cf2e8e1c3165333da6',1793483522541),(43,'11cc189e4104553a0a48f378bff2e74ac81dce94bca2f38c41c39c2a867124f5',1793483904020),(44,'170eeaa2c0dff06c1e4832adbd12148de32a3d7a24cb0e4d6a50a658d71485b4',1793483943149),(45,'0620179d8134fbd07215ea217ec1df649afebc321d5d9b3626fb0ebed1409576',1793484047185),(46,'e4763fbd7a7abe894a85479416ca84f86d61ba3889729bcc949774e3746501f2',1793485398423),(47,'778e1a280b5fee2004cde0667adb2cb84a92971b0619d41830bc89367d7f1c1f',1793486799218),(48,'f78f5c98e48985d10f040fd4fb875a670b47a9703f07a442bb5cb86726900034',1793487320864),(49,'65c720f74fdc4831668617b09768644608a1acbc3cdf4b999abc72bbea20a191',1793519480003),(50,'cd4b7c37d4d7d2e9776b322e2c0818ee464d4bb023ec3892231046c4a2bdc268',1793532084751),(51,'0c51a913acf14c2a98eb47aa21e6f782372b27cfb68d0dc01e5aec1176817813',1793532154807),(52,'a222809663ad8305a5413bbcb8ef8911cc2b087a8da669851c14fdcd41cc36a5',1793532410892),(53,'dc4d6a86236bb66c8bfd0834cbe883313f02a0e83feafc3b2cab88a4405ed266',1793533104779),(54,'347566f70f4a2fde5ce301b483fbfa53b0a547c04f63a8634f5aad944439a84d',1793535019309),(55,'2538712f140088bca8163917658a62496853dd05ba64813adaf62a8b828053bd',1793535868089),(56,'0b715fd4acf9e25cc18eb6f9456e5e0c623f4da5788f2cf92ce9d95c2c35dfa1',1793538302002),(57,'9a3652fa669948792fea5d2dee8ef63e4eef1e81e55ee59ffccaa718ac051192',1793538421146),(58,'24cfed2c6f021bb1cf33f0bb5402a0706e839f9a228a079585ecba16438c4b33',1793539409938),(59,'3907b36ea59343498aa7dbfcb87ea96b247dc872d261b6b89d47b821ea6becd7',1793539844976),(60,'efa7dbfefd8e51af188df98fba497a7a17d0dc2f10dbb48d2e5e6e85126e1193',1793547031643),(61,'dde901853a6ebded78795dbb3e05ecadceb11de5e642ab1a27a13fd3058a98c5',1793548955819),(62,'27225593c9833cbcab09572a4812b90cf0d6dc83ae68b5c5e460efe6f1f8379d',1793731732554),(63,'58f420729489cfc99729636e71bce5b7f634120ee58b9cfefd0f06899b4f6906',1793734412459),(64,'e9f58d7591f6d61d2435b7dce509d921fcd849b439f65cca1311547e2646d704',1793734575124),(65,'963d1777f1dfc2e8ed9260f6e3556c829d1f76a7101ac938589671688058efa7',1793735247226),(66,'ac74eb1ce36429682e067bd58f3593e2c1a9ee9b02f85285985854ade753082a',1793740462154),(67,'6fa205f8d1fa9374e7d37c2006c2237c59c8af97aa501c477281a1cf2d4a1dc1',1793782853359),(68,'042a84d2c31f4cbf1d4ba9580ff0000b80d2d3e0df991d0565f0fe9a0a2037fc',1793785898917),(69,'e7fe72c4b408680a92739df70f7a5b67161403bc96d0ce18b45a5f80c9dfb643',1793786418339),(70,'0fb7e35b3b52ecdeb34adc390b4d26f800607e668efe3d0f47e807bd3ef73948',1793786707443),(71,'7677ac9010a05ad5d89f73d90e0e92837f6ba625f1b79a6b460ce6df7eec8354',1793790656111),(72,'3d7a98b0a9b51858205ca01a99b499bcc369e72442f5b663a2138435ae234884',1793792365244),(73,'ca5fdaaeec5643684f6ff8df1cccfcb56df837c2940e240893991e13f9dd5cc6',1793801074383),(74,'86861304ea5d0b7af8ff25927128fc4b7d3771e72da304f691f03db649ffa274',1793801283427),(75,'7510c3e19ec43a260404ac51bb5f3b866ad4fd8ef22e7039b1967eab5d7319da',1793808901101),(76,'fdaaa7c064d553faf25f27dd52614ab934b6ac3275443b3556f3137ff092da01',1793917195515),(77,'3799f36828f38456a839bead441a0e520246e6ef9497e04794d93afa0c55b1f9',1793950277532),(78,'b3307c9b1eaf25cf428c0ec7d8eb1d19098f0ed5252d7e9c147c11673e9769b1',1793959304235),(79,'a3613553aab6a3a9804ea312517706c0e1533f1256d86eb96fff06e6c860b945',1793959670057),(80,'5da7910806001475083e05dc026491eb06b4f07a485a9415488f7660157da5fd',1793960906298),(81,'52e0aa4e7f826e34597e86490b55a12aa5ac4d66fa5719bbb1fb5067906830ee',1793962281122),(82,'d96bf2da4e509c9f1608467b754a8a63fc6dc4a481b91b8e6063606dce5fe63a',1793964420003),(83,'b5905a3ebfe44d0d71261eebf048b5d16ee8c84c2f3860c2ce1fb45fe09b940f',1793970211320),(84,'49ef5c97b8c410e736473ec9554c12906576034fe59a66e4ac1bb98223abf355',1793973129679),(85,'6412c3a9d7ee7a1818fc60b541f29a9fde17ea11cb14ac6c665fbdcfd7fdd62c',1793973183610),(86,'0d0ffc667027fecebc9b1f0a0b3e57e9093d008fa35737acc3e16efff6243241',1793983444136),(87,'beb57ebb82d11d2263b7d3681dbac4d16d36667e23347cc59fb0aa749cbd9d2a',1793983527596),(88,'42e4fe2853999160d906badf9f931769c80308ac47d537f87629ac425ab4f26c',1793983828236),(89,'6a5736c74310dca6610ad07e297737af9f736a2bb751f97a5deb1fff06e68806',1793997009109),(90,'155276215e39b1548419f8b4edfcb033b21eab10cabcee75ff20490d6a455ed2',1794001306336),(91,'b5840aabc74a382bb50afa1c864b57b5ef44f5b5c909dc2dc8d280deb5024935',1794001814185),(92,'e71778592160ce4583db0ccd485898b4f132e5e1cae90cdd7f1e0a8ff7e8e0f6',1794304551590),(93,'ceef0377a1f6ebc7ea0f11cb1806a887ad1e7a7fe9c715e0ab012427790625f3',1794318828451),(94,'d1cf08fb40d4a507bb8706340a05254572051744b9aba3ddc6b0ec9c1932b865',1794341299324),(95,'42f5f5dd90d359e425676131f912f807c46c39ef994d321ea01e901f059779e0',1794343700417),(96,'17750c8616de458fe7d9590c942aeb56df524ab53aa3c6110cc4f145ca6b5733',1794388647814),(97,'af7d1f1d3b5f4eed3fd1e3923f4ea3bc13f2bd0a739df07716be8d8b4a6359b4',1794399947409),(98,'d7212974ac2a4e5a06ea8fbcecddd597bf06d5681452b256ea694ec8270284b2',1794401429089),(99,'05066879ac61db2be7ff04419e4fcdc5a9bbc6219487fde777d48b365b352ae5',1794431763271),(100,'ef1cec7f0be7c3831db1ba37227ea00b78c7ae5970c6b9853651b3008ba83ee4',1794482340094),(101,'7551cf6f0015dd7104b1f41fb3a94cb638c35cff207aa2aa7a5126877d6e9be8',1794482483551),(102,'63e17bf897f0189113c9fd38da16ff8e287f6ded7b21c39da301b70e502361f5',1794484778255),(103,'a7b65caf98207568c99fcb13585551a4964735542c86de5be787d40e6deb8468',1794499230727),(104,'f554ef4d9ba6e89c20ce749967a6aabc91f0e408ab25480f67722171ba089045',1794605064859),(105,'0680c5aa1f276094700b2a337d47f052e832ee047cfc0a7f0fad9b9768160530',1794606452529),(106,'322468ac95650a95f839b2b4dbc6478e8c1c554a17e3d01f6f897e9b4f7c3116',1794614975699),(107,'d13f1b557cbd620cd676b4a53d200c0c6cd182d806d362b7b83979c1968f7ba4',1794618715971),(108,'71432ae71ed3c28f94c4304ffe0caf271a352d76cd996bb1fb1e29b0f9284adf',1794651965792),(109,'7407f05876aa3f307536af81f1fa3857b510c367cff16fc1e9e62b374105024f',1794662667713),(110,'99e65ba9f9e6c2880b30ff80121d25786c999ce294e787a40fe835ef2b83ee5f',1794665576872),(111,'91e2c5aa59a1b90c464701e870d44d6592bc3b327cbcaf80ca91037ed0a2362f',1794665754125),(112,'81efc740cf72509bb080c4ec89957af7de0d80a7f20d8ca742a1c1598da46117',1794671163447),(113,'1f88634f6be50d7c4ba4ea532e0e746e8b39f723526ba59d3046f00667489c34',1794676233738),(114,'33e5adacfd5ebc698c3d81da0caeafc3899e8b7051b6aead206670ebbb2b3793',1794679024941),(115,'a883bccdcd5a1006b5473530ccef2db38f77ecc376f8e54356bfac4c09c202ee',1794751388172),(116,'e69937e84613de407034950690ebe868e7c3e76a1d3deddd341bda2502594dd1',1794944581708),(117,'c1878863addb899b8d71a8dd10277a1b8ee417eb3d0ff556b7a52a5e857c6f56',1794948650119),(118,'a651aeebbcf1acfc8d6b4760ae02d9d9f5327f293c9d484b20433431a81d776a',1794948654937),(119,'d140261384d39321acae4f2397126a82c3bd8855cd65250ce3485333f2ba5e2c',1794950094616),(120,'e651915eba46dc6d720e105853bf60a445a98416726e3e105bd9737911f606af',1794988557885),(121,'a1671f077637d38dc6486d01ed6bb7a3ad75af8ac9ab86e01407ff6c69632ac9',1794989325231),(122,'62bcb432977ba75cd36f0ad37b4d51d82a500c04cfae4095ca7243a939f79a5a',1794991177397); SELECT setval('drizzle.__drizzle_migrations_id_seq', (SELECT max(id) FROM drizzle.__drizzle_migrations));
+
+-- Public holidays (migration 0139): non-working days for targets and monthly jobs.
+CREATE TABLE public.public_holidays (
+  day date PRIMARY KEY,
+  name text NOT NULL CHECK (char_length(btrim(name)) BETWEEN 1 AND 80),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  created_by uuid
+);
+COMMENT ON TABLE public.public_holidays IS 'Official public holidays (non-working days) for working-day targets and monthly jobs.';
+REVOKE ALL ON public.public_holidays FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.public_holidays TO service_role;
+ALTER TABLE public.public_holidays ENABLE ROW LEVEL SECURITY;
+
+INSERT INTO public.public_holidays(day, name) VALUES
+ ('2026-02-22', 'Founding Day'),
+ ('2026-03-19', 'Eid al-Fitr'), ('2026-03-20', 'Eid al-Fitr'), ('2026-03-21', 'Eid al-Fitr'), ('2026-03-22', 'Eid al-Fitr'),
+ ('2026-05-26', 'Eid al-Adha'), ('2026-05-27', 'Eid al-Adha'), ('2026-05-28', 'Eid al-Adha'), ('2026-05-29', 'Eid al-Adha'),
+ ('2026-09-23', 'National Day'),
+ ('2027-02-22', 'Founding Day'),
+ ('2027-03-09', 'Eid al-Fitr'), ('2027-03-10', 'Eid al-Fitr'), ('2027-03-11', 'Eid al-Fitr'), ('2027-03-12', 'Eid al-Fitr'),
+ ('2027-05-15', 'Eid al-Adha'), ('2027-05-16', 'Eid al-Adha'), ('2027-05-17', 'Eid al-Adha'), ('2027-05-18', 'Eid al-Adha'),
+ ('2027-09-23', 'National Day')
+ON CONFLICT (day) DO NOTHING;
+
+-- Sunday–Thursday and not a listed holiday.
+CREATE OR REPLACE FUNCTION public.is_working_day(_d date)
+ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $$
+  SELECT extract(isodow FROM _d) NOT IN (5, 6)
+     AND NOT EXISTS (SELECT 1 FROM public.public_holidays h WHERE h.day = _d)
+$$;
+REVOKE ALL ON FUNCTION public.is_working_day(date) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.is_working_day(date) TO service_role;
+
+-- Admin-only add/rename and remove; same role, MFA and feature checks as the targets, audited.
+CREATE OR REPLACE FUNCTION public.public_holiday_save(_day date, _name text)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF coalesce((SELECT (value->>'requireAdminMfa')::boolean FROM public.radar_config WHERE key='settings'),false) AND coalesce(auth.jwt()->>'aal','')<>'aal2' THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+ IF _day IS NULL OR _day NOT BETWEEN DATE '2020-01-01' AND DATE '2100-12-31'
+    OR _name IS NULL OR char_length(btrim(_name)) NOT BETWEEN 1 AND 80 THEN
+  RAISE EXCEPTION 'invalid_holiday';
+ END IF;
+ INSERT INTO public.public_holidays(day, name, created_by) VALUES (_day, btrim(_name), auth.uid())
+ ON CONFLICT (day) DO UPDATE SET name = excluded.name;
+ PERFORM public.audit_record(auth.uid(),'public_holiday.save','public_holidays','success', to_char(_day,'YYYY-MM-DD')||' '||btrim(_name));
+ RETURN public.request_sla_get();
+END $function$;
+REVOKE ALL ON FUNCTION public.public_holiday_save(date, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.public_holiday_save(date, text) TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.public_holiday_remove(_day date)
+ RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+ IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF coalesce((SELECT (value->>'requireAdminMfa')::boolean FROM public.radar_config WHERE key='settings'),false) AND coalesce(auth.jwt()->>'aal','')<>'aal2' THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('request_sla', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+ DELETE FROM public.public_holidays WHERE day = _day;
+ IF FOUND THEN
+  PERFORM public.audit_record(auth.uid(),'public_holiday.remove','public_holidays','success', to_char(_day,'YYYY-MM-DD'));
+ END IF;
+ RETURN public.request_sla_get();
+END $function$;
+REVOKE ALL ON FUNCTION public.public_holiday_remove(date) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.public_holiday_remove(date) TO authenticated, service_role;
+
 
 -- Storage buckets (private) used for request attachments and the uploaded logo.
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types) VALUES

@@ -166,7 +166,9 @@ export function RequestTracker({ r, sla }: { r: TrackedRequest; sla: SlaTargets 
       )}
       {sla && (
         <p className="text-xs text-muted-foreground">
-          {tx("Targets count working days (Sunday–Thursday, Riyadh time).")}
+          {tx(
+            "Targets count working days (Sunday–Thursday, Riyadh time, excluding public holidays).",
+          )}
         </p>
       )}
     </section>

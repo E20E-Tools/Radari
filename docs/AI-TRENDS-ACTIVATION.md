@@ -1,4 +1,6 @@
-# Weekly technology trends: prepared, not activated
+# Weekly technology trends: activated 2026-11-23
+
+**Status (2026-11-23):** the owner approved activation after the cost review (gpt-6.2-sol at $2 / $10 per million input/output tokens; one run reads the public radar, about 6K tokens, and writes at most 8K tokens: about $0.10 or less per week). The `ai_trends` service and weekly admission are on in V2. The Monday run is a Vercel Cron (`vite.config.ts`, `17 5 * * 1`) that is added to a deployment only when `CRON_SECRET` exists in the Vercel environment; the owner adds that secret, then redeploys. Until then nothing runs on a schedule, and admins can still refresh the report on demand from Trends.
 
 The callback is `/api/public/jobs/ai-trends`. The activation descriptor in `ai-trends-job.ts` specifies one Monday run at 05:17 UTC (08:17 Riyadh). Managed callbacks may arrive roughly 30 seconds after the scheduled minute.
 

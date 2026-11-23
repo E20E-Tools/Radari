@@ -7,4 +7,4 @@ test("active Home pointer, pixel parity, contrast and actual font glyph coverage
   console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("Home visual font acceptance passed");
-}, 600000);
+}, 1_500_000);

@@ -189,9 +189,10 @@ describe("stage tracker", () => {
 
 describe("settings and overview", () => {
   test("parseSla enforces bounds", () => {
-    expect(parseSla({ submitted: 5, inReview: 10, committee: 10, dueSoon: 2 })).toEqual(
-      DEFAULT_SLA,
-    );
+    expect(parseSla({ submitted: 5, inReview: 10, committee: 10, dueSoon: 2 })).toEqual({
+      ...DEFAULT_SLA,
+      holidays: [],
+    });
     expect(parseSla({ submitted: 0, inReview: 10, committee: 10, dueSoon: 2 })).toBeNull();
     expect(parseSla({ submitted: 5, inReview: 61, committee: 10, dueSoon: 2 })).toBeNull();
     expect(parseSla(null)).toBeNull();

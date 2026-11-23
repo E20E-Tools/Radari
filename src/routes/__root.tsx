@@ -168,7 +168,8 @@ function DeferredFonts() {
       const root = document.documentElement;
       const css = getComputedStyle(root);
       const want = neededFonts(
-        [css.getPropertyValue("--font-sans-active"), css.getPropertyValue("--font-display-active")],
+        // The resolved tokens, so a theme without its own display font still loads the default one.
+        [css.getPropertyValue("--font-sans"), css.getPropertyValue("--font-display")],
         root.dataset["designTheme"] && MONO_THEMES.has(root.dataset["designTheme"])
           ? ["JetBrains Mono"]
           : [],

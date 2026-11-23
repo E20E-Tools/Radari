@@ -56,7 +56,7 @@ async def main():
                 await page.goto(APP + '/manage?section=home-page', wait_until='domcontentloaded')
                 save = page.get_by_role('button', name='Save draft', exact=True)
                 await expect(save).to_be_enabled(timeout=45000)
-                assert await page.get_by_role('tab', name='Welcome', exact=True).count() == 0
+                assert await page.get_by_role('group', name='Screen', exact=True).get_by_role('button', name='Welcome', exact=True).count() == 0
                 await page.get_by_label('Add block', exact=True).select_option('heading')
                 await page.get_by_label('title', exact=True).fill('Isolated home heading')
                 await save.click()
@@ -107,7 +107,7 @@ async def main():
                 await reset()
                 print('PASS visibility/removed tray/reorder/undo/redo/reset/history/audit', flush=True)
                 for screen in ('Entry', 'Radar'):
-                    await page.get_by_role('tab', name=screen, exact=True).click()
+                    await page.get_by_role('group', name='Screen', exact=True).get_by_role('button', name=screen, exact=True).click()
                     for device, width in (('desktop', 1280), ('tablet', 768), ('mobile', 375)):
                         await page.set_viewport_size({'width': width, 'height': 1800})
                         await page.get_by_label('Device preview', exact=True).select_option(device)
@@ -122,7 +122,7 @@ async def main():
                                 await page.screenshot(path=str(OUT / f'{screen}-{device}-{dark}-{rtl}.png'))
                 print('PASS 12 current Entry/Radar device/theme previews (LTR only), no overflow', flush=True)
                 await page.set_viewport_size({'width':1280,'height':1800})
-                await page.get_by_role('tab', name='Entry', exact=True).click()
+                await page.get_by_role('group', name='Screen', exact=True).get_by_role('button', name='Entry', exact=True).click()
                 for kind in ('heading','text','button','image','card','stats','latest','callout','divider','spacer'):
                     await page.get_by_label('Add block', exact=True).select_option(kind)
                     await page.get_by_label('title', exact=True).fill('Styled ' + kind)

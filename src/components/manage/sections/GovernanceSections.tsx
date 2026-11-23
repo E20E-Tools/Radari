@@ -9,6 +9,7 @@ import { FeatureGate } from "@/lib/feature-provider";
 import { useAuth } from "@/lib/auth";
 import { SettingRow, SettingsCard } from "../settings-ui";
 import { GovernancePolicyEditor } from "@/components/GovernancePanel";
+import { PublicHolidaysSettings } from "@/components/requests/PublicHolidaysSettings";
 import { RequestSlaSettings } from "@/components/requests/RequestSlaSettings";
 import { GovRulesForm } from "@/components/gov/GovRules";
 
@@ -96,6 +97,9 @@ export function RequestsReviewSection() {
       <div className="mt-4">
         <FeatureGate feature="request_sla">
           <RequestSlaSettings />
+          <div className="mt-4">
+            <PublicHolidaysSettings />
+          </div>
         </FeatureGate>
       </div>
       <div className="mt-4">

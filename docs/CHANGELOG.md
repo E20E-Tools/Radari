@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-23 — Public holidays, weekly AI trends, old DB suite on PostgreSQL 16
+
+- Public holidays (migration 0139, applied to V2 on 2026-11-23 with the owner's approval; 140 migration rows): working days are Sunday–Thursday minus listed official holidays. Admins keep the calendar in Settings › Requests › Public holidays (add, rename, remove with confirmation; audited). Seeded with the Saudi official holidays for 2026 and 2027 (Founding Day, four days each Eid, National Day); Eid dates follow the official announcement and can be adjusted. Request response-time targets, the "Due soon" chip and the monthly first-working-day notices (evaluation reminder, feedback summary) skip them.
+- Weekly AI trends switched on after the owner's cost review (about $0.10 or less per weekly run on gpt-6.2-sol). The Monday 05:17 UTC run is a Vercel Cron, added to a deployment only when `CRON_SECRET` exists in Vercel; the owner adds the secret.
+- The older DB suite (`test:db`) now runs on PostgreSQL 16: the PostgreSQL 17 snapshot loads after dropping its two 17-only lines (`transaction_timeout`, MAINTAIN privilege). Files that target today's schema run only in `test:db:current`. Browser rehearsals updated for today's interface (collapsed Appearance cards, Screen switch buttons, assistant settings, Branding & About, theme cards).
+
 ## 2026-11-23 — Selectable page layouts (technology page, quick panel, GovCom)
 
 - Settings › Appearance › Page layouts: technology page Classic, Mission Brief, Decision Dossier or Signal Board; GovCom Classic, Mission Control or Board Room. Technology details panel gains the matching Mission Brief, Decision Dossier and Signal Board quick panels.

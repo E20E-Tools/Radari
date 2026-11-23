@@ -4,7 +4,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Release
 
-- **Older DB suite (`test:db`) needs PostgreSQL 17** (its snapshot uses PG17-only settings), which only CI has; with CI blocked it was not run since 21 Nov. On today's schema 48 of its files fail (most rely on its own replays). When CI runs again: update each failing file or retire it, keeping `test:db:current` as the suite that guards today's rules.
 - **GitHub Actions is not running** — since at least 21 Nov 2026 every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
 - **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
 
@@ -23,13 +22,13 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## AI
 
-- **Weekly AI trends** — weekly admission and `ai_trends` are off; needs price/budget check, publish, enable and schedule approval. [Activation checklist](AI-TRENDS-ACTIVATION.md)
+- **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 
-## Content
+## Testing
 
-- **Public holidays** — reminder "working day" ignores Saudi public holidays until an agreed calendar exists. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
+- **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23 (no PostgreSQL 17 needed). Its snapshot still predates migration 0122, so the named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`, e.g. R03/R04 staged security changes, V1 committee flows) keep testing older objects; move each into `test:db:current` or retire it when its feature is next touched. The default `test:db` run passes locally except the font phase of `home-layout-visual-font`, which needs internet access to Google Fonts (blocked in the local sandbox; run it where CI can reach fonts.googleapis.com). The V2 committee rehearsal is `supabase/tests/gov-v2-flow.sql`.
 
-- **DB test snapshot (V2.1):** `supabase/tests/schema.sql` predates migration `0122_ai_simplify`; `bun run test:db` still exercises the removed AI pricing objects (`rls`, `ai-usage-permissions`, `stale-table-grants`, `ai-trends` DB tests). Refresh the snapshot with `bun run test:db:snapshot` against the V2 database and update those tests. Tests for today's schema now run in the separate `test:db:current` suite (own snapshot with every migration); the remaining old tests still need updating or retiring. The committee DB tests in `rls` and `batch-f-requests-teams` still target the V1 `committee_*` objects; the V2 rehearsal is `supabase/tests/gov-v2-flow.sql`.
+## Other
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 

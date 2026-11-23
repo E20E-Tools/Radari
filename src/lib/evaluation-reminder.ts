@@ -8,11 +8,13 @@ export function reminderKey(userId: string, month: string): string {
 export function riyadhDate(now: Date): string {
   return new Date(now.getTime() + 3 * 3600000).toISOString().slice(0, 10);
 }
-/** Saudi working week Sunday–Thursday; public holidays require a future calendar policy. */
-export function firstWorkingDay(month: string): string {
+/** Saudi working week Sunday–Thursday, skipping listed public holidays (YYYY-MM-DD); mirrors the SQL job. */
+export function firstWorkingDay(month: string, holidays: readonly string[] = []): string {
+  const off = new Set(holidays);
   const day = new Date(`${month}-01T00:00:00Z`);
-  while ([5, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
-  return day.toISOString().slice(0, 10);
+  const iso = () => day.toISOString().slice(0, 10);
+  while ([5, 6].includes(day.getUTCDay()) || off.has(iso())) day.setUTCDate(day.getUTCDate() + 1);
+  return iso();
 }
 export function isEvaluationStale(
   due: string | null,

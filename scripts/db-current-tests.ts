@@ -1,0 +1,30 @@
+// Shared by both DB runners: these files run on today's schema (test:db:current) and are
+// therefore skipped by the older snapshot suite (test:db).
+/** Tests that run on the current schema. Add a file here once it targets the current model. */
+export const CURRENT_TESTS = [
+  "src/lib/adopt-flow.db.test.ts",
+  "src/lib/adopt-request-notify.db.test.ts",
+  "src/lib/backup-restore-drill.db.test.ts",
+  "src/lib/adopt-security-recheck.db.test.ts",
+  "src/lib/escalation-cleanup.db.test.ts",
+  "src/lib/public-holidays.db.test.ts",
+  // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
+  "src/lib/ui-quality-browser.db.test.ts",
+  // Older suites that also hold on today's schema (checked 21 Nov 2026).
+  "src/lib/admin-bootstrap.db.test.ts",
+  "src/lib/ai-protection.db.test.ts",
+  "src/lib/dependency-monitoring.db.test.ts",
+  "src/lib/direct-radar-writes.db.test.ts",
+  "src/lib/ops-monitoring.db.test.ts",
+  "src/lib/public-allowlist.db.test.ts",
+  "src/lib/r10-least-privilege.db.test.ts",
+  "src/lib/r11-role-privacy.db.test.ts",
+  "src/lib/r24-retention.db.test.ts",
+  "src/lib/requests-rebuild.db.test.ts",
+  "src/lib/retention-alignment.db.test.ts",
+  "src/lib/roles.db.test.ts",
+  "src/lib/security-audit.db.test.ts",
+  "src/lib/security-settings.db.test.ts",
+  "src/lib/teams-read-boundary.db.test.ts",
+  "src/lib/webhook-enqueue-gate.db.test.ts",
+];

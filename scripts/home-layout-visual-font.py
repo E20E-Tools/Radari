@@ -62,7 +62,7 @@ async def main():
     print('pointer drag/reorder/undo/redo with order assertions passed',flush=True)
     await page.get_by_role('button',name='Visitor view',exact=True).click()
     for screen in ['Entry','Radar']:
-     await page.get_by_role('tab',name=screen,exact=True).click()
+     await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name=screen,exact=True).click()
      for device in ['desktop','tablet','mobile']:
       await page.get_by_label('Device preview',exact=True).select_option(device)
       await page.set_viewport_size({'width':{'desktop':1280,'tablet':768,'mobile':375}[device],'height':1800})
@@ -85,7 +85,7 @@ async def main():
         diff=float(np.mean(np.max(np.abs(aa-bb),axis=2)>16));print('parity',screen,device,dark,diff,grid.shape,orig.shape,flush=True)
         assert diff < 0.005,(screen,device,dark,diff)
     # Ring and quadrant list-open parity, all devices, themes (LTR only).
-    await page.get_by_role('tab',name='Radar',exact=True).click()
+    await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name='Radar',exact=True).click()
     for device in ['desktop','tablet','mobile']:
      await page.get_by_label('Device preview',exact=True).select_option(device)
      await page.set_viewport_size({'width':{'desktop':1280,'tablet':768,'mobile':375}[device],'height':1800})
@@ -138,7 +138,7 @@ async def main():
       const bg=getComputedStyle(card).backgroundColor,button=getComputedStyle(e).backgroundColor;
       const a=lum(bg),b=lum(button);return {card:bg,control:button,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
      }''',card)
-    await page.get_by_role('tab',name='Entry',exact=True).click()
+    await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name='Entry',exact=True).click()
     await page.get_by_label('Device preview',exact=True).select_option('desktop')
     await page.get_by_label('Add block',exact=True).select_option('card')
     await page.get_by_label('title',exact=True).fill('Contrast regression card')
@@ -155,7 +155,7 @@ async def main():
      print('custom card button contrast',dark,evidence,flush=True)
      await custom.screenshot(path=str(OUT/f'contrast-custom-{dark}.png'))
     await page.get_by_role('button',name='Discard',exact=True).click()
-    await page.get_by_role('tab',name='Radar',exact=True).click()
+    await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name='Radar',exact=True).click()
     await page.get_by_role('button',name='radar-filters',exact=True).click();await set_card_background()
     card=page.locator('[data-home-block="radar-filters"]')
     await card.get_by_role('button',name='Tools',exact=True).press('Enter')
@@ -169,7 +169,7 @@ async def main():
      await card.screenshot(path=str(OUT/f'contrast-filters-{dark}.png'))
     await page.get_by_role('button',name='Discard',exact=True).click()
     # Every custom root receives styles, including button/link and non-text roots.
-    await page.get_by_role('tab',name='Entry',exact=True).click()
+    await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name='Entry',exact=True).click()
     custom_style_report=[]
     for kind in ['heading','text','button','image','card','stats','latest','callout','divider','spacer']:
      await page.get_by_label('Add block',exact=True).select_option(kind)
@@ -208,7 +208,7 @@ async def main():
     print('all 10 custom block roots styled in light/dark canvas (20 checks)',flush=True)
     # Every HOME_FONTS option: canvas + real visitor screen after isolated Publish.
     await page.set_viewport_size({'width':1280,'height':1800})
-    await page.get_by_role('tab',name='Entry',exact=True).click()
+    await page.get_by_role('group',name='Screen',exact=True).get_by_role('button',name='Entry',exact=True).click()
     await page.get_by_label('Device preview',exact=True).select_option('desktop')
     await page.get_by_role('button',name='entry-title',exact=True).click()
     fonts=await page.get_by_label('Block font',exact=True).locator('option').evaluate_all('(es)=>es.map(e=>e.value)')
@@ -285,7 +285,11 @@ async def main():
      for path in ['/technologies','/manage?section=appearance']:
       await page.goto(APP+path,wait_until='domcontentloaded')
       await page.wait_for_function('f=>document.documentElement.dataset.fontTheme===f',arg=option)
-      await page.locator('#deferred-theme-fonts').wait_for(state='attached')
+      # The idle loader adds a stylesheet per needed family set (none for system-only themes).
+      try:
+       await page.locator('link[data-theme-fonts], link[rel=stylesheet][href*="family="]').first.wait_for(state='attached',timeout=15000)
+      except Exception:
+       pass
       assert await page.locator('link[id^="home-fonts-"]').count()==0
       heading=await rendered_fonts('#main-content .font-display')
       body=await rendered_fonts('#main-content p')

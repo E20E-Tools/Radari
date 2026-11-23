@@ -93,6 +93,8 @@ async def main():
    await page.goto(APP+'/auth',wait_until='domcontentloaded')
    await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS['admin']))
    await page.goto(APP+'/manage?section=appearance',wait_until='domcontentloaded')
+   # Appearance cards start collapsed; open the Sign-in screen card from the category bar.
+   await page.get_by_role('navigation',name='Appearance categories',exact=True).get_by_role('button',name='Sign-in screen',exact=True).click(timeout=60000)
    gallery=page.get_by_role('group',name='Sign-in screen designs',exact=True)
    await gallery.wait_for(timeout=60000)
    assert await gallery.get_by_role('button').count()==6
@@ -109,10 +111,11 @@ async def main():
     await page.wait_for_timeout(100)
    assert sql("select value->>'loginStyle' from public.radar_config where key='settings'")=='split'
    await page.reload(wait_until='domcontentloaded')
+   # Appearance cards start collapsed; open the Sign-in screen card from the category bar.
+   await page.get_by_role('navigation',name='Appearance categories',exact=True).get_by_role('button',name='Sign-in screen',exact=True).click(timeout=60000)
    await expect(page.get_by_role('button',name='Use Split hero sign-in design',exact=True)).to_have_attribute('aria-pressed','true',timeout=60000)
    await page.get_by_role('button',name='Night sign-in preview',exact=True).click()
-   await page.get_by_role('button',name='RTL sign-in preview',exact=True).click()
-   await gallery.screenshot(path=str(OUT/'appearance-gallery-night-rtl.png'))
+   await gallery.screenshot(path=str(OUT/'appearance-gallery-night.png'))
    await context.unroute_all(behavior='ignoreErrors'); await context.close()
    # Every frame is rendered on real entry + auth pages using public SQL projection.
    for style in (os.environ.get('BATCH3_STYLES', '').split(',') if os.environ.get('BATCH3_STYLES') else STYLES):

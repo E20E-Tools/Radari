@@ -44,8 +44,8 @@ async def main():
         await check('4-technology', '/tech/eo-item?lang=ar', 'h1')
         await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))', backend.issue(USERS['admin']))
         await check('2-radar-home', '/?lang=ar', 'svg circle')
-        await check('5-settings', '/manage?section=general&lang=ar', 'text=General & branding')
-        await check('6-manage', '/manage?lang=ar', 'text=General & branding')
+        await check('5-settings', '/manage?section=branding&lang=ar', 'text=Branding & About')
+        await check('6-manage', '/manage?lang=ar', 'nav[aria-label] >> text=Branding & About')
         await browser.close()
     srv.shutdown()
     bad = [e for e in errors if 'Content Security Policy' in e or 'pageerror' in e or 'Refused' in e]

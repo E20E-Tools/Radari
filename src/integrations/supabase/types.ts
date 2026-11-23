@@ -3094,6 +3094,27 @@ export type Database = {
         }
         Relationships: []
       }
+      public_holidays: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day: string
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day?: string
+          name?: string
+        }
+        Relationships: []
+      }
       request_tracking_settings: {
         Row: {
           due_soon_days: number
@@ -4995,6 +5016,9 @@ export type Database = {
           user_id: string
         }[]
       }
+      is_working_day: { Args: { _d: string }; Returns: boolean }
+      public_holiday_remove: { Args: { _day: string }; Returns: Json }
+      public_holiday_save: { Args: { _day: string; _name: string }; Returns: Json }
       request_review_started: {
         Args: { _ids: string[] }
         Returns: {

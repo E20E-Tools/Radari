@@ -186,8 +186,9 @@ async def main():
                 await launcher.click()
                 panel = page.locator("[data-assistant-panel]")
                 await panel.get_by_text("Saved browser question", exact=True).wait_for()
-                await panel.locator("details summary").click()
-                select = panel.locator("details select")
+                # Storage choice now lives behind the panel's "Assistant settings" button.
+                await panel.get_by_role("button", name=await tr(page, lang, "Assistant settings"), exact=True).click()
+                select = panel.get_by_label(await tr(page, lang, "Conversation storage"), exact=True)
                 stopped_text = await tr(page, lang, "Stopped. No answer was added for this question.")
                 stop_name = await tr(page, lang, "Stop answer and cancel request")
                 send_name = await tr(page, lang, "Send")
@@ -197,8 +198,8 @@ async def main():
                     transport["delay"] = 6
                     await panel.locator("textarea").fill(question)
                     await panel.locator("textarea").press("Enter")
-                    await panel.locator("details select[disabled]").wait_for()
-                    hit = await page.evaluate(HIT, "[data-assistant-panel] .border-t.p-2 button")
+                    await select.and_(panel.locator("select[disabled]")).wait_for()
+                    hit = await page.evaluate(HIT, f'[data-assistant-panel] button[aria-label="{stop_name}"]')
                     await panel.get_by_role("button", name=stop_name, exact=True).click()
                     await panel.get_by_role("button", name=send_name, exact=True).wait_for()
                     await note.wait_for()

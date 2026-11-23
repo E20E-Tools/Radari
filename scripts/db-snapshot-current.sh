@@ -11,7 +11,7 @@ pg_dump --schema-only --no-owner -n public "$@" \
 args=()
 for t in feature_registry governance_policy gov_settings perm_groups perm_group_quadrants perm_services \
   integration_connectors ops_services request_tracking_settings evaluation_reminder_settings \
-  dependency_monitor_settings tech_feedback_settings ai_trends_state; do args+=(-t "public.$t"); done
+  dependency_monitor_settings tech_feedback_settings ai_trends_state public_holidays; do args+=(-t "public.$t"); done
 { echo "-- Reference rows the migrations insert (system settings, registry, built-in groups). No company data."
   pg_dump --data-only --no-owner --inserts "${args[@]}" "$@" \
     | grep -v '^\\restrict\|^\\unrestrict\|^--\|^$\|^SET \|^SELECT pg_catalog'; } > "$ref"

@@ -65,7 +65,9 @@ export function EvaluationReminderSettings() {
     <SettingsCard
       id="evaluation-reminder"
       title={tx("Monthly evaluation reminder")}
-      description={tx("First working day of each month, Asia/Riyadh (Sunday–Thursday).")}
+      description={tx(
+        "First working day of each month, Asia/Riyadh (Sunday–Thursday, excluding public holidays).",
+      )}
     >
       {error ? (
         <div role="alert">

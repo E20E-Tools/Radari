@@ -46,8 +46,11 @@ import { useBeforeUnloadGuard, useCanvasZoom } from "./home-builder-hooks";
 import { HomeBlockList, HomeCanvasBlock } from "./HomeBuilderBlocks";
 import { HomeHistoryDialog, HomeResetDialog } from "./HomeBuilderDialogs";
 import { HomeBuilderToolbar } from "./HomeBuilderToolbar";
+import { ALL_THEME_FONTS, loadFonts } from "@/lib/theme-fonts";
 
 export function HomePageBuilder() {
+  // The canvas previews themes and block fonts the page itself may not use; load them all here.
+  useEffect(() => loadFonts(ALL_THEME_FONTS), []);
   const { tx } = useI18n();
   const { isAdmin, user } = useAuth();
   const features = useFeatures();

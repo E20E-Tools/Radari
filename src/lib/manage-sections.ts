@@ -251,7 +251,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     group: "workflow",
     title: "Requests",
     description:
-      "Response-time targets and approval rules for technology requests; decisions happen on the Requests page.",
+      "Response-time targets, public holidays and approval rules for technology requests; decisions happen on the Requests page.",
     keywords: [
       "requests",
       "approve",
@@ -262,6 +262,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "response time",
       "targets",
       "working days",
+      "public holidays",
+      "eid",
       "policy",
       "self-approval",
       "reopen",
@@ -559,6 +561,12 @@ export const SETTING_INDEX: SettingEntry[] = [
     keywords: ["self-approval", "reopen", "financial", "sla", "quorum"],
   },
   { label: "Git sync (CI/CD)", section: "requests-review", anchor: "git-sync-mode" },
+  {
+    label: "Public holidays",
+    section: "requests-review",
+    anchor: "public-holidays",
+    keywords: ["eid", "national day", "founding day", "working days", "calendar"],
+  },
   { label: "Governance committee", section: "committee" },
   {
     label: "Committee quorum and majority rule",

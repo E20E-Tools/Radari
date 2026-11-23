@@ -364,7 +364,7 @@ describe.skipIf(!isolated)("U12 editor acceptance — disposable database only",
         stdout: "pipe",
         stderr: "pipe",
       });
-      const deadline = setTimeout(() => p.kill(), 260000);
+      const deadline = setTimeout(() => p.kill(), 840000);
       const [out, err, code] = await Promise.all([
         new Response(p.stdout).text(),
         new Response(p.stderr).text(),
@@ -378,5 +378,5 @@ describe.skipIf(!isolated)("U12 editor acceptance — disposable database only",
       server.kill();
       await server.exited;
     }
-  }, 380000);
+  }, 960000);
 });

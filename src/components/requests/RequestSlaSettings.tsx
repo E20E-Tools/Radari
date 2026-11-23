@@ -21,11 +21,18 @@ export function RequestSlaSettings() {
   const save = useServerFn(saveRequestSla);
   const [draft, setDraft] = useState<SlaTargets>(saved ?? DEFAULT_SLA);
   const [busy, setBusy] = useState(false);
+  // Re-sync only when the saved targets change (a holiday edit must not reset an unsaved draft).
+  const savedKey = saved
+    ? `${saved.submitted}/${saved.inReview}/${saved.committee}/${saved.dueSoon}`
+    : "";
   useEffect(() => {
     if (saved) setDraft(saved);
-  }, [saved]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the target values only
+  }, [savedKey]);
   const base = saved ?? DEFAULT_SLA;
-  const dirty = (Object.keys(base) as (keyof SlaTargets)[]).some((k) => base[k] !== draft[k]);
+  const dirty = (Object.keys(SLA_BOUNDS) as (keyof typeof SLA_BOUNDS)[]).some(
+    (k) => base[k] !== draft[k],
+  );
   const valid = validSla(draft);
   const doSave = async () => {
     if (!valid) {
@@ -53,7 +60,7 @@ export function RequestSlaSettings() {
     discard: () => setDraft(base),
   });
   if (!saved) return null;
-  const field = (k: keyof SlaTargets, label: string, hint: string) => (
+  const field = (k: keyof typeof SLA_BOUNDS, label: string, hint: string) => (
     <SettingRow label={label} hint={hint} htmlFor={`sla-${k}`}>
       <span className="flex items-center gap-2">
         <input
@@ -77,7 +84,7 @@ export function RequestSlaSettings() {
       id="request-sla"
       title={tx("Response-time targets")}
       description={tx(
-        "Requesters see these targets on their request. Working days are Sunday–Thursday (Riyadh time).",
+        "Requesters see these targets on their request. Working days are Sunday–Thursday (Riyadh time), minus the public holidays below.",
       )}
     >
       {field(
