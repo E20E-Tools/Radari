@@ -1037,6 +1037,8 @@ export type Database = {
           lease_token: string | null
           lease_until: string | null
           model: string | null
+          previous_period: string | null
+          previous_report: Json | null
           paused: string | null
           period: string | null
           provider_host: string | null
@@ -1050,6 +1052,8 @@ export type Database = {
           lease_token?: string | null
           lease_until?: string | null
           model?: string | null
+          previous_period?: string | null
+          previous_report?: Json | null
           paused?: string | null
           period?: string | null
           provider_host?: string | null
@@ -1063,6 +1067,8 @@ export type Database = {
           lease_token?: string | null
           lease_until?: string | null
           model?: string | null
+          previous_period?: string | null
+          previous_report?: Json | null
           paused?: string | null
           period?: string | null
           provider_host?: string | null
@@ -4758,6 +4764,7 @@ export type Database = {
         Returns: Json
       }
       ops_health_summary: { Args: { _days?: number }; Returns: Json }
+      ops_job_failed: { Args: { _detail: string; _job: string }; Returns: undefined }
       ops_monitoring_prune: { Args: { _dry_run?: boolean }; Returns: Json }
       ops_monitoring_prune_preview: { Args: never; Returns: Json }
       ops_notify_admins: {
@@ -4765,6 +4772,7 @@ export type Database = {
         Returns: undefined
       }
       ops_require: { Args: never; Returns: boolean }
+      ops_trends_late_check: { Args: never; Returns: boolean }
       ops_require_admin: { Args: never; Returns: undefined }
       ops_service_config_set: {
         Args: {

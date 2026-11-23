@@ -18,7 +18,12 @@ const cases = [
     id: "e8000000-0000-4000-8000-000000000003",
     conversation: [
       { author: "admin", action: "comment", message: "Looking", date: "2026-11-03T08:00:00.000Z" },
-      { author: "admin", action: "comment", message: "Sent to committee: please decide", date: "2026-11-05T09:00:00.000Z" },
+      {
+        author: "admin",
+        action: "comment",
+        message: "Sent to committee: please decide",
+        date: "2026-11-05T09:00:00.000Z",
+      },
     ],
   },
 ];
@@ -37,10 +42,18 @@ INSERT INTO auth.users(id,email) VALUES ('${OWNER}','stage-owner@example.invalid
 INSERT INTO public.technology_requests(id,user_id,kind,status,payload,stage,conversation,created_at) VALUES ${rows};
 SELECT id || '|' || public.request_track_stage(r) || '|' || to_char(public.request_stage_entered_at(r) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM public.technology_requests r WHERE id::text LIKE 'e8000000-%' ORDER BY id;
 ROLLBACK;`;
-    const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], { stdin: "pipe", stdout: "pipe", stderr: "pipe" });
+    const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
+      stdin: "pipe",
+      stdout: "pipe",
+      stderr: "pipe",
+    });
     p.stdin.write(SQL);
     p.stdin.end();
-    const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+    const [out, err] = await Promise.all([
+      new Response(p.stdout).text(),
+      new Response(p.stderr).text(),
+      p.exited,
+    ]);
     expect(err).not.toContain("ERROR");
     for (const c of cases) {
       const r = {
@@ -52,7 +65,9 @@ ROLLBACK;`;
         decided_at: null,
         committee_outcome: null,
       } as unknown as Parameters<typeof trackStage>[0];
-      expect(out).toContain(`${c.id}|${trackStage(r)}|${new Date(stageEnteredAt(r)).toISOString()}`);
+      expect(out).toContain(
+        `${c.id}|${trackStage(r)}|${new Date(stageEnteredAt(r)).toISOString()}`,
+      );
     }
   });
 });

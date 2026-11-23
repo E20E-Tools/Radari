@@ -49,6 +49,11 @@ export const getTrendsLastRun = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     if (!(await isActiveAdminCaller(context, "ai_trends"))) return null;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Alerts admins in-app once a week if the weekly report is switched on but late.
+    await supabaseAdmin.rpc("ops_trends_late_check").then(
+      () => undefined,
+      () => undefined,
+    );
     const { data, error } = await supabaseAdmin
       .from("ai_usage")
       .select(

@@ -11,6 +11,7 @@ export const CURRENT_TESTS = [
   "src/lib/request-sla-freeze.db.test.ts",
   "src/lib/history-cap.db.test.ts",
   "src/lib/request-stage-entered.db.test.ts",
+  "src/lib/job-alerts.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).

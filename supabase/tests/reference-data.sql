@@ -1,5 +1,5 @@
 -- Reference rows the migrations insert (system settings, registry, built-in groups). No company data.
-INSERT INTO public.ai_trends_state VALUES (1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL);
+INSERT INTO public.ai_trends_state VALUES (1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, false, NULL, NULL, NULL);
 INSERT INTO public.dependency_monitor_settings VALUES (true, false, '2026-11-04 19:41:02.479389+03');
 INSERT INTO public.evaluation_reminder_settings VALUES (true, 180, true, '2026-11-18 00:15:58.17962+03');
 INSERT INTO public.feature_registry VALUES ('radar_home', true, true, '{}', '{}');

@@ -2,7 +2,8 @@ import { JOB_RUN_ACTION, jobIdFromPath, summarizeJobBody } from "./job-runs";
 
 /**
  * Records an authenticated scheduled-job call in the audit log (action "job.run"), so Monitoring
- * can show the last run of each job. Unauthenticated calls (401/403) are not recorded. Never throws.
+ * can show the last run of each job, and alerts admins in-app about failures and a late weekly
+ * trends report. Unauthenticated calls (401/403) are not recorded. Never throws.
  */
 export async function recordJobRun(pathname: string, request: Request, response: Response) {
   const job = jobIdFromPath(pathname);
@@ -18,6 +19,13 @@ export async function recordJobRun(pathname: string, request: Request, response:
       _outcome: response.ok ? "success" : "failed",
       _details: `${response.status} ${summarizeJobBody(response.status, text)}`.slice(0, 480),
     });
+    // In-app alerts for admins: a failed run (once per job per day) and a late weekly trends report.
+    if (!response.ok)
+      await supabaseAdmin.rpc("ops_job_failed", {
+        _job: job,
+        _detail: summarizeJobBody(response.status, text),
+      });
+    await supabaseAdmin.rpc("ops_trends_late_check");
   } catch (error) {
     console.warn("job run not recorded", job, error instanceof Error ? error.message : "");
   }

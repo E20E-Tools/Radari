@@ -190,6 +190,10 @@ export const getJobStatus = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false })
       .limit(500);
     if (error) throw new Error("Could not load job runs.");
+    await supabaseAdmin.rpc("ops_trends_late_check").then(
+      () => undefined,
+      () => undefined,
+    );
     const latest = new Map<string, (typeof data)[number]>();
     for (const r of data ?? []) if (r.target && !latest.has(r.target)) latest.set(r.target, r);
     const cronSecret = Boolean(process.env["CRON_SECRET"]);

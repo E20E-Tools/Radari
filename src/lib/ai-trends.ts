@@ -81,6 +81,8 @@ export interface TrendsState {
   paused: string | null;
   running: boolean;
   weeklyEnabled: boolean;
+  /** Suggested rings from the report before this one (no AI cost). */
+  previous: { period: string | null; rings: Record<string, string> } | null;
 }
 export function parseTrendsState(value: unknown): TrendsState | null {
   const schema = z.object({
@@ -90,7 +92,34 @@ export function parseTrendsState(value: unknown): TrendsState | null {
     paused: z.string().nullable(),
     running: z.boolean(),
     weeklyEnabled: z.boolean(),
+    previous: z
+      .object({ period: z.string().nullable(), rings: z.record(z.string(), z.string()) })
+      .nullable()
+      .optional()
+      .transform((v) => v ?? null),
   });
   const parsed = schema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+export interface TrendChanges {
+  ringChanged: { ref: string; from: string; to: string }[];
+  added: string[];
+  removed: string[];
+}
+/** What changed between the previous report's suggested rings and the current report. */
+export function trendChanges(
+  report: TrendReport,
+  previous: Record<string, string>,
+): TrendChanges {
+  const now = new Map(report.technologies.map((t) => [t.ref, t.suggestedRing as string]));
+  const ringChanged: TrendChanges["ringChanged"] = [];
+  const added: string[] = [];
+  for (const [ref, ring] of now) {
+    const before = previous[ref];
+    if (before === undefined) added.push(ref);
+    else if (before !== ring) ringChanged.push({ ref, from: before, to: ring });
+  }
+  const removed = Object.keys(previous).filter((ref) => !now.has(ref));
+  return { ringChanged, added, removed };
 }

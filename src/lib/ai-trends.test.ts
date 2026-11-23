@@ -1,6 +1,12 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { normalizeItem } from "./assistant-context";
-import { weekStart, parseTrendReport, trendsPrompt, parseTrendsState } from "./ai-trends";
+import {
+  weekStart,
+  parseTrendReport,
+  trendsPrompt,
+  parseTrendsState,
+  trendChanges,
+} from "./ai-trends";
 import { refreshTrends, type RefreshDependencies } from "./ai-trends-refresh";
 
 const target = normalizeItem("docker", { name: "Docker", ring: "adopt", quadrant: "tools" });
@@ -163,4 +169,39 @@ test("unknown provider outcome prevents a second user request from spending", as
   const second = await refreshTrends(h.deps, { ...options, requestId: "trends-new-request" });
   expect(!second.ok && second.code).toBe("unknown_outcome");
   expect(generated).toBe(1);
+});
+
+describe("trendChanges", () => {
+  const tech = (ref: string, suggestedRing: "adopt" | "trial" | "assess" | "hold") => ({
+    ref,
+    benefit: "b",
+    currentState: "c",
+    future: "f",
+    radarSuitability: "r",
+    suggestedRing,
+    ringReason: "w",
+    applications: ["a"],
+  });
+  test("ring moves, newly covered and dropped technologies", () => {
+    const report = {
+      summary: "s",
+      technologies: [tech("a", "adopt"), tech("b", "trial"), tech("c", "hold")],
+    };
+    expect(trendChanges(report, { a: "adopt", b: "assess", d: "hold" })).toEqual({
+      ringChanged: [{ ref: "b", from: "assess", to: "trial" }],
+      added: ["c"],
+      removed: ["d"],
+    });
+  });
+  test("missing previous is accepted as null", () => {
+    const s = parseTrendsState({
+      report: null,
+      updatedAt: null,
+      period: null,
+      paused: null,
+      running: false,
+      weeklyEnabled: true,
+    });
+    expect(s?.previous).toBeNull();
+  });
 });

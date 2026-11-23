@@ -7,7 +7,7 @@ import { useAuth } from "@/lib/auth";
 import { getAiTrends, getTrendsLastRun, refreshAiTrendsNow } from "@/lib/ai-trends.functions";
 import { AI_PRICES_CHECKED } from "@/lib/ai-prices";
 import { AI_KNOWLEDGE_NOTE, formatRunTime } from "@/lib/ai-insights";
-import { WEEK_MS } from "@/lib/ai-trends";
+import { WEEK_MS, trendChanges } from "@/lib/ai-trends";
 import { useI18n } from "@/lib/i18n";
 
 export function AiTrendsPanel() {
@@ -40,6 +40,9 @@ export function AiTrendsPanel() {
       setBusy(false);
     }
   };
+  const changes =
+    state?.report && state.previous ? trendChanges(state.report, state.previous.rings) : null;
+  const ringName = (ring: string) => t(`ring.${ring}` as never);
   const stale = state?.updatedAt ? Date.now() - Date.parse(state.updatedAt) >= WEEK_MS : false;
   return (
     <section className="space-y-3 border-y border-border py-5" aria-labelledby="ai-trends-heading">
@@ -120,6 +123,43 @@ export function AiTrendsPanel() {
           {state.report && (
             <div className="space-y-4">
               <p className="text-sm">{state.report.summary}</p>
+              {changes && (
+                <div className="rounded-lg border border-border bg-muted/40 p-4 text-sm">
+                  <h3 className="mb-2 font-semibold">
+                    {state.previous?.period
+                      ? tx("What changed since the report of {date}", {
+                          date: state.previous.period,
+                        })
+                      : tx("What changed since the previous report")}
+                  </h3>
+                  {changes.ringChanged.length + changes.added.length + changes.removed.length ===
+                  0 ? (
+                    <p className="text-muted-foreground">
+                      {tx("No suggested ring changed, and the same technologies were covered.")}
+                    </p>
+                  ) : (
+                    <ul className="ms-4 list-disc space-y-1">
+                      {changes.ringChanged.map((c) => (
+                        <li key={c.ref}>
+                          {tx("{name}: suggested ring moved from {from} to {to}", {
+                            name: c.ref,
+                            from: ringName(c.from),
+                            to: ringName(c.to),
+                          })}
+                        </li>
+                      ))}
+                      {changes.added.length > 0 && (
+                        <li>{tx("Newly covered: {names}", { names: changes.added.join(", ") })}</li>
+                      )}
+                      {changes.removed.length > 0 && (
+                        <li>
+                          {tx("No longer covered: {names}", { names: changes.removed.join(", ") })}
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </div>
+              )}
               <div className="grid gap-4 lg:grid-cols-2">
                 {state.report.technologies.map((item) => (
                   <article
