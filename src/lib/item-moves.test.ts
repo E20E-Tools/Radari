@@ -19,7 +19,9 @@ describe("item moves", () => {
       date: "2025-03-15",
       ring: "trial",
       note: "Pilot in payments",
+      added: false,
     });
+    expect(lastMove(fresh)?.added).toBe(true);
     expect(lastMove(old)).toBeNull(); // no reason recorded
     expect(
       lastMove(it("x", "hold", [{ date: "2025-01-01", ring: "trial", note: "n" }])),
