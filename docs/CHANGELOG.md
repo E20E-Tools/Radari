@@ -5,7 +5,7 @@
 - Settings › Appearance › Page layouts: technology page Classic, Mission Brief, Decision Dossier or Signal Board; GovCom Classic, Mission Control or Board Room. Technology details panel gains the matching Mission Brief, Decision Dossier and Signal Board quick panels.
 - Every layout arranges the same pieces built once by the route (actions, facts with "Missing" shortcuts for editors, Adopt clearance, health, sections, discussion) and the same GovCom overview model, so content, actions and permissions are identical in every layout.
 - New shared pieces: ring gauge, vital signs (security, licence, review countdown, risk), use/avoid/instead block, record readiness (owner, security approved, guidance, documentation — from the record only), owner line.
-- Migration 0138 (file added; applying it to V2 awaits the owner's approval): the public settings projection allows `techPageLayout`, `govcomLayout` and the three new details styles (fixed value lists only). Until then role holders already see the chosen layouts (they read full settings); visitors without a role see Classic.
+- Migration 0138 applied to V2 on 2026-11-23 with the owner's approval (139 migration rows): the public settings projection allows `techPageLayout`, `govcomLayout` and the three new details styles (fixed value lists only), so visitors see the chosen layouts too.
 - The UI quality gate also checks all five alternative layouts in desktop and phone.
 
 ## 2026-11-23 — Twelve improvements round
