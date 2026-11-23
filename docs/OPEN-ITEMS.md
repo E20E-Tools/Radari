@@ -36,3 +36,4 @@ One line per gate that is still open. Details stay in the linked document. Close
 - Add at least one person to the "Cybersecurity approvers" group (Settings → Permissions → Groups); until then nothing can enter Adopt (rule from migration 0131).
 - Monthly report email and scheduled weekly backup are built but switched off and unscheduled; turning them on needs the owner (email provider + schedule).
 - Supabase → Authentication → Password security: turn on leaked-password protection (advisor warning; dashboard setting).
+- Apply migration 0138 (`radar_config_public` allows `techPageLayout`, `govcomLayout` and the brief/dossier/board details styles) to V2, then add its `drizzle.__drizzle_migrations` row (sha256 31d41fcc…bdbde, created_at 1795423027842). Owner approval required; the live function body was verified identical to the migration's base on 2026-11-23.

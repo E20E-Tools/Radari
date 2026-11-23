@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { ALL_THEME_FONTS, loadFonts } from "@/lib/theme-fonts";
+import { PageLayoutPicker } from "./PageLayoutPicker";
+import { SETTINGS_ANCHOR_EVENT } from "@/lib/settings-anchor";
 import { useI18n } from "@/lib/i18n";
 import {
   Globe,
@@ -14,6 +16,7 @@ import {
   Moon,
   Sun,
   Monitor,
+  LayoutTemplate,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
@@ -54,6 +57,14 @@ function AdminLook() {
   const [open, setOpen] = useState<Set<string>>(() => new Set(["look-themes"]));
   // The other pages load only the active theme's fonts; previews here need all of them.
   useEffect(() => loadFonts(ALL_THEME_FONTS), []);
+  useEffect(() => {
+    const onAnchor = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (typeof id === "string" && id.startsWith("look-")) setOpen((s) => new Set(s).add(id));
+    };
+    window.addEventListener(SETTINGS_ANCHOR_EVENT, onAnchor);
+    return () => window.removeEventListener(SETTINGS_ANCHOR_EVENT, onAnchor);
+  }, []);
   const toggle = (id: string) =>
     setOpen((s) => {
       const next = new Set(s);
@@ -105,6 +116,7 @@ function AdminLook() {
           { id: "look-mode", label: tx("Display mode"), icon: Moon },
           { id: "look-radar", label: tx("Radar"), icon: Radar },
           { id: "look-details", label: tx("Technology details"), icon: PanelRight },
+          { id: "look-pages", label: tx("Page layouts"), icon: LayoutTemplate },
         ].map(({ id, label, icon: Icon }) => (
           <Button
             key={id}
@@ -240,6 +252,19 @@ function AdminLook() {
         }
       >
         <SiteDetailStyle site={site} />
+      </SettingsCard>
+      <SettingsCard
+        id="look-pages"
+        collapsed={!open.has("look-pages")}
+        onToggle={() => toggle("look-pages")}
+        icon={LayoutTemplate}
+        title={
+          <>
+            {tx("Page layouts")} <ScopeBadge scope="everyone" />
+          </>
+        }
+      >
+        <PageLayoutPicker site={site} />
       </SettingsCard>
     </div>
   );

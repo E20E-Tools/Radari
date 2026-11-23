@@ -521,6 +521,12 @@ export const SETTING_INDEX: SettingEntry[] = [
   { label: "Site font", section: "appearance", anchor: "look-fonts", keywords: ["typeface"] },
   { label: "Radar style", section: "appearance", anchor: "look-radar" },
   { label: "Technology details layout", section: "appearance", anchor: "look-details" },
+  {
+    label: "Page layouts (technology page, GovCom)",
+    section: "appearance",
+    anchor: "look-pages",
+    keywords: ["layout", "design", "govcom", "committee", "technology page"],
+  },
   { label: "Motion and animation", section: "appearance", anchor: "look-motion" },
   {
     label: "Settings style (colour design of this page)",

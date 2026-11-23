@@ -45,6 +45,42 @@ function Mock({ id }: { id: DetailStyleId }) {
           <div className={`mx-1.5 h-2 ${bar}`} />
         </div>
       )}
+      {id === "brief" && (
+        <div className={`absolute inset-y-1 end-1 w-1/2 overflow-hidden ${box}`}>
+          <div className="h-8 bg-[oklch(0.25_0.04_160)]" />
+          <div className="-mt-3 grid grid-cols-2 gap-1 px-1.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className={`h-4 ${box}`} />
+            ))}
+          </div>
+        </div>
+      )}
+      {id === "dossier" && (
+        <div className={`absolute inset-y-1 end-1 w-1/2 p-1.5 ${box}`}>
+          <div className="h-3 w-4/5 rounded-sm bg-foreground/70" />
+          <div className="mt-1.5 grid grid-cols-2 overflow-hidden rounded-sm">
+            <div className="h-5 bg-success/60" />
+            <div className="h-5 bg-destructive/30" />
+          </div>
+          <div className="mt-1.5 grid grid-cols-4 gap-0.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className={`h-1 rounded-full ${i < 2 ? "bg-success" : "bg-warning/50"}`}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+      {id === "board" && (
+        <div className="grid h-full grid-cols-3 grid-rows-2 gap-1">
+          <div className="row-span-2 rounded-sm bg-[oklch(0.25_0.04_160)]" />
+          <div className={box} />
+          <div className={`${box} bg-warning/20`} />
+          <div className={box} />
+          <div className={`${box} bg-success/20`} />
+        </div>
+      )}
       {id === "bento" && (
         <div className="grid h-full grid-cols-4 grid-rows-2 gap-1">
           <div className={`col-span-3 ${box}`} />
@@ -57,7 +93,7 @@ function Mock({ id }: { id: DetailStyleId }) {
   );
 }
 
-/** Cards for the five details layouts plus an optional "Use site default" card. */
+/** Cards for the eight details layouts plus an optional "Use site default" card. */
 export function DetailStylePicker({
   value,
   onChange,

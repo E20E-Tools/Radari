@@ -1,3 +1,9 @@
+import {
+  parseGovcomLayout,
+  parseTechPageLayout,
+  type GovcomLayout,
+  type TechPageLayout,
+} from "@/lib/page-layouts";
 import { FOOTER_DEFAULTS, safeFooterUrl } from "@/lib/footer-links";
 import { aboutInfo, validateAbout, withAbout, type AboutInfo } from "@/lib/about-app";
 import { withAppearance, withRadarLook } from "@/lib/radar-settings-patch";
@@ -102,6 +108,8 @@ export interface SiteLook {
   fontTheme: FontTheme;
   radarStyle: RadarStyleId;
   detailStyle: DetailStyleId;
+  techPageLayout: TechPageLayout;
+  govcomLayout: GovcomLayout;
   indicators: IndicatorSettings;
 }
 
@@ -132,6 +140,8 @@ export function siteLookFrom(s: RadarSettings): SiteLook {
     fontTheme: s.fontTheme ?? DEFAULT_FONT_THEME,
     radarStyle: parseRadarStyle(s.radarStyle),
     detailStyle: parseSiteDetailStyle(s.detailStyle),
+    techPageLayout: parseTechPageLayout(s.techPageLayout),
+    govcomLayout: parseGovcomLayout(s.govcomLayout),
     indicators: parseIndicatorSettings(s.radarIndicators),
   };
 }
@@ -179,6 +189,8 @@ export function applySiteLook(settings: RadarSettings, look: SiteLook): RadarSet
     footerSecond: l.footerSecond,
     footerFirstUrl: l.footerFirstUrl,
     footerSecondUrl: l.footerSecondUrl,
+    techPageLayout: l.techPageLayout,
+    govcomLayout: l.govcomLayout,
   };
   return withRadarLook(
     withAppearance(withAbout(base, l.about), { colorTheme: l.colorTheme, fontTheme: l.fontTheme }),
@@ -198,6 +210,8 @@ export function withDefaultSiteStyle(l: SiteLook): SiteLook {
     fontTheme: DEFAULT_FONT_THEME,
     radarStyle: DEFAULT_RADAR_STYLE,
     detailStyle: DEFAULT_DETAIL_STYLE,
+    techPageLayout: "classic",
+    govcomLayout: "classic",
     indicators: { ...DEFAULT_INDICATORS },
   };
 }

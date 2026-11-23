@@ -6,7 +6,16 @@
 import { parseReviewDay } from "@/lib/radar-indicators";
 import { enTr, type Tr } from "@/lib/i18n";
 
-export const DETAIL_STYLE_IDS = ["classic", "drawer", "mission", "glass", "bento"] as const;
+export const DETAIL_STYLE_IDS = [
+  "classic",
+  "drawer",
+  "mission",
+  "glass",
+  "bento",
+  "brief",
+  "dossier",
+  "board",
+] as const;
 export type DetailStyleId = (typeof DETAIL_STYLE_IDS)[number];
 export const DEFAULT_DETAIL_STYLE: DetailStyleId = "classic";
 export type PersonalDetailStyle = DetailStyleId | "site";
@@ -32,6 +41,21 @@ export const DETAIL_STYLES: { id: DetailStyleId; name: string; description: stri
     id: "bento",
     name: "Bento Grid",
     description: "Compact tiles so most details fit on one screen.",
+  },
+  {
+    id: "brief",
+    name: "Mission Brief",
+    description: "Dark header with the verdict and four vital-sign cards.",
+  },
+  {
+    id: "dossier",
+    name: "Decision Dossier",
+    description: "Large name, use or avoid, path to Adopt and a short fact list.",
+  },
+  {
+    id: "board",
+    name: "Signal Board",
+    description: "Small tiles: ring, security, review countdown and next step.",
   },
 ];
 

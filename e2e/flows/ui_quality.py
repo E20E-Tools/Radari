@@ -44,6 +44,21 @@ PAGES = [
     ("settings-appearance", "/manage?section=appearance"),
 ]
 
+# Every alternative layout of the technology page and GovCom (Settings › Appearance › Page layouts).
+LAYOUTS = [
+    ("techPageLayout", "brief", "/tech/qa-argo"),
+    ("techPageLayout", "dossier", "/tech/qa-argo"),
+    ("techPageLayout", "board", "/tech/qa-argo"),
+    ("govcomLayout", "mission", "/manage/committee"),
+    ("govcomLayout", "boardroom", "/manage/committee"),
+]
+
+
+def set_layout(key, value):
+    sql("update public.radar_config set value = value || "
+        f"jsonb_build_object('{key}', '{value}') where key = 'settings'")
+
+
 CHECK = """async () => {
   const r = await axe.run(document, {runOnly: {type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa']}});
   const vw = document.documentElement.clientWidth;
@@ -69,6 +84,8 @@ CHECK = """async () => {
 
 def seed():
     seed_users()
+    sql("insert into public.radar_config(key, value) values ('settings', '{\"title\":\"Tech Radar\"}'::jsonb) "
+        "on conflict (key) do nothing")
     cats = [{"id": "techniques", "name": "Techniques"}, {"id": "platforms", "name": "Platforms"},
             {"id": "tools", "name": "Tools"}, {"id": "languages", "name": "Languages & Frameworks"}]
     sql("insert into public.radar_config(key, value) values ('categories', "
@@ -105,8 +122,13 @@ async def main():
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)[:160]))
             await sign_in(page, USERS["admin"])
-            for name, path in pages:
+            runs = [(name, path, None) for name, path in pages]
+            if variant != "desktop-dark":
+                runs += [(f"{k}={v}", path, (k, v)) for k, v, path in LAYOUTS]
+            for name, path, layout in runs:
                 errors.clear()
+                if layout:
+                    set_layout(*layout)
                 await go(page, path)
                 await page.wait_for_timeout(1000)
                 await page.add_script_tag(content=AXE)
@@ -119,8 +141,11 @@ async def main():
                 issues += [f"target under 24px: {s}" for s in res["small"]]
                 issues += [f"control without a name: {u}" for u in res["unnamed"]]
                 issues += [f"page error: {e}" for e in errors]
-                problems += [f"{variant} {path}: {i}" for i in issues]
-                print(f"{variant:14} {path:34} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+                where = f"{path} [{name}]" if layout else path
+                problems += [f"{variant} {where}: {i}" for i in issues]
+                print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+                if layout:
+                    set_layout(layout[0], "classic")
             await ctx.close()
         await browser.close()
     if problems:

@@ -30,6 +30,10 @@ export interface RadarSettings {
   hiddenDesignThemes?: import("@/lib/design-theme").DesignThemeId[] | undefined;
   /** Shared light/night mode; absent or auto preserves the theme's original mode. */
   siteMode?: "auto" | "light" | "dark" | undefined;
+  /** Technology page layout (Settings › Appearance); presentation only. */
+  techPageLayout?: import("@/lib/page-layouts").TechPageLayout | undefined;
+  /** GovCom overview layout (Settings › Appearance); presentation only. */
+  govcomLayout?: import("@/lib/page-layouts").GovcomLayout | undefined;
   /** Shared Settings-only visual style; never a personal browser override. */
   settingsStyle?: import("@/lib/settings-style").SettingsStyleId | undefined;
   /** Font pairing for the site title, technologies, sections and rings. */

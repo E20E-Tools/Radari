@@ -1,11 +1,8 @@
 import { Activity, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { usedBy } from "@/lib/relations";
 import type { RadarItem } from "@/lib/radar-types";
-import { completeness, riskScore } from "@/lib/tech-quality";
-import { useStewardshipAll } from "./use-stewardship-all";
+import { useTechSignals } from "./item-detail/use-tech-signals";
 
 const LEVEL = {
   high: "bg-destructive/15 text-destructive",
@@ -23,17 +20,10 @@ export function TechHealthCard({
   canEdit: boolean;
   onEdit: () => void;
 }) {
-  const { user } = useAuth();
   const { tx, tl } = useI18n();
-  const stew = useStewardshipAll(!!user);
-  if (!user || !stew.data) return null;
-  const row = stew.data.find((s) => s.item_id === item.id) as
-    { owner_team?: string; owner_user_id?: string | null } | undefined;
-  const ownerless =
-    !(row?.owner_team ?? "").trim() && !(item.techChampion ?? "").trim() && !row?.owner_user_id;
-  const dependents = new Set(usedBy(item.id, stew.data).map((d) => d.source)).size;
-  const risk = riskScore(item, { ownerless, dependents });
-  const data = completeness(item);
+  const signals = useTechSignals(item);
+  if (!signals) return null;
+  const { risk, data } = signals;
   return (
     <section
       aria-label={tx("Health")}

@@ -69,6 +69,9 @@ import { ManageMenu, RingSteps } from "@/components/item-detail/quick-parts";
 import { copyTechLink } from "@/lib/copy-tech-link";
 import { useI18n, type UiText } from "@/lib/i18n";
 import { siteUrl } from "@/lib/site-url";
+import { parseTechPageLayout, type TechPageLayout } from "@/lib/page-layouts";
+import { TechPageView } from "@/components/tech-look/TechPageViews";
+import { panelClass } from "@/lib/tech-look";
 
 // Heavy panels load only when the page needs them.
 const AiInsightPanel = lazy(() =>
@@ -133,17 +136,49 @@ const TAB_LABEL: Record<TechTab, UiText> = {
   discussion: "Discussion",
 };
 
-function Panel({ id, title, children }: { id: TechTab; title: string; children: ReactNode }) {
+function Panel({
+  id,
+  title,
+  summary,
+  look = "classic",
+  children,
+}: {
+  id: TechTab;
+  title: string;
+  summary?: string;
+  look?: TechPageLayout;
+  children: ReactNode;
+}) {
+  if (look === "classic")
+    return (
+      <section
+        id={id}
+        aria-labelledby={`${id}-heading`}
+        className="scroll-mt-32 rounded-xl border border-border bg-card p-5"
+      >
+        <h2
+          id={`${id}-heading`}
+          className="font-display text-lg font-semibold text-card-foreground"
+        >
+          {title}
+        </h2>
+        <div className="mt-3 space-y-4">{children}</div>
+      </section>
+    );
+  const k = panelClass(look);
   return (
-    <section
-      id={id}
-      aria-labelledby={`${id}-heading`}
-      className="scroll-mt-32 rounded-xl border border-border bg-card p-5"
-    >
-      <h2 id={`${id}-heading`} className="font-display text-lg font-semibold text-card-foreground">
-        {title}
-      </h2>
-      <div className="mt-3 space-y-4">{children}</div>
+    <section id={id} aria-labelledby={`${id}-heading`} className={k.section}>
+      <div>
+        <h2 id={`${id}-heading`} className={k.heading}>
+          {title}
+        </h2>
+        {summary && (
+          <p className={`text-sm text-muted-foreground ${look === "brief" ? "px-6 pt-3" : "mt-1"}`}>
+            {summary}
+          </p>
+        )}
+      </div>
+      <div className={k.body}>{children}</div>
     </section>
   );
 }
@@ -272,7 +307,8 @@ function ShareMenu({ id, name }: { id: string; name: string }) {
 
 function TechPage() {
   const { itemId } = Route.useParams();
-  const { items } = useRadarStore();
+  const { items, settings } = useRadarStore();
+  const look = parseTechPageLayout(settings.techPageLayout);
   const allBlips = useBlips(items);
   const item = items.find((i) => i.id === itemId) ?? null;
   const m = useItemDetailModel(item, {});
@@ -345,35 +381,288 @@ function TechPage() {
   const rationale = m.rationale.text !== "Not provided" ? m.rationale : null;
   const overview = m.overview.text !== "Not provided" ? m.overview : null;
 
+  const breadcrumb = (
+    <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground print:hidden">
+      <ol className="flex flex-wrap items-center gap-1">
+        <li>
+          <Link to="/technologies" className="hover:text-foreground hover:underline">
+            {tx("Technologies")}
+          </Link>
+        </li>
+        <li aria-hidden>
+          <ChevronRight className="size-3.5" />
+        </li>
+        <li>
+          <Link
+            to="/sections/$sectionId"
+            params={{ sectionId: c.quadrant }}
+            className="hover:text-foreground hover:underline"
+          >
+            {m.quadrantLabel}
+          </Link>
+        </li>
+        <li aria-hidden>
+          <ChevronRight className="size-3.5" />
+        </li>
+        <li aria-current="page" className="text-foreground">
+          {m.name}
+        </li>
+      </ol>
+    </nav>
+  );
+  const actions = (
+    <>
+      <FeatureGate feature="follows">
+        <FollowAction id={c.id} />
+      </FeatureGate>
+      {m.actions.requestChange && (
+        <Button asChild variant="outline" size="sm" className="min-h-11">
+          <Link to="/requests" search={{ item: c.id }}>
+            <GitPullRequestArrow className="size-4" />
+            {tx("Request change")}
+          </Link>
+        </Button>
+      )}
+      {m.actions.askAssistant && (
+        <AskArchyMenu questions={technologyQuestions(c.name)} className="min-h-11" />
+      )}
+      <ManageMenu m={m} />
+      <ShareMenu id={c.id} name={c.name} />
+    </>
+  );
+  const health = <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />;
+  const clearance = user ? (
+    c.ring !== "adopt" ? (
+      <AdoptClearancePanel itemId={c.id} />
+    ) : (
+      <AdoptRecheckPanel itemId={c.id} />
+    )
+  ) : null;
+  const glance = (
+    <>
+      <h2 id="details-heading" className="text-sm font-semibold text-card-foreground">
+        {tx("At a glance")}
+      </h2>
+      <dl className="mt-2 space-y-3">
+        <Field m={m} label="Owner" value={c.techChampion} />
+        <Field m={m} label="Licence" value={c.license} />
+        <Field m={m} label="Security" value={c.securityStatus} />
+        <Field m={m} label="Next review" value={c.nextReviewDate}>
+          {c.nextReviewDate}
+          {m.reviewCountdown && (
+            <span
+              className={
+                m.reviewDays !== null && m.reviewDays < 0
+                  ? " text-destructive"
+                  : " text-muted-foreground"
+              }
+            >
+              {" "}
+              ({m.reviewCountdown})
+            </span>
+          )}
+        </Field>
+        <Field m={m} label="Strategy objective" value={c.strategyObjective} />
+        <Field m={m} label="Documentation" value={c.documentationUrl}>
+          {docs ? (
+            <a
+              href={docs}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-primary hover:underline"
+            >
+              {tx("Open documentation")} <ExternalLink className="size-3 shrink-0" />
+            </a>
+          ) : undefined}
+        </Field>
+        <Field m={m} label="Internal ADR / RFC" value={c.adrUrl}>
+          {adr ? (
+            <span className="flex flex-wrap items-center gap-2">
+              <a
+                href={adr}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary hover:underline"
+              >
+                {tx("Open the decision record")} <ExternalLink className="size-3 shrink-0" />
+              </a>
+              <FeatureGate feature="adr_viewer">
+                <AdrViewerButton url={adr} />
+              </FeatureGate>
+            </span>
+          ) : undefined}
+        </Field>
+      </dl>
+      <Tags m={m} className="mt-4" />
+    </>
+  );
+  const sections = (
+    <>
+      <Panel
+        look={look}
+        summary={tx("The reasoning behind its ring")}
+        id="overview"
+        title={tx("Why it is in {ring}", { ring: m.ringLabel(c.ring) })}
+      >
+        {rationale ? (
+          <p
+            lang={rationale.lang}
+            className="max-w-prose whitespace-pre-line text-base leading-relaxed text-card-foreground"
+          >
+            {rationale.text}
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">{tx("No rationale recorded yet.")}</p>
+        )}
+        {/* AI tools are actions, not content: kept off the printed page. */}
+        <div className="space-y-4 print:hidden">
+          {m.insights.ai && (
+            <FeatureGate feature="ai_insights">
+              <LazyBox>
+                <AiInsightPanel item={c} />
+              </LazyBox>
+            </FeatureGate>
+          )}
+          <ItemAiHelpers item={c} />
+        </div>
+      </Panel>
+
+      {tabs.includes("journey") && (
+        <Panel
+          look={look}
+          summary={tx("Every stage since it entered the radar")}
+          id="journey"
+          title={tx("Its journey on the radar")}
+        >
+          <p className="-mt-2 mb-4 text-sm text-muted-foreground">
+            {tx(
+              "Every stage from when it entered the radar to today, how long it stayed and what happened in each.",
+            )}
+          </p>
+          <TechJourney item={c} />
+        </Panel>
+      )}
+
+      {tabs.includes("guidance") && (
+        <Panel
+          look={look}
+          summary={tx("When to use it, when not, and what else to consider")}
+          id="guidance"
+          title={tx("Guidance")}
+        >
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <Field m={m} label="When to use" value={c.whenToUse} />
+            <Field m={m} label="When not to use" value={c.whenNotToUse} />
+            <Field m={m} label="Recommended alternative" value={c.recommendedAlternative} />
+          </dl>
+        </Panel>
+      )}
+
+      {tabs.includes("usage") && (
+        <Panel
+          look={look}
+          summary={tx("Who uses it, what relies on it and its neighbours")}
+          id="usage"
+          title={tx("Usage")}
+        >
+          <FeatureGate feature="team_usage">
+            <ItemTeams itemId={c.id} legacyNote={c.teamsUsing} />
+          </FeatureGate>
+          {m.insights.usedBy && <UsedBy itemId={c.id} />}
+          {related.length > 0 && (
+            <div>
+              <h3 className={sectionHeading}>
+                {tx("Related in {name}", { name: m.quadrantLabel })}
+              </h3>
+              <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                {related.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      to="/tech/$itemId"
+                      params={{ itemId: r.id }}
+                      className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent"
+                    >
+                      <span
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: RING_COLOR_VAR[r.ring] }}
+                      />
+                      {r.name ?? ""}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Panel>
+      )}
+
+      {tabs.includes("governance") && (
+        <Panel
+          look={look}
+          summary={tx("Assessment and committee decisions")}
+          id="governance"
+          title={tx("Governance")}
+        >
+          {m.insights.assessments && (
+            <FeatureGate feature="assessments">
+              <LazyBox>
+                <AssessmentPanel item={c} />
+              </LazyBox>
+            </FeatureGate>
+          )}
+          <FeatureGate feature="governance_committee">
+            <ItemCommitteeDecision itemId={c.id} />
+          </FeatureGate>
+        </Panel>
+      )}
+
+      {tabs.includes("discussion") && (
+        <Panel
+          look={look}
+          summary={tx("Questions and answers from the community")}
+          id="discussion"
+          title={tx("Discussion")}
+        >
+          <FeatureGate feature="discussion">
+            <LazyBox>
+              <ItemDiscussion itemId={c.id} />
+            </LazyBox>
+          </FeatureGate>
+        </Panel>
+      )}
+    </>
+  );
+  const feedback = <TechFeedback itemId={c.id} className="mt-6" />;
+  const nav = tabs.map((id) => ({ id, label: tx(TAB_LABEL[id]) }));
+
+  if (look !== "classic")
+    return (
+      <>
+        <DetailModals m={m} />
+        <TechPageView
+          layout={look}
+          parts={{
+            m,
+            blips,
+            breadcrumb,
+            overview,
+            actions,
+            glance,
+            clearance,
+            health: user ? health : null,
+            nav,
+            activeTab,
+            onNav: (id) => setActiveTab(id as TechTab),
+            sections,
+            feedback,
+          }}
+        />
+      </>
+    );
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground print:hidden">
-        <ol className="flex flex-wrap items-center gap-1">
-          <li>
-            <Link to="/technologies" className="hover:text-foreground hover:underline">
-              {tx("Technologies")}
-            </Link>
-          </li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5" />
-          </li>
-          <li>
-            <Link
-              to="/sections/$sectionId"
-              params={{ sectionId: c.quadrant }}
-              className="hover:text-foreground hover:underline"
-            >
-              {m.quadrantLabel}
-            </Link>
-          </li>
-          <li aria-hidden>
-            <ChevronRight className="size-3.5" />
-          </li>
-          <li aria-current="page" className="text-foreground">
-            {m.name}
-          </li>
-        </ol>
-      </nav>
+      {breadcrumb}
 
       <section className="relative mt-3 overflow-hidden rounded-2xl border border-border bg-card">
         <span
@@ -407,27 +696,11 @@ function TechPage() {
               <IndicatorBadges m={m} className="mt-3" />
             </div>
             <div className="mt-5 grid grid-cols-2 gap-2 print:hidden sm:flex sm:flex-wrap [&>*]:w-full sm:[&>*]:w-auto">
-              <FeatureGate feature="follows">
-                <FollowAction id={c.id} />
-              </FeatureGate>
-              {m.actions.requestChange && (
-                <Button asChild variant="outline" size="sm" className="min-h-11">
-                  <Link to="/requests" search={{ item: c.id }}>
-                    <GitPullRequestArrow className="size-4" />
-                    {tx("Request change")}
-                  </Link>
-                </Button>
-              )}
-              {m.actions.askAssistant && (
-                <AskArchyMenu questions={technologyQuestions(c.name)} className="min-h-11" />
-              )}
-              <ManageMenu m={m} />
-              <ShareMenu id={c.id} name={c.name} />
+              {actions}
             </div>
             <div className="mt-5 grid gap-4 print:hidden xl:grid-cols-2">
-              <TechHealthCard item={c} canEdit={!!m.actions.edit} onEdit={m.startEdit} />
-              {user && c.ring !== "adopt" && <AdoptClearancePanel itemId={c.id} />}
-              {user && c.ring === "adopt" && <AdoptRecheckPanel itemId={c.id} />}
+              {health}
+              {clearance}
             </div>
           </div>
           {/* Side column: where it sits on the radar and the key facts (editable when missing). */}
@@ -446,61 +719,7 @@ function TechPage() {
               aria-labelledby="details-heading"
               className="scroll-mt-32 rounded-xl border border-border p-4"
             >
-              <h2 id="details-heading" className="text-sm font-semibold text-card-foreground">
-                {tx("At a glance")}
-              </h2>
-              <dl className="mt-2 space-y-3">
-                <Field m={m} label="Owner" value={c.techChampion} />
-                <Field m={m} label="Licence" value={c.license} />
-                <Field m={m} label="Security" value={c.securityStatus} />
-                <Field m={m} label="Next review" value={c.nextReviewDate}>
-                  {c.nextReviewDate}
-                  {m.reviewCountdown && (
-                    <span
-                      className={
-                        m.reviewDays !== null && m.reviewDays < 0
-                          ? " text-destructive"
-                          : " text-muted-foreground"
-                      }
-                    >
-                      {" "}
-                      ({m.reviewCountdown})
-                    </span>
-                  )}
-                </Field>
-                <Field m={m} label="Strategy objective" value={c.strategyObjective} />
-                <Field m={m} label="Documentation" value={c.documentationUrl}>
-                  {docs ? (
-                    <a
-                      href={docs}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary hover:underline"
-                    >
-                      {tx("Open documentation")} <ExternalLink className="size-3 shrink-0" />
-                    </a>
-                  ) : undefined}
-                </Field>
-                <Field m={m} label="Internal ADR / RFC" value={c.adrUrl}>
-                  {adr ? (
-                    <span className="flex flex-wrap items-center gap-2">
-                      <a
-                        href={adr}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-primary hover:underline"
-                      >
-                        {tx("Open the decision record")}{" "}
-                        <ExternalLink className="size-3 shrink-0" />
-                      </a>
-                      <FeatureGate feature="adr_viewer">
-                        <AdrViewerButton url={adr} />
-                      </FeatureGate>
-                    </span>
-                  ) : undefined}
-                </Field>
-              </dl>
-              <Tags m={m} className="mt-4" />
+              {glance}
             </aside>
           </aside>
         </div>
@@ -533,110 +752,8 @@ function TechPage() {
 
       <div className="mt-5">
         <div className="min-w-0 space-y-5">
-          <Panel id="overview" title={tx("Why it is in {ring}", { ring: m.ringLabel(c.ring) })}>
-            {rationale ? (
-              <p
-                lang={rationale.lang}
-                className="max-w-prose whitespace-pre-line text-base leading-relaxed text-card-foreground"
-              >
-                {rationale.text}
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground">{tx("No rationale recorded yet.")}</p>
-            )}
-            {/* AI tools are actions, not content: kept off the printed page. */}
-            <div className="space-y-4 print:hidden">
-              {m.insights.ai && (
-                <FeatureGate feature="ai_insights">
-                  <LazyBox>
-                    <AiInsightPanel item={c} />
-                  </LazyBox>
-                </FeatureGate>
-              )}
-              <ItemAiHelpers item={c} />
-            </div>
-          </Panel>
-
-          {tabs.includes("journey") && (
-            <Panel id="journey" title={tx("Its journey on the radar")}>
-              <p className="-mt-2 mb-4 text-sm text-muted-foreground">
-                {tx(
-                  "Every stage from when it entered the radar to today, how long it stayed and what happened in each.",
-                )}
-              </p>
-              <TechJourney item={c} />
-            </Panel>
-          )}
-
-          {tabs.includes("guidance") && (
-            <Panel id="guidance" title={tx("Guidance")}>
-              <dl className="grid gap-4 sm:grid-cols-3">
-                <Field m={m} label="When to use" value={c.whenToUse} />
-                <Field m={m} label="When not to use" value={c.whenNotToUse} />
-                <Field m={m} label="Recommended alternative" value={c.recommendedAlternative} />
-              </dl>
-            </Panel>
-          )}
-
-          {tabs.includes("usage") && (
-            <Panel id="usage" title={tx("Usage")}>
-              <FeatureGate feature="team_usage">
-                <ItemTeams itemId={c.id} legacyNote={c.teamsUsing} />
-              </FeatureGate>
-              {m.insights.usedBy && <UsedBy itemId={c.id} />}
-              {related.length > 0 && (
-                <div>
-                  <h3 className={sectionHeading}>
-                    {tx("Related in {name}", { name: m.quadrantLabel })}
-                  </h3>
-                  <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-                    {related.map((r) => (
-                      <li key={r.id}>
-                        <Link
-                          to="/tech/$itemId"
-                          params={{ itemId: r.id }}
-                          className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm hover:bg-accent"
-                        >
-                          <span
-                            className="size-2 rounded-full"
-                            style={{ backgroundColor: RING_COLOR_VAR[r.ring] }}
-                          />
-                          {r.name ?? ""}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </Panel>
-          )}
-
-          {tabs.includes("governance") && (
-            <Panel id="governance" title={tx("Governance")}>
-              {m.insights.assessments && (
-                <FeatureGate feature="assessments">
-                  <LazyBox>
-                    <AssessmentPanel item={c} />
-                  </LazyBox>
-                </FeatureGate>
-              )}
-              <FeatureGate feature="governance_committee">
-                <ItemCommitteeDecision itemId={c.id} />
-              </FeatureGate>
-            </Panel>
-          )}
-
-          {tabs.includes("discussion") && (
-            <Panel id="discussion" title={tx("Discussion")}>
-              <FeatureGate feature="discussion">
-                <LazyBox>
-                  <ItemDiscussion itemId={c.id} />
-                </LazyBox>
-              </FeatureGate>
-            </Panel>
-          )}
-
-          <TechFeedback itemId={c.id} className="mt-6" />
+          {sections}
+          {feedback}
         </div>
       </div>
     </div>

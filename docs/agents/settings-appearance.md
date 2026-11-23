@@ -78,6 +78,7 @@
 
 ## manage-07
 
+- Page layouts (`settings.techPageLayout`, `settings.govcomLayout`) are site-wide Appearance choices saved with the same SiteLook write; allowed values live in `lib/page-layouts.ts` and the public projection (migration 0138) — change both together (page-layouts.test.ts checks). GovCom layouts change the shell navigation and the Overview only; other tabs are shared.
 - Appearance remains one section (`components/appearance/`) with admin site colour/font/radar/detail controls (`useSiteLook`, one settings write via `lib/site-look.ts`), all marked Everyone; site name/logo/footer/About live only in General → Branding & About. Browser-specific controls are unmounted and header Appearance shortcuts are admin-only (components-10 merged here). Why: one saved look applies across all audiences without duplicate controls or browser-specific divergence.
 
 ## manage-08

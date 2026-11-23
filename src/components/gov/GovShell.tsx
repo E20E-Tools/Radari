@@ -20,6 +20,10 @@ import { ExecutionTab } from "./ExecutionTab";
 import { TargetsTab } from "./TargetsTab";
 import { TeamTab } from "./TeamTab";
 import { ReportsTab } from "./ReportsTab";
+import { BoardroomOverview, MissionOverview } from "./OverviewLayouts";
+import { useRadarStore } from "@/lib/radar-store";
+import { parseGovcomLayout } from "@/lib/page-layouts";
+import { isOpenItem } from "@/lib/gov";
 
 import { GOV_TABS, type GovTab } from "./tabs";
 export { GOV_TABS, type GovTab };
@@ -40,6 +44,7 @@ export function GovShell() {
   const { data } = useSuspenseQuery(govBoardQuery());
   const search = useSearch({ from: "/_authenticated/manage_/committee" });
   const tab: GovTab = search.tab ?? "overview";
+  const layout = parseGovcomLayout(useRadarStore().settings.govcomLayout);
   if (!data.access.allowed)
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">
@@ -53,19 +58,128 @@ export function GovShell() {
         </Link>
       </div>
     );
+  const role = data.access.admin
+    ? "Administrator"
+    : data.access.manager
+      ? "Committee manager"
+      : data.access.role
+        ? `Committee ${data.access.role}`
+        : "Committee";
+  const counts: Partial<Record<GovTab, number>> = {
+    pipeline: data.items.filter(isOpenItem).length,
+    meetings: data.meetings.filter((m) => m.stage !== "closed").length,
+    decisions: data.decisions.length,
+    execution: data.actions.filter((a) => a.status !== "done" && a.status !== "cancelled").length,
+  };
+  const body = (
+    <>
+      {tab === "overview" &&
+        (layout === "mission" ? (
+          <MissionOverview board={data} />
+        ) : layout === "boardroom" ? (
+          <BoardroomOverview board={data} />
+        ) : (
+          <OverviewTab board={data} />
+        ))}
+      {tab === "pipeline" && <PipelineTab board={data} itemId={search.item} />}
+      {tab === "meetings" && <MeetingsTab board={data} meetingId={search.meeting} />}
+      {tab === "decisions" && <DecisionsTab board={data} />}
+      {tab === "execution" && <ExecutionTab board={data} />}
+      {tab === "targets" && <TargetsTab board={data} />}
+      {tab === "team" && <TeamTab board={data} />}
+      {tab === "reports" && <ReportsTab board={data} />}
+    </>
+  );
+
+  if (layout === "mission")
+    return (
+      <div className="flex min-h-[calc(100vh-4rem)] flex-wrap">
+        <nav
+          aria-label="Committee sections"
+          className="w-full shrink-0 p-4 lg:w-64 lg:py-6"
+          style={{ background: "oklch(0.2 0.03 160)", color: "oklch(0.96 0.02 160)" }}
+        >
+          <p className="px-3 text-sm font-semibold">GovCom</p>
+          <p className="px-3 pb-4 text-xs text-[oklch(0.84_0.04_160)]">{role}</p>
+          <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+            {NAV.map((n) => {
+              const on = tab === n.tab;
+              return (
+                <li key={n.tab}>
+                  <Link
+                    to="/manage/committee"
+                    search={n.tab === "overview" ? {} : { tab: n.tab }}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      on
+                        ? "bg-white/15 font-semibold"
+                        : "text-[oklch(0.84_0.04_160)] hover:bg-white/10"
+                    }`}
+                  >
+                    <n.icon aria-hidden="true" className="size-4 shrink-0" />
+                    <span className="flex-1">{n.label}</span>
+                    {counts[n.tab] !== undefined && (
+                      <span className="tabular-nums text-xs">{counts[n.tab]}</span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <div className="min-w-0 flex-[999_1_640px] px-4 py-6 sm:px-8">
+          <PageHeading className="text-3xl sm:text-4xl">Governance committee</PageHeading>
+          <div className="mt-4">{body}</div>
+        </div>
+      </div>
+    );
+
+  if (layout === "boardroom")
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-sm font-semibold text-muted-foreground">GovCom · {role}</p>
+            <PageHeading className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+              Governance committee
+            </PageHeading>
+          </div>
+          <nav aria-label="Committee sections" className="max-w-full overflow-x-auto">
+            <ul className="flex min-w-max gap-1 rounded-full bg-muted/70 p-1">
+              {NAV.map((n) => {
+                const on = tab === n.tab;
+                return (
+                  <li key={n.tab}>
+                    <Link
+                      to="/manage/committee"
+                      search={n.tab === "overview" ? {} : { tab: n.tab }}
+                      aria-current={on ? "page" : undefined}
+                      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        on
+                          ? "bg-foreground font-semibold text-background"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {n.label}
+                      {counts[n.tab] ? (
+                        <span className="tabular-nums text-xs">{counts[n.tab]}</span>
+                      ) : null}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+        <div className="mt-6">{body}</div>
+      </div>
+    );
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <PageHeading>Governance committee</PageHeading>
-        <p className="text-sm text-muted-foreground">
-          {data.access.admin
-            ? "Administrator"
-            : data.access.manager
-              ? "Committee manager"
-              : data.access.role
-                ? `Committee ${data.access.role}`
-                : "Committee"}
-        </p>
+        <p className="text-sm text-muted-foreground">{role}</p>
       </div>
       <nav aria-label="Committee sections" className="mt-4 overflow-x-auto">
         <ul className="flex min-w-max gap-x-1 border-b border-border">
@@ -88,16 +202,7 @@ export function GovShell() {
           ))}
         </ul>
       </nav>
-      <div className="mt-6">
-        {tab === "overview" && <OverviewTab board={data} />}
-        {tab === "pipeline" && <PipelineTab board={data} itemId={search.item} />}
-        {tab === "meetings" && <MeetingsTab board={data} meetingId={search.meeting} />}
-        {tab === "decisions" && <DecisionsTab board={data} />}
-        {tab === "execution" && <ExecutionTab board={data} />}
-        {tab === "targets" && <TargetsTab board={data} />}
-        {tab === "team" && <TeamTab board={data} />}
-        {tab === "reports" && <ReportsTab board={data} />}
-      </div>
+      <div className="mt-6">{body}</div>
     </div>
   );
 }

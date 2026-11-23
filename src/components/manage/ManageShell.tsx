@@ -1,3 +1,4 @@
+import { SETTINGS_ANCHOR_EVENT } from "@/lib/settings-anchor";
 import { useI18n } from "@/lib/i18n";
 import {
   Suspense,
@@ -596,6 +597,8 @@ export function ManageShell({
       if (el || ++tries > 40) {
         window.clearInterval(id);
         setAnchor(null);
+        // Collapsible cards (Appearance) open themselves when a search lands on them.
+        if (el) window.dispatchEvent(new CustomEvent(SETTINGS_ANCHOR_EVENT, { detail: anchor }));
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
         // Any indexed anchor type: focus its heading, else the anchor itself (never scroll twice).

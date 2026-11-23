@@ -5293,8 +5293,12 @@ CREATE FUNCTION public.radar_config_public() RETURNS TABLE(key text, value jsonb
                        AND coalesce(c.value->>'ssoDomain', '') <> ''),
         'radarStyle', CASE WHEN c.value->>'radarStyle' IN ('pulse','neon','glass','constellation','blueprint')
                        THEN to_jsonb(c.value->>'radarStyle') END,
-        'detailStyle', CASE WHEN c.value->>'detailStyle' IN ('classic','drawer','mission','glass','bento')
+        'detailStyle', CASE WHEN c.value->>'detailStyle' IN ('classic','drawer','mission','glass','bento','brief','dossier','board')
                        THEN to_jsonb(c.value->>'detailStyle') END,
+        'techPageLayout', CASE WHEN c.value->>'techPageLayout' IN ('classic','brief','dossier','board')
+                       THEN to_jsonb(c.value->>'techPageLayout') END,
+        'govcomLayout', CASE WHEN c.value->>'govcomLayout' IN ('classic','mission','boardroom')
+                       THEN to_jsonb(c.value->>'govcomLayout') END,
         'radarIndicators', CASE WHEN jsonb_typeof(c.value->'radarIndicators') = 'object' THEN
           jsonb_strip_nulls(jsonb_build_object(
             'change', CASE WHEN jsonb_typeof(c.value->'radarIndicators'->'change') = 'boolean' THEN c.value->'radarIndicators'->'change' END,

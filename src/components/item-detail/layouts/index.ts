@@ -6,6 +6,7 @@ import { DrawerLayout } from "./drawer";
 import { MissionLayout } from "./mission";
 import { GlassLayout } from "./glass";
 import { BentoLayout } from "./bento";
+import { BoardLayout, BriefLayout, DossierLayout } from "./signature";
 
 const fade =
   "detail-anim data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none";
@@ -39,6 +40,21 @@ export const DETAIL_LAYOUTS: Record<
   bento: {
     Layout: BentoLayout,
     content: `${centred} ${print} w-[min(96vw,1100px)] max-h-[92vh] rounded-xl border border-border bg-card shadow-2xl`,
+    overlay: "bg-background/70 backdrop-blur-sm",
+  },
+  brief: {
+    Layout: BriefLayout,
+    content: `${fade} ${print} fixed inset-y-0 end-0 z-50 flex h-full w-full flex-col overflow-hidden border-s border-border bg-background shadow-2xl outline-none sm:w-[480px] data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right`,
+    overlay: "bg-background/30",
+  },
+  dossier: {
+    Layout: DossierLayout,
+    content: `${fade} ${print} fixed inset-y-0 end-0 z-50 flex h-full w-full flex-col overflow-hidden border-s border-border bg-card shadow-2xl outline-none sm:w-[500px] data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right`,
+    overlay: "bg-background/30",
+  },
+  board: {
+    Layout: BoardLayout,
+    content: `${centred} ${print} w-[min(96vw,960px)] max-h-[92vh] rounded-2xl border border-border bg-card shadow-2xl`,
     overlay: "bg-background/70 backdrop-blur-sm",
   },
 };
