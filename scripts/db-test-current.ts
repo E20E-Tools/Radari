@@ -20,7 +20,12 @@ if (!existsSync(snapshot)) {
 // No arguments: every file on its own fresh database, so no suite sees another's rows.
 if (Bun.argv.length <= 2) {
   const failed: string[] = [];
-  for (const f of CURRENT_TESTS) {
+  // The pre-push hook sets this when the push changes no UI files; the browser UI gate is the
+  // slowest file and only checks pages, so it can wait for a push that touches them.
+  const skipUi = process.env["SKIP_UI_QUALITY"] === "1";
+  const run = CURRENT_TESTS.filter((f) => !(skipUi && f.includes("ui-quality-browser")));
+  if (skipUi) console.log("(UI quality gate skipped: no UI files changed in this push)");
+  for (const f of run) {
     console.log(`\n=== test:db:current ${f} ===`);
     const child = Bun.spawn(["bun", "scripts/db-test-current.ts", f], {
       cwd: root,
@@ -32,7 +37,7 @@ if (Bun.argv.length <= 2) {
   console.log(
     failed.length
       ? `\ntest:db:current failed: ${failed.join(", ")}`
-      : `\ntest:db:current: all ${CURRENT_TESTS.length} passed`,
+      : `\ntest:db:current: all ${run.length} passed`,
   );
   process.exit(failed.length ? 1 : 0);
 }

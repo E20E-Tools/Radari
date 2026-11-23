@@ -176,6 +176,7 @@ export const EXPORT_FIELDS = [
   "tags",
   "description",
   "rationale",
+  "license",
 ] as const;
 
 /** Builds the public export record from already-sanitized public data only. */

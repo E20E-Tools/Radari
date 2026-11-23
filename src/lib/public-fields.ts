@@ -15,6 +15,7 @@ export const FIELD_VISIBILITY = {
   tags: "public",
   description: "public",
   rationale: "public",
+  license: "public",
   // Shown on the site, not in the API (yet): add to EXPORT_FIELDS before changing these.
   badge: "internal",
   history: "internal",
@@ -24,7 +25,6 @@ export const FIELD_VISIBILITY = {
   whenNotToUse: "internal",
   techChampion: "internal",
   teamsUsing: "internal",
-  license: "internal",
   securityStatus: "internal",
   nextReviewDate: "internal",
   documentationUrl: "internal",

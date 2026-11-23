@@ -18,6 +18,7 @@ import {
   type RingId,
 } from "@/lib/radar-types";
 import { useI18n } from "@/lib/i18n";
+import { suggestMoveReason } from "@/lib/ring-move";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 const field =
   "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -144,15 +145,27 @@ export function ItemEditorModal({
               const prev = items.find((i) => i.id === draft.id);
               if (!prev || (prev.ring === draft.ring && prev.quadrant === draft.quadrant))
                 return null;
+              const suggestion = moveReason.trim() ? null : suggestMoveReason(draft.rationale);
               return (
-                <input
-                  className={field}
-                  maxLength={300}
-                  value={moveReason}
-                  aria-label={tx("Reason for ring or section move")}
-                  onChange={(e) => setMoveReason(e.target.value)}
-                  placeholder={tx("Reason for ring or section move")}
-                />
+                <>
+                  <input
+                    className={field}
+                    maxLength={300}
+                    value={moveReason}
+                    aria-label={tx("Reason for ring or section move")}
+                    onChange={(e) => setMoveReason(e.target.value)}
+                    placeholder={tx("Reason for ring or section move")}
+                  />
+                  {suggestion && (
+                    <button
+                      type="button"
+                      className="mt-1 min-h-11 text-start text-xs font-medium text-primary underline-offset-2 hover:underline"
+                      onClick={() => setMoveReason(suggestion)}
+                    >
+                      {tx("Start from the rationale")}
+                    </button>
+                  )}
+                </>
               );
             })()}
           </label>

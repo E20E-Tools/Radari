@@ -1,5 +1,5 @@
 """Synthetic-only history/trends acceptance. No provider or hosted data is reachable."""
-import asyncio, json, sys, base64
+import asyncio, json, re, sys, base64
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/security'))
 from fixtures import FakeBackend, USERS, seed_users, sql, literal, APP
@@ -43,11 +43,16 @@ async def main():
           await page.goto(APP+'/auth',wait_until='networkidle')
           await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS[role]))
           await page.goto(APP+'/history',wait_until='domcontentloaded')
-          await page.get_by_role('combobox',name='Year',exact=True).wait_for(timeout=60000)
-          await page.get_by_role('combobox',name='Year',exact=True).click(); await page.get_by_role('option',name='2025',exact=True).click()
-          await page.get_by_role('combobox',name='Month',exact=True).click(); await page.get_by_role('option',name='March',exact=True).click()
-          await page.get_by_role('combobox',name='Week',exact=True).click(); await page.get_by_role('option',name='Week 2 · Days 8–14',exact=True).click()
-          await page.get_by_text('2025-03-08 – 2025-03-14',exact=False).wait_for()
+          # History filters are now a period-length switch plus a slider (no Year/Month/Week menus).
+          await page.get_by_role('radiogroup',name='Period length').wait_for(timeout=60000)
+          await page.get_by_role('radio',name='Month',exact=True).click()
+          slider=page.get_by_role('slider',name='Snapshot period')
+          await slider.focus(); await page.keyboard.press('Home')
+          first=await slider.get_attribute('aria-valuetext')
+          await page.keyboard.press('ArrowRight')
+          assert await slider.get_attribute('aria-valuetext')!=first
+          await page.get_by_role('radio',name='Week',exact=True).click()
+          await page.get_by_role('status').filter(has_text=re.compile(r'\d{4}-\d{2}-\d{2} – \d{4}-\d{2}-\d{2}')).first.wait_for()
           await page.screenshot(path=str(OUT/f'{width}-{role}-history.png'))
           assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
           await page.goto(APP+'/trends',wait_until='domcontentloaded')

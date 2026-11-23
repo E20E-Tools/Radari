@@ -311,8 +311,8 @@ export function GroupedMap({
                   {links > 0 && (
                     <text
                       x={n.x + n.w - 12}
-                      y={n.y + n.h / 2 + 4}
-                      fontSize="11"
+                      y={n.y + n.h / 2 + 4.5}
+                      fontSize="13"
                       textAnchor="end"
                       fill="var(--muted-foreground)"
                     >

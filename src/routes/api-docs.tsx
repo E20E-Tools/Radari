@@ -27,7 +27,7 @@ function ApiDocs() {
       </pre>
       <p>
         {
-          "Invalid, expired, or revoked keys return 401. Invalid parameters return 400. All endpoints support CORS and OPTIONS. Change (18 Nov 2026): responses and the CSV/JSON radar export are English only; the Arabic fields nameAr, descriptionAr and rationaleAr were removed."
+          "Invalid, expired, or revoked keys return 401. Invalid parameters return 400. All endpoints support CORS and OPTIONS. Change (18 Nov 2026): responses and the CSV/JSON radar export are English only; the Arabic fields nameAr, descriptionAr and rationaleAr were removed. Change (24 Nov 2026): technologies and the export include license (empty when not set)."
         }
       </p>
       <section className="space-y-2 rounded-lg border border-border p-4">

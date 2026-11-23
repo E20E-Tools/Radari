@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RequestAiAdvice } from "./RequestAiAdvice";
 import { useRadarStore } from "@/lib/radar-store";
 import { useTechnologyAccess } from "@/lib/use-technology-policy";
-import { prepareRingMove } from "@/lib/ring-move";
+import { prepareRingMove, suggestMoveReason } from "@/lib/ring-move";
 import type { RadarItem, RingId } from "@/lib/radar-types";
 import { useI18n } from "@/lib/i18n";
 
@@ -26,6 +26,7 @@ export function RingMoveDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
+  const suggestion = suggestMoveReason(item.rationale);
   const save = async () => {
     if (!move || pending.current) return;
     const prepared = prepareRingMove(item, ring, reason, riyadhDate(new Date()));
@@ -69,6 +70,18 @@ export function RingMoveDialog({
             onChange={(e) => setReason(e.target.value)}
           />
         </label>
+        {suggestion && !reason.trim() && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            disabled={busy}
+            onClick={() => setReason(suggestion)}
+          >
+            {tx("Start from the rationale")}
+          </Button>
+        )}
         <RequestAiAdvice
           draft={{
             kind: "move",

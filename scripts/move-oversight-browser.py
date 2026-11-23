@@ -1,5 +1,5 @@
 """Synthetic local SQL and mocked advisory AI only; all external traffic blocked."""
-import asyncio, json, sys, base64
+import asyncio, json, re, sys, base64
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/security'))
 from fixtures import FakeBackend, USERS, seed_users, sql, literal, APP
@@ -46,7 +46,7 @@ async def main():
         expanded=page.get_by_role('dialog'); await expanded.wait_for()
         name=await expanded.locator('h2').first.inner_text()
         before=sql(f"select data from public.radar_items where id='circle-0'")
-        await expanded.get_by_role('button',name='Trial',exact=True).click()
+        await expanded.get_by_role('button',name='Manage',exact=True).click(); await page.get_by_role('menuitem',name='Move to Trial',exact=True).click()
         dialog=page.get_by_role('dialog',name='Move '+name,exact=True)
         await dialog.get_by_label('Reason for ring move (required)',exact=False).fill('Synthetic pilot approved')
         await dialog.get_by_role('button',name='Get AI opinion',exact=True).click()
@@ -55,7 +55,7 @@ async def main():
         await dialog.get_by_role('button',name='Ignore advice',exact=True).click()
         await dialog.get_by_role('button',name='Cancel',exact=True).click()
         assert sql(f"select data from public.radar_items where id={literal(before['id'])}")==before
-        await expanded.get_by_role('button',name='Trial',exact=True).click()
+        await expanded.get_by_role('button',name='Manage',exact=True).click(); await page.get_by_role('menuitem',name='Move to Trial',exact=True).click()
         await dialog.get_by_label('Reason for ring move (required)',exact=False).fill('Synthetic pilot approved')
         await dialog.get_by_role('button',name='Get AI opinion',exact=True).click()
         await dialog.get_by_text('Synthetic AI unavailable',exact=True).wait_for()
@@ -66,17 +66,21 @@ async def main():
         assert after['ring']=='trial'; assert after['history'][-1]['note']=='Synthetic pilot approved'
         # Restore synthetic fixture between viewport runs only.
         sql(f"update public.radar_items set data={literal(json.dumps(before))} where id={literal(before['id'])}")
-        await page.goto(APP+'/manage?section=oversight',wait_until='domcontentloaded')
-        await page.get_by_role('navigation',name='Security and monitoring',exact=True).wait_for(timeout=60000)
+        # Settings > Monitoring now shows one link card per monitoring page.
+        await page.goto(APP+'/manage?section=monitoring',wait_until='domcontentloaded')
         for text,path in [('Security audit','/security'),('Error & service monitoring','/monitoring'),('Dependency monitoring','/dependency-monitoring')]:
-          link=page.get_by_role('navigation',name='Security and monitoring',exact=True).get_by_role('link',name=text,exact=True)
+          link=page.locator(f'main a[href="{path}"]').filter(has_text=text).first
           await link.wait_for(timeout=60000); await link.click(); await page.wait_for_url('**'+path)
-          await page.goto(APP+'/manage?section=oversight',wait_until='domcontentloaded')
+          await page.goto(APP+'/manage?section=monitoring',wait_until='domcontentloaded')
         await page.screenshot(path=str(OUT/f'{width}-oversight.png'))
         await page.goto(APP+'/dependencies',wait_until='domcontentloaded')
         network=page.get_by_role('group',name='Technology dependency network',exact=True)
         await network.locator('[role=button]').first.wait_for(timeout=60000)
-        assert await network.locator('path[marker-end]').count()==3
+        # Three synthetic links; integrates_with is two-way, so it is drawn without an arrow.
+        await network.locator('g[pointer-events=none] > path').nth(2).wait_for(state='attached',timeout=30000)
+        edges=await network.locator('g[pointer-events=none] > path').count()
+        assert edges==3,(width,edges)
+        assert await network.locator('path[marker-end]').count()==2
         for theme in ['classic','quantum','circuit','holo','neural','orbit']:
           await page.evaluate('(theme)=>{document.documentElement.setAttribute("data-design-theme",theme);document.documentElement.classList.add("dark");document.documentElement.dir="rtl"}',theme)
           assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -88,9 +92,10 @@ async def main():
         await page.get_by_role('button',name='Zoom in',exact=True).click()
         assert await network.locator('g[transform]').get_attribute('transform')!=initial
         await page.get_by_role('button',name='Reset view',exact=True).click()
-        await network.get_by_role('button',name='Docker · Adopt',exact=True).first.focus(); await page.keyboard.press('Enter')
-        await page.get_by_role('link',name='Open technology details',exact=True).click()
-        await page.wait_for_url('**/tech/circle-0')
+        await network.get_by_role('button',name=re.compile(r'^Docker · Adopt')).first.focus(); await page.keyboard.press('Enter')
+        await page.get_by_role('link',name='Open technology',exact=True).click()
+        await page.wait_for_url(re.compile(r'/tech/[^/?#]+'),wait_until='commit'); print('OPENED',page.url,flush=True)
+        await page.get_by_role('heading',name='Docker',exact=True).first.wait_for(timeout=60000)
         await page.wait_for_load_state('networkidle')
         await context.close()
       # Named security viewer keeps a direct header entry; Settings itself stays admin-only.
@@ -105,18 +110,18 @@ async def main():
           if role!='guest':
             await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS[role]))
           if role=='admin':
-            await page.goto(APP+'/manage?section=oversight',wait_until='domcontentloaded')
-            link=page.get_by_role('navigation',name='Security and monitoring').get_by_role('link',name='Security audit',exact=True)
+            await page.goto(APP+'/manage?section=monitoring',wait_until='domcontentloaded')
+            link=page.locator('main a[href="/security"]').filter(has_text='Security audit').first
             await link.wait_for(timeout=60000);await link.click()
           else:
             await page.goto(APP+'/technologies',wait_until='domcontentloaded')
             if role!='guest': await page.locator('button[aria-expanded]').filter(has_text='Docker').last.wait_for(timeout=60000)
             if role=='viewer':
               if width<1024: await page.get_by_role('button',name='Open navigation',exact=True).click()
-              link=page.get_by_role('link',name='Security',exact=True).filter(visible=True).first
+              link=page.locator('header a[href="/security"], [role=dialog] a[href="/security"]').filter(visible=True).first
               await link.wait_for(timeout=60000);await link.click()
             else:
-              assert await page.get_by_role('link',name='Security',exact=True).count()==0
+              assert await page.locator('a[href="/security"]').count()==0
               await page.goto(APP+'/security',wait_until='domcontentloaded')
           if role in ['admin','viewer']:
             await page.get_by_role('tab',name='Overview',exact=True).wait_for(timeout=60000)

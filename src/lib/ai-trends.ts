@@ -108,10 +108,7 @@ export interface TrendChanges {
   removed: string[];
 }
 /** What changed between the previous report's suggested rings and the current report. */
-export function trendChanges(
-  report: TrendReport,
-  previous: Record<string, string>,
-): TrendChanges {
+export function trendChanges(report: TrendReport, previous: Record<string, string>): TrendChanges {
   const now = new Map(report.technologies.map((t) => [t.ref, t.suggestedRing as string]));
   const ringChanged: TrendChanges["ringChanged"] = [];
   const added: string[] = [];

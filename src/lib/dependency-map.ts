@@ -27,6 +27,8 @@ export interface GroupedMap {
 
 /** Fixed drawing width; the SVG scales it to the screen. */
 export const MAP_WIDTH = 1000;
+/** Narrow (one-column) drawing width: close to a phone's width, so text stays readable. */
+export const NARROW_MAP_WIDTH = 360;
 const MARGIN = 16;
 const PAD = 14;
 const HEADER = 30;
@@ -44,7 +46,8 @@ export function layoutGroupedMap(
   quadrants: readonly { id: string; label: string }[],
   columns: 1 | 2 = 2,
 ): GroupedMap {
-  const groupW = (MAP_WIDTH - MARGIN * (columns + 1)) / columns;
+  const width = columns === 1 ? NARROW_MAP_WIDTH : MAP_WIDTH;
+  const groupW = (width - MARGIN * (columns + 1)) / columns;
   const cols = Math.max(1, Math.floor((groupW - PAD * 2 + GAP_X) / (MIN_CARD_W + GAP_X)));
   const cardW = (groupW - PAD * 2 - GAP_X * (cols - 1)) / cols;
   const known = new Set(quadrants.map((q) => q.id));
@@ -84,7 +87,7 @@ export function layoutGroupedMap(
     });
     y += h + MARGIN;
   }
-  return { groups, nodes, width: MAP_WIDTH, height: Math.max(y, 200) };
+  return { groups, nodes, width, height: Math.max(y, 200) };
 }
 
 type Box = { x: number; y: number; w: number; h: number };

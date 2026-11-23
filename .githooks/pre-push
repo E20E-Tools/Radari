@@ -11,6 +11,12 @@ step "Migrations";       bun run check:migrations
 step "Build";            bunx --bun vite build > /tmp/pre-push-build.log 2>&1 || { tail -40 /tmp/pre-push-build.log; exit 1; }
 step "Bundle budget";    bun run check:bundle
 if command -v initdb > /dev/null; then
+  # Run the slow browser UI gate only when the push changes UI files (pages, components, styles,
+  # browser checks). If the upstream is unknown, run everything.
+  base=$(git rev-parse --verify -q '@{upstream}' 2>/dev/null || true)
+  if [ -n "$base" ] && ! git diff --name-only "$base"...HEAD | grep -qE '^(src/(components|routes|styles|hooks)/|src/.*\.css$|e2e/|public/|index\.html|vite\.config)'; then
+    export SKIP_UI_QUALITY=1
+  fi
   step "Database tests (current schema)"; bun run test:db:current
 else
   printf '\n(skipped database tests: PostgreSQL tools not found)\n'

@@ -15,3 +15,15 @@ export function prepareRingMove(item: RadarItem, ring: RingId, reason: string, d
     },
   };
 }
+
+/**
+ * A starting point for the move reason, taken from the item's rationale: its first sentence (or
+ * the first 300 characters). Only a suggestion; the person edits it before confirming the move.
+ */
+export function suggestMoveReason(rationale: string | undefined | null): string | null {
+  const text = (rationale ?? "").replace(/\s+/g, " ").trim();
+  if (text.length < 5) return null;
+  const sentence = /^.{5,300}?[.!?](?=\s|$)/.exec(text)?.[0] ?? text;
+  const out = sentence.length > 300 ? `${sentence.slice(0, 299).trimEnd()}…` : sentence;
+  return out.length >= 5 ? out : null;
+}
