@@ -9,6 +9,8 @@ import { TechHealthCard } from "@/components/TechHealthCard";
 import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { previewTechLayout } from "@/lib/layout-preview";
+import { lastMove } from "@/lib/item-moves";
+import { formatDate } from "@/lib/format-date";
 import { LayoutPreviewBanner } from "@/components/appearance/LayoutPreviewBanner";
 import { ItemTeams } from "@/components/ItemTeams";
 import { AdrViewerButton } from "@/components/AdrViewer";
@@ -388,6 +390,8 @@ function TechPage() {
   const color = m.ringColor;
   const rationale = m.rationale.text !== "Not provided" ? m.rationale : null;
   const overview = m.overview.text !== "Not provided" ? m.overview : null;
+  // Signed-in readers see why it was last moved (visitors' data carries no move notes).
+  const move = user ? lastMove(c) : null;
 
   const breadcrumb = (
     <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground print:hidden">
@@ -521,6 +525,17 @@ function TechPage() {
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">{tx("No rationale recorded yet.")}</p>
+        )}
+        {move && (
+          <p className="mt-3 max-w-prose border-l-2 border-primary/50 pl-3 text-sm text-card-foreground">
+            <span className="font-medium">
+              {tx(move.added ? "Added in {ring} on {date}:" : "Moved to {ring} on {date}:", {
+                ring: m.ringLabel(move.ring),
+                date: formatDate(`${move.date}T12:00:00`),
+              })}
+            </span>{" "}
+            {move.note}
+          </p>
         )}
         {/* AI tools are actions, not content: kept off the printed page. */}
         <div className="space-y-4 print:hidden">

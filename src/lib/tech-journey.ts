@@ -1,3 +1,4 @@
+import { historyDay } from "./history-date";
 import type { RingId } from "./radar-types";
 
 /**
@@ -33,7 +34,11 @@ export function buildJourney(
   label: (r: RingId) => string = (r) => r,
 ): JourneyStage[] {
   const h = [...history]
-    .filter((x) => /^\d{4}-\d{2}-\d{2}/.test(x.date))
+    // Month-only dates (YYYY-MM, from the first import) count as the first of the month.
+    .flatMap((x) => {
+      const d = historyDay(x.date);
+      return d ? [{ ...x, date: d }] : [];
+    })
     .sort((a, b) => day(a.date).localeCompare(day(b.date)));
   const stages: JourneyStage[] = [];
   for (const entry of h) {

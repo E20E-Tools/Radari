@@ -6,7 +6,9 @@ import { TeamWorkTabs } from "@/components/TeamWorkTabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, UserX } from "lucide-react";
+import { AlertTriangle, ArrowRight, Hourglass, UserX } from "lucide-react";
+import { staleTechnologies } from "@/lib/item-moves";
+import { riyadhDate } from "@/lib/evaluation-reminder";
 import type { ReactNode } from "react";
 import { RingPill } from "@/components/analyze/AnalyzePage";
 import { Kpi } from "@/components/dashboard/parts";
@@ -55,6 +57,11 @@ function DashboardPage() {
     [items, today],
   );
   const unassigned = useMemo(() => items.filter((i) => !i.techChampion?.trim()), [items]);
+  const stale = useMemo(() => staleTechnologies(items, riyadhDate(new Date())), [items]);
+  const staleSince = useMemo(
+    () => new Map(stale.map((s) => [s.item.id, `since ${s.since.slice(0, 7)}`])),
+    [stale],
+  );
   const openReq = useQuery({
     queryKey: ["dash-open-requests"],
     queryFn: async () => {
@@ -118,7 +125,7 @@ function DashboardPage() {
         <ProposalsOverview />
       </FeatureGate>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <AttentionList
           title="Reviews overdue"
           icon={<AlertTriangle className="size-4 text-destructive" aria-hidden />}
@@ -134,6 +141,14 @@ function DashboardPage() {
           empty="Every technology has an owner."
           more={{ unassigned: true }}
         />
+        <AttentionList
+          title="Waiting for a decision"
+          icon={<Hourglass className="size-4 text-warning" aria-hidden />}
+          items={stale.map((s) => s.item)}
+          empty="Nothing has sat in Trial or Assess for a year."
+          detail={(i) => staleSince.get(i.id) ?? ""}
+          note="12 months or more in Trial or Assess without a move: adopt it, hold it, or note why it stays."
+        />
       </div>
     </div>
   );
@@ -146,13 +161,15 @@ function AttentionList({
   empty,
   detail,
   more,
+  note,
 }: {
   title: string;
   icon: ReactNode;
   items: RadarItem[];
   empty: string;
   detail?: (i: RadarItem) => string;
-  more: { overdue?: boolean; unassigned?: boolean };
+  more?: { overdue?: boolean; unassigned?: boolean };
+  note?: string;
 }) {
   const shown = items.slice(0, 6);
   return (
@@ -167,6 +184,7 @@ function AttentionList({
           ({items.length})
         </span>
       </h2>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
       {shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
@@ -190,7 +208,10 @@ function AttentionList({
           ))}
         </ul>
       )}
-      {items.length > shown.length && (
+      {items.length > shown.length && !more && (
+        <p className="text-sm text-muted-foreground">{`and ${items.length - shown.length} more`}</p>
+      )}
+      {items.length > shown.length && more && (
         <Link
           to="/dashboard/technologies"
           search={more}

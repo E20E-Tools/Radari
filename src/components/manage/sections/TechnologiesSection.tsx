@@ -1,3 +1,5 @@
+import { riyadhDate } from "@/lib/evaluation-reminder";
+import { HISTORY_LIMIT } from "@/lib/item-field-rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
@@ -148,11 +150,11 @@ function TechnologyList({
                 ? [
                     ...(item.history ?? []),
                     {
-                      date: new Date().toISOString().slice(0, 10),
+                      date: riyadhDate(new Date()),
                       ring: nextRing,
                       note: reason,
                     },
-                  ]
+                  ].slice(-HISTORY_LIMIT)
                 : item.history,
             },
             { reason, source: "manage" },

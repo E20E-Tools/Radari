@@ -50,3 +50,5 @@ dep-scan/
 
 # Company data copied from live for setup — kept off git
 supabase/v2/data.sql
+# Local code graph (bun run graph); never committed
+graphify-out/

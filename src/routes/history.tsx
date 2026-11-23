@@ -1,3 +1,7 @@
+import { HISTORY_CSV_HEADER, historyRows } from "@/lib/item-moves";
+import { safeCsvCell } from "@/lib/item-field-rules";
+import { downloadText } from "@/lib/analyze";
+import { riyadhDate } from "@/lib/evaluation-reminder";
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -12,7 +16,16 @@ import { historyYears } from "@/lib/history-period";
 import { periodSteps, snapshotDiff, stepIndex, type Granularity } from "@/lib/analyze";
 import { RING_COLOR_VAR, type RadarItem, type RingId } from "@/lib/radar-types";
 import { useI18n, type UiText } from "@/lib/i18n";
-import { ArrowRight, ChevronLeft, ChevronRight, LogIn, LogOut, Pause, Play } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  LogIn,
+  LogOut,
+  Pause,
+  Play,
+} from "lucide-react";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { AnalyzeCard, AnalyzePage, RingPill } from "@/components/analyze/AnalyzePage";
 import { InfoTip } from "@/components/analyze/parts";
@@ -47,7 +60,7 @@ function HistoryPage() {
   const { items, settings } = useRadarStore();
   const { t, tx } = useI18n();
   const catLabel = useCategoryLabel();
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [today] = useState(() => riyadhDate(new Date()));
   const [granularity, setGranularity] = useState<Granularity>("month");
   const firstYear = historyYears(items, today).at(-1) ?? Number(today.slice(0, 4));
   const steps = useMemo(
@@ -112,7 +125,29 @@ function HistoryPage() {
           />
         </span>
       }
-      actions={<PrintPdfButton title={tx("Radar history")} />}
+      actions={
+        <span className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!items.length}
+            onClick={() =>
+              downloadText(
+                "\uFEFF" +
+                  [HISTORY_CSV_HEADER, ...historyRows(items, catLabel)]
+                    .map((r) => r.map(safeCsvCell).join(","))
+                    .join("\n") +
+                  "\n",
+                `movement-history-${today}.csv`,
+              )
+            }
+          >
+            <Download className="size-4" aria-hidden="true" />
+            {tx("Movement history (CSV)")}
+          </Button>
+          <PrintPdfButton title={tx("Radar history")} />
+        </span>
+      }
     >
       <AnalyzeCard className="print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">

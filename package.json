@@ -4,6 +4,7 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "graph": "graphify update src && rm -rf graphify-out && mv src/graphify-out graphify-out",
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",

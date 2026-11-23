@@ -1,3 +1,4 @@
+import { historyDay } from "./history-date";
 import type { RadarItem } from "./radar-types";
 
 export interface HistoryPeriod {
@@ -32,8 +33,9 @@ export function historyYears(items: RadarItem[], today: string) {
   const current = Number(today.slice(0, 4));
   const recorded = items.flatMap((item) =>
     item.history
-      .filter((entry) => /^\d{4}-\d{2}-\d{2}/.test(entry.date))
-      .map((entry) => Number(entry.date.slice(0, 4)))
+      .map((entry) => historyDay(entry.date))
+      .filter((d): d is string => d !== null)
+      .map((d) => Number(d.slice(0, 4)))
       .filter((year) => year >= 1900 && year <= current),
   );
   const first = Math.min(current, ...recorded);

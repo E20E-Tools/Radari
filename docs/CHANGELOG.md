@@ -1,8 +1,19 @@
 # Changelog
 
+## 2026-11-23 — Movement history fixes and features
+
+- Migration 0140 (frozen request due dates) applied to V2 with the owner's approval.
+- Migration 0141 (applied to V2 with the owner's approval; 142 migration rows): a move keeps the newest 50 history entries instead of failing at the limit (`history_keep_latest`), client-sent history is no longer validated (the server never used it), and new entries are dated with the Riyadh day instead of the UTC day. The editor, ring-move dialog, bulk move and History page use the Riyadh day too.
+- Month-only history dates (`YYYY-MM`, from the first import) now count as the first of the month in the technology journey, History years and snapshots (`lib/history-date.ts`); before, the journey and the year list skipped them.
+- Public API contract: `lib/public-fields.ts` classifies every technology field as public or internal; a new field is a type error until classified, and a test keeps the API export list equal to the public set.
+- Technology page: signed-in readers see the reason for the last move under "Why it is in …".
+- Team dashboard: "Waiting for a decision" lists Trial/Assess technologies with no move for 12 months.
+- History: "Movement history (CSV)" downloads every recorded move (date, technology, section, from, to, reason; formula-safe). Comparing two periods already existed (History › Compare).
+- `bun run graph` rebuilds the local code graph (graphify, code only, no AI cost) into `graphify-out/`, which is git-ignored. The two low-cohesion groups were reviewed and left as they are: their low score comes from shared UI parts (Button, useI18n, SettingsCard), not tangled logic.
+
 ## 2026-11-23 — Ten follow-up improvements
 
-- Frozen request due dates (migration 0140; applying it to V2 awaits the owner's approval): when a request enters Submitted, In review or Committee, the database stores that stage's working-day due date (`sla_stage`, `sla_entered_at`, `sla_due_at`, `sla_decision_due_at`, `add_working_days()`), so later target or holiday edits do not move it. The client uses the stored dates while the stage still matches and computes them otherwise.
+- Frozen request due dates (migration 0140, applied to V2 on 2026-11-23): when a request enters Submitted, In review or Committee, the database stores that stage's working-day due date (`sla_stage`, `sla_entered_at`, `sla_due_at`, `sla_decision_due_at`, `add_working_days()`), so later target or holiday edits do not move it. The client uses the stored dates while the stage still matches and computes them otherwise.
 - Public holidays: a warning on the card and on the team dashboard when the calendar runs out within 180 days; CSV download and import (date,name; header optional; invalid lines listed before importing; formula-safe export).
 - Request page: the stage target says which holidays it includes ("Includes 3 holidays for Eid al-Fitr").
 - Monitoring › Scheduled jobs (admins): every job with its schedule, last recorded run and result, and a warning while `CRON_SECRET` is missing. Authenticated job calls are recorded in the audit log as `job.run`.

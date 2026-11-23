@@ -1,4 +1,5 @@
-import { validateItemFields } from "./item-field-rules";
+import { riyadhDate } from "./evaluation-reminder";
+import { HISTORY_LIMIT, validateItemFields } from "./item-field-rules";
 import type { RadarItem } from "./radar-types";
 
 /** Preserve the complete draft; only a ring move appends to its existing timeline. */
@@ -11,15 +12,16 @@ export function prepareItemEdit(draft: RadarItem, original: RadarItem, reason: s
     id: original.id,
     name: draft.name.trim(),
     pos: moved ? undefined : draft.pos,
+    // Mirrors the server (0141): Riyadh calendar day, newest HISTORY_LIMIT entries kept.
     history: movedRing
       ? [
           ...original.history,
           {
-            date: new Date().toISOString().slice(0, 10),
+            date: riyadhDate(new Date()),
             ring: draft.ring,
             note: cleanReason,
           },
-        ]
+        ].slice(-HISTORY_LIMIT)
       : original.history,
   };
   const errors = validateItemFields(item);

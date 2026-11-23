@@ -1,3 +1,4 @@
+import { riyadhDate } from "@/lib/evaluation-reminder";
 import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function RingMoveDialog({
   const pending = useRef(false);
   const save = async () => {
     if (!move || pending.current) return;
-    const prepared = prepareRingMove(item, ring, reason, new Date().toISOString().slice(0, 10));
+    const prepared = prepareRingMove(item, ring, reason, riyadhDate(new Date()));
     if (!prepared) {
       setError(tx("Enter a reason of at least five characters."));
       return;

@@ -3181,6 +3181,21 @@ END $_$;
 
 
 --
+-- Name: history_keep_latest(jsonb, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.history_keep_latest(_h jsonb, _n integer DEFAULT 50) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT CASE WHEN jsonb_typeof(_h) <> 'array' THEN '[]'::jsonb
+              WHEN jsonb_array_length(_h) <= _n THEN _h
+              ELSE (SELECT jsonb_agg(e ORDER BY i) FROM jsonb_array_elements(_h) WITH ORDINALITY x(e, i)
+                    WHERE i > jsonb_array_length(_h) - _n) END
+$$;
+
+
+--
 -- Name: hold_compliance_report(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -8632,7 +8647,9 @@ BEGIN
     RETURN jsonb_build_object('id', _id, 'operation', 'delete');
   END IF;
 
-  PERFORM public.radar_validate_item_fields(_item);
+  -- History is derived below and never taken from the client, so its length is not the client's
+  -- to break: validate the other fields here; the row guard checks the stored result.
+  PERFORM public.radar_validate_item_fields(_item - 'history');
 
   SELECT value INTO _cats FROM public.radar_config WHERE key = 'categories';
   IF COALESCE(_item->>'name', '') = '' OR length(_item->>'name') > 120 THEN RAISE EXCEPTION 'invalid_name'; END IF;
@@ -8640,7 +8657,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(_cats, '[]')) c WHERE c->>'id' = _item->>'quadrant') THEN RAISE EXCEPTION 'invalid_quadrant'; END IF;
 
   IF _op = 'create' THEN
-    _new := _item || jsonb_build_object('status', 'new', 'history', jsonb_build_array(jsonb_build_object('date', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'ring', _item->>'ring', 'note', _reason_t, 'noteAr', _reason_t)));
+    _new := _item || jsonb_build_object('status', 'new', 'history', jsonb_build_array(jsonb_build_object('date', to_char(now() AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD'), 'ring', _item->>'ring', 'note', _reason_t, 'noteAr', _reason_t)));
     INSERT INTO public.radar_items(id, data, sort) VALUES (_id, _new, COALESCE((SELECT max(sort) + 1 FROM public.radar_items), 0)) RETURNING revision INTO _rev;
     RETURN jsonb_build_object('id', _id, 'operation', 'create', 'revision', _rev, 'item', _new);
   END IF;
@@ -8653,8 +8670,8 @@ BEGIN
     WHEN (_cur.data->>'ring') IS DISTINCT FROM (_item->>'ring') THEN
       CASE WHEN public.ring_rank(_item->>'ring') < public.ring_rank(_cur.data->>'ring') THEN 'moved-in' ELSE 'moved-out' END
     ELSE COALESCE(_cur.data->>'status', 'no-change') END;
-  _new := _item || jsonb_build_object('status', _status, 'history',
-    COALESCE(_cur.data->'history', '[]'::jsonb) || CASE WHEN _moved THEN jsonb_build_array(jsonb_build_object('date', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD'), 'ring', _item->>'ring', 'note', _reason_t, 'noteAr', _reason_t)) ELSE '[]'::jsonb END);
+  _new := _item || jsonb_build_object('status', _status, 'history', public.history_keep_latest(
+    COALESCE(_cur.data->'history', '[]'::jsonb) || CASE WHEN _moved THEN jsonb_build_array(jsonb_build_object('date', to_char(now() AT TIME ZONE 'Asia/Riyadh', 'YYYY-MM-DD'), 'ring', _item->>'ring', 'note', _reason_t, 'noteAr', _reason_t)) ELSE '[]'::jsonb END));
   UPDATE public.radar_items SET data = _new, updated_at = now() WHERE id = _id RETURNING revision INTO _rev;
   RETURN jsonb_build_object('id', _id, 'operation', _op, 'revision', _rev, 'item', _new);
 END $$;
@@ -16804,6 +16821,14 @@ GRANT ALL ON FUNCTION public.has_role(_user_id uuid, _role public.app_role) TO s
 
 REVOKE ALL ON FUNCTION public.history_date(_v text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.history_date(_v text) TO service_role;
+
+
+--
+-- Name: FUNCTION history_keep_latest(_h jsonb, _n integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.history_keep_latest(_h jsonb, _n integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.history_keep_latest(_h jsonb, _n integer) TO service_role;
 
 
 --
