@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, CalendarDays } from "lucide-react";
 import type { GovBoard } from "@/lib/gov.functions";
 import { MEETING_STEPS, stepIndex } from "@/lib/gov";
-import { Card, Empty, Pill, Progress, Stat, fmt, useNames } from "./ui";
+import { Card, Empty, Pill, Progress, Stat } from "./ui";
+import { fmt, useNames } from "./ui-helpers";
 import { overviewModel } from "./overview-model";
 
 /** What needs attention now, the journey at a glance, and the next meeting. */

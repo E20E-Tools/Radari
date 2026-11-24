@@ -10,21 +10,8 @@ import {
   type GovAction,
 } from "@/lib/gov";
 import { useGovMutate } from "./query";
-import {
-  Card,
-  Empty,
-  Field,
-  OutcomeBadge,
-  Progress,
-  Stat,
-  fieldClass,
-  fmt,
-  todayIso,
-  useNames,
-  Confirm,
-  Pill,
-  type Tone,
-} from "./ui";
+import { Card, Empty, Field, OutcomeBadge, Progress, Stat, Confirm, Pill, type Tone } from "./ui";
+import { fieldClass, fmt, todayIso, useNames } from "./ui-helpers";
 
 const STATE_TONE: Record<keyof typeof STATE_LABEL, Tone> = {
   late: "bad",

@@ -33,7 +33,6 @@ export function RadarChangeBanner() {
     const ids = next.map((x) => x.id);
     const t = setTimeout(() => setNotices((n) => n.filter((x) => !ids.includes(x.id))), 10000);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items]);
 
   if (!notices.length) return null;

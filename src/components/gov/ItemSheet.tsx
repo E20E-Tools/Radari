@@ -29,21 +29,12 @@ import {
   tallyText,
   type GovItem,
 } from "@/lib/gov";
-import { DecisionForm, decisionPayload } from "./DecisionForm";
+import { DecisionForm } from "./DecisionForm";
+import { decisionPayload } from "./decision-payload";
 import { ItemDialog } from "./ItemDialog";
 import { useGovMutate } from "./query";
-import {
-  Confirm,
-  DuePill,
-  Field,
-  OutcomeBadge,
-  Pill,
-  Progress,
-  RiskPill,
-  fieldClass,
-  fmt,
-  useNames,
-} from "./ui";
+import { Confirm, DuePill, Field, OutcomeBadge, Pill, Progress, RiskPill } from "./ui";
+import { fieldClass, fmt, useNames } from "./ui-helpers";
 
 /** Everything about one item, with the next step offered according to its status and the caller's role. */
 export function ItemSheet({

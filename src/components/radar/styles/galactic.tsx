@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart } from "@/lib/radar-geometry";
-import { fitLabel, labelRoom } from "./geometry";
-import type { QuadrantLabelProps, RadarStyleRenderer } from "./types";
+import type { RadarStyleRenderer } from "./types";
+import { ConstellationLabel } from "./labels";
 
 /** Nebula hue per quadrant (teal, magenta, amber, azure), falling back to theme tokens. */
 const NEBULA = [1, 2, 3, 4].map((k) => `var(--dq-${k}, var(--color-primary))`);
@@ -32,36 +32,6 @@ function sectorPath(i: number, n: number) {
   const a0 = sectorStart(i, n);
   const a1 = a0 + 360 / n;
   return `M0,0 L${polar(a0, R_MAX)} A${R_MAX},${R_MAX} 0 ${360 / n > 180 ? 1 : 0} 1 ${polar(a1, R_MAX)} Z`;
-}
-
-function ConstellationLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
-  const room = labelRoom(x, anchor) - 12;
-  // Spaced capitals when they fit; otherwise normal case so the full name stays readable.
-  // Letter-spacing only for Latin script: spacing breaks Arabic letter joining.
-  const caps = label.length * 8.6 <= room;
-  const text = caps ? label.toUpperCase() : label;
-  const shown = fitLabel(text, room, caps ? 8.6 : 7.2);
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      paintOrder="stroke"
-      stroke="var(--color-background)"
-      strokeWidth={3}
-      strokeLinejoin="round"
-      letterSpacing={caps ? "0.2em" : undefined}
-      className={`text-[10.5px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
-      fill="var(--color-foreground)"
-    >
-      {shown !== text && <title>{label}</title>}
-      <tspan fill="var(--ring-adopt)" stroke="none">
-        ✦{" "}
-      </tspan>
-      {shown}
-    </text>
-  );
 }
 
 /** Galactic Core: star-dust orbital belts, nebula quadrants, spiral arms and star blips. */

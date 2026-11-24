@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { getGovMetrics } from "@/lib/gov.functions";
 import { MAJORITY_LABEL, quarterOf, quarterRange, type GovSettings } from "@/lib/gov";
 import { govBoardQuery, useGovMutate } from "./query";
-import { Field, fieldClass } from "./ui";
+import { Field } from "./ui";
+import { fieldClass } from "./ui-helpers";
 
 /** Committee rules (admins): quorum, majority, deadlines and the readiness checklist for items. */
 export function GovRulesForm() {

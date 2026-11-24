@@ -8,7 +8,8 @@ import {
   latestDecisionByItem,
   requirementsProgress,
 } from "@/lib/gov";
-import { fmt, todayIso, type useNames } from "./ui";
+import { type useNames } from "./ui-helpers";
+import { fmt, todayIso } from "./ui-helpers";
 
 export type Attention = {
   label: string;

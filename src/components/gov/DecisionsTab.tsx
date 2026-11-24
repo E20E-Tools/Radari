@@ -24,20 +24,8 @@ import {
 import { useGovMutate } from "./query";
 
 const IMPACT_TONE = { achieved: "good", partly: "warn", not_achieved: "bad" } as const;
-import {
-  Card,
-  Empty,
-  Field,
-  OutcomeBadge,
-  Progress,
-  fieldClass,
-  fmt,
-  todayIso,
-  useNames,
-  Confirm,
-  Pill,
-  TONE_EDGE,
-} from "./ui";
+import { Card, Empty, Field, OutcomeBadge, Progress, Confirm, Pill } from "./ui";
+import { fieldClass, fmt, todayIso, useNames, TONE_EDGE } from "./ui-helpers";
 
 /** Decision record (ADR log), applying approvals to the radar, impact reviews and exceptions. */
 export function DecisionsTab({ board }: { board: GovBoard }) {

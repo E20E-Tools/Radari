@@ -21,7 +21,8 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { pageCount, roleErrorText, type RoleError } from "@/lib/roles";
 import { useAuth } from "@/lib/auth";
-import { UserGroupsPicker, useMemberships, usePermGroups } from "@/components/UserGroupsPicker";
+import { UserGroupsPicker } from "@/components/UserGroupsPicker";
+import { useMemberships, usePermGroups } from "@/hooks/usePermGroups";
 import { SettingRow, SettingsCard, SettingsToolbar } from "@/components/manage/settings-ui";
 import { EffectiveAccessButton } from "@/components/permissions/EffectiveAccess";
 import { supabase } from "@/integrations/supabase/client";

@@ -9,7 +9,8 @@ import { guardFeatureRoute } from "@/lib/feature-provider";
 import { getPublicDecisions } from "@/lib/gov.functions";
 import { OUTCOME_LABEL } from "@/lib/gov";
 import { useRadarStore } from "@/lib/radar-store";
-import { Empty, Field, OutcomeBadge, fieldClass, fmt } from "@/components/gov/ui";
+import { Empty, Field, OutcomeBadge } from "@/components/gov/ui";
+import { fieldClass, fmt } from "@/components/gov/ui-helpers";
 
 export const Route = createFileRoute("/_authenticated/decisions")({
   staticData: { sitemap: false },

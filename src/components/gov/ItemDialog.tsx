@@ -18,7 +18,8 @@ import {
   type Ring,
 } from "@/lib/gov";
 import { useGovMutate } from "./query";
-import { Field, fieldClass } from "./ui";
+import { Field } from "./ui";
+import { fieldClass } from "./ui-helpers";
 
 const RINGS: Ring[] = ["adopt", "trial", "assess", "hold"];
 

@@ -12,7 +12,8 @@ import {
   recentQuarters,
   type Channel,
 } from "@/lib/gov";
-import { Card, Empty, Field, Stat, fieldClass } from "./ui";
+import { Card, Empty, Field, Stat } from "./ui";
+import { fieldClass } from "./ui-helpers";
 
 const YEAR = "last-12-months";
 

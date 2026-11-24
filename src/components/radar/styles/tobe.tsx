@@ -1,101 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
-import { RINGS, RING_COLOR_VAR, type Category, type RingId } from "@/lib/radar-types";
-import { R_MAX, RING_OUTER, sectorStart } from "@/lib/radar-geometry";
+import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
+import { R_MAX, RING_OUTER } from "@/lib/radar-geometry";
 import { PlainQuadrantLabel, Rotating } from "./shared";
 import type { RadarStyleRenderer } from "./types";
-
-const TRAIL_SLICES = 24; // 24 × 5° = the ~120° colour trail behind the sweep
-const pt = (deg: number, r: number): [number, number] => {
-  const a = (deg * Math.PI) / 180;
-  return [Math.cos(a) * r, Math.sin(a) * r];
-};
-const f = (n: number) => n.toFixed(2);
-
-function slice(a0: number, a1: number, r: number) {
-  const [x0, y0] = pt(a0, r);
-  const [x1, y1] = pt(a1, r);
-  return `M0,0 L${f(x0)},${f(y0)} A${r},${r} 0 0 1 ${f(x1)},${f(y1)} Z`;
-}
-
-function sectorPath(i: number, n: number) {
-  if (n === 1)
-    return `M${R_MAX},0 A${R_MAX},${R_MAX} 0 1 1 ${-R_MAX},0 A${R_MAX},${R_MAX} 0 1 1 ${R_MAX},0 Z`;
-  const a0 = sectorStart(i, n);
-  const [x0, y0] = pt(a0, R_MAX);
-  const [x1, y1] = pt(a0 + 360 / n, R_MAX);
-  return `M0,0 L${f(x0)},${f(y0)} A${R_MAX},${R_MAX} 0 ${360 / n > 180 ? 1 : 0} 1 ${f(x1)},${f(y1)} Z`;
-}
-
-/** Ticks every 5° (long every 30°) just outside the radar, like a drafting protractor. */
-const TICKS = Array.from({ length: 72 }, (_, k) => {
-  const [x0, y0] = pt(k * 5, R_MAX + 1.5);
-  const [x1, y1] = pt(k * 5, R_MAX + (k % 6 === 0 ? 8 : 4));
-  return `M${f(x0)},${f(y0)} L${f(x1)},${f(y1)}`;
-}).join(" ");
-
-/** Dimension lines along the ring-label axis: arrows to each ring boundary, gap for the label. */
-const DIMENSIONS = RINGS.map((_, i) => {
-  const inner = i === 0 ? 0 : (RING_OUTER[i - 1] ?? 0);
-  const outer = RING_OUTER[i] ?? R_MAX;
-  const mid = (inner + outer) / 2;
-  return { inner, outer, mid, first: i === 0 };
-});
-
-/** The vivid To-Be layer: quadrant gradients and solid glowing rings. */
-function Realised({ uid, categories }: { uid: string; categories: Category[] }) {
-  const n = Math.max(1, categories.length);
-  return (
-    <>
-      <circle r={R_MAX} fill={`url(#${uid}-tobe-grad)`} opacity={0.16} />
-      {categories.map((c, i) => (
-        <path
-          key={c.id}
-          d={sectorPath(i, n)}
-          fill={`var(--dq-${(i % 4) + 1}, var(--color-primary))`}
-          opacity={0.34}
-        />
-      ))}
-      {[3, 2, 1, 0].map((i) => (
-        <g key={i} fill="none">
-          <circle
-            r={RING_OUTER[i]}
-            stroke={RING_COLOR_VAR[RINGS[i]!]}
-            strokeWidth={6}
-            strokeOpacity={0.22}
-          />
-          <circle r={RING_OUTER[i]} stroke={RING_COLOR_VAR[RINGS[i]!]} strokeWidth={2} />
-        </g>
-      ))}
-    </>
-  );
-}
-
-function Gem({ uid, ring, r }: { uid: string; ring: RingId; r: number }) {
-  const c = RING_COLOR_VAR[ring];
-  const s = r * 1.1;
-  const oct = Array.from({ length: 8 }, (_, k) =>
-    pt(22.5 + k * 45, s)
-      .map(f)
-      .join(","),
-  ).join(" ");
-  return (
-    <>
-      <circle r={r * 2.1} fill={`url(#${uid}-tobe-halo-${ring})`} />
-      <polygon
-        points={oct}
-        fill={c}
-        stroke={`color-mix(in oklab, ${c} 55%, white)`}
-        strokeWidth={0.7}
-      />
-      {/* Top facet highlight. */}
-      <polygon
-        points={`${f(-s * 0.38)},${f(-s * 0.92)} ${f(s * 0.38)},${f(-s * 0.92)} ${f(s * 0.55)},${f(-s * 0.58)} ${f(-s * 0.55)},${f(-s * 0.58)}`}
-        fill="white"
-        opacity={0.22}
-      />
-    </>
-  );
-}
+import { DIMENSIONS, TICKS, TRAIL_SLICES, slice } from "./tobe-geometry";
+import { Gem, Realised } from "./tobe-parts";
 
 /** As-Is → To-Be: blueprint drafting re-rendered in colour wherever the sweep passes. */
 export const tobeStyle: RadarStyleRenderer = {

@@ -15,7 +15,8 @@ import {
   type TargetMetric,
 } from "@/lib/gov";
 import { useGovMutate } from "./query";
-import { Card, Confirm, Empty, Field, Pill, Progress, Stat, fieldClass, useNames } from "./ui";
+import { Card, Confirm, Empty, Field, Pill, Progress, Stat } from "./ui";
+import { fieldClass, useNames } from "./ui-helpers";
 
 const STATE_TONE = { met: "good", close: "warn", behind: "bad", no_data: "neutral" } as const;
 

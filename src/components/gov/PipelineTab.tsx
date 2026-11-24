@@ -12,7 +12,8 @@ import {
 } from "@/lib/gov";
 import { ItemDialog } from "./ItemDialog";
 import { ItemSheet } from "./ItemSheet";
-import { DuePill, OutcomeBadge, Pill, Progress, fieldClass, useNames } from "./ui";
+import { DuePill, OutcomeBadge, Pill, Progress } from "./ui";
+import { fieldClass, useNames } from "./ui-helpers";
 
 /** Kanban of every item by stage; one click opens the item with its next step. */
 export function PipelineTab({ board, itemId }: { board: GovBoard; itemId: string | undefined }) {

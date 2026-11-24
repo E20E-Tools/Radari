@@ -150,10 +150,7 @@ function AssistantConversation({
 }) {
   const { tx, tl, fmtDate } = useI18n();
   const { items, categories } = useRadarStore();
-  const starters = useMemo(
-    () => assistantStarters(items, categories, "en"),
-    [items, categories, "en"],
-  );
+  const starters = useMemo(() => assistantStarters(items, categories, "en"), [items, categories]);
   const ask = useServerFn(askAssistant);
   const rate = useServerFn(rateAnswer);
   const [initialStorage] = useState(() => {

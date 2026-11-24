@@ -6,7 +6,8 @@ import { Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, CalendarDays, Check } from "lucide-react";
 import type { GovBoard } from "@/lib/gov.functions";
 import { daysUntil, ITEM_KIND_LABEL, MEETING_STEPS, OUTCOME_LABEL, stepIndex } from "@/lib/gov";
-import { Pill, fmt, useNames } from "./ui";
+import { Pill } from "./ui";
+import { fmt, useNames } from "./ui-helpers";
 import { overviewModel, type Attention } from "./overview-model";
 
 const dark = { background: "oklch(0.2 0.03 160)", color: "oklch(0.96 0.02 160)" };

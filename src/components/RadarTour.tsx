@@ -29,7 +29,7 @@ export function RadarTour() {
         flags[key] = { key, enabled: false, audience: "everyone" };
     }
     return radarTourSteps(features.role, flags);
-  }, [features.role, features.flags, levels, "en"]);
+  }, [features.role, features.flags, levels]);
   const step = steps[Math.min(index, steps.length - 1)];
   const allowed = features.ready && features.allowed("first_visit_tour");
   useEffect(() => {

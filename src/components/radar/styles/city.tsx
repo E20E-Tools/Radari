@@ -1,9 +1,10 @@
 import type { CSSProperties } from "react";
 import { RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart } from "@/lib/radar-geometry";
-import { fitLabel, labelRoom, wedge } from "./geometry";
+import { wedge } from "./geometry";
 import { Rotating } from "./shared";
-import type { QuadrantLabelProps, RadarStyleRenderer } from "./types";
+import { DistrictLabel } from "./labels";
+import type { RadarStyleRenderer } from "./types";
 
 /** Traffic per ring-road: inner roads are busier (shorter gaps) and faster. */
 const TRAFFIC = [
@@ -25,28 +26,6 @@ function sectorPath(i: number, n: number) {
   const [x0, y0] = pt(a0, R_MAX);
   const [x1, y1] = pt(a0 + 360 / n, R_MAX);
   return `M0,0 L${x0},${y0} A${R_MAX},${R_MAX} 0 ${360 / n > 180 ? 1 : 0} 1 ${x1},${y1} Z`;
-}
-
-function DistrictLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
-  const shown = fitLabel(label, labelRoom(x, anchor), 7.2);
-  return (
-    <text
-      x={x}
-      y={y}
-      textAnchor={anchor}
-      paintOrder="stroke"
-      stroke="var(--color-background)"
-      strokeWidth={3}
-      strokeLinejoin="round"
-      letterSpacing={"0.06em"}
-      className={`text-[11px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
-      fill="var(--color-foreground)"
-    >
-      {shown !== label && <title>{label}</title>}
-      {shown}
-    </text>
-  );
 }
 
 /** Digital Twin City: district plates, glowing ring-roads with traffic, building blips. */

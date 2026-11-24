@@ -39,7 +39,8 @@ import {
   type GovMeeting,
   voteResultsText,
 } from "@/lib/gov";
-import { DecisionForm, decisionPayload } from "./DecisionForm";
+import { DecisionForm } from "./DecisionForm";
+import { decisionPayload } from "./decision-payload";
 import { useGovMutate } from "./query";
 import {
   Card,
@@ -50,11 +51,9 @@ import {
   OutcomeBadge,
   Pill,
   Segmented,
-  fieldClass,
-  fmt,
-  useNames,
   type Tone,
 } from "./ui";
+import { fieldClass, fmt, useNames } from "./ui-helpers";
 
 const STAGE_TONE: Record<GovMeeting["stage"], Tone> = {
   planned: "neutral",

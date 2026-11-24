@@ -23,7 +23,8 @@ import {
 } from "@/lib/gov";
 import { GovRulesForm } from "./GovRules";
 import { useGovMutate } from "./query";
-import { Card, Empty, Field, Pill, Stat, fieldClass, fmt, todayIso } from "./ui";
+import { Card, Empty, Field, Pill, Stat } from "./ui";
+import { fieldClass, fmt, todayIso } from "./ui-helpers";
 
 /** Committee members, roles, terms and activity; managers add people, admins grant the manager role. */
 export function TeamTab({ board }: { board: GovBoard }) {
