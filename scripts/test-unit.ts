@@ -1,10 +1,15 @@
 // Explicit selection avoids relying on glob ignore semantics for production-backed tests.
-const root = new URL("../", import.meta.url).pathname;
+import { fileURLToPath } from "node:url";
+
+// fileURLToPath (not URL.pathname) so the root also resolves on Windows ("C:\…", not "/C:/…").
+const root = fileURLToPath(new URL("../", import.meta.url));
 const files = [
   ...new Bun.Glob("src/**/*.test.ts").scanSync(root),
   ...new Bun.Glob("src/**/*.test.tsx").scanSync(root),
   ...new Bun.Glob("scripts/*.test.ts").scanSync(root),
 ]
+  // Glob returns backslashes on Windows; the OWN_PROCESS names below use forward slashes.
+  .map((file) => file.replaceAll("\\", "/"))
   .filter((file) => !/\.(?:api|db|ingestion)\.test\.ts$/.test(file))
   .sort();
 if (!files.length) throw new Error("No unit tests selected");

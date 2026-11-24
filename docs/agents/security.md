@@ -18,7 +18,7 @@
 
 ## root-24
 
-- Access grants: `perm_*` writes only via audited admin `perm_*` functions; `can_edit_quadrant` → `perm_can_quadrant` (direct>group>role; none wins); `editor_quadrants` legacy-only. Page gates hide only on explicit none. Server: `perm_require_service`+triggers.
+- Access grants: `perm_*` writes only via audited admin `perm_*` functions; `can_edit_quadrant` → `perm_can_quadrant` (direct>group>role; none wins); `editor_quadrants` legacy-only. Page gates hide only on explicit none. Server: `perm_require_service`+triggers. Service grants restrict only, never raise above role/feature audience (owner decision 2026-11-24). Services a feature switch doesn't cover use `requireService` (features.functions.ts); committee writes map ops via `govOpService` (lib/gov.ts). Admin-only services (`manage.*`, `requests.review`) need no extra check: admins are never denied.
 
 ## root-27
 

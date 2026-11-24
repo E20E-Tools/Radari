@@ -2,6 +2,7 @@
 // unknown preservation, incomplete scans, gates, bounded reports and the real project lockfile.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   buildInventory,
   buildReport,
@@ -16,7 +17,7 @@ import {
   toIngestSummary,
 } from "./deps/scan-lib";
 
-const dir = new URL("./deps/fixtures/", import.meta.url).pathname;
+const dir = fileURLToPath(new URL("./deps/fixtures/", import.meta.url));
 const lock = parseBunLock(readFileSync(dir + "vulnerable.lock", "utf8"));
 const inv = buildInventory(lock);
 const audit = parseAuditJson(readFileSync(dir + "audit.json", "utf8"));

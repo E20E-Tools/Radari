@@ -334,7 +334,7 @@ function ConnectorCard({
             {tx("Least-privilege scopes: {v}", { v: def.scopes.join(", ") })}
           </p>
           <ol className="ms-4 mt-2 list-decimal space-y-1 text-xs">
-            {def.setup.map(([e, a], i) => (
+            {def.setup.map(([e], i) => (
               <li key={i}>{e}</li>
             ))}
           </ol>

@@ -75,6 +75,7 @@ const EN: Section[] = [
       "Permission matrix: choose a group or a person, then set each section to From role, No access, View or Edit. Add a technology exception to change access for one technology only.",
       "Services lists each page and tool (history, trends, reports, AI and so on) with From role, No access, Read, Write or Admin. No access also hides the page from that person's menu.",
       "From role keeps what the role gives today. Admins always have full access. A direct grant to a person wins over their groups, and No access wins over other grants.",
+      "These settings can only take access away: the server enforces No access and technology exceptions, while Read, Write or Admin never give a person more than their role already allows. To give someone more, change their role.",
       "Pick an optional expiry date before changing a cell; the grant stops on that day. Every change saves at once.",
       "Change log lists every change to groups, members and access, with a CSV export. It cannot be edited.",
     ],

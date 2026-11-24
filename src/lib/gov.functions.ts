@@ -4,10 +4,11 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { featureGuard } from "./features.functions";
+import { featureGuard, requireService } from "./features.functions";
 import { requireAuthRate } from "./auth-rate.server";
 import { IMPACT_SCHEMA, type ImpactAnalysis, type ToolResult } from "./ai-tools";
 import { safeDbMessage } from "./safe-db-error";
+import { serviceCheckOutcome } from "./perm-matrix";
 import { typedRpc, type RpcArgsParam, type RpcName } from "./typed-rpc";
 import {
   govErrorText,
@@ -22,6 +23,7 @@ import {
   type GovSettings,
   type GovTarget,
   type Tally,
+  govOpService,
   parseMetrics,
 } from "./gov";
 
@@ -40,7 +42,7 @@ async function call<F extends RpcName>(ctx: Ctx, fn: F, ...args: RpcArgsParam<F>
 
 async function access(ctx: Ctx): Promise<GovAccess> {
   const u = { _u: ctx.userId };
-  const [read, manager, run, admin, member] = await Promise.all([
+  const [read, manager, run, admin, member, manage] = await Promise.all([
     typedRpc(ctx.supabase, "gov_can_read", u),
     typedRpc(ctx.supabase, "gov_is_manager", u),
     typedRpc(ctx.supabase, "gov_can_run", u),
@@ -51,11 +53,14 @@ async function access(ctx: Ctx): Promise<GovAccess> {
       .eq("user_id", ctx.userId)
       .eq("active", true)
       .maybeSingle(),
+    typedRpc(ctx.supabase, "perm_require_service", { _svc: "committee.manage" }),
   ]);
+  // An explicit "No access" on committee.manage leaves member rights only (admins are never denied).
+  const manageDenied = serviceCheckOutcome(manage.error) === "denied";
   return {
     allowed: Boolean(read.data),
-    manager: Boolean(manager.data),
-    canRun: Boolean(run.data),
+    manager: Boolean(manager.data) && !manageDenied,
+    canRun: Boolean(run.data) && !manageDenied,
     admin: Boolean(admin.data),
     memberId: member.data?.id ?? null,
     role: (member.data?.role as GovRole | undefined) ?? null,
@@ -550,6 +555,8 @@ export const govMutate = createServerFn({ method: "POST" })
   .validator((d: unknown) => op.parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "governance:govMutate");
+    const svc = govOpService(data.op);
+    if (svc !== "committee.view") await requireService(context.supabase, svc);
     const result = await run(context, data);
     return { ok: true as const, id: typeof result === "string" ? result : null };
   });

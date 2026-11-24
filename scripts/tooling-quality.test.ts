@@ -38,3 +38,14 @@ test("lint and format exclude generated output and bundled mascot code", () => {
       expect(source).toContain(excluded);
   }
 });
+
+test("bun.lock resolves packages only from the public npm registry", () => {
+  // Allowed: the default registry ("" or registry.npmjs.org) and SheetJS's official xlsx tarball.
+  const urls = [...read("bun.lock").matchAll(/"(https?:\/\/[^"]+\.tgz)"/g)].map((m) => m[1]);
+  const foreign = urls.filter(
+    (url) =>
+      !url.startsWith("https://registry.npmjs.org/") &&
+      !url.startsWith("https://cdn.sheetjs.com/xlsx-"),
+  );
+  expect(foreign).toEqual([]);
+});

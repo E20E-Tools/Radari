@@ -52,3 +52,6 @@ dep-scan/
 supabase/v2/data.sql
 # Local code graph (bun run graph); never committed
 graphify-out/
+
+# Supabase CLI link: local only, so the CLI can never point at the live project from git
+supabase/config.toml

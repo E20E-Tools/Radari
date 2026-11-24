@@ -17,17 +17,21 @@ export function featureGuard(key: string) {
       ctx.userId && ctx.supabase ? { supabase: ctx.supabase, userId: ctx.userId } : undefined,
     );
     const svc = serviceForFeature(key);
-    if (svc && ctx.userId && ctx.supabase) {
-      const { error } = await typedRpc(ctx.supabase as RpcCapable, "perm_require_service", {
-        _svc: svc,
-      });
-      const outcome = serviceCheckOutcome(error);
-      if (outcome === "denied")
-        throw new Error(`permission_denied: You don't have access to ${svc}.`);
-      if (outcome === "error") throw new Error("permission_check_failed: Please try again.");
-    }
+    if (svc && ctx.userId && ctx.supabase) await requireService(ctx.supabase, svc);
     return next();
   });
+}
+
+/**
+ * Throws unless the caller may use `svc`: denied only on an explicit "No access" grant
+ * (`perm_require_service`); admins are never denied. Call from server functions whose
+ * service is not covered by a feature switch.
+ */
+export async function requireService(supabase: unknown, svc: string): Promise<void> {
+  const { error } = await typedRpc(supabase as RpcCapable, "perm_require_service", { _svc: svc });
+  const outcome = serviceCheckOutcome(error);
+  if (outcome === "denied") throw new Error(`permission_denied: You don't have access to ${svc}.`);
+  if (outcome === "error") throw new Error("permission_check_failed: Please try again.");
 }
 
 export const readFeatureFlags = createServerFn({ method: "GET" }).handler(async () => {
