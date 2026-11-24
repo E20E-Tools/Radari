@@ -189,9 +189,15 @@ describe("trendChanges", () => {
     };
     expect(trendChanges(report, { a: "adopt", b: "assess", d: "hold" })).toEqual({
       ringChanged: [{ ref: "b", from: "assess", to: "trial" }],
+      intoHold: [],
+      outOfHold: [],
       added: ["c"],
       removed: ["d"],
     });
+    const later = { summary: "s", technologies: [tech("a", "hold"), tech("b", "assess")] };
+    const c = trendChanges(later, { a: "adopt", b: "hold" });
+    expect(c.intoHold).toEqual(["a"]);
+    expect(c.outOfHold).toEqual(["b"]);
   });
   test("missing previous is accepted as null", () => {
     const s = parseTrendsState({

@@ -143,6 +143,20 @@ export function AiTrendsPanel() {
                     </p>
                   ) : (
                     <ul className="ms-4 list-disc space-y-1">
+                      {changes.intoHold.length > 0 && (
+                        <li className="font-medium">
+                          {tx("Now suggested for Hold (stop new use): {names}", {
+                            names: changes.intoHold.join(", "),
+                          })}
+                        </li>
+                      )}
+                      {changes.outOfHold.length > 0 && (
+                        <li className="font-medium">
+                          {tx("No longer suggested for Hold: {names}", {
+                            names: changes.outOfHold.join(", "),
+                          })}
+                        </li>
+                      )}
                       {changes.ringChanged.map((c) => (
                         <li key={c.ref}>
                           {tx("{name}: suggested ring moved from {from} to {to}", {

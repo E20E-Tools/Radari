@@ -6,7 +6,9 @@ import { TeamWorkTabs } from "@/components/TeamWorkTabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, Hourglass, UserX } from "lucide-react";
+import { AlertTriangle, ArrowRight, Ban, Hourglass, UserX } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { getHoldReport } from "@/lib/teams.functions";
 import { staleTechnologies } from "@/lib/item-moves";
 import { riyadhDate } from "@/lib/evaluation-reminder";
 import type { ReactNode } from "react";
@@ -58,6 +60,28 @@ function DashboardPage() {
   );
   const unassigned = useMemo(() => items.filter((i) => !i.techChampion?.trim()), [items]);
   const staleOn = useFeature("stale_reviews").allowed;
+  const teamUsageOn = useFeature("team_usage").allowed;
+  const loadHold = useServerFn(getHoldReport);
+  const holdQ = useQuery({
+    queryKey: ["dashboard-hold-in-use"],
+    queryFn: () => loadHold(),
+    enabled: teamUsageOn,
+    staleTime: 5 * 60_000,
+  });
+  // Hold technologies that teams still use (not already retiring): migrate away or note why.
+  const holdInUse = useMemo(() => {
+    const teams = new Map<string, Set<string>>();
+    for (const r of holdQ.data ?? [])
+      if (r.kind === "hold_usage" && r.status !== "retiring" && r.team_name)
+        (teams.get(r.item_id) ?? teams.set(r.item_id, new Set()).get(r.item_id)!).add(r.team_name);
+    return {
+      items: items.filter((i) => teams.has(i.id)),
+      detail: (id: string) => {
+        const n = teams.get(id)?.size ?? 0;
+        return n === 1 ? "1 team" : `${n} teams`;
+      },
+    };
+  }, [holdQ.data, items]);
   const stale = useMemo(() => staleTechnologies(items, riyadhDate(new Date())), [items]);
   const staleSince = useMemo(
     () => new Map(stale.map((s) => [s.item.id, `since ${s.since.slice(0, 7)}`])),
@@ -150,6 +174,16 @@ function DashboardPage() {
             empty="Nothing has sat in Trial or Assess for a year."
             detail={(i) => staleSince.get(i.id) ?? ""}
             note="12 months or more in Trial or Assess without a move: adopt it, hold it, or note why it stays."
+          />
+        )}
+        {teamUsageOn && !holdQ.isError && (
+          <AttentionList
+            title="On Hold, still in use"
+            icon={<Ban className="size-4 text-destructive" aria-hidden />}
+            items={holdInUse.items}
+            empty={holdQ.isPending ? "Loading…" : "No team uses a Hold technology."}
+            detail={(i) => holdInUse.detail(i.id)}
+            note="Teams still use these though they are on Hold: plan the move away, or record why they stay."
           />
         )}
       </div>

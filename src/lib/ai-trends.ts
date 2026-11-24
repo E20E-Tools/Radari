@@ -104,6 +104,10 @@ export function parseTrendsState(value: unknown): TrendsState | null {
 
 export interface TrendChanges {
   ringChanged: { ref: string; from: string; to: string }[];
+  /** Now suggested for Hold (stop new use) — the change most likely to need action. */
+  intoHold: string[];
+  /** Was suggested for Hold, no longer is. */
+  outOfHold: string[];
   added: string[];
   removed: string[];
 }
@@ -118,5 +122,7 @@ export function trendChanges(report: TrendReport, previous: Record<string, strin
     else if (before !== ring) ringChanged.push({ ref, from: before, to: ring });
   }
   const removed = Object.keys(previous).filter((ref) => !now.has(ref));
-  return { ringChanged, added, removed };
+  const intoHold = ringChanged.filter((c) => c.to === "hold").map((c) => c.ref);
+  const outOfHold = ringChanged.filter((c) => c.from === "hold").map((c) => c.ref);
+  return { ringChanged, intoHold, outOfHold, added, removed };
 }
