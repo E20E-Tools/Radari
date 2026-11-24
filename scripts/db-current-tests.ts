@@ -13,6 +13,10 @@ export const CURRENT_TESTS = [
   "src/lib/request-stage-entered.db.test.ts",
   "src/lib/job-alerts.db.test.ts",
   "src/lib/feature-controls.db.test.ts",
+  // R03 admin approval (installed 0146, execution off).
+  "src/lib/admin-action-approval.db.test.ts",
+  "src/lib/identity-concurrency.db.test.ts",
+  "src/lib/identity-account-flow.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).
