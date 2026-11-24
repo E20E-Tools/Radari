@@ -84,7 +84,7 @@ describe.skipIf(!isolated)("committee service grants (staged)", () => {
     ]);
     expect(err).toBe("");
     expect(code).toBe(0);
-    const lines = out.split("\n");
+    const lines = out.split(/\r?\n/); // psql on Windows ends lines with \r\n
     for (const want of [
       "base-run:true",
       "base-meeting:ok",

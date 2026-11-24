@@ -8,6 +8,8 @@
 - Owner decision: service grants stay restrict-only (Help explains it); higher access comes from the role or the feature audience.
 - An explicit "No access" on `committee.manage` now blocks manager, chair and secretary actions in `govMutate` and hides them in committee access (members keep voting, recusals and their own actions). New `requireService` server helper, shared with `featureGuard`.
 - Staged, not applied: `supabase/pending/revoke_maintain_grants.sql` (MAINTAIN off browser roles) and `supabase/pending/perm_committee_services.sql` (committee services in RLS and direct RPCs, with `perm-committee-services.db.test.ts`; not run here: no local PostgreSQL).
+- DB runners on Windows: the throwaway cluster starts without inherited pipes, without quoted `listen_addresses`, in UTF-8, and the disposable-database marker also accepts a `radar-db-*` socket folder in the system temp folder (`scripts/disposable-db.ts`, unit-tested). On Windows, `roles` and the committee rehearsal pass; many older DB tests still compare `psql` output without `
+` or pass long SQL with `psql -c`, so the full `test:db:current` suite is Linux-only for now.
 - Inventory: `manage.users`, `manage.settings`, `manage.appearance` and `requests.review` are admin-only, so a "No access" grant cannot apply. View-only services hide pages only (open item).
 
 ## 2026-11-24 (later) — R03 installed, drift check, Hold reminders

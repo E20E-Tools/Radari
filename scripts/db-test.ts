@@ -68,6 +68,7 @@ const env = {
   PGDATABASE: "postgres",
   PGPASSWORD: "",
   PGSSLMODE: "disable",
+  PGCLIENTENCODING: "UTF8",
   RADAR_DISPOSABLE_DB: dir,
 };
 
@@ -85,23 +86,48 @@ function sh(cmd: string[], extraEnv = env) {
   return r.stdout.toString();
 }
 
+// The server started by pg_ctl inherits pg_ctl's stdout/stderr. With pipes, Windows never reports
+// end-of-file while the server runs, so start it with output ignored and show the server log on failure.
+function startServer(cmd: string[]) {
+  const r = Bun.spawnSync(asServer(cmd), { env, stdout: "ignore", stderr: "ignore" });
+  if (r.exitCode !== 0) {
+    const log = join(dir, "log");
+    throw new Error(
+      `${cmd.join(" ")} failed:
+${existsSync(log) ? readFileSync(log, "utf8").slice(-2000) : ""}`,
+    );
+  }
+}
+
 let code = 1;
 try {
   if (process.getuid?.() === 0) sh(["chown", "1000:1000", dir]);
-  sh(asServer(["initdb", "-D", join(dir, "data"), "-U", "postgres", "-A", "trust", "--no-sync"]));
+  // Windows has no "C.utf8" locale, so initdb would pick the WIN1252 code page; ask for UTF-8 there.
+  const utf8 = process.platform === "win32" ? ["-E", "UTF8", "--locale=C"] : [];
   sh(
     asServer([
-      "pg_ctl",
+      "initdb",
       "-D",
       join(dir, "data"),
-      "-o",
-      `-p ${port} -k ${dir} -c listen_addresses='' -c fsync=off`,
-      "-l",
-      join(dir, "log"),
-      "-w",
-      "start",
+      "-U",
+      "postgres",
+      "-A",
+      "trust",
+      "--no-sync",
+      ...utf8,
     ]),
   );
+  startServer([
+    "pg_ctl",
+    "-D",
+    join(dir, "data"),
+    "-o",
+    `-p ${port} -k ${dir} -c listen_addresses= -c fsync=off`,
+    "-l",
+    join(dir, "log"),
+    "-w",
+    "start",
+  ]);
   // The snapshot was dumped by PostgreSQL 17. Two lines are 17-only and change nothing the tests
   // check: the `transaction_timeout` session setting and the MAINTAIN table privilege. Strip them so
   // the suite runs on the PostgreSQL 16 tools local machines and CI images have.
