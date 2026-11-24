@@ -91,19 +91,12 @@ try {
     "auth-triggers.sql",
   ])
     sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, "supabase/tests", f)]);
-  // Staged security candidates (R03, R04) are loaded only for their own acceptance files,
-  // so they can be checked against today's schema before they become migrations.
+  // The staged security candidate R04 is loaded only for its own acceptance files,
+  // so it can be checked against today's schema before it becomes a migration.
   const psqlFile = (f: string) => sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, f)]);
   const psqlCmd = (c: string) => sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-c", c]);
   if (process.env["RADAR_STAGED"] !== "0") {
-    if (
-      files.some((f) =>
-        /(?:admin-action-approval|identity-concurrency|identity-account-flow)\.db\.test\.ts$/.test(
-          f,
-        ),
-      )
-    )
-      psqlFile("supabase/tests/r03-admin-approval.sql");
+    // R03 is installed (migration 0146); its acceptance files run on the snapshot as is.
     if (files.some((f) => /signup-(?:confirmation|concurrency)\.db\.test\.ts$/.test(f))) {
       psqlCmd("ALTER TABLE auth.users ADD COLUMN IF NOT EXISTS invited_at timestamptz");
       psqlCmd(

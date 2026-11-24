@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-24 (later) — R03 installed, drift check, Hold reminders
+
+- Migration 0146 (R03, owner-approved): admin account actions need a third admin's approval; external execution stays off. The R03 browser test now starts its own local server (the old shared preview on port 8080 is gone); all R03 suites run in `test:db:current`.
+- Migration 0145 + Settings › System status: "Code and database match" compares this build's switch catalog and migration count with the live database.
+- Trends: changes into and out of Hold are listed first. Dashboard: "On Hold, still in use" lists Hold technologies that teams still use (not already retiring).
+- Lint: no warnings left. Component files now export only components (helpers moved to `gov/ui-helpers.ts`, `gov/decision-payload.ts`, `hooks/usePermGroups.ts`, `radar/styles/labels.tsx`, `tobe-geometry.ts`, `tobe-parts.tsx`).
+
 ## 2026-11-24 — Alerts, trend changes, feature switches
 
 - Migration 0142: open requests that predate 0140 got the same frozen due dates as new stage changes (one request in V2). The stage start matches the client's `stageEnteredAt`; a test compares both.

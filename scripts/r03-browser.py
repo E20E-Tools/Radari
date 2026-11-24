@@ -1,4 +1,5 @@
 import asyncio,json,os,subprocess
+APP=os.environ.get('R03_APP_URL','http://localhost:8080')
 from pathlib import Path
 from playwright.async_api import async_playwright
 Path('/tmp/browser/r03').mkdir(parents=True,exist_ok=True)
@@ -31,11 +32,11 @@ async def main():
    if '/r03-test' in u:
     html='''<html><body><div id="app"></div><script type="module">import RefreshRuntime from '/@react-refresh';RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;</script><script type="module">import '/src/styles.css';import React from '/node_modules/.vite/deps/react.js';import ReactDOM from'/node_modules/.vite/deps/react-dom_client.js';import{I18nProvider}from'/src/lib/i18n-provider.tsx';import{PendingAdminActions}from'/src/components/PendingAdminActions.tsx';ReactDOM.createRoot(document.getElementById('app')).render(React.createElement(I18nProvider,null,React.createElement(PendingAdminActions)));</script></body></html>'''
     await r.fulfill(content_type='text/html',body=html);return
-   if not u.startswith('http://localhost:8080/') or '/api/' in u or '/_serverFn/' in u or '/auth/v1/' in u or '/rest/v1/' in u:
+   if not u.startswith(APP+'/') or '/api/' in u or '/_serverFn/' in u or '/auth/v1/' in u or '/rest/v1/' in u:
     await r.fulfill(json={});return
    await r.continue_()
   await context.route('**/*',route)
-  await page.goto('http://localhost:8080/r03-test');await page.get_by_role('button',name='Approve',exact=True).wait_for();await page.get_by_role('button',name='Approve',exact=True).click();await page.get_by_role('alertdialog').wait_for();await page.screenshot(path='/tmp/browser/r03/confirm.png');print('dialog',await page.get_by_role('alertdialog').inner_text())
+  await page.goto(APP+'/r03-test');await page.get_by_role('button',name='Approve',exact=True).wait_for();await page.get_by_role('button',name='Approve',exact=True).click();await page.get_by_role('alertdialog').wait_for();await page.screenshot(path='/tmp/browser/r03/confirm.png');print('dialog',await page.get_by_role('alertdialog').inner_text())
   await page.get_by_role('alertdialog').get_by_role('button',name='Cancel',exact=True).click();await page.get_by_role('alertdialog').wait_for(state='hidden');assert sql(f"SELECT role FROM public.user_roles WHERE user_id='{B}'")=='admin';print('UI cancellation preserved admin')
   await page.get_by_role('button',name='Approve',exact=True).click();await page.get_by_role('alertdialog').get_by_role('button',name='Confirm',exact=True).click();await page.get_by_text('Decision saved.',exact=True).wait_for();await page.get_by_role('alertdialog').wait_for(state='hidden');await page.screenshot(path='/tmp/browser/r03/completed.png');print('UI completed; role',sql(f"SELECT role FROM public.user_roles WHERE user_id='{B}'"));print('errors',errors)
   actor=A;await page.reload();await page.get_by_text('completed · expires',exact=False).wait_for();assert await page.get_by_role('button',name='Approve',exact=True).count()==0;assert await page.get_by_role('button',name='Reject',exact=True).count()==0
@@ -44,4 +45,8 @@ async def main():
   assert not errors
   sql(f"DELETE FROM public.admin_account_action_requests; DELETE FROM auth.users WHERE id IN ('{A}','{B}','{C}');")
   await browser.close()
-asyncio.run(main())
+try:
+ asyncio.run(main())
+finally:
+ try: sql(f"DELETE FROM public.admin_account_action_requests; DELETE FROM auth.users WHERE id IN ('{A}','{B}','{C}');")
+ except Exception: pass

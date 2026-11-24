@@ -1,5 +1,7 @@
 # R03 implementation and compatible-rollout status
 
+> **2026-11-24:** installed in V2 as migration 0146 with the owner's approval, `admin_identity_rollout.execution_enabled = false`. The text below is the earlier rehearsal record; enabling external execution still follows "Compatible rollout" steps 5–6.
+
 R03 is staged, not applied to the shared backend and not published. Its SQL is
 `supabase/tests/r03-admin-approval.sql`, loaded only by the explicitly requested
 R03 disposable test. It is not an installed migration. Do not treat this as a

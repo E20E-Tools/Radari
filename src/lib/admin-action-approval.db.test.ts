@@ -198,13 +198,62 @@ test("R03 concurrent workers cannot both claim one approved operation", async ()
   }
 });
 test("R03 third-admin approval completes through the real component and isolated RPC", async () => {
-  const p = Bun.spawn(["python3", "scripts/r03-browser.py"], { stdout: "pipe", stderr: "pipe" });
-  const code = await p.exited;
-  const output = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text());
-  if (code !== 0) console.error(output);
-  expect(output).toContain("UI completed; role viewer");
-  expect(code).toBe(0);
-}, 60000);
+  // Own isolated dev server (the old shared preview on 8080 is retired). Outbound traffic goes to a
+  // dead proxy; the script answers every backend call itself from the disposable database.
+  const PORT = "8096";
+  const env: Record<string, string> = {
+    ...(process.env as Record<string, string>),
+    VITE_SUPABASE_URL: "https://e2e-isolated-local.supabase.co",
+    VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e_local_only",
+    VITE_SUPABASE_PROJECT_ID: "e2e",
+    SUPABASE_URL: "http://127.0.0.1:9",
+    SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e_local_only",
+    SUPABASE_SERVICE_ROLE_KEY: "e2e-not-a-real-key",
+    HTTP_PROXY: "http://127.0.0.1:9",
+    HTTPS_PROXY: "http://127.0.0.1:9",
+    NO_PROXY: "localhost,127.0.0.1",
+    R03_APP_URL: `http://localhost:${PORT}`,
+  };
+  const server = Bun.spawn(
+    [
+      "bun",
+      "--bun",
+      "node_modules/.bin/vite",
+      "dev",
+      "--host",
+      "localhost",
+      "--port",
+      PORT,
+      "--strictPort",
+    ],
+    { env, stdout: "ignore", stderr: "ignore" },
+  );
+  try {
+    let ready = false;
+    for (let i = 0; i < 120 && !ready; i++) {
+      try {
+        ready = (await fetch(`${env["R03_APP_URL"]}/auth`, { signal: AbortSignal.timeout(5000) }))
+          .ok;
+      } catch {
+        await Bun.sleep(1000);
+      }
+    }
+    expect(ready).toBe(true);
+    const p = Bun.spawn(["python3", "scripts/r03-browser.py"], {
+      env,
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const code = await p.exited;
+    const output = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text());
+    if (code !== 0) console.error(output);
+    expect(output).toContain("UI completed; role viewer");
+    expect(code).toBe(0);
+  } finally {
+    server.kill();
+    await server.exited;
+  }
+}, 240000);
 test("R03 uncertain Auth timeout cannot be blindly retried", () => {
   const r = run(
     `${request} ${enable} ${claim} SELECT public.admin_identity_finish(request_id,token,false,'uncertain') FROM public.admin_identity_executions; SELECT public.admin_identity_claim((SELECT id FROM public.admin_account_action_requests LIMIT 1),'${C}','account',true);`,
