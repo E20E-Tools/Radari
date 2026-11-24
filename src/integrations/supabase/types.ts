@@ -4985,6 +4985,7 @@ export type Database = {
         Args: { _client: string; _scope: string }
         Returns: Json
       }
+      release_drift_facts: { Args: never; Returns: Json }
       reply_technology_request: {
         Args: { _id: string; _message: string }
         Returns: undefined

@@ -6332,6 +6332,29 @@ END $$;
 
 
 --
+-- Name: release_drift_facts(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.release_drift_facts() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE n bigint := 0; last_at bigint;
+BEGIN
+  -- The migration table lives in the drizzle schema, which local test databases do not have.
+  IF to_regclass('drizzle.__drizzle_migrations') IS NOT NULL THEN
+    EXECUTE 'SELECT count(*), max(created_at) FROM drizzle.__drizzle_migrations' INTO n, last_at;
+  END IF;
+  RETURN jsonb_build_object(
+    'features', (SELECT coalesce(jsonb_agg(jsonb_build_object('key', key, 'core', core, 'default_on', default_on,
+                   'depends_on', to_jsonb(depends_on), 'depends_on_any', to_jsonb(depends_on_any)) ORDER BY key), '[]')
+                 FROM public.feature_registry),
+    'migrations', n,
+    'last_migration_at', last_at);
+END $$;
+
+
+--
 -- Name: reply_technology_request(uuid, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -17906,6 +17929,14 @@ GRANT ALL ON FUNCTION public.recovery_admin_eligible(_uid uuid) TO service_role;
 
 REVOKE ALL ON FUNCTION public.recovery_attempt_hit(_client text, _scope text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.recovery_attempt_hit(_client text, _scope text) TO service_role;
+
+
+--
+-- Name: FUNCTION release_drift_facts(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.release_drift_facts() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.release_drift_facts() TO service_role;
 
 
 --

@@ -65,6 +65,22 @@ export default function SystemStatusSection() {
         <Row tone="ok" title={tx("Running version")}>
           <code className="text-xs">{s.buildId}</code>
         </Row>
+        <Row
+          tone={!s.drift ? "off" : s.drift.ok ? "ok" : "warn"}
+          title={tx("Code and database match")}
+        >
+          {!s.drift ? (
+            tx("Could not be checked.")
+          ) : s.drift.ok ? (
+            tx("Yes: every feature switch and migration this version expects is in the database.")
+          ) : (
+            <ul className="ms-4 list-disc space-y-0.5">
+              {s.drift.issues.map((i) => (
+                <li key={i}>{i}</li>
+              ))}
+            </ul>
+          )}
+        </Row>
         <Row tone={s.emailProvider ? "ok" : "off"} title={tx("Email provider")} to="email">
           {s.emailProvider
             ? tx("Configured. Topics send only when switched on.")
