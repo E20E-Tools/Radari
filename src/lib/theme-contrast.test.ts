@@ -62,6 +62,71 @@ describe("theme contrast (WCAG AA)", () => {
     expect(css("src/styles.css")).toContain("color-mix(in oklch, var(--destructive) 72%, black)");
   });
 
+  test("radar rings, blip numbers and success fills stay readable in every resolved theme", () => {
+    // Each block above is checked alone; here every theme is resolved the way the cascade applies it
+    // (base light/dark tokens, then the theme's light-only, dark-only and shared blocks).
+    const base = tokenBlocks(css("src/styles.css"));
+    const pick = (sel: string) => base.find((b) => b.selector === sel)?.tokens ?? {};
+    const light = pick(":root");
+    const dark = { ...light, ...pick(".dark") };
+    const themes: [string, Record<string, string>][] = [
+      ["classic light", light],
+      ["classic dark", dark],
+    ];
+    for (const c of ["emerald", "rose", "graphite", "hub"]) {
+      const own = pick(`[data-color-theme="${c}"]`);
+      const ownLight = pick(`:root:not(.dark)[data-color-theme="${c}"]`);
+      const ownDark =
+        base.find((b) => b.selector.startsWith(`:root.dark[data-color-theme="${c}"]`))?.tokens ??
+        {};
+      themes.push([`color ${c} light`, { ...light, ...own, ...ownLight }]);
+      themes.push([`color ${c} dark`, { ...dark, ...own, ...ownDark }]);
+    }
+    for (const f of ["src/styles/design-themes.css", "src/styles/signature-themes.css"]) {
+      const blocks = tokenBlocks(css(f));
+      const names = new Set(
+        blocks.map((b) => /data-design-theme="(\w+)"/.exec(b.selector)?.[1]).filter(Boolean),
+      );
+      for (const n of names) {
+        let l = { ...light };
+        let d = { ...dark };
+        for (const b of blocks.filter((x) => x.selector.includes(`"${n}"`))) {
+          const s = b.selector;
+          if (!s.trim().startsWith(":root.dark")) l = { ...l, ...b.tokens };
+          if (s.includes(":root.dark") && !s.includes(":root:not(.dark)"))
+            d = { ...d, ...b.tokens };
+        }
+        themes.push([`${n} light`, l], [`${n} dark`, d]);
+      }
+    }
+    // Documented exceptions where a ring edge and the number on it cannot both reach AA:
+    // the hub background is darker than default, and Tobe dark uses mid-tone rings under white numbers.
+    const RING_MIN: Record<string, number> = { "color hub light": 2.8, "tobe dark": 2.1 };
+    const rings = ["--ring-adopt", "--ring-trial", "--ring-assess", "--ring-hold"];
+    const failures: string[] = [];
+    for (const [name, t] of themes) {
+      const bg = t["--background"];
+      const label = t["--blip-label"];
+      for (const r of rings) {
+        const ring = t[r];
+        if (!ring) continue;
+        const edge = bg ? contrast(ring, bg) : null;
+        if (edge !== null && edge < (RING_MIN[name] ?? 3))
+          failures.push(`${name}: ${r} on --background = ${edge.toFixed(2)}`);
+        const num = label ? contrast(label, ring) : null;
+        if (num !== null && num < 4.5)
+          failures.push(`${name}: --blip-label on ${r} = ${num.toFixed(2)}`);
+      }
+      const fill = t["--success"];
+      const text = t["--success-foreground"];
+      const ok = fill && text ? contrast(text, fill) : null;
+      if (ok !== null && ok < 4.5)
+        failures.push(`${name}: --success-foreground on --success = ${ok.toFixed(2)}`);
+    }
+    expect(themes.length).toBeGreaterThan(40);
+    expect(failures).toEqual([]);
+  });
+
   test("keyboard users can skip the header", () => {
     expect(css("src/routes/__root.tsx")).toContain('href="#main-content"');
   });

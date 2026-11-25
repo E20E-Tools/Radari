@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-25 — Radar and status colour contrast
+
+- Dark mode: blip numbers are dark on every ring colour (they were light on light rings, 1.5–2.5:1); now ≥4.5:1 in classic, the colour themes and the five design themes.
+- Light mode: ring colours are darkened (lightness only, same hue) to ≥3:1 on the page in the design and signature themes (some were 1.3:1), and success fills to ≥4.5:1 under their text. Dark mode is unchanged.
+- Documented exceptions in the test: Hub light rings reach ~2.9:1 so their numbers keep 4.5:1; Tobe dark keeps mid-tone rings under white numbers.
+- `theme-contrast.test.ts` now resolves each theme through the cascade and checks rings, blip numbers and success fills.
+
 ## 2026-11-24 (later) — R03 installed, drift check, Hold reminders
 
 - Migration 0146 (R03, owner-approved): admin account actions need a third admin's approval; external execution stays off. The R03 browser test now starts its own local server (the old shared preview on port 8080 is gone); all R03 suites run in `test:db:current`.

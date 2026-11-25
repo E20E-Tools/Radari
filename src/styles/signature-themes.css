@@ -34,7 +34,7 @@
   --dt-radius: 0.75rem;
   --ring-adopt: oklch(0.64 0.12 215);
   --ring-trial: oklch(0.62 0.17 262);
-  --ring-assess: oklch(0.74 0.15 75);
+  --ring-assess: oklch(0.655 0.15 75);
   --ring-hold: oklch(0.63 0.2 25);
 }
 :root.dark:not(#dt)[data-design-theme="strata"],
@@ -118,10 +118,10 @@
   --dt-glow: oklch(0.55 0.24 330 / 0.22);
   --dt-heading: linear-gradient(90deg, oklch(0.5 0.24 350), oklch(0.45 0.22 295));
   --dt-radius: 1rem;
-  --ring-adopt: oklch(0.64 0.12 210);
+  --ring-adopt: oklch(0.62 0.12 210);
   --ring-trial: oklch(0.62 0.2 295);
   --ring-assess: oklch(0.64 0.23 350);
-  --ring-hold: oklch(0.7 0.16 45);
+  --ring-hold: oklch(0.65 0.16 45);
 }
 :root.dark:not(#dt)[data-design-theme="warp"],
 :root.dark .dt-scope[data-design-theme="warp"] {
@@ -256,7 +256,7 @@
 /* Light Mission: status colours used as icons and markers need 3:1 on cards. */
 :root:not(.dark):not(#dt)[data-design-theme="mission"],
 :root:not(.dark) .dt-scope[data-design-theme="mission"] {
-  --success: oklch(0.55 0.14 160);
+  --success: oklch(0.53 0.14 160);
   --warning: oklch(0.62 0.15 70);
   /* Chart series: same hues, darker so bars and lines reach 3:1 on light cards (WCAG 1.4.11). */
   --chart-1: oklch(0.6 0.17 160);
@@ -978,10 +978,10 @@
     oklch(0.55 0.13 70)
   );
   --dt-radius: 0.85rem;
-  --ring-adopt: oklch(0.8 0.15 80);
-  --ring-trial: oklch(0.85 0.1 92);
-  --ring-assess: oklch(0.8 0.07 275);
-  --ring-hold: oklch(0.79 0.05 240);
+  --ring-adopt: oklch(0.645 0.15 80);
+  --ring-trial: oklch(0.64 0.1 92);
+  --ring-assess: oklch(0.645 0.07 275);
+  --ring-hold: oklch(0.64 0.05 240);
   --blip-label: oklch(0.2 0.08 265);
   --dq-1: oklch(0.75 0.1 190);
   --dq-2: oklch(0.72 0.16 340);
@@ -1080,10 +1080,10 @@
   --dt-glow: oklch(0.55 0.12 225 / 0.2);
   --dt-heading: none;
   --dt-radius: 0.5rem;
-  --ring-adopt: oklch(0.8 0.13 75);
-  --ring-trial: oklch(0.8 0.09 215);
-  --ring-assess: oklch(0.79 0.09 290);
-  --ring-hold: oklch(0.83 0.03 250);
+  --ring-adopt: oklch(0.64 0.13 75);
+  --ring-trial: oklch(0.63 0.09 215);
+  --ring-assess: oklch(0.645 0.09 290);
+  --ring-hold: oklch(0.635 0.03 250);
   --blip-label: oklch(0.2 0.03 255);
   --dq-1: oklch(0.72 0.1 200);
   --dq-2: oklch(0.72 0.12 340);
@@ -1183,10 +1183,10 @@
     oklch(0.5 0.22 293)
   );
   --dt-radius: 0.25rem;
-  --ring-adopt: oklch(0.8 0.14 163);
-  --ring-trial: oklch(0.79 0.1 250);
-  --ring-assess: oklch(0.79 0.11 300);
-  --ring-hold: oklch(0.83 0.11 60);
+  --ring-adopt: oklch(0.63 0.14 163);
+  --ring-trial: oklch(0.645 0.1 250);
+  --ring-assess: oklch(0.655 0.11 300);
+  --ring-hold: oklch(0.655 0.11 60);
   --blip-label: oklch(0.25 0.08 255);
   --dq-1: oklch(0.78 0.13 163);
   --dq-2: oklch(0.72 0.14 255);
@@ -1767,10 +1767,10 @@
   --dt-glow: oklch(0.65 0.14 72 / 0.22);
   --dt-heading: linear-gradient(90deg, oklch(0.3 0.08 262), oklch(0.58 0.14 70));
   --dt-radius: 0.6rem;
-  --ring-adopt: oklch(0.8 0.11 180);
-  --ring-trial: oklch(0.84 0.13 78);
-  --ring-assess: oklch(0.82 0.05 255);
-  --ring-hold: oklch(0.82 0.03 260);
+  --ring-adopt: oklch(0.62 0.11 180);
+  --ring-trial: oklch(0.635 0.13 78);
+  --ring-assess: oklch(0.63 0.05 255);
+  --ring-hold: oklch(0.63 0.03 260);
   --blip-label: oklch(0.2 0.06 262);
   --dq-1: oklch(0.72 0.1 180);
   --dq-2: oklch(0.78 0.12 75);
@@ -1871,10 +1871,10 @@
     oklch(0.38 0.13 265)
   );
   --dt-radius: 0.5rem;
-  --ring-adopt: oklch(0.82 0.12 82);
-  --ring-trial: oklch(0.8 0.1 182);
-  --ring-assess: oklch(0.88 0.04 85);
-  --ring-hold: oklch(0.8 0.07 262);
+  --ring-adopt: oklch(0.635 0.12 82);
+  --ring-trial: oklch(0.62 0.1 182);
+  --ring-assess: oklch(0.635 0.04 85);
+  --ring-hold: oklch(0.635 0.07 262);
   --blip-label: oklch(0.2 0.05 178);
   --dq-1: oklch(0.62 0.12 162);
   --dq-2: oklch(0.55 0.14 265);
@@ -1971,10 +1971,10 @@
   --dt-glow: oklch(0.6 0.13 215 / 0.22);
   --dt-heading: linear-gradient(90deg, oklch(0.48 0.13 215), oklch(0.5 0.22 300));
   --dt-radius: 0.6rem;
-  --ring-adopt: oklch(0.82 0.11 200);
-  --ring-trial: oklch(0.78 0.12 225);
-  --ring-assess: oklch(0.8 0.12 320);
-  --ring-hold: oklch(0.83 0.11 55);
+  --ring-adopt: oklch(0.625 0.11 200);
+  --ring-trial: oklch(0.63 0.12 225);
+  --ring-assess: oklch(0.655 0.12 320);
+  --ring-hold: oklch(0.65 0.11 55);
   --blip-label: oklch(0.2 0.03 255);
   --dq-1: oklch(0.72 0.12 215);
   --dq-2: oklch(0.72 0.17 320);
@@ -2606,10 +2606,10 @@
     oklch(0.52 0.13 160)
   );
   --dt-radius: 0.65rem;
-  --ring-adopt: oklch(0.8 0.13 160);
-  --ring-trial: oklch(0.8 0.1 230);
-  --ring-assess: oklch(0.8 0.09 285);
-  --ring-hold: oklch(0.84 0.06 300);
+  --ring-adopt: oklch(0.635 0.13 160);
+  --ring-trial: oklch(0.645 0.1 230);
+  --ring-assess: oklch(0.655 0.09 285);
+  --ring-hold: oklch(0.655 0.06 300);
   --blip-label: oklch(0.2 0.04 272);
   --dq-1: oklch(0.72 0.11 230);
   --dq-2: oklch(0.7 0.13 285);
@@ -2693,10 +2693,10 @@
     oklch(0.52 0.17 40)
   );
   --dt-radius: 0.3rem;
-  --ring-adopt: oklch(0.8 0.15 148);
-  --ring-trial: oklch(0.87 0.14 105);
-  --ring-assess: oklch(0.81 0.13 65);
-  --ring-hold: oklch(0.77 0.13 30);
+  --ring-adopt: oklch(0.605 0.15 148);
+  --ring-trial: oklch(0.62 0.14 105);
+  --ring-assess: oklch(0.63 0.13 65);
+  --ring-hold: oklch(0.635 0.13 30);
   --blip-label: oklch(0.18 0.03 155);
   --dq-1: oklch(0.7 0.1 152);
   --dq-2: oklch(0.72 0.1 110);
@@ -3087,4 +3087,47 @@
 :root[data-design-signature][data-motion="on"] .site-header {
   backdrop-filter: none;
   background-color: color-mix(in oklab, var(--background) 94%, transparent);
+}
+
+/* Light mode contrast (WCAG AA): ring colours stay >=3:1 on the page background and success
+   fills >=4.5:1 under their text. Lightness only; hue and chroma are unchanged. Dark mode is untouched. */
+:root:not(.dark):not(#dt)[data-design-theme="strata"],
+:root:not(.dark) .dt-scope[data-design-theme="strata"] {
+  --success: oklch(0.52 0.15 165);
+}
+:root:not(.dark):not(#dt)[data-design-theme="warp"],
+:root:not(.dark) .dt-scope[data-design-theme="warp"] {
+  --success: oklch(0.52 0.14 175);
+}
+:root:not(.dark):not(#dt)[data-design-theme="galactic"],
+:root:not(.dark) .dt-scope[data-design-theme="galactic"] {
+  --success: oklch(0.52 0.14 170);
+}
+:root:not(.dark):not(#dt)[data-design-theme="city"],
+:root:not(.dark) .dt-scope[data-design-theme="city"] {
+  --success: oklch(0.535 0.15 150);
+}
+:root:not(.dark):not(#dt)[data-design-theme="tobe"],
+:root:not(.dark) .dt-scope[data-design-theme="tobe"] {
+  --success: oklch(0.52 0.15 163);
+}
+:root:not(.dark):not(#dt)[data-design-theme="chronos"],
+:root:not(.dark) .dt-scope[data-design-theme="chronos"] {
+  --success: oklch(0.525 0.13 175);
+}
+:root:not(.dark):not(#dt)[data-design-theme="mosaic"],
+:root:not(.dark) .dt-scope[data-design-theme="mosaic"] {
+  --success: oklch(0.53 0.13 160);
+}
+:root:not(.dark):not(#dt)[data-design-theme="reactor"],
+:root:not(.dark) .dt-scope[data-design-theme="reactor"] {
+  --success: oklch(0.52 0.14 170);
+}
+:root:not(.dark):not(#dt)[data-design-theme="fabric"],
+:root:not(.dark) .dt-scope[data-design-theme="fabric"] {
+  --success: oklch(0.535 0.15 150);
+}
+:root:not(.dark):not(#dt)[data-design-theme="doppler"],
+:root:not(.dark) .dt-scope[data-design-theme="doppler"] {
+  --success: oklch(0.53 0.17 148);
 }

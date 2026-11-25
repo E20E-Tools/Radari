@@ -706,3 +706,36 @@
     max-height: none !important;
   }
 }
+
+/* Light mode contrast (WCAG AA): ring colours stay >=3:1 on the page background and success
+   fills >=4.5:1 under their text. Lightness only; hue and chroma are unchanged. Dark mode is untouched. */
+:root:not(.dark):not(#dt)[data-design-theme="quantum"] {
+  --ring-adopt: oklch(0.61 0.14 205);
+  --ring-assess: oklch(0.66 0.17 350);
+  --ring-hold: oklch(0.66 0.2 20);
+  --success: oklch(0.515 0.16 165);
+}
+:root:not(.dark):not(#dt)[data-design-theme="circuit"] {
+  --ring-adopt: oklch(0.61 0.2 148);
+  --ring-trial: oklch(0.61 0.14 175);
+  --ring-assess: oklch(0.64 0.16 80);
+  --success: oklch(0.52 0.2 148);
+}
+:root:not(.dark):not(#dt)[data-design-theme="holo"] {
+  --ring-adopt: oklch(0.61 0.14 205);
+  --ring-trial: oklch(0.665 0.24 350);
+  --ring-assess: oklch(0.65 0.16 300);
+  --ring-hold: oklch(0.655 0.18 30);
+  --success: oklch(0.515 0.16 170);
+}
+:root:not(.dark):not(#dt)[data-design-theme="neural"] {
+  --ring-adopt: oklch(0.62 0.14 175);
+  --ring-assess: oklch(0.65 0.14 75);
+  --success: oklch(0.53 0.14 160);
+}
+:root:not(.dark):not(#dt)[data-design-theme="orbit"] {
+  --ring-adopt: oklch(0.615 0.13 205);
+  --ring-trial: oklch(0.64 0.14 80);
+  --ring-assess: oklch(0.635 0.1 250);
+  --success: oklch(0.525 0.15 160);
+}
