@@ -161,6 +161,7 @@ describe("theme contrast (WCAG AA)", () => {
         designDarks.push([n!, d]);
       }
     }
+    const designNames = new Set(designDarks.map(([n]) => n));
     const failures: string[] = [];
     const need = (name: string, a?: string, b?: string, min = 4.5) => {
       if (!a || !b) return;
@@ -187,6 +188,12 @@ describe("theme contrast (WCAG AA)", () => {
     expect(css("src/styles.css")).toContain("oklch(from var(--warning) min(l, 0.47) c h)");
     for (const [n, t] of darks)
       need(`${n} dark: --chart-1 on --card`, t["--chart-1"], t["--card"], 3);
+    for (const [n, t] of lights) {
+      need(`${n} light: --chart-1 on --card`, t["--chart-1"], t["--card"], 3);
+      // Charts sit on cards; design-theme cards are translucent, so the page shows through there.
+      if (designNames.has(n))
+        need(`${n} light: --chart-1 on --background`, t["--chart-1"], t["--background"], 3);
+    }
     // Settings styles: field borders and the focus ring need 3:1 against the page and cards.
     const ss = tokenBlocks(css("src/styles/settings-styles.css"));
     for (const s of ["ocean", "midnight", "emerald", "sunset", "royal"]) {

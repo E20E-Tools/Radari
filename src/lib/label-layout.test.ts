@@ -38,15 +38,34 @@ describe("layoutLabels", () => {
   });
 });
 
+describe("layoutLabels bounds", () => {
+  const box = { x1: VB.x, y1: VB.y, x2: VB.x + VB.w, y2: VB.y + VB.h };
+  it("flips a label at the right edge to the inside instead of cutting it off", () => {
+    const [p] = layoutLabels([{ id: "a", x: 280, y: 0, text: "HashiCorp Nomad" }], 8, 2.3, box);
+    expect(p).toMatchObject({ anchor: "end", visible: true });
+  });
+  it("hides a label that fits on neither side", () => {
+    const [p] = layoutLabels(
+      [{ id: "a", x: 0, y: 0, text: "A very long technology name that is wider than the chart" }],
+      8,
+      2.6,
+      box,
+    );
+    expect(p!.visible).toBe(false);
+  });
+});
+
 describe("radarTextScale", () => {
   const onScreen = (width: number) => LABEL_UNITS * radarTextScale(width / VB.w) * (width / VB.w);
   it("keeps names at 11px or more on a phone and on a small desktop card", () => {
+    expect(onScreen(300)).toBeGreaterThanOrEqual(11 - 1e-9);
+    expect(onScreen(330)).toBeGreaterThanOrEqual(11 - 1e-9);
     expect(onScreen(375)).toBeGreaterThanOrEqual(11 - 1e-9);
     expect(onScreen(600)).toBeGreaterThanOrEqual(11 - 1e-9);
   });
   it("never shrinks text on wide radars and stays capped on tiny ones", () => {
     expect(radarTextScale(2)).toBe(1);
-    expect(radarTextScale(0.1)).toBe(2.2);
+    expect(radarTextScale(0.1)).toBe(2.6);
     expect(radarTextScale(0)).toBe(1);
   });
 });

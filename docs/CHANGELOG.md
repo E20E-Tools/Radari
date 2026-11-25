@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-25 — Radar labels on phones; chart-1 in light design themes
+
+- Checked live on a 375px phone: the radar is 330px wide, so names reached 10.4px, and two edge names spilled out of the chart (one off-screen). The text cap is now 2.6 (11px down to a ~300px radar), and the label layout keeps every name inside the chart: it flips to the other side or hides (number and tooltip remain).
+- Light mode `--chart-1` was 1.6–2.7:1 in ten design themes (Quantum, Circuit, Holo, Orbit, City, Tobe, Chronos, Reactor, Fabric, Doppler); light-only overrides keep the hue at ≥3:1. Dark mode is unchanged.
+- Tests: label bounds and 300/330px sizes in `label-layout.test.ts`; light chart-1 in `theme-contrast.test.ts`.
+
 ## 2026-11-25 — Contrast round 2: red, warning, chart, fields; line endings
 
 - Dark mode red is lighter in Neural, Tobe and Mosaic (red text was 3.5–4.3:1); the dark text on red buttons stays above 4.5:1.

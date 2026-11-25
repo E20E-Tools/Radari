@@ -201,6 +201,7 @@ export function RadarChart({
           })),
           8,
           textK,
+          { x1: VB.x, y1: VB.y, x2: VB.x + VB.w, y2: VB.y + VB.h },
         ).map((p) => [p.id, p]),
       ),
     [blips, textK],

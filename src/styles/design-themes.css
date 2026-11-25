@@ -745,3 +745,18 @@
 :root.dark:not(#dt)[data-design-theme="neural"] {
   --destructive: oklch(0.655 0.22 25);
 }
+
+/* Light mode chart colour (WCAG 1.4.11): the first chart series was 1.6-2.7:1 on light cards; it keeps
+   its hue at >=3:1. Dark mode is unchanged. */
+:root:not(.dark):not(#dt)[data-design-theme="quantum"] {
+  --chart-1: oklch(0.61 0.14 205);
+}
+:root:not(.dark):not(#dt)[data-design-theme="circuit"] {
+  --chart-1: oklch(0.61 0.2 148);
+}
+:root:not(.dark):not(#dt)[data-design-theme="holo"] {
+  --chart-1: oklch(0.665 0.24 350);
+}
+:root:not(.dark):not(#dt)[data-design-theme="orbit"] {
+  --chart-1: oklch(0.64 0.14 80);
+}

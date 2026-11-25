@@ -26,13 +26,27 @@ export const LABEL_UNITS = 9;
  * Text size factor that keeps radar text at least `minPx` on screen.
  * `pxPerUnit` is rendered width / viewBox width; 1 means no enlargement is needed. Capped so small
  * radars do not turn into a wall of text (labels that no longer fit are hidden by layoutLabels).
+ * 2.6 still reaches 11px on a ~300px-wide radar (a phone card with padding).
  */
-export function radarTextScale(pxPerUnit: number, base = LABEL_UNITS, minPx = 11, max = 2.2) {
+export function radarTextScale(pxPerUnit: number, base = LABEL_UNITS, minPx = 11, max = 2.6) {
   if (!(pxPerUnit > 0)) return 1;
   return Math.min(max, Math.max(1, minPx / (base * pxPerUnit)));
 }
 
-export function layoutLabels(items: LabelInput[], markerR = 8, k = 1): LabelPlacement[] {
+/** Area labels must stay inside (SVG units), so enlarged names are never cut off at the edge. */
+export interface LabelBounds {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export function layoutLabels(
+  items: LabelInput[],
+  markerR = 8,
+  k = 1,
+  bounds?: LabelBounds,
+): LabelPlacement[] {
   const placed: Box[] = items.map((b) => ({
     x1: b.x - markerR,
     y1: b.y - markerR,
@@ -62,7 +76,10 @@ export function layoutLabels(items: LabelInput[], markerR = 8, k = 1): LabelPlac
       const dx = anchor === "start" ? 11 : -11;
       const x1 = anchor === "start" ? b.x + dx : b.x + dx - w;
       const box = { x1, y1: b.y + dy - h / 2, x2: x1 + w, y2: b.y + dy + h / 2 };
-      if (!placed.some((p) => hit(p, box))) {
+      const inside =
+        !bounds ||
+        (box.x1 >= bounds.x1 && box.x2 <= bounds.x2 && box.y1 >= bounds.y1 && box.y2 <= bounds.y2);
+      if (inside && !placed.some((p) => hit(p, box))) {
         placed.push(box);
         done = { id: b.id, dx, dy, anchor, visible: true };
         break;

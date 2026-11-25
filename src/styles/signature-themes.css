@@ -3142,3 +3142,30 @@
 :root.dark .dt-scope[data-design-theme="mosaic"] {
   --destructive: oklch(0.655 0.2 25);
 }
+
+/* Light mode chart colour (WCAG 1.4.11): the first chart series was 1.6-2.7:1 on light cards; it keeps
+   its hue at >=3:1. Dark mode is unchanged. */
+:root:not(.dark):not(#dt)[data-design-theme="city"],
+:root:not(.dark) .dt-scope[data-design-theme="city"] {
+  --chart-1: oklch(0.62 0.13 215);
+}
+:root:not(.dark):not(#dt)[data-design-theme="tobe"],
+:root:not(.dark) .dt-scope[data-design-theme="tobe"] {
+  --chart-1: oklch(0.625 0.15 163);
+}
+:root:not(.dark):not(#dt)[data-design-theme="chronos"],
+:root:not(.dark) .dt-scope[data-design-theme="chronos"] {
+  --chart-1: oklch(0.61 0.13 180);
+}
+:root:not(.dark):not(#dt)[data-design-theme="reactor"],
+:root:not(.dark) .dt-scope[data-design-theme="reactor"] {
+  --chart-1: oklch(0.62 0.13 215);
+}
+:root:not(.dark):not(#dt)[data-design-theme="fabric"],
+:root:not(.dark) .dt-scope[data-design-theme="fabric"] {
+  --chart-1: oklch(0.645 0.13 232);
+}
+:root:not(.dark):not(#dt)[data-design-theme="doppler"],
+:root:not(.dark) .dt-scope[data-design-theme="doppler"] {
+  --chart-1: oklch(0.605 0.17 148);
+}
