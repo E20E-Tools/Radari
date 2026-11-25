@@ -147,11 +147,11 @@ export function SignatureThemeCard({
         <div className="flex items-center justify-between gap-2">
           <span className="font-display text-base font-semibold text-foreground">{meta.name}</span>
           {selected ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
               <Check className="size-3" /> {tx("Selected")}
             </span>
           ) : (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-semibold text-muted-foreground">
               <Sparkles className="size-3" aria-hidden /> {tx("Signature")}
             </span>
           )}
@@ -159,7 +159,7 @@ export function SignatureThemeCard({
         <p className="mt-1 text-xs text-muted-foreground" title={tl(meta.description)}>
           {meta.metaphor ?? tl(meta.description)}
         </p>
-        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+        <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
           <best.Icon className="size-3.5" aria-hidden />
           {best.en}
         </p>

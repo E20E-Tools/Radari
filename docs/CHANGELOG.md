@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — Readable small text in themes
+
+- Text people read is at least 12px: the signature-theme panels and readouts (Mission status/target lock, Doppler legend and storm watch, Reactor gauge, Chronos time-rail, Strata discs, Warp velocity, Tobe title rows), the stage toggle, and the badges on signature theme cards (they were 8.5–11px).
+- Left on purpose: decorative SVG number rings (Mission bezel, Doppler azimuth, Chronos numerals; aria-hidden) and the radar's quadrant/ring labels, which scale with the chart; on phones the same names are readable in the filter buttons and the Rings panel above and beside the radar.
+- `small-text.test.ts` fails on any HTML text size or stylesheet font size below 12px outside those SVG cases.
+
 ## 2026-11-25 — Radar labels on phones; chart-1 in light design themes
 
 - Checked live on a 375px phone: the radar is 330px wide, so names reached 10.4px, and two edge names spilled out of the chart (one off-screen). The text cap is now 2.6 (11px down to a ~300px radar), and the label layout keeps every name inside the chart: it flips to the other side or hides (number and tooltip remain).

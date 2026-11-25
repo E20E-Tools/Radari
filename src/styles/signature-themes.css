@@ -583,7 +583,7 @@
   border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
   background: color-mix(in oklab, var(--card) 88%, transparent);
   color: var(--foreground);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   backdrop-filter: blur(6px);
@@ -631,7 +631,7 @@
   transform: perspective(1600px) rotateX(52deg) rotateZ(-8deg) translateY(-12%);
 }
 .radar-stage[data-stage="strata"]:not([data-wide]) .strata-disc-label {
-  font-size: 8.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
 }
 .strata-layers {
@@ -690,7 +690,7 @@
   background: color-mix(in oklab, var(--card) 92%, transparent);
   color: var(--foreground);
   font-family: var(--font-display);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -733,7 +733,7 @@
 }
 .warp-velocity-label,
 .warp-velocity-unit {
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted-foreground);
@@ -820,7 +820,7 @@
   background: color-mix(in oklab, var(--card) 90%, transparent);
   box-shadow: inset 0 0 20px -12px var(--primary);
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--foreground);
 }
@@ -836,7 +836,7 @@
 }
 .mission-panel-title {
   margin-bottom: 0.3rem;
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted-foreground);
@@ -875,7 +875,7 @@
 }
 .mission-sub {
   margin-top: 0.2rem;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--muted-foreground);
 }
 .mission-num {
@@ -1538,7 +1538,7 @@
   background: color-mix(in oklab, var(--card) 88%, transparent);
   color: var(--foreground);
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 .tobe-title-inline {
@@ -2117,7 +2117,7 @@
   background: color-mix(in oklab, var(--card) 88%, transparent);
   box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--ch-hand) 10%, transparent);
   color: var(--foreground);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.1;
 }
 .ch-rail-inline {
@@ -2138,7 +2138,7 @@
 }
 .ch-rail-title {
   font-family: "Playfair Display", Georgia, serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted-foreground);
   letter-spacing: 0.08em;
@@ -2302,7 +2302,7 @@
   line-height: 1.15;
 }
 .fx-gauge-k {
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted-foreground);
@@ -2313,7 +2313,7 @@
   font-weight: 700;
 }
 .fx-gauge-u {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted-foreground);
 }
 @keyframes fx-pulse {
@@ -2869,7 +2869,7 @@
   background: color-mix(in oklab, var(--card) 88%, transparent);
   color: var(--foreground);
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.15;
 }
 .dp-legend-inline {
@@ -2892,7 +2892,7 @@
 }
 .dp-readout {
   font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.03em;
   color: var(--muted-foreground);
@@ -2912,7 +2912,7 @@
   color: var(--muted-foreground);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  font-size: 9px;
+  font-size: 12px;
 }
 .dp-legend-bar {
   display: block;
@@ -2925,7 +2925,7 @@
   display: flex;
   justify-content: space-between;
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 12px;
 }
 .dp-watch {
   display: grid;
@@ -2933,7 +2933,7 @@
 }
 .dp-watch-v {
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
 }
 @keyframes fb-flow {
   to {
