@@ -7,7 +7,8 @@ export function Kpi({
   pressed,
   onClick,
   to,
-  search,
+  // Not applied yet: the link always opens the review tab (see CHANGELOG 2026-11-25).
+  search: _search,
   hint,
 }: {
   label: string;

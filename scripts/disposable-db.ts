@@ -1,5 +1,20 @@
 // Shared fail-closed boundary for the permission runner; never accept a hosted connection.
-export function isDisposableDatabase(env: Record<string, string | undefined>): boolean {
+import { tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
+
+/**
+ * True only for the throwaway cluster the DB runners create: PGHOST must be the marker itself, a
+ * socket directory (never a host name), named radar-db-* directly inside /tmp or the system temp
+ * folder. Windows has no /tmp, so its temp folder (os.tmpdir()) is the second accepted location.
+ */
+export function isDisposableDatabase(
+  env: Record<string, string | undefined>,
+  tempRoot: string = tmpdir(),
+): boolean {
   const marker = env.RADAR_DISPOSABLE_DB;
-  return Boolean(marker?.startsWith("/tmp/radar-db-") && env.PGHOST === marker);
+  if (!marker || env.PGHOST !== marker) return false;
+  if (marker.startsWith("/tmp/radar-db-")) return true;
+  if (!isAbsolute(marker) || !basename(marker).startsWith("radar-db-")) return false;
+  const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+  return same(dirname(marker), tempRoot);
 }

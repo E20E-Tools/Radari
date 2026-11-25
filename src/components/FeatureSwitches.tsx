@@ -240,7 +240,7 @@ export function FeatureSwitches() {
             defaultValue={FEATURE_GROUPS.map((g) => g[0])}
             className="divide-y divide-border border-y border-border"
           >
-            {FEATURE_GROUPS.map(([group, en, arabic]) => {
+            {FEATURE_GROUPS.map(([group, en]) => {
               const all = FEATURES.filter((f) => f.group === group);
               const rows = all.filter((f) => {
                 const s = featureState(f.key, staged);

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-25 — Review hardening: CLI link, restrict-only grants, committee services (no DB change applied)
+
+- `supabase/config.toml` is no longer tracked (it named the live project) and is now ignored; each machine keeps its own local Supabase CLI link.
+- `drizzle-kit` pinned to the locked 0.31.11 instead of `0.x`; `noUnusedParameters` on (`Kpi` keeps an unused `search` prop as `_search`: its link always opens the review tab — a small existing bug, left unchanged).
+- Unit runner and dependency scan resolve paths with `fileURLToPath`, so `bun run test:unit` works on Windows; `bun.lock` guard: only npm and the SheetJS tarball are allowed sources.
+- Owner decision: service grants stay restrict-only (Help explains it); higher access comes from the role or the feature audience.
+- An explicit "No access" on `committee.manage` now blocks manager, chair and secretary actions in `govMutate` and hides them in committee access (members keep voting, recusals and their own actions). New `requireService` server helper, shared with `featureGuard`.
+- Staged, not applied: `supabase/pending/revoke_maintain_grants.sql` (MAINTAIN off browser roles) and `supabase/pending/perm_committee_services.sql` (committee services in RLS and direct RPCs, with `perm-committee-services.db.test.ts`; not run here: no local PostgreSQL).
+- DB runners on Windows: the throwaway cluster starts without inherited pipes, without quoted `listen_addresses`, in UTF-8, and the disposable-database marker also accepts a `radar-db-*` socket folder in the system temp folder (`scripts/disposable-db.ts`, unit-tested). On Windows, `roles` and the committee rehearsal pass; many older DB tests still compare `psql` output without `
+` or pass long SQL with `psql -c`, so the full `test:db:current` suite is Linux-only for now.
+- Inventory: `manage.users`, `manage.settings`, `manage.appearance` and `requests.review` are admin-only, so a "No access" grant cannot apply. View-only services hide pages only (open item).
+
 ## 2026-11-24 (later) — R03 installed, drift check, Hold reminders
 
 - Migration 0146 (R03, owner-approved): admin account actions need a third admin's approval; external execution stays off. The R03 browser test now starts its own local server (the old shared preview on port 8080 is gone); all R03 suites run in `test:db:current`.

@@ -628,3 +628,16 @@ export function voteResultsText(
   });
   return lines.length ? `Vote results\n${lines.join("\n")}` : "";
 }
+
+/**
+ * Committee writes an ordinary member may make: vote, declare a recusal, update an action they own.
+ * Every other `govMutate` op is a manager, chair or secretary action and also needs the
+ * `committee.manage` service (an explicit "No access" grant blocks it). Mirrors the database:
+ * these ops call `gov_require('read')` without a chair/manager check (see `gov-op-service.test.ts`).
+ */
+export const GOV_MEMBER_OPS: readonly string[] = ["vote_cast", "recusal_set", "action_progress"];
+
+/** Service key a committee write needs on top of `committee.view` (checked by the feature guard). */
+export function govOpService(op: string): "committee.view" | "committee.manage" {
+  return GOV_MEMBER_OPS.includes(op) ? "committee.view" : "committee.manage";
+}

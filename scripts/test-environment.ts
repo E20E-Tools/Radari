@@ -7,6 +7,10 @@ export function localTestEnvironment(
     "PATH",
     "HOME",
     "TMPDIR",
+    // Windows: temp folder and system root (os.tmpdir(), PostgreSQL tools); paths only, no secrets.
+    "TEMP",
+    "TMP",
+    "SYSTEMROOT",
     "LANG",
     "LC_ALL",
     "PLAYWRIGHT_BROWSERS_PATH",

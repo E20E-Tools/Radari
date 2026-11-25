@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { makeProvenance } from "./deps/provenance";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   buildInventory,
   buildReport,
@@ -29,7 +30,7 @@ const opt = (n: string) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const flag = (n: string) => args.includes(`--${n}`);
-const root = new URL("../", import.meta.url).pathname;
+const root = fileURLToPath(new URL("../", import.meta.url));
 const out = opt("out") ?? "dep-scan";
 const lockPath = opt("lock") ?? join(root, "bun.lock");
 
