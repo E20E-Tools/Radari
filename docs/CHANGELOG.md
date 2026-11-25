@@ -5,6 +5,7 @@
 - Checked live on a 375px phone: the radar is 330px wide, so names reached 10.4px, and two edge names spilled out of the chart (one off-screen). The text cap is now 2.6 (11px down to a ~300px radar), and the label layout keeps every name inside the chart: it flips to the other side or hides (number and tooltip remain).
 - Light mode `--chart-1` was 1.6–2.7:1 in ten design themes (Quantum, Circuit, Holo, Orbit, City, Tobe, Chronos, Reactor, Fabric, Doppler); light-only overrides keep the hue at ≥3:1. Dark mode is unchanged.
 - Tests: label bounds and 300/330px sizes in `label-layout.test.ts`; light chart-1 in `theme-contrast.test.ts`.
+- Live recheck: names are 11.1px on the phone radar and none leave the screen, but "VMware vSphere" ran 4px past the chart edge (Alexandria is ~0.61em per glyph, the layout assumes ~0.51em). The edge check now allows 25% extra width, so such names flip or hide; overlap spacing on wider radars is unchanged.
 
 ## 2026-11-25 — Contrast round 2: red, warning, chart, fields; line endings
 

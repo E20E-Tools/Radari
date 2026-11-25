@@ -76,9 +76,16 @@ export function layoutLabels(
       const dx = anchor === "start" ? 11 : -11;
       const x1 = anchor === "start" ? b.x + dx : b.x + dx - w;
       const box = { x1, y1: b.y + dy - h / 2, x2: x1 + w, y2: b.y + dy + h / 2 };
+      // Edge check with 25% extra width: wide theme fonts (e.g. Alexandria, ~0.57em per glyph) run
+      // longer than CHAR_W, and a label cut at the chart edge is worse than one hidden.
+      const edgeW = w * 1.25;
+      const ex1 = anchor === "start" ? x1 : x1 + w - edgeW;
       const inside =
         !bounds ||
-        (box.x1 >= bounds.x1 && box.x2 <= bounds.x2 && box.y1 >= bounds.y1 && box.y2 <= bounds.y2);
+        (ex1 >= bounds.x1 &&
+          ex1 + edgeW <= bounds.x2 &&
+          box.y1 >= bounds.y1 &&
+          box.y2 <= bounds.y2);
       if (inside && !placed.some((p) => hit(p, box))) {
         placed.push(box);
         done = { id: b.id, dx, dy, anchor, visible: true };

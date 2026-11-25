@@ -44,6 +44,14 @@ describe("layoutLabels bounds", () => {
     const [p] = layoutLabels([{ id: "a", x: 280, y: 0, text: "HashiCorp Nomad" }], 8, 2.3, box);
     expect(p).toMatchObject({ anchor: "end", visible: true });
   });
+  it("leaves room for wide fonts at the edge (VMware vSphere on the live phone radar)", () => {
+    // Live: a blip at x≈139 put this 14-character name 4px past the right edge in Alexandria.
+    const [p] = layoutLabels([{ id: "a", x: 139, y: -200, text: "VMware vSphere" }], 8, 2.34, box);
+    if (p!.visible && p!.anchor === "start") {
+      const fontWidth = 181; // measured on the live site in Alexandria (0.61em per glyph)
+      expect(139 + p!.dx + fontWidth).toBeLessThanOrEqual(box.x2);
+    }
+  });
   it("hides a label that fits on neither side", () => {
     const [p] = layoutLabels(
       [{ id: "a", x: 0, y: 0, text: "A very long technology name that is wider than the chart" }],
