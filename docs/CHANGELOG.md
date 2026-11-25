@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-25 — Readable radar text on narrow screens
+
+- Radar name labels and relation labels grow with the chart's on-screen scale so names stay ≥11px (e.g. a 375px phone); the label layout uses the same size, so names that no longer fit are hidden (number and tooltip remain). Wide radars are unchanged.
+- Blip numbers grow only to what the blip circle holds (max 8.5 units); a true 11px number needs larger blips (owner decision, open).
+- `radarTextScale` and the scaled layout are unit-tested in `label-layout.test.ts`.
+
 ## 2026-11-25 — Radar and status colour contrast
 
 - Dark mode: blip numbers are dark on every ring colour (they were light on light rings, 1.5–2.5:1); now ≥4.5:1 in classic, the colour themes and the five design themes.

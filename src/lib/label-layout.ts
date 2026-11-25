@@ -19,7 +19,20 @@ const H = 10;
 type Box = { x1: number; y1: number; x2: number; y2: number };
 const hit = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
-export function layoutLabels(items: LabelInput[], markerR = 8): LabelPlacement[] {
+/** Base label size in SVG units (matches the chart's 9-unit name labels). */
+export const LABEL_UNITS = 9;
+
+/**
+ * Text size factor that keeps radar text at least `minPx` on screen.
+ * `pxPerUnit` is rendered width / viewBox width; 1 means no enlargement is needed. Capped so small
+ * radars do not turn into a wall of text (labels that no longer fit are hidden by layoutLabels).
+ */
+export function radarTextScale(pxPerUnit: number, base = LABEL_UNITS, minPx = 11, max = 2.2) {
+  if (!(pxPerUnit > 0)) return 1;
+  return Math.min(max, Math.max(1, minPx / (base * pxPerUnit)));
+}
+
+export function layoutLabels(items: LabelInput[], markerR = 8, k = 1): LabelPlacement[] {
   const placed: Box[] = items.map((b) => ({
     x1: b.x - markerR,
     y1: b.y - markerR,
@@ -30,24 +43,25 @@ export function layoutLabels(items: LabelInput[], markerR = 8): LabelPlacement[]
   // Outer blips first: they have the most free space.
   const order = [...items].sort((a, b) => Math.hypot(b.x, b.y) - Math.hypot(a.x, a.y));
   for (const b of order) {
-    const w = Math.max(1, b.text.length) * CHAR_W;
+    const w = Math.max(1, b.text.length) * CHAR_W * k;
+    const h = H * k;
     const pref: "start" | "end" = b.x >= 0 ? "start" : "end";
     const other = pref === "start" ? "end" : "start";
     const tries: Array<["start" | "end", number]> = [
       [pref, 0],
-      [pref, -9],
-      [pref, 9],
+      [pref, -9 * k],
+      [pref, 9 * k],
       [other, 0],
-      [pref, -18],
-      [pref, 18],
-      [other, -9],
-      [other, 9],
+      [pref, -18 * k],
+      [pref, 18 * k],
+      [other, -9 * k],
+      [other, 9 * k],
     ];
     let done: LabelPlacement | null = null;
     for (const [anchor, dy] of tries) {
       const dx = anchor === "start" ? 11 : -11;
       const x1 = anchor === "start" ? b.x + dx : b.x + dx - w;
-      const box = { x1, y1: b.y + dy - H / 2, x2: x1 + w, y2: b.y + dy + H / 2 };
+      const box = { x1, y1: b.y + dy - h / 2, x2: x1 + w, y2: b.y + dy + h / 2 };
       if (!placed.some((p) => hit(p, box))) {
         placed.push(box);
         done = { id: b.id, dx, dy, anchor, visible: true };

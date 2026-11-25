@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { layoutLabels } from "@/lib/label-layout";
+import { layoutLabels, radarTextScale } from "@/lib/label-layout";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 import {
@@ -133,6 +133,23 @@ export function RadarChart({
   };
   const [hover, setHover] = useState<PlottedBlip | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
+  // Screen pixels per SVG unit; text is enlarged on narrow radars so it stays readable (≥11px names).
+  const [pxPerUnit, setPxPerUnit] = useState(1);
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const w = svg.clientWidth;
+      if (w > 0) setPxPerUnit(Math.round((w / VB.w) * 100) / 100);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(svg);
+    return () => ro.disconnect();
+  }, []);
+  const textK = radarTextScale(pxPerUnit);
+  // Numbers sit inside the blip, so they grow only up to what the circle can hold.
+  const numberSize = Math.min(8.5, 6 * radarTextScale(pxPerUnit, 6, 9));
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(
     null,
   );
@@ -182,9 +199,11 @@ export function RadarChart({
             y: b.y,
             text: b.item.name ?? "",
           })),
+          8,
+          textK,
         ).map((p) => [p.id, p]),
       ),
-    [blips],
+    [blips, textK],
   );
   return (
     <div className="relative w-full">
@@ -399,6 +418,7 @@ export function RadarChart({
               hoverLinks={hoverLinks}
               blips={blips}
               repel={repel}
+              textK={textK}
             />
           )}
 
@@ -549,7 +569,8 @@ export function RadarChart({
                     <text
                       textAnchor="middle"
                       dominantBaseline="central"
-                      className="pointer-events-none text-[6px] font-bold"
+                      className="pointer-events-none font-bold"
+                      fontSize={numberSize}
                       fill="var(--color-blip-label)"
                     >
                       {b.index}
@@ -576,13 +597,14 @@ export function RadarChart({
                 {(active || related || !lp || lp.visible) && (
                   <text
                     x={lp && !active ? lp.dx : b.x >= 0 ? 11 : -11}
-                    y={3.5 + (lp && !active ? lp.dy : 0)}
+                    y={3.5 * textK + (lp && !active ? lp.dy : 0)}
                     textAnchor={lp && !active ? lp.anchor : b.x >= 0 ? "start" : "end"}
                     paintOrder="stroke"
                     stroke="var(--color-background)"
-                    strokeWidth={2.5}
+                    strokeWidth={2.5 * textK}
                     strokeLinejoin="round"
-                    className={`radar-intro-label pointer-events-none text-[9px] ${active || related ? "font-bold" : "font-medium"}`}
+                    fontSize={9 * textK}
+                    className={`radar-intro-label pointer-events-none ${active || related ? "font-bold" : "font-medium"}`}
                     fill="var(--color-foreground)"
                     opacity={1}
                   >

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { layoutLabels } from "./label-layout";
+import { LABEL_UNITS, layoutLabels, radarTextScale } from "./label-layout";
+import { VB } from "./radar-geometry";
 
 describe("layoutLabels", () => {
   it("keeps a lone label on its natural side", () => {
@@ -24,5 +25,28 @@ describe("layoutLabels", () => {
       text: "Technology name",
     }));
     expect(layoutLabels(many).some((p) => !p.visible)).toBe(true);
+  });
+  it("larger text hides labels instead of overlapping them", () => {
+    const row = Array.from({ length: 8 }, (_, i) => ({
+      id: String(i),
+      x: 40,
+      y: i * 14,
+      text: "Kubernetes",
+    }));
+    const shown = (k: number) => layoutLabels(row, 8, k).filter((p) => p.visible).length;
+    expect(shown(2)).toBeLessThanOrEqual(shown(1));
+  });
+});
+
+describe("radarTextScale", () => {
+  const onScreen = (width: number) => LABEL_UNITS * radarTextScale(width / VB.w) * (width / VB.w);
+  it("keeps names at 11px or more on a phone and on a small desktop card", () => {
+    expect(onScreen(375)).toBeGreaterThanOrEqual(11 - 1e-9);
+    expect(onScreen(600)).toBeGreaterThanOrEqual(11 - 1e-9);
+  });
+  it("never shrinks text on wide radars and stays capped on tiny ones", () => {
+    expect(radarTextScale(2)).toBe(1);
+    expect(radarTextScale(0.1)).toBe(2.2);
+    expect(radarTextScale(0)).toBe(1);
   });
 });

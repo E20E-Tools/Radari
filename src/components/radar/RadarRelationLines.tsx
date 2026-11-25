@@ -10,12 +10,15 @@ export function RadarRelationLines({
   hoverLinks,
   blips,
   repel,
+  textK = 1,
 }: {
   uid: string;
   hover: PlottedBlip;
   hoverLinks: ReturnType<typeof linksFor>;
   blips: PlottedBlip[];
   repel: Map<string, { dx: number; dy: number }> | null;
+  /** Text size factor from RadarChart so labels stay readable on narrow radars. */
+  textK?: number;
 }) {
   const { tx } = useI18n();
   return (
@@ -68,9 +71,10 @@ export function RadarRelationLines({
               dominantBaseline="central"
               paintOrder="stroke"
               stroke="var(--color-background)"
-              strokeWidth={3}
+              strokeWidth={3 * textK}
               strokeLinejoin="round"
-              className="text-[7px] font-semibold"
+              fontSize={7 * textK}
+              className="font-semibold"
               fill="var(--color-foreground)"
             >
               {tx(RELATION_LABEL[l.type][l.direction])}
