@@ -1,4 +1,5 @@
 import { fetchWithTimeout, OUTBOUND_TIMEOUTS } from "@/lib/http-guard";
+import { assertActiveAdmin } from "./admin-guard";
 import { dbError } from "./safe-db-error";
 import { featureGuard } from "./features.functions";
 import { createServerFn } from "@tanstack/react-start";
@@ -11,26 +12,11 @@ import {
   sanitizeConfig,
 } from "@/lib/integrations";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function requireAdmin(context: { supabase: any; userId: string }, target: string) {
-  const { data } = await context.supabase.rpc("is_active_admin", { _user_id: context.userId });
-  if (!data) {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    await supabaseAdmin.rpc("audit_record", {
-      _actor: context.userId,
-      _action: "admin.denied",
-      _target: target,
-      _outcome: "denied",
-    });
-    throw new Error("Admins only");
-  }
-}
-
 /** Admin-only: which required server secrets exist (names only, never values). */
 export const connectorSecretStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("integrations_center")])
   .handler(async ({ context }) => {
-    await requireAdmin(context, "integrations");
+    await assertActiveAdmin(context, "integrations");
     const { CONNECTORS } = await import("@/lib/integrations");
     return Object.fromEntries(
       CONNECTORS.map((c) => [c.key, c.secrets.every((s) => Boolean(process.env[s]))]),
@@ -50,7 +36,7 @@ export const saveConnector = createServerFn({ method: "POST" })
       .parse(d),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context, `integration:${data.key}`);
+    await assertActiveAdmin(context, `integration:${data.key}`);
     const def = connectorDef(data.key);
     if (!def) throw new Error("Unknown connector");
     const present = def.secrets.every((s) => Boolean(process.env[s]));
@@ -74,7 +60,7 @@ export const testConnector = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth, featureGuard("integrations_center")])
   .validator((d: unknown) => z.object({ key: z.string().max(40) }).parse(d))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context, `integration:${data.key}`);
+    await assertActiveAdmin(context, `integration:${data.key}`);
     const def = connectorDef(data.key);
     if (!def) throw new Error("Unknown connector");
     const present = def.secrets.every((s) => Boolean(process.env[s]));
