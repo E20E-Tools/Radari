@@ -3131,3 +3131,14 @@
 :root:not(.dark) .dt-scope[data-design-theme="doppler"] {
   --success: oklch(0.53 0.17 148);
 }
+
+/* Dark mode red (WCAG AA): Tobe (3.5:1) and Mosaic (4.1:1) red text on their pages; lighter red
+   also keeps the dark text on red buttons above 4.5:1. */
+:root.dark:not(#dt)[data-design-theme="tobe"],
+:root.dark .dt-scope[data-design-theme="tobe"] {
+  --destructive: oklch(0.76 0.2 25);
+}
+:root.dark:not(#dt)[data-design-theme="mosaic"],
+:root.dark .dt-scope[data-design-theme="mosaic"] {
+  --destructive: oklch(0.655 0.2 25);
+}

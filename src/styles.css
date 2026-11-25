@@ -529,7 +529,7 @@
   --border: oklch(1 0 0 / 12%);
   --input: color-mix(in oklab, var(--foreground) 45%, var(--card));
   --ring: oklch(0.7 0.12 165);
-  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-1: oklch(0.543 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
@@ -1897,6 +1897,12 @@ body:has(.archy-dock) #main-content {
 }
 :root:not(.dark) .bg-destructive {
   background-color: color-mix(in oklch, var(--destructive) 78%, black);
+}
+/* Warning colours are light enough for fills and icons but not for text on light pages
+   (1.6-4:1); text keeps the hue with lightness capped at 0.47 (>=4.5:1). */
+:root:not(.dark) .text-warning {
+  color: color-mix(in oklch, var(--warning) 64%, black);
+  color: oklch(from var(--warning) min(l, 0.47) c h);
 }
 .recharts-legend-item-text {
   color: var(--foreground) !important;

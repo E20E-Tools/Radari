@@ -83,7 +83,7 @@ export const FONT_THEMES: { id: FontTheme; name: string; description: string; sa
   {
     id: "hub",
     name: "E20E Hub",
-    description: "Alexandria with Geist — Arabic-friendly.",
+    description: "Alexandria headings with Geist body — rounded and open.",
     sample: '"Alexandria", "Geist", ui-sans-serif',
   },
 ];

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-25 — Contrast round 2: red, warning, chart, fields; line endings
+
+- Dark mode red is lighter in Neural, Tobe and Mosaic (red text was 3.5–4.3:1); the dark text on red buttons stays above 4.5:1.
+- Light mode warning text keeps its hue with lightness capped at 0.47, so it reaches 4.5:1 in every theme (it was 4.0:1 in classic and 1.6–2:1 in the design themes).
+- Dark `--chart-1` is lighter (≥3:1 on cards; it was ~2.5:1). Settings styles: field borders and the Royal light focus ring reach 3:1 (they were 1.5–1.9:1 and 2.3:1); Emerald fields are no longer translucent.
+- The Hub font option no longer calls Alexandria "Arabic-friendly" (the UI is English-only). Sora stays always loaded on purpose: it is the brand font.
+- Quadrant colours get no contrast warning: they are a 14% tint behind the radar and every label has a background halo.
+- `theme-contrast.test.ts` checks all of the above after the cascade. `docs/CHANGELOG.md` is back to LF line endings (two earlier commits wrote CRLF).
+
 ## 2026-11-25 — Readable radar text on narrow screens
 
 - Radar name labels and relation labels grow with the chart's on-screen scale so names stay ≥11px (e.g. a 375px phone); the label layout uses the same size, so names that no longer fit are hidden (number and tooltip remain). Wide radars are unchanged.

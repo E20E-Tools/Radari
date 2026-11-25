@@ -127,6 +127,89 @@ describe("theme contrast (WCAG AA)", () => {
     expect(failures).toEqual([]);
   });
 
+  test("red, warning, chart and field colours stay readable after the cascade", () => {
+    const base = tokenBlocks(css("src/styles.css"));
+    const pick = (sel: string) => base.find((b) => b.selector === sel)?.tokens ?? {};
+    const light = pick(":root");
+    const dark = { ...light, ...pick(".dark") };
+    const opaque = (v: string) => v.replace(/\s*\/\s*[\d.]+\s*\)$/, ")");
+    const lights: [string, Record<string, string>][] = [["classic", light]];
+    const darks: [string, Record<string, string>][] = [["classic", dark]];
+    for (const c of ["emerald", "rose", "graphite", "hub"]) {
+      const own = pick(`[data-color-theme="${c}"]`);
+      const ownDark =
+        base.find((b) => b.selector.startsWith(`:root.dark[data-color-theme="${c}"]`))?.tokens ??
+        {};
+      lights.push([c, { ...light, ...own, ...pick(`:root:not(.dark)[data-color-theme="${c}"]`) }]);
+      darks.push([c, { ...dark, ...own, ...ownDark }]);
+    }
+    const designDarks: [string, Record<string, string>][] = [];
+    for (const f of ["src/styles/design-themes.css", "src/styles/signature-themes.css"]) {
+      const blocks = tokenBlocks(css(f));
+      const names = new Set(
+        blocks.map((b) => /data-design-theme="(\w+)"/.exec(b.selector)?.[1]).filter(Boolean),
+      );
+      for (const n of names) {
+        let l = { ...light };
+        let d = { ...dark };
+        for (const b of blocks.filter((x) => x.selector.includes(`"${n}"`))) {
+          if (!b.selector.trim().startsWith(":root.dark")) l = { ...l, ...b.tokens };
+          if (b.selector.includes(":root.dark") && !b.selector.includes(":root:not(.dark)"))
+            d = { ...d, ...b.tokens };
+        }
+        lights.push([n!, l]);
+        designDarks.push([n!, d]);
+      }
+    }
+    const failures: string[] = [];
+    const need = (name: string, a?: string, b?: string, min = 4.5) => {
+      if (!a || !b) return;
+      const r = contrast(a, opaque(b));
+      if (r !== null && r < min) failures.push(`${name} = ${r.toFixed(2)}`);
+    };
+    // Dark mode has no darkening rule, so the red token itself must work as text and as a button.
+    for (const [n, t] of [...darks, ...designDarks]) {
+      need(`${n} dark: --destructive on --background`, t["--destructive"], t["--background"]);
+      need(
+        `${n} dark: --destructive-foreground on --destructive`,
+        t["--destructive-foreground"],
+        t["--destructive"],
+      );
+    }
+    // Light mode warning text is the warning hue with lightness capped at 0.47 (styles.css rule).
+    for (const [n, t] of lights) {
+      const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(t["--warning"] ?? "");
+      if (!m) continue;
+      const text = `oklch(${Math.min(Number(m[1]), 0.47)} ${m[2]} ${m[3]})`;
+      need(`${n} light: warning text on --background`, text, t["--background"]);
+      need(`${n} light: warning text on --card`, text, t["--card"]);
+    }
+    expect(css("src/styles.css")).toContain("oklch(from var(--warning) min(l, 0.47) c h)");
+    for (const [n, t] of darks)
+      need(`${n} dark: --chart-1 on --card`, t["--chart-1"], t["--card"], 3);
+    // Settings styles: field borders and the focus ring need 3:1 against the page and cards.
+    const ss = tokenBlocks(css("src/styles/settings-styles.css"));
+    for (const s of ["ocean", "midnight", "emerald", "sunset", "royal"]) {
+      const l = {
+        ...light,
+        ...(ss.find((b) => b.selector === `[data-settings-style="${s}"]`)?.tokens ?? {}),
+      };
+      const d = {
+        ...dark,
+        ...l,
+        ...(ss.find((b) => b.selector === `:root.dark [data-settings-style="${s}"]`)?.tokens ?? {}),
+      };
+      for (const [mode, t] of [
+        ["light", l],
+        ["dark", d],
+      ] as const)
+        for (const k of ["--input", "--ring"])
+          for (const bg of ["--background", "--card"])
+            need(`settings ${s} ${mode}: ${k} on ${bg}`, t[k], t[bg], 3);
+    }
+    expect(failures).toEqual([]);
+  });
+
   test("keyboard users can skip the header", () => {
     expect(css("src/routes/__root.tsx")).toContain('href="#main-content"');
   });
