@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-26 — MAINTAIN revoke rehearsed on PostgreSQL 17 (nothing applied)
+
+- `supabase/pending/revoke_maintain_grants.sql` rehearsed on a disposable PostgreSQL 17.12 cluster from `supabase/tests/schema.sql` (dumped from 17.11): 56 MAINTAIN grants to `anon`/`authenticated` before, 0 after; every other table privilege and every RLS policy unchanged (hash compared); a table created afterwards by `postgres` gets no MAINTAIN. New `revoke-maintain-grants.db.test.ts` (run: `bun run test:db src/lib/revoke-maintain-grants.db.test.ts` with PostgreSQL 17 on PATH).
+- The file's comment counts 57 + 33 grants from a newer listing; the snapshot has 56. Defaults owned by `supabase_admin` still need the authorized operator (as in R01). Applying it to the hosted database still needs owner approval.
+
 ## 2026-11-26 — Readable small text in themes
 
 - Text people read is at least 12px: the signature-theme panels and readouts (Mission status/target lock, Doppler legend and storm watch, Reactor gauge, Chronos time-rail, Strata discs, Warp velocity, Tobe title rows), the stage toggle, and the badges on signature theme cards (they were 8.5–11px).
