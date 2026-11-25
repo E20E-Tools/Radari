@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-25 — Types batch 1 (no behaviour change)
+
+- Integrations server functions use the shared `assertActiveAdmin` guard instead of a local copy typed `any` (same audited denial).
+- `sendMonthlySuggestEmail` takes a `SupabaseClient` instead of `any`; the remaining `any` matches are comments or the generated route tree.
+- Five `as unknown as SupabaseClient` casts replaced by typed assignments (`team-webhooks.functions.ts`, `relation-data.ts`).
+- Left on purpose: the remaining `as unknown as` casts turn database JSON into app types; removing them needs regenerated Supabase types or zod checks at each RPC boundary (behaviour change, separate decision).
+
 ## 2026-11-24 (later) — R03 installed, drift check, Hold reminders
 
 - Migration 0146 (R03, owner-approved): admin account actions need a third admin's approval; external execution stays off. The R03 browser test now starts its own local server (the old shared preview on port 8080 is gone); all R03 suites run in `test:db:current`.

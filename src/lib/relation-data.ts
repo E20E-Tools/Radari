@@ -2,7 +2,7 @@ import { typedRpc } from "./typed-rpc";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { RelationRow } from "./relations";
-export const relationClient = supabase as unknown as SupabaseClient;
+export const relationClient: SupabaseClient = supabase;
 export async function loadStewardship(): Promise<(RelationRow & Record<string, unknown>)[]> {
   const rows: (RelationRow & Record<string, unknown>)[] = [];
   for (let offset = 0; ; offset += 1000) {

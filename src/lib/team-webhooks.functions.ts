@@ -22,7 +22,7 @@ export const getTeamWebhooks = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin as unknown as SupabaseClient;
+    const admin: SupabaseClient = supabaseAdmin;
     const { data, error } = await admin.from("webhook_channels").select("*").order("created_at");
     if (error) throw error;
     const { count, error: countError } = await admin
@@ -96,7 +96,7 @@ export const saveTeamWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin as unknown as SupabaseClient;
+    const admin: SupabaseClient = supabaseAdmin;
     if (data.kind === "teams") {
       // Teams: the URL stays in the named server secret; saving never sends. "Send test" marks it ok.
       let keepStatus = false;
@@ -167,7 +167,7 @@ export const testTeamWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin as unknown as SupabaseClient;
+    const admin: SupabaseClient = supabaseAdmin;
     const { data: channel, error } = await admin
       .from("webhook_channels")
       .select("id,kind,url_secret")
@@ -203,7 +203,7 @@ export const deleteTeamWebhook = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const admin = supabaseAdmin as unknown as SupabaseClient;
+    const admin: SupabaseClient = supabaseAdmin;
     const query = data.disable
       ? admin.from("webhook_channels").update({ enabled: false, updated_by: context.userId })
       : admin.from("webhook_channels").delete();

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { runProviderBatch } from "@/lib/ai-run.server";
 import { log } from "@/lib/logger";
 import { normalizeItem } from "@/lib/assistant-context";
@@ -161,8 +162,7 @@ export async function runMonthlyReview(
  * Recipients are active admins; codes only are logged, never addresses or bodies.
  */
 export async function sendMonthlySuggestEmail(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  db: any,
+  db: SupabaseClient,
   period: string,
 ): Promise<{ sent: number; skipped?: string }> {
   const { emailConfigured, sendEmail } = await import("./email-sender.server");
