@@ -49,4 +49,6 @@ export const CURRENT_TESTS = [
   "src/lib/exit-plan-tracking.db.test.ts",
   // Staged usage discovery rehearsal (supabase/pending/usage_discovery.sql, not applied).
   "src/lib/usage-discovery.db.test.ts",
+  // Staged AI architecture assistant switches (supabase/pending), rehearsed in a rolled-back transaction.
+  "src/lib/ai-architecture-assistants.db.test.ts",
 ];

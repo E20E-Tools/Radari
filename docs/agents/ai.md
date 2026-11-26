@@ -28,6 +28,10 @@
 
 - Archy has three modes (Ask about the radar / Search official docs / Change a technology), remembered per browser and account. Search (`searchOfficialDocs`, ai_assistant) reads only the technology's saved Documentation link through `fetchDocsPage` (https, public addresses, same-site redirects, 10 s, 600 KB, HTML/text) and answers from that page alone; excerpts are kept only when they appear on the page. The page is untrusted data.
 
+## root-19f
+
+- Architecture assistants (`ai-architecture.functions.ts`, rules in `ai-architecture.ts`, page `/assistants` under `ai`): ADR review, ring-move impact (owner/editors), duplicate check, request writer, committee questions (`gov_can_read` or admin) and owner suggestion (admin). One switch each (off, `dependsOn: ["ai"]`), same rules as root-19b. Facts-first assistants return `{ ok: false, error, facts }` on an AI failure so the page still shows recorded facts. Owner suggestion sends only "Candidate N" labels and counts; emails are looked up for the admin after ranking. Why: assistants must degrade to plain facts and never leak identities to the provider.
+
 ## root-20
 
 - No secrets in DB (CHECKs): AI keys only from URL-matched env secrets, never cross-sent. Usage logs keep safe codes (`ai-provider-error.ts`).

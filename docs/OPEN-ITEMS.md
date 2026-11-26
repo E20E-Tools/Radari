@@ -30,6 +30,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## AI
 
+- **AI architecture assistants** — six switches staged in `supabase/pending/ai_architecture_assistants.sql` (installed off; rehearsed on PostgreSQL 17). Needs owner approval to move into Drizzle history and apply, then an admin turns each on in Settings › Features. Each use counts toward the daily AI limit.
 - **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 
 ## Testing

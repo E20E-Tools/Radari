@@ -194,7 +194,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
       apiRoutes: ["/api/public/dependency-scan"],
     },
   ),
-  feature("ai", "ai", "AI services", [], {
+  feature("ai", "ai", "AI services", ["/assistants"], {
     serverFns: ["getAiProvider", "saveAiProvider", "aiProviderSecretStatus"],
   }),
   feature("ai_insights", "ai", "AI insights", [], {
@@ -265,6 +265,45 @@ export const FEATURES: readonly FeatureDefinition[] = [
       "aiMoveReason",
       "aiTriageRequest",
     ],
+  }),
+  // Architecture assistants (Nov 2026): staged in supabase/pending/ai_architecture_assistants.sql,
+  // each off until the owner approves it. Cards live on /assistants.
+  feature("ai_adr_review", "ai", "ADR review assistant", [], {
+    descEn:
+      "Critiques a draft architecture decision record against the radar and earlier decisions",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiAdrReview"],
+  }),
+  feature("ai_impact_analysis", "ai", "Ring move impact analyzer", [], {
+    descEn: "Lists the teams, requests and related technologies a ring move affects",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiImpactAnalysis"],
+  }),
+  feature("ai_duplicate_check", "ai", "Duplicate detector", [], {
+    descEn: "Flags proposed technologies that overlap radar items or open requests",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiDuplicateCheck"],
+  }),
+  feature("ai_request_writer", "ai", "Request-writing assistant", [], {
+    descEn: "Turns rough notes into a clear, complete technology request draft",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiRequestWriter"],
+  }),
+  feature("ai_committee_questions", "ai", "Committee question prep", [], {
+    descEn: "Drafts the questions the committee should ask about a request",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiCommitteeQuestions"],
+  }),
+  feature("ai_owner_suggestion", "ai", "Owner suggestion", [], {
+    descEn: "Proposes a likely steward for a technology from past activity (admins)",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiOwnerSuggestion"],
   }),
   feature("excel_import", "content", "Excel import"),
   feature("demo_data", "content", "Demo data snapshots & import"),

@@ -13,6 +13,7 @@ import {
   type FeatureRole,
 } from "./features";
 import { visibleMenu } from "./nav-menu";
+import { ARCHITECTURE_ASSISTANTS } from "./ai-architecture";
 describe("service switch rules", () => {
   test("Archy can be disabled and restored without changing other AI services", () => {
     const saved: FeatureFlags = {};
@@ -47,6 +48,10 @@ describe("service switch rules", () => {
     // 67 + five switches added 24 Nov 2026 (all on by default) + two lifecycle switches (off).
     expect(FEATURES).toHaveLength(74);
     expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + six architecture assistants
+    // (staged, off by default).
+    expect(FEATURES).toHaveLength(78);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(78);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -69,6 +74,8 @@ describe("service switch rules", () => {
       // Lifecycle data and its AI summary stay off until the staged SQL is approved.
       "lifecycle_data",
       "ai_release_notes",
+      // Architecture assistants: staged in supabase/pending, off until the owner approves.
+      ...ARCHITECTURE_ASSISTANTS,
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

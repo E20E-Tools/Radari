@@ -28,6 +28,12 @@
 - Licence watch: package licence from deps.dev. A change is stored and shown on the page; the committee notice follows the existing `gov_settings.notices_released` hold.
 - AI release-notes summary (`aiReleaseNotes`, root-19b): on demand, one `runJsonAi` call, unstored draft, reads the saved link through `fetchDocsPage`.
 
+## 2026-11-26 — AI architecture assistants (staged, off)
+
+- Six on-demand assistants on the new `/assistants` page, each behind its own switch (`ai_adr_review`, `ai_impact_analysis`, `ai_duplicate_check`, `ai_request_writer`, `ai_committee_questions`, `ai_owner_suggestion`; all depend on `ai`, all off): ADR review against the radar and the public decision log; ring-move impact (teams, open requests, relations, links); duplicate detection for proposed technologies; a request writer that hands its draft to the normal request form; committee question prep (committee readers and admins); owner suggestion from past activity (admins).
+- Same rules as the other AI tools: `ai-architecture.functions.ts` → `runTool` → `runJsonAi` (account check, scope guard on typed text, daily limit, one settled usage row), rate keys `ai:<name>`, caller-session reads only, unstored replies. Impact, duplicate and owner results return their recorded facts even when the provider fails; the duplicate and owner assistants make no AI call when nothing matches. Owner suggestion sends the model anonymous "Candidate N" counts, never account ids or emails.
+- Staged in `supabase/pending/ai_architecture_assistants.sql` (registry and flag rows only, installed off); rehearsed on disposable PostgreSQL 17 by `ai-architecture-assistants.db.test.ts`. `feature-controls.db.test.ts` now expects staged keys only once their registry rows exist. Not applied to hosted.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).
