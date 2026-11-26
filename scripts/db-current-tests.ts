@@ -39,4 +39,6 @@ export const CURRENT_TESTS = [
   "src/lib/security-settings.db.test.ts",
   "src/lib/teams-read-boundary.db.test.ts",
   "src/lib/webhook-enqueue-gate.db.test.ts",
+  // Staged tracked exit plans: uses technology_metadata_allowed, which only today's schema has.
+  "src/lib/exit-plan-tracking.db.test.ts",
 ];
