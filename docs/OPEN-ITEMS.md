@@ -33,7 +33,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Testing
 
-- **Current-schema snapshot refresh** — `supabase/tests/schema-current.sql` predates 0147. Refreshing it (`bun run test:db:current:snapshot` from a database with every migration) needs the 0149–0152 rehearsals rewritten to check the installed schema instead of applying their migration, then `SNAPSHOT_MIGRATION` in `feature-controls.db.test.ts` raised to 155.
 - **Older DB suite (`test:db`)** — runs on PostgreSQL 16 since 2026-11-23. The font phase of `home-layout-visual-font` now loads the site's own fonts (no internet needed since 2026-11-26). Named-only rehearsals (`SEPARATE_REHEARSALS` in `scripts/db-test.ts`), reviewed 2026-11-23: keep the staged-change rehearsals that test objects not yet in V2 (`admin-action-approval`, `identity-*`, `signup-*` for R01/R03/R04; `request-workspace` for the isolated request workspace; `r18-member-stats`); `adopt-flow-browser` already passes on today's schema (run it with `bun scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts`; kept out of the pre-push suite for time); the unpriced-spend case of `ai-trends` was retired with AI pricing (0122); its History/Trends and move/monitoring browser acceptance was updated 2026-11-24 and passes (20/20). Move or retire the rest when their feature is next touched.
 
 ## Other

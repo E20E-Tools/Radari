@@ -7,10 +7,20 @@ const isolated = Boolean(
 
 // Staged usage discovery (drizzle/migrations/0151_usage_discovery.sql) on the current schema.
 // Run alone: bun run test:db:current src/lib/usage-discovery.db.test.ts
-const staged = readFileSync(
+const migration = readFileSync(
   new URL("../../drizzle/migrations/0151_usage_discovery.sql", import.meta.url),
   "utf8",
 );
+// The current schema snapshot contains this migration. Its switches and settings rows are
+// reference data the snapshot does not carry, so re-run only the migration's INSERTs to reach
+// the installed-off starting state; on an older snapshot the whole migration is applied.
+const installed =
+  Bun.spawnSync(["psql", "-X", "-qAt", "-c", "SELECT to_regclass('public.usage_orgs') IS NOT NULL"])
+    .stdout.toString()
+    .trim() === "t";
+const staged = installed
+  ? (migration.match(/^INSERT INTO public\.[a-z_]+[^;]*;/gm) ?? []).join("\n")
+  : migration;
 
 const A = "d7000000-0000-4000-8000-000000000001"; // admin
 const E = "d7000000-0000-4000-8000-000000000002"; // editor
