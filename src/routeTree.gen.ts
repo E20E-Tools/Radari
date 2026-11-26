@@ -27,6 +27,7 @@ import { Route as UnavailableRouteImport } from './routes/unavailable'
 import { Route as VersionDotjsonRouteImport } from './routes/version[.]json'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as AuthenticatedAiSuggestRouteImport } from './routes/_authenticated/ai-suggest'
+import { Route as AuthenticatedAssistantsRouteImport } from './routes/_authenticated/assistants'
 import { Route as AuthenticatedCyberReviewRouteImport } from './routes/_authenticated/cyber-review'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDecisionsRouteImport } from './routes/_authenticated/decisions'
@@ -164,6 +165,11 @@ const WhatsNewRoute = WhatsNewRouteImport.update({
 const AuthenticatedAiSuggestRoute = AuthenticatedAiSuggestRouteImport.update({
   id: '/ai-suggest',
   path: '/ai-suggest',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAssistantsRoute = AuthenticatedAssistantsRouteImport.update({
+  id: '/assistants',
+  path: '/assistants',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCyberReviewRoute =
@@ -456,6 +462,7 @@ export interface FileRoutesByFullPath {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/assistants': typeof AuthenticatedAssistantsRoute
   '/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/decisions': typeof AuthenticatedDecisionsRoute
@@ -524,6 +531,7 @@ export interface FileRoutesByTo {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/assistants': typeof AuthenticatedAssistantsRoute
   '/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/decisions': typeof AuthenticatedDecisionsRoute
@@ -594,6 +602,7 @@ export interface FileRoutesById {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/_authenticated/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/_authenticated/assistants': typeof AuthenticatedAssistantsRoute
   '/_authenticated/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/decisions': typeof AuthenticatedDecisionsRoute
@@ -664,6 +673,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
+    | '/assistants'
     | '/cyber-review'
     | '/dashboard'
     | '/decisions'
@@ -732,6 +742,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
+    | '/assistants'
     | '/cyber-review'
     | '/dashboard'
     | '/decisions'
@@ -801,6 +812,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/_authenticated/ai-suggest'
+    | '/_authenticated/assistants'
     | '/_authenticated/cyber-review'
     | '/_authenticated/dashboard'
     | '/_authenticated/decisions'
@@ -1026,6 +1038,13 @@ declare module '@tanstack/react-router' {
       path: '/ai-suggest'
       fullPath: '/ai-suggest'
       preLoaderRoute: typeof AuthenticatedAiSuggestRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/assistants': {
+      id: '/_authenticated/assistants'
+      path: '/assistants'
+      fullPath: '/assistants'
+      preLoaderRoute: typeof AuthenticatedAssistantsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cyber-review': {
@@ -1376,6 +1395,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAiSuggestRoute: typeof AuthenticatedAiSuggestRoute
+  AuthenticatedAssistantsRoute: typeof AuthenticatedAssistantsRoute
   AuthenticatedCyberReviewRoute: typeof AuthenticatedCyberReviewRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDecisionsRoute: typeof AuthenticatedDecisionsRoute
@@ -1400,6 +1420,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAiSuggestRoute: AuthenticatedAiSuggestRoute,
+  AuthenticatedAssistantsRoute: AuthenticatedAssistantsRoute,
   AuthenticatedCyberReviewRoute: AuthenticatedCyberReviewRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDecisionsRoute: AuthenticatedDecisionsRoute,

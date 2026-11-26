@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
-import { FEATURES } from "./features";
+import { FEATURES as ALL_FEATURES } from "./features";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
 const user = "a1560000-0000-4000-8000-000000000001";
 const suggestion = "a1560000-0000-4000-8000-000000000002";
@@ -19,6 +20,36 @@ async function run(body: string) {
   if (code !== 0) throw new Error(err);
   return out.trim().split("\n").at(-1);
 }
+/**
+ * Keys registered only by staged SQL (supabase/pending/*.sql, not applied yet). Registered in
+ * code, they stay pending until their rows exist (docs/agents/features.md), so these checks skip
+ * them while the database has no row and include them again as soon as the SQL is applied.
+ */
+function stagedFeatureKeys(): Set<string> {
+  const dir = new URL("../../supabase/pending/", import.meta.url);
+  const keys = new Set<string>();
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
+    const sql = readFileSync(new URL(name, dir), "utf8");
+    for (const stmt of sql.matchAll(/INSERT INTO public\.feature_registry\s*\([^;]*;/gi))
+      for (const m of stmt[0].matchAll(/\(\s*'([a-z0-9_]+)'\s*,\s*(?:true|false)\s*,/gi))
+        keys.add(m[1]!);
+  }
+  return keys;
+}
+const installed = new Set(
+  (
+    await run("SELECT coalesce(string_agg(key, ','), '') FROM public.feature_registry_defaults")
+  )?.split(",") ?? [],
+);
+const staged = stagedFeatureKeys();
+const FEATURES = ALL_FEATURES.filter((f) => installed.has(f.key) || !staged.has(f.key));
+test("staged features are pending only while their SQL is not applied", () => {
+  const pending = ALL_FEATURES.filter((f) => !installed.has(f.key)).map((f) => f.key);
+  // Every key missing from the database must come from a staged file, never be forgotten.
+  expect(pending.filter((k) => !staged.has(k))).toEqual([]);
+  // Staged switches start off, so a missing row never hides a service that should be on.
+  expect(ALL_FEATURES.filter((f) => pending.includes(f.key) && f.defaultOn)).toEqual([]);
+});
 test("every current feature matches database defaults, core and dependencies", async () => {
   const expected = FEATURES.map((f) => ({
     key: f.key,

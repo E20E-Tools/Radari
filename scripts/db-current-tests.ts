@@ -36,4 +36,6 @@ export const CURRENT_TESTS = [
   "src/lib/security-settings.db.test.ts",
   "src/lib/teams-read-boundary.db.test.ts",
   "src/lib/webhook-enqueue-gate.db.test.ts",
+  // Staged AI architecture assistant switches (supabase/pending), rehearsed in a rolled-back transaction.
+  "src/lib/ai-architecture-assistants.db.test.ts",
 ];

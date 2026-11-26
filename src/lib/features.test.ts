@@ -13,6 +13,7 @@ import {
   type FeatureRole,
 } from "./features";
 import { visibleMenu } from "./nav-menu";
+import { ARCHITECTURE_ASSISTANTS } from "./ai-architecture";
 describe("service switch rules", () => {
   test("Archy can be disabled and restored without changing other AI services", () => {
     const saved: FeatureFlags = {};
@@ -34,9 +35,10 @@ describe("service switch rules", () => {
     expect(saved).toEqual({});
   });
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
-    // 67 + five switches added 24 Nov 2026 (all on by default).
-    expect(FEATURES).toHaveLength(72);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(72);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + six architecture assistants
+    // (staged, off by default).
+    expect(FEATURES).toHaveLength(78);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(78);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -47,6 +49,8 @@ describe("service switch rules", () => {
       // Scheduled email/backup jobs stay off until the owner approves them (database default).
       "monthly_report_email",
       "scheduled_backup",
+      // Architecture assistants: staged in supabase/pending, off until the owner approves.
+      ...ARCHITECTURE_ASSISTANTS,
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

@@ -117,6 +117,10 @@ const tables: Record<string, unknown[]> = {
   ],
   adopt_security_reviews: [],
   review_events: [],
+  radar_change_events: [
+    { actor: "22222222-2222-4222-8222-222222222222", created_at: "2026-10-01T00:00:00Z" },
+  ],
+  team_usage: [],
 };
 
 function builder(table: string) {
@@ -353,6 +357,48 @@ const SCHEMA_REPLY: Record<string, string> = {
     risks: [],
     recommendation: "Approve.",
   }),
+  adr_review: JSON.stringify({
+    verdict: "needs_work",
+    summary: "Thin on options.",
+    conflicts: [],
+    relatedDecisions: [],
+    missing: ["Options considered"],
+    suggestions: [],
+  }),
+  ring_impact: JSON.stringify({
+    summary: "Terraform integrates with it.",
+    severity: "medium",
+    affected: [{ who: "Terraform", how: "Integration to replace." }],
+    actions: [],
+    risks: [],
+  }),
+  duplicate_check: JSON.stringify({
+    verdict: "duplicate",
+    summary: "Already on the radar.",
+    matches: [
+      { name: "Kubernetes", relation: "same", why: "Same product." },
+      { name: "Invented", relation: "related", why: "Not a candidate." },
+    ],
+  }),
+  request_writer: JSON.stringify({
+    name: "Kubernetes",
+    quadrant: "Tools",
+    ring: "trial",
+    description: "Container orchestrator.",
+    opportunities: "[to confirm: teams]",
+    reason: "Pilot finished.",
+    stillMissing: ["Licence and cost"],
+  }),
+  committee_questions: JSON.stringify({
+    summary: "Adds Kubernetes in Adopt.",
+    questions: [{ theme: "security", question: "Who patches clusters?", why: "Ops load." }],
+    missingEvidence: [],
+  }),
+  owner_suggestion: JSON.stringify({
+    summary: "Candidate 1 edits it most.",
+    picks: [{ candidate: "Candidate 1", why: "Recent edits." }],
+    ownerTeam: "",
+  }),
 };
 const sse = (events: unknown[]) =>
   new Response(events.map((e) => `data: ${JSON.stringify(e)}\n`).join("") + "data: [DONE]\n", {
@@ -431,6 +477,7 @@ const mods = {
   tools: await import("./ai-tools.functions"),
   work: await import("./ai-work.functions"),
   docs: await import("./ai-docs.functions"),
+  arch: await import("./ai-architecture.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -739,6 +786,63 @@ const ENTRIES: Entry[] = [
     model: "configured",
   },
   {
+    name: "aiAdrReview",
+    fn: mods.arch.aiAdrReview as never,
+    feature: "ai_adr_review",
+    guards: ["ai_adr_review"],
+    data: {
+      requestId: rid,
+      draft: {
+        title: "Use Kubernetes for container hosting",
+        context: "Teams run containers on VMs.",
+        decision: "We will run all new container workloads on Kubernetes.",
+        consequences: "",
+        alternatives: "",
+      },
+    },
+    model: "configured",
+  },
+  {
+    name: "aiImpactAnalysis",
+    fn: mods.arch.aiImpactAnalysis as never,
+    feature: "ai_impact_analysis",
+    guards: ["ai_impact_analysis"],
+    data: { requestId: rid, itemId: "t1", toRing: "hold" },
+    model: "configured",
+  },
+  {
+    name: "aiDuplicateCheck",
+    fn: mods.arch.aiDuplicateCheck as never,
+    feature: "ai_duplicate_check",
+    guards: ["ai_duplicate_check"],
+    data: { requestId: rid, target: { name: "Kubernetes", description: "Containers" } },
+    model: "configured",
+  },
+  {
+    name: "aiRequestWriter",
+    fn: mods.arch.aiRequestWriter as never,
+    feature: "ai_request_writer",
+    guards: ["ai_request_writer"],
+    data: { requestId: rid, kind: "add", notes: "We want Kubernetes for our container platform." },
+    model: "configured",
+  },
+  {
+    name: "aiCommitteeQuestions",
+    fn: mods.arch.aiCommitteeQuestions as never,
+    feature: "ai_committee_questions",
+    guards: ["ai_committee_questions"],
+    data: { requestId: rid, techRequestId: "00000000-0000-4000-8000-0000000000bb" },
+    model: "configured",
+  },
+  {
+    name: "aiOwnerSuggestion",
+    fn: mods.arch.aiOwnerSuggestion as never,
+    feature: "ai_owner_suggestion",
+    guards: ["ai_owner_suggestion"],
+    data: { requestId: rid, itemId: "t1" },
+    model: "configured",
+  },
+  {
     name: "runMonthlyReviewNow",
     fn: mods.insights.runMonthlyReviewNow as never,
     feature: "ai_monthly_review",
@@ -935,4 +1039,120 @@ test("the technology's owner may prepare its review without being an editor", as
   } finally {
     row.owner_user_id = null;
   }
+});
+
+describe("architecture assistants", () => {
+  const arch = mods.arch as unknown as Record<string, Fn>;
+  const cases: [string, string, string[], Record<string, unknown>][] = [
+    [
+      "aiImpactAnalysis",
+      "Only the technology's owner",
+      ["can_edit_items"],
+      { itemId: "t1", toRing: "hold" },
+    ],
+    [
+      "aiCommitteeQuestions",
+      "Only committee members and admins",
+      ["gov_can_read", "is_active_admin"],
+      { techRequestId: "00000000-0000-4000-8000-0000000000bb" },
+    ],
+    ["aiOwnerSuggestion", "Admins only", ["is_active_admin"], { itemId: "t1" }],
+  ];
+  test.each(cases)(
+    "%s refuses the wrong role before any AI spend",
+    async (name, msg, rpcs, data) => {
+      for (const r of rpcs) S.denied.add(r);
+      const r = (await invoke(arch[name]!, { requestId: rid, ...data })) as {
+        ok: boolean;
+        error?: string;
+      };
+      expect(r.ok).toBe(false);
+      expect(r.error).toContain(msg);
+      expect(begins()).toEqual([]);
+      expect(S.fetched).toEqual([]);
+    },
+  );
+
+  test.each([
+    ["aiImpactAnalysis", { itemId: "t1", toRing: "hold" }],
+    ["aiDuplicateCheck", { target: { name: "Kubernetes", description: "" } }],
+    ["aiOwnerSuggestion", { itemId: "t1" }],
+  ] as const)("%s keeps its recorded facts when the provider fails", async (name, data) => {
+    S.provider = "fail";
+    const r = (await invoke(arch[name]!, { requestId: rid, ...data })) as {
+      ok: boolean;
+      facts?: unknown;
+    };
+    expect(r.ok).toBe(false);
+    expect(r.facts).toBeTruthy();
+    expect(finishes()).toHaveLength(1);
+  });
+
+  test("impact facts list the related technology without AI", async () => {
+    S.provider = "fail";
+    const r = (await invoke(arch["aiImpactAnalysis"]!, {
+      requestId: rid,
+      itemId: "t1",
+      toRing: "hold",
+    })) as { facts: { relations: { with: string }[] } };
+    expect(r.facts.relations.map((x) => x.with)).toEqual(["Terraform"]);
+  });
+
+  test("a move to the current ring is refused before any AI spend", async () => {
+    const r = (await invoke(arch["aiImpactAnalysis"]!, {
+      requestId: rid,
+      itemId: "t1",
+      toRing: "adopt",
+    })) as { ok: boolean; error?: string };
+    expect(r).toEqual({ ok: false, error: "The technology is already in that ring." });
+    expect(begins()).toEqual([]);
+  });
+
+  test("duplicate matches the AI invents are dropped", async () => {
+    const r = (await invoke(arch["aiDuplicateCheck"]!, {
+      requestId: rid,
+      target: { name: "Kubernetes", description: "" },
+    })) as { ok: true; value: { ai: { matches: { name: string }[] } } };
+    expect(r.value.ai.matches.map((m) => m.name)).toEqual(["Kubernetes"]);
+  });
+
+  test("nothing similar → no AI call and no usage", async () => {
+    const r = (await invoke(arch["aiDuplicateCheck"]!, {
+      requestId: rid,
+      target: { name: "Quantum ledger", description: "Something unrelated" },
+    })) as { ok: boolean; value?: { ai: { verdict: string } } };
+    expect(r.ok).toBe(true);
+    expect(r.value?.ai.verdict).toBe("distinct");
+    expect(begins()).toEqual([]);
+    expect(S.fetched).toEqual([]);
+  });
+
+  test("request writer maps the section name to its id", async () => {
+    const r = (await invoke(arch["aiRequestWriter"]!, {
+      requestId: rid,
+      kind: "add",
+      notes: "We want Kubernetes for our container platform.",
+    })) as { ok: true; value: { quadrant: string; ring: string } };
+    expect(r.value).toMatchObject({ quadrant: "tools", ring: "trial" });
+  });
+
+  test("owner suggestion never sends account ids to the provider", async () => {
+    const bodies: string[] = [];
+    const prev = globalThis.fetch;
+    globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+      if (String(input).includes("chat/completions")) bodies.push(String(init?.body));
+      return prev(input as never, init);
+    }) as typeof fetch;
+    const r = (await invoke(arch["aiOwnerSuggestion"]!, { requestId: rid, itemId: "t1" })) as {
+      ok: boolean;
+      value?: { facts: { candidates: { userId: string }[] } };
+    };
+    expect(r.ok).toBe(true);
+    expect(r.value?.facts.candidates.map((c) => c.userId)).toEqual([
+      "22222222-2222-4222-8222-222222222222",
+    ]);
+    expect(bodies.length).toBe(1);
+    expect(bodies[0]).not.toContain("22222222-2222-4222-8222-222222222222");
+    expect(bodies[0]).toContain("Candidate 1");
+  });
 });
