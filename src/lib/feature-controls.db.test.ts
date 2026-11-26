@@ -7,7 +7,7 @@ if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_req
 // are not in the snapshot yet. Their registry rows are added inside each rolled-back transaction,
 // so those keys are checked against FEATURES too. Raise SNAPSHOT_MIGRATION when the current
 // snapshot (supabase/tests/schema-current.sql) is refreshed.
-const SNAPSHOT_MIGRATION = 148;
+const SNAPSHOT_MIGRATION = 155;
 const pendingDir = new URL("../../supabase/pending/", import.meta.url);
 const migrationsDir = new URL("../../drizzle/migrations/", import.meta.url);
 const sources = [

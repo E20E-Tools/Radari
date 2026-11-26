@@ -3,12 +3,13 @@
 --
 
 
--- Dumped from database version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
--- Dumped by pg_dump version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+-- Dumped from database version 17.12
+-- Dumped by pg_dump version 17.12
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
 SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
@@ -2057,6 +2058,321 @@ END $$;
 
 
 --
+-- Name: exit_plans; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exit_plans (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    item_id text NOT NULL,
+    owner_user_id uuid,
+    replacement_id text,
+    target_date date,
+    status text DEFAULT 'active'::text NOT NULL,
+    note text DEFAULT ''::text NOT NULL,
+    revision integer DEFAULT 1 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    CONSTRAINT exit_plans_check CHECK (((replacement_id IS NULL) OR (replacement_id <> item_id))),
+    CONSTRAINT exit_plans_note_check CHECK ((length(note) <= 2000)),
+    CONSTRAINT exit_plans_status_check CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'cancelled'::text])))
+);
+
+
+--
+-- Name: exit_plan_can_edit(uuid, public.exit_plans); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_can_edit(_uid uuid, _plan public.exit_plans) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+ SELECT _uid IS NOT NULL AND public.is_role_holder(_uid) AND (
+   public.technology_metadata_allowed(_uid,_plan.item_id,(SELECT data->>'quadrant' FROM public.radar_items WHERE id=_plan.item_id))
+   OR _plan.owner_user_id = _uid)
+$$;
+
+
+--
+-- Name: exit_plan_get(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_get(_item text) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid(); p public.exit_plans;
+BEGIN
+ PERFORM public.exit_plan_require(uid);
+ SELECT * INTO p FROM public.exit_plans WHERE item_id=_item;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ RETURN to_jsonb(p) || jsonb_build_object(
+   'owner_label',(SELECT coalesce(nullif(u.raw_user_meta_data->>'full_name',''),u.email) FROM auth.users u WHERE u.id=p.owner_user_id),
+   'can_edit',public.exit_plan_can_edit(uid,p),
+   'can_manage',public.technology_metadata_allowed(uid,p.item_id,(SELECT data->>'quadrant' FROM public.radar_items WHERE id=p.item_id)),
+   'steps',coalesce((SELECT jsonb_agg(to_jsonb(s) - 'plan_id' ORDER BY s.position, s.created_at) FROM public.exit_plan_steps s WHERE s.plan_id=p.id),'[]'::jsonb),
+   'events',coalesce((SELECT jsonb_agg(jsonb_build_object('id',e.id,'kind',e.kind,'reason',e.reason,'detail',e.detail,'created_at',e.created_at,
+       'actor_label',(SELECT coalesce(nullif(u.raw_user_meta_data->>'full_name',''),u.email) FROM auth.users u WHERE u.id=e.actor)) ORDER BY e.id DESC)
+     FROM (SELECT * FROM public.exit_plan_events WHERE plan_id=p.id ORDER BY id DESC LIMIT 50) e),'[]'::jsonb));
+END $$;
+
+
+--
+-- Name: exit_plan_open(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_open(_item text, _reason text) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid();
+BEGIN
+ PERFORM public.exit_plan_require(uid);
+ IF NOT EXISTS(SELECT 1 FROM public.radar_items WHERE id=_item) THEN RAISE EXCEPTION 'unknown technology'; END IF;
+ IF NOT public.technology_metadata_allowed(uid,_item,(SELECT data->>'quadrant' FROM public.radar_items WHERE id=_item)) THEN
+   RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501';
+ END IF;
+ IF (SELECT data->>'ring' FROM public.radar_items WHERE id=_item) IS DISTINCT FROM 'hold' THEN RAISE EXCEPTION 'not_on_hold'; END IF;
+ RETURN public.exit_plan_open_internal(_item,uid,coalesce(nullif(btrim(_reason),''),'Opened manually'));
+END $$;
+
+
+--
+-- Name: exit_plan_open_internal(text, uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_open_internal(_item text, _actor uuid, _reason text) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE pid uuid; cur public.exit_plans; s public.technology_stewardship; v_owner uuid;
+BEGIN
+ SELECT * INTO cur FROM public.exit_plans WHERE item_id=_item FOR UPDATE;
+ IF FOUND THEN
+   IF cur.status <> 'active' THEN
+     UPDATE public.exit_plans SET status='active',revision=revision+1,updated_at=now(),updated_by=_actor WHERE id=cur.id;
+     INSERT INTO public.exit_plan_events(plan_id,item_id,kind,reason,actor) VALUES(cur.id,_item,'reopened',left(coalesce(_reason,''),1000),_actor);
+   END IF;
+   RETURN cur.id;
+ END IF;
+ SELECT * INTO s FROM public.technology_stewardship WHERE item_id=_item;
+ v_owner := coalesce(s.owner_user_id,(SELECT owner_id FROM public.technology_access_state WHERE item_id=_item));
+ INSERT INTO public.exit_plans(item_id,owner_user_id,replacement_id,target_date,created_by,updated_by)
+ VALUES(_item,v_owner,
+   CASE WHEN s.replacement_id IS NOT NULL AND s.replacement_id<>_item AND EXISTS(SELECT 1 FROM public.radar_items WHERE id=s.replacement_id) THEN s.replacement_id END,
+   s.sunset_date,_actor,_actor)
+ RETURNING id INTO pid;
+ INSERT INTO public.exit_plan_events(plan_id,item_id,kind,detail,reason,actor)
+ VALUES(pid,_item,'created',jsonb_build_object('owner_user_id',v_owner),left(coalesce(_reason,''),1000),_actor);
+ RETURN pid;
+END $$;
+
+
+--
+-- Name: exit_plan_reminder_plan(date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_reminder_plan(_today date) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+ SELECT coalesce(jsonb_agg(jsonb_build_object('planId',x.id,'itemId',x.item_id,'name',x.name,'userId',x.owner_user_id,
+   'dueSteps',x.due_steps,'overdueSteps',x.overdue_steps,'targetPassed',x.target_passed) ORDER BY x.item_id),'[]'::jsonb)
+ FROM (
+   SELECT p.id,p.item_id,coalesce(pub.data->>'name',i.data->>'name',p.item_id) AS name,p.owner_user_id,
+     (SELECT count(*) FROM public.exit_plan_steps s WHERE s.plan_id=p.id AND s.done_at IS NULL AND s.due_date BETWEEN _today AND _today+7) AS due_steps,
+     (SELECT count(*) FROM public.exit_plan_steps s WHERE s.plan_id=p.id AND s.done_at IS NULL AND s.due_date < _today) AS overdue_steps,
+     coalesce(p.target_date < _today,false) AS target_passed
+   FROM public.exit_plans p
+   JOIN public.radar_items i ON i.id=p.item_id
+   LEFT JOIN public.radar_items_public pub ON pub.id=p.item_id
+   JOIN auth.users u ON u.id=p.owner_user_id AND (u.banned_until IS NULL OR u.banned_until<=now())
+   LEFT JOIN public.notification_preferences pref ON pref.user_id=u.id
+   WHERE p.status='active' AND NOT coalesce(pref.unsubscribed_all,false)
+     AND public.feature_allowed('exit_plan_tracking',u.id)
+ ) x WHERE x.due_steps > 0 OR x.overdue_steps > 0 OR x.target_passed
+$$;
+
+
+--
+-- Name: exit_plan_reminder_preview(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_reminder_preview() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+ PERFORM public.evaluation_reminder_require_admin();
+ RETURN jsonb_build_object(
+   'deliveryReleased',coalesce((SELECT delivery_released FROM public.evaluation_reminder_settings WHERE id),false),
+   'enabled',public.feature_enabled('exit_plan_tracking'),
+   'reminders',public.exit_plan_reminder_plan((now() AT TIME ZONE 'Asia/Riyadh')::date));
+END $$;
+
+
+--
+-- Name: exit_plan_reminder_run(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_reminder_run() RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE today date := (now() AT TIME ZONE 'Asia/Riyadh')::date; week_key text := to_char(today,'IYYY-"W"IW');
+ r jsonb; key text; sent integer := 0; result jsonb; msg text;
+BEGIN
+ IF NOT public.feature_enabled('exit_plan_tracking') THEN RETURN jsonb_build_object('skipped','feature_disabled'); END IF;
+ IF NOT coalesce((SELECT delivery_released FROM public.evaluation_reminder_settings WHERE id),false) THEN
+   RETURN jsonb_build_object('skipped','live_delivery_hold');
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtext('exit-plan:'||week_key));
+ IF EXISTS(SELECT 1 FROM public.exit_plan_reminder_runs WHERE week=week_key) THEN RETURN jsonb_build_object('skipped','already_run'); END IF;
+ FOR r IN SELECT value FROM jsonb_array_elements(public.exit_plan_reminder_plan(today)) LOOP
+   key := 'exit-plan:'||week_key||':'||(r->>'planId');
+   IF EXISTS(SELECT 1 FROM public.notification_outbox WHERE event_key=key) THEN CONTINUE; END IF;
+   msg := 'Exit plan for '||(r->>'name')||': '||
+     CASE WHEN (r->>'overdueSteps')::int > 0 THEN (r->>'overdueSteps')||' step(s) overdue'
+          WHEN (r->>'dueSteps')::int > 0 THEN (r->>'dueSteps')||' step(s) due this week'
+          ELSE 'target date has passed' END||'.';
+   PERFORM public.notify_users(ARRAY[(r->>'userId')::uuid],key,'team_hold',r->>'itemId',msg,'');
+   INSERT INTO public.exit_plan_events(plan_id,item_id,kind,detail)
+   VALUES((r->>'planId')::uuid,r->>'itemId','reminder',jsonb_build_object('week',week_key,'due',r->'dueSteps','overdue',r->'overdueSteps','target_passed',r->'targetPassed'));
+   sent := sent+1;
+ END LOOP;
+ result := jsonb_build_object('reminders',sent,'week',week_key);
+ INSERT INTO public.exit_plan_reminder_runs(week,result) VALUES(week_key,result);
+ RETURN result;
+END $$;
+
+
+--
+-- Name: exit_plan_require(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_require(_uid uuid) RETURNS void
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+ IF _uid IS NULL OR NOT public.is_role_holder(_uid) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('exit_plan_tracking',_uid) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+END $$;
+
+
+--
+-- Name: exit_plan_save(uuid, jsonb, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_save(_plan uuid, _p jsonb, _expected_revision integer, _reason text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid(); cur public.exit_plans; nxt public.exit_plans; rev integer; meta boolean;
+BEGIN
+ PERFORM public.exit_plan_require(uid);
+ SELECT * INTO cur FROM public.exit_plans WHERE id=_plan FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'unknown plan'; END IF;
+ IF NOT public.exit_plan_can_edit(uid,cur) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF cur.revision <> coalesce(_expected_revision,-1) THEN RAISE EXCEPTION 'revision conflict' USING ERRCODE='40001'; END IF;
+ IF jsonb_typeof(coalesce(_p,'null'::jsonb)) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'invalid plan'; END IF;
+ meta := public.technology_metadata_allowed(uid,cur.item_id,(SELECT data->>'quadrant' FROM public.radar_items WHERE id=cur.item_id));
+ nxt := cur;
+ IF _p ? 'owner_user_id' THEN nxt.owner_user_id := nullif(_p->>'owner_user_id','')::uuid; END IF;
+ IF _p ? 'replacement_id' THEN nxt.replacement_id := nullif(_p->>'replacement_id',''); END IF;
+ IF _p ? 'target_date' THEN nxt.target_date := nullif(_p->>'target_date','')::date; END IF;
+ IF _p ? 'status' THEN nxt.status := _p->>'status'; END IF;
+ IF _p ? 'note' THEN nxt.note := coalesce(_p->>'note',''); END IF;
+ IF nxt.status NOT IN ('active','completed','cancelled') THEN RAISE EXCEPTION 'invalid status'; END IF;
+ IF length(nxt.note) > 2000 THEN RAISE EXCEPTION 'note too long'; END IF;
+ IF nxt.replacement_id IS NOT NULL AND (nxt.replacement_id = cur.item_id OR NOT EXISTS(SELECT 1 FROM public.radar_items WHERE id=nxt.replacement_id)) THEN
+   RAISE EXCEPTION 'invalid replacement';
+ END IF;
+ IF nxt.owner_user_id IS DISTINCT FROM cur.owner_user_id THEN
+   IF NOT meta THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+   -- is_role_holder answers only about the caller, so check the new owner's role row directly.
+   IF nxt.owner_user_id IS NOT NULL AND NOT EXISTS(
+     SELECT 1 FROM public.user_roles r JOIN auth.users u ON u.id=r.user_id
+     WHERE r.user_id=nxt.owner_user_id AND (u.banned_until IS NULL OR u.banned_until<=now())) THEN
+     RAISE EXCEPTION 'owner must be a team member';
+   END IF;
+ END IF;
+ IF nxt.status = 'cancelled' AND cur.status <> 'cancelled' THEN
+   IF NOT meta THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+   IF length(btrim(coalesce(_reason,''))) < 5 THEN RAISE EXCEPTION 'a reason is required to cancel a plan'; END IF;
+ END IF;
+ UPDATE public.exit_plans SET owner_user_id=nxt.owner_user_id, replacement_id=nxt.replacement_id,
+   target_date=nxt.target_date, status=nxt.status, note=nxt.note, revision=revision+1,
+   updated_at=now(), updated_by=uid
+ WHERE id=_plan RETURNING revision INTO rev;
+ INSERT INTO public.exit_plan_events(plan_id,item_id,kind,detail,reason,actor)
+ VALUES(_plan,cur.item_id,'updated',
+   (SELECT coalesce(jsonb_object_agg(k, jsonb_build_object('from',o.v,'to',n.v)),'{}'::jsonb)
+      FROM jsonb_each(to_jsonb(cur)) o(k,v) JOIN jsonb_each(to_jsonb(nxt)) n(k,v) USING(k)
+     WHERE k IN ('owner_user_id','replacement_id','target_date','status','note') AND o.v IS DISTINCT FROM n.v),
+   left(coalesce(_reason,''),1000),uid);
+ RETURN rev;
+END $$;
+
+
+--
+-- Name: exit_plan_step_save(uuid, uuid, jsonb, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.exit_plan_step_save(_plan uuid, _step uuid, _p jsonb, _expected_revision integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid(); cur public.exit_plans; st public.exit_plan_steps; sid uuid; rev integer;
+ v_kind text; v_title text; v_due date;
+BEGIN
+ PERFORM public.exit_plan_require(uid);
+ SELECT * INTO cur FROM public.exit_plans WHERE id=_plan FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'unknown plan'; END IF;
+ IF NOT public.exit_plan_can_edit(uid,cur) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF cur.revision <> coalesce(_expected_revision,-1) THEN RAISE EXCEPTION 'revision conflict' USING ERRCODE='40001'; END IF;
+ IF cur.status <> 'active' THEN RAISE EXCEPTION 'plan is not active'; END IF;
+ IF jsonb_typeof(coalesce(_p,'null'::jsonb)) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'invalid step'; END IF;
+ IF _step IS NULL THEN
+   v_title := btrim(coalesce(_p->>'title',''));
+   IF length(v_title) NOT BETWEEN 1 AND 200 THEN RAISE EXCEPTION 'step title must be 1 to 200 characters'; END IF;
+   IF (SELECT count(*) FROM public.exit_plan_steps WHERE plan_id=_plan) >= 50 THEN RAISE EXCEPTION 'at most 50 steps'; END IF;
+   INSERT INTO public.exit_plan_steps(plan_id,position,title,due_date)
+   VALUES(_plan,coalesce((SELECT max(position)+1 FROM public.exit_plan_steps WHERE plan_id=_plan),0),v_title,nullif(_p->>'due_date','')::date)
+   RETURNING id INTO sid;
+   v_kind := 'step_added';
+ ELSE
+   SELECT * INTO st FROM public.exit_plan_steps WHERE id=_step AND plan_id=_plan FOR UPDATE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'unknown step'; END IF;
+   sid := _step;
+   IF coalesce((_p->>'remove')::boolean,false) THEN
+     DELETE FROM public.exit_plan_steps WHERE id=_step;
+     v_kind := 'step_removed';
+   ELSIF _p ? 'done' THEN
+     IF (_p->>'done')::boolean THEN
+       UPDATE public.exit_plan_steps SET done_at=coalesce(done_at,now()),done_by=coalesce(done_by,uid) WHERE id=_step;
+       v_kind := 'step_done';
+     ELSE
+       UPDATE public.exit_plan_steps SET done_at=NULL,done_by=NULL WHERE id=_step;
+       v_kind := 'step_reopened';
+     END IF;
+   ELSE
+     v_title := CASE WHEN _p ? 'title' THEN btrim(coalesce(_p->>'title','')) ELSE st.title END;
+     v_due := CASE WHEN _p ? 'due_date' THEN nullif(_p->>'due_date','')::date ELSE st.due_date END;
+     IF length(v_title) NOT BETWEEN 1 AND 200 THEN RAISE EXCEPTION 'step title must be 1 to 200 characters'; END IF;
+     UPDATE public.exit_plan_steps SET title=v_title, due_date=v_due WHERE id=_step;
+     v_kind := 'step_updated';
+   END IF;
+ END IF;
+ UPDATE public.exit_plans SET revision=revision+1,updated_at=now(),updated_by=uid WHERE id=_plan RETURNING revision INTO rev;
+ INSERT INTO public.exit_plan_events(plan_id,item_id,kind,detail,actor)
+ VALUES(_plan,cur.item_id,v_kind,jsonb_build_object('step_id',sid,'before',to_jsonb(st),'change',_p),uid);
+ RETURN rev;
+END $$;
+
+
+--
 -- Name: feature_actor_names(uuid[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2283,6 +2599,7 @@ CREATE FUNCTION public.gov_can_read(_u uuid) RETURNS boolean
     SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT public.gov_self_or_staff(_u) AND public.feature_allowed('governance_committee', _u)
+    AND NOT public.perm_service_denied(_u, 'committee.view')
     AND (public.gov_is_manager(_u) OR public.gov_member_of(_u) IS NOT NULL)
 $$;
 
@@ -2296,7 +2613,8 @@ CREATE FUNCTION public.gov_can_run(_u uuid) RETURNS boolean
     SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT public.gov_self_or_staff(_u) AND (public.gov_is_manager(_u)
-    OR EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = _u AND active AND role IN ('chair', 'secretary')))
+    OR (EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = _u AND active AND role IN ('chair', 'secretary'))
+      AND NOT public.perm_service_denied(_u, 'committee.manage')))
 $$;
 
 
@@ -2439,7 +2757,8 @@ CREATE FUNCTION public.gov_fast_track(_item uuid, _p jsonb) RETURNS uuid
     AS $$
 DECLARE u uuid := public.gov_require('read'); cur public.gov_items;
 BEGIN
-  IF NOT (public.is_active_admin(u) OR EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = u AND active AND role = 'chair')) THEN
+  IF NOT (public.is_active_admin(u) OR (EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = u AND active AND role = 'chair')
+          AND NOT public.perm_service_denied(u, 'committee.manage'))) THEN
     RAISE EXCEPTION 'Only the chair or an admin can use the fast track.' USING ERRCODE = '42501';
   END IF;
   SELECT * INTO cur FROM public.gov_items WHERE id = _item FOR UPDATE;
@@ -2459,7 +2778,8 @@ CREATE FUNCTION public.gov_is_manager(_u uuid) RETURNS boolean
     SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT _u IS NOT NULL AND public.gov_self_or_staff(_u) AND (public.is_active_admin(_u)
-    OR EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = _u AND active AND is_manager))
+    OR (EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = _u AND active AND is_manager)
+      AND NOT public.perm_service_denied(_u, 'committee.manage')))
 $$;
 
 
@@ -2872,7 +3192,8 @@ CREATE FUNCTION public.gov_minutes_approve(_meeting uuid) RETURNS void
 DECLARE u uuid := auth.uid();
 BEGIN
   PERFORM public.gov_require('read');
-  IF NOT (public.gov_is_manager(u) OR EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = u AND active AND role = 'chair')) THEN
+  IF NOT (public.gov_is_manager(u) OR (EXISTS (SELECT 1 FROM public.gov_members WHERE user_id = u AND active AND role = 'chair')
+          AND NOT public.perm_service_denied(u, 'committee.manage'))) THEN
     RAISE EXCEPTION 'Only the chair or a manager can approve minutes.' USING ERRCODE = '42501';
   END IF;
   UPDATE public.gov_minutes SET status = 'approved', approved_by = u, approved_at = now()
@@ -3016,6 +3337,9 @@ DECLARE u uuid := auth.uid();
 BEGIN
   IF u IS NULL OR NOT public.feature_allowed('governance_committee', u) THEN
     RAISE EXCEPTION 'The governance committee is not available.' USING ERRCODE = '42501';
+  END IF;
+  IF public.perm_service_denied(u, 'committee.view') THEN
+    RAISE EXCEPTION 'You do not have permission for this committee action.' USING ERRCODE = '42501';
   END IF;
   IF (_level = 'manager' AND NOT public.gov_is_manager(u))
      OR (_level = 'run' AND NOT public.gov_can_run(u))
@@ -4015,6 +4339,254 @@ BEGIN
   WHERE id = _id AND hidden_by IS NOT NULL;
   IF NOT FOUND THEN RAISE EXCEPTION 'unknown or visible comment' USING ERRCODE = '22023'; END IF;
   PERFORM public.audit_record(_uid, 'item_comment.unhide', _id::text, 'success', NULL);
+END $$;
+
+
+--
+-- Name: lifecycle_can_edit(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_can_edit(_item text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+ SELECT public.lifecycle_may_edit(auth.uid(), _item)
+$$;
+
+
+--
+-- Name: lifecycle_claim(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_claim(_limit integer) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE s public.lifecycle_state; token uuid; items jsonb;
+BEGIN
+ IF NOT public.feature_enabled('lifecycle_data') THEN RETURN jsonb_build_object('ok',false,'code','feature_disabled'); END IF;
+ IF _limit IS NULL OR _limit NOT BETWEEN 1 AND 25 THEN RETURN jsonb_build_object('ok',false,'code','bad_request'); END IF;
+ SELECT * INTO s FROM public.lifecycle_state WHERE id=1 FOR UPDATE;
+ IF s.lease_token IS NOT NULL AND s.lease_until > now() THEN RETURN jsonb_build_object('ok',false,'code','busy'); END IF;
+ token := gen_random_uuid();
+ UPDATE public.lifecycle_state SET lease_token=token, lease_until=now()+interval '5 minutes' WHERE id=1;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('id',x.id,'name',x.name,'eolProduct',x.eol_product,
+   'eolMatched',x.eol_matched,'ecosystem',x.package_ecosystem,'package',x.package_name) ORDER BY x.due NULLS FIRST, x.id),'[]'::jsonb)
+ INTO items FROM (
+  SELECT i.id, left(coalesce(i.data->>'name', i.id),200) AS name, l.eol_product, l.eol_matched,
+         l.package_ecosystem, l.package_name, l.checked_at AS due
+  FROM public.radar_items i LEFT JOIN public.technology_lifecycle l ON l.item_id=i.id
+  WHERE l.checked_at IS NULL OR l.checked_at < now() - interval '20 hours'
+  ORDER BY l.checked_at NULLS FIRST, i.id LIMIT _limit) x;
+ RETURN jsonb_build_object('ok',true,'token',token,'items',items);
+END $$;
+
+
+--
+-- Name: lifecycle_eol_plan(date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_eol_plan(_today date) RETURNS TABLE(item_id text, name text, cycle text, eol date, stage text, recipients uuid[])
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+ WITH tracked AS (
+  SELECT l.item_id, left(coalesce(i.data->>'name',i.id),120) AS name, l.eol_cycle AS cycle,
+   (SELECT CASE WHEN r->>'eolFrom' ~ '^\d{4}-\d{2}-\d{2}$' THEN (r->>'eolFrom')::date END
+      FROM jsonb_array_elements(l.eol_releases) r WHERE lower(r->>'name') = lower(l.eol_cycle) LIMIT 1) AS eol,
+   coalesce(s.owner_user_id, a.owner_id) AS owner
+  FROM public.technology_lifecycle l JOIN public.radar_items i ON i.id=l.item_id
+  LEFT JOIN public.technology_stewardship s ON s.item_id=l.item_id
+  LEFT JOIN public.technology_access_state a ON a.item_id=l.item_id
+  WHERE l.eol_cycle IS NOT NULL AND l.eol_error IS NULL
+ )
+ SELECT t.item_id, t.name, t.cycle, t.eol,
+  CASE WHEN _today >= (t.eol - interval '3 months')::date THEN '3m' ELSE '6m' END,
+  CASE WHEN t.owner IS NOT NULL AND EXISTS (SELECT 1 FROM auth.users u WHERE u.id=t.owner AND (u.banned_until IS NULL OR u.banned_until<=now()))
+            AND public.feature_allowed('lifecycle_data', t.owner)
+       THEN ARRAY[t.owner]
+       ELSE ARRAY(SELECT r.user_id FROM public.user_roles r WHERE r.role='admin' AND public.is_active_admin(r.user_id)) END
+ FROM tracked t
+ WHERE t.eol IS NOT NULL AND _today >= (t.eol - interval '6 months')::date AND _today < t.eol
+$_$;
+
+
+--
+-- Name: lifecycle_finish(uuid, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_finish(_token uuid, _result jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE s public.lifecycle_state; p record; due integer := 0; sent integer := 0; key text;
+ today date := (now() AT TIME ZONE 'Asia/Riyadh')::date; out jsonb;
+BEGIN
+ SELECT * INTO s FROM public.lifecycle_state WHERE id=1 FOR UPDATE;
+ IF _token IS NULL OR s.lease_token IS DISTINCT FROM _token THEN RETURN jsonb_build_object('ok',false,'code','lease_lost'); END IF;
+ IF public.feature_enabled('lifecycle_data') THEN
+  FOR p IN SELECT * FROM public.lifecycle_eol_plan(today) LOOP
+   key := 'lifecycle:eol:' || p.item_id || ':' || p.cycle || ':' || p.eol::text || ':' || p.stage;
+   IF EXISTS (SELECT 1 FROM public.notification_outbox WHERE event_key=key) THEN CONTINUE; END IF;
+   due := due + 1;
+   IF s.delivery_released AND cardinality(p.recipients) > 0 THEN
+    PERFORM public.notify_users(p.recipients, key, 'ops_alert', p.item_id,
+     left(p.name || ' ' || p.cycle || ' reaches end of support on ' || p.eol::text || ' (' ||
+      CASE WHEN p.stage='3m' THEN 'within 3 months' ELSE 'within 6 months' END || '). Plan the upgrade.', 300), '');
+    sent := sent + 1;
+   END IF;
+  END LOOP;
+ END IF;
+ out := jsonb_build_object('run', CASE WHEN jsonb_typeof(_result)='object' AND length(_result::text) < 4000 THEN _result ELSE '{}'::jsonb END,
+  'eolNoticesDue', due, 'eolNoticesSent', sent, 'delivery', CASE WHEN s.delivery_released THEN 'released' ELSE 'held' END);
+ UPDATE public.lifecycle_state SET lease_token=NULL, lease_until=NULL, last_run_at=now(), last_result=out WHERE id=1;
+ RETURN jsonb_build_object('ok',true) || out;
+END $$;
+
+
+--
+-- Name: lifecycle_may_edit(uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_may_edit(_uid uuid, _item text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+ SELECT _uid IS NOT NULL AND public.is_not_suspended(_uid) AND (
+  public.is_active_admin(_uid)
+  OR EXISTS (SELECT 1 FROM public.technology_stewardship s WHERE s.item_id=_item AND s.owner_user_id=_uid)
+  OR EXISTS (SELECT 1 FROM public.technology_access_state a WHERE a.item_id=_item AND a.owner_id=_uid)
+  OR (public.can_edit_items(_uid) AND EXISTS (SELECT 1 FROM public.radar_items i
+       WHERE i.id=_item AND public.perm_can_quadrant(_uid, i.data->>'quadrant', true))))
+$$;
+
+
+--
+-- Name: lifecycle_record(uuid, text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_record(_token uuid, _item text, _facts jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+DECLARE s public.lifecycle_state; old public.technology_lifecycle; f jsonb; err text; lic text;
+ changed boolean := false; name text; held boolean;
+BEGIN
+ SELECT * INTO s FROM public.lifecycle_state WHERE id=1 FOR UPDATE;
+ IF _token IS NULL OR s.lease_token IS DISTINCT FROM _token OR s.lease_until <= now() THEN RETURN jsonb_build_object('ok',false,'code','lease_lost'); END IF;
+ IF NOT public.feature_enabled('lifecycle_data') THEN RETURN jsonb_build_object('ok',false,'code','feature_disabled'); END IF;
+ IF jsonb_typeof(_facts) IS DISTINCT FROM 'object' OR length(_facts::text) > 60000 THEN RAISE EXCEPTION 'invalid_facts'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.radar_items WHERE id=_item) THEN RETURN jsonb_build_object('ok',false,'code','not_found'); END IF;
+ INSERT INTO public.technology_lifecycle(item_id) VALUES (_item) ON CONFLICT DO NOTHING;
+ SELECT * INTO old FROM public.technology_lifecycle WHERE item_id=_item FOR UPDATE;
+
+ f := _facts->'eol';
+ IF jsonb_typeof(f)='object' THEN
+  err := left(f->>'error',60);
+  IF err IS NULL THEN
+   IF jsonb_typeof(f->'releases') IS DISTINCT FROM 'array' OR jsonb_array_length(f->'releases') > 80 THEN RAISE EXCEPTION 'invalid_facts'; END IF;
+   UPDATE public.technology_lifecycle SET eol_matched=left(f->>'product',80), eol_label=left(f->>'label',120),
+    eol_releases=f->'releases', eol_checked_at=now(), eol_error=NULL WHERE item_id=_item;
+  ELSIF err='not_found' THEN
+   UPDATE public.technology_lifecycle SET eol_matched=NULL, eol_label=NULL, eol_releases='[]', eol_checked_at=now(), eol_error=err WHERE item_id=_item;
+  ELSE
+   UPDATE public.technology_lifecycle SET eol_checked_at=now(), eol_error=err WHERE item_id=_item;
+  END IF;
+ END IF;
+
+ f := _facts->'advisories';
+ IF jsonb_typeof(f)='object' THEN
+  err := left(f->>'error',60);
+  IF err IS NULL THEN
+   IF jsonb_typeof(f->'ids') IS DISTINCT FROM 'array' OR (f->>'count')::integer < 0 THEN RAISE EXCEPTION 'invalid_facts'; END IF;
+   UPDATE public.technology_lifecycle SET advisory_count=(f->>'count')::integer, advisory_more=coalesce((f->>'more')::boolean,false),
+    advisory_ids=(SELECT coalesce(jsonb_agg(v),'[]') FROM (SELECT v FROM jsonb_array_elements(f->'ids') v
+                  WHERE jsonb_typeof(v)='string' AND v #>> '{}' ~ '^[A-Za-z0-9._:-]{3,80}$' LIMIT 50) t),
+    advisories_checked_at=now(), advisory_error=NULL WHERE item_id=_item;
+  ELSE
+   UPDATE public.technology_lifecycle SET advisories_checked_at=now(), advisory_error=err WHERE item_id=_item;
+  END IF;
+ END IF;
+
+ f := _facts->'licence';
+ IF jsonb_typeof(f)='object' THEN
+  err := left(f->>'error',60);
+  lic := nullif(left(btrim(f->>'value'),200),'');
+  IF err IS NULL AND lic IS NOT NULL THEN
+   changed := old.licence IS NOT NULL AND upper(old.licence) <> upper(lic);
+   UPDATE public.technology_lifecycle SET licence=lic, licence_version=left(f->>'version',100), licence_checked_at=now(), licence_error=NULL,
+    licence_previous=CASE WHEN changed THEN old.licence ELSE licence_previous END,
+    licence_changed_at=CASE WHEN changed THEN now() ELSE licence_changed_at END WHERE item_id=_item;
+  ELSE
+   UPDATE public.technology_lifecycle SET licence_checked_at=now(), licence_error=coalesce(err,'not_found') WHERE item_id=_item;
+  END IF;
+ END IF;
+
+ UPDATE public.technology_lifecycle SET checked_at=now() WHERE item_id=_item;
+
+ IF changed THEN
+  -- Committee notice through the existing committee path and hold.
+  held := NOT public.feature_enabled('governance_committee')
+          OR NOT coalesce((SELECT notices_released FROM public.gov_settings WHERE id), false);
+  IF NOT held THEN
+   SELECT left(coalesce(data->>'name',id),120) INTO name FROM public.radar_items WHERE id=_item;
+   PERFORM public.notify_users(ARRAY(SELECT r.user_id FROM public.user_roles r WHERE public.gov_can_read(r.user_id)),
+    'lifecycle:licence:' || _item || ':' || md5(upper(old.licence) || '>' || upper(lic)), 'committee', _item,
+    left('Licence change for ' || name || ': ' || old.licence || ' → ' || lic || '. Check the terms before new use.',300), '');
+  END IF;
+  RETURN jsonb_build_object('ok',true,'licenceChanged',true,'committeeNotice',CASE WHEN held THEN 'held' ELSE 'sent' END);
+ END IF;
+ RETURN jsonb_build_object('ok',true,'licenceChanged',false);
+END $_$;
+
+
+--
+-- Name: lifecycle_set_sources(text, text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_set_sources(_item text, _eol_product text, _eol_cycle text, _ecosystem text, _package text, _release_notes text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid(); old public.technology_lifecycle;
+ p text := nullif(lower(btrim(_eol_product)),''); c text := nullif(btrim(_eol_cycle),'');
+ e text := nullif(btrim(_ecosystem),''); n text := nullif(btrim(_package),''); u text := nullif(btrim(_release_notes),'');
+BEGIN
+ IF uid IS NULL THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF NOT public.feature_allowed('lifecycle_data', uid) AND NOT public.feature_allowed('ai_release_notes', uid) THEN
+  RAISE EXCEPTION 'feature_disabled' USING ERRCODE='42501'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.radar_items WHERE id=_item) THEN RAISE EXCEPTION 'not_found'; END IF;
+ IF NOT public.lifecycle_may_edit(uid, _item) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE='42501'; END IF;
+ IF (e IS NULL) <> (n IS NULL) THEN RAISE EXCEPTION 'package_needs_ecosystem_and_name'; END IF;
+ SELECT * INTO old FROM public.technology_lifecycle WHERE item_id=_item FOR UPDATE;
+ INSERT INTO public.technology_lifecycle(item_id) VALUES (_item) ON CONFLICT DO NOTHING;
+ UPDATE public.technology_lifecycle SET
+  eol_product=p, eol_cycle=c, package_ecosystem=e, package_name=n, release_notes_url=u,
+  sources_updated_by=uid, sources_updated_at=now(),
+  -- A new source makes earlier facts meaningless: clear them so nothing stale is shown and a
+  -- different package's licence is never reported as a licence change.
+  eol_matched=CASE WHEN p IS DISTINCT FROM old.eol_product THEN NULL ELSE eol_matched END,
+  eol_label=CASE WHEN p IS DISTINCT FROM old.eol_product THEN NULL ELSE eol_label END,
+  eol_releases=CASE WHEN p IS DISTINCT FROM old.eol_product THEN '[]'::jsonb ELSE eol_releases END,
+  eol_checked_at=CASE WHEN p IS DISTINCT FROM old.eol_product THEN NULL ELSE eol_checked_at END,
+  eol_error=CASE WHEN p IS DISTINCT FROM old.eol_product THEN NULL ELSE eol_error END,
+  advisory_count=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE advisory_count END,
+  advisory_more=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN false ELSE advisory_more END,
+  advisory_ids=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN '[]'::jsonb ELSE advisory_ids END,
+  advisories_checked_at=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE advisories_checked_at END,
+  advisory_error=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE advisory_error END,
+  licence=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence END,
+  licence_version=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence_version END,
+  licence_checked_at=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence_checked_at END,
+  licence_error=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence_error END,
+  licence_previous=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence_previous END,
+  licence_changed_at=CASE WHEN (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE licence_changed_at END,
+  checked_at=CASE WHEN p IS DISTINCT FROM old.eol_product OR (e,n) IS DISTINCT FROM (old.package_ecosystem,old.package_name) THEN NULL ELSE checked_at END
+ WHERE item_id=_item;
+ INSERT INTO public.admin_activity(user_id,email,action,target,details)
+ VALUES (uid,(SELECT email FROM auth.users WHERE id=uid),'lifecycle.sources_set',_item,
+  left(concat_ws(' · ', 'eol=' || coalesce(p,'auto'), 'version=' || coalesce(c,'-'),
+   'package=' || coalesce(e || ':' || n,'-'), 'notes=' || CASE WHEN u IS NULL THEN '-' ELSE 'set' END), 500));
 END $$;
 
 
@@ -5645,6 +6217,80 @@ END $$;
 
 
 --
+-- Name: quarterly_report_schedule_get(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.quarterly_report_schedule_get() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE s public.quarterly_report_schedule;
+BEGIN
+  IF NOT public.is_active_admin(auth.uid()) THEN
+    RAISE EXCEPTION 'Admins only.' USING ERRCODE = '42501';
+  END IF;
+  SELECT * INTO s FROM public.quarterly_report_schedule WHERE id;
+  RETURN jsonb_build_object(
+    'enabled', COALESCE(s.enabled, false),
+    'recipients', to_jsonb(COALESCE(s.recipients, '{}'::text[])),
+    'updated_at', s.updated_at);
+END $$;
+
+
+--
+-- Name: quarterly_report_schedule_recipients(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.quarterly_report_schedule_recipients() RETURNS text[]
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT COALESCE((SELECT recipients FROM public.quarterly_report_schedule WHERE id AND enabled), '{}'::text[])
+$$;
+
+
+--
+-- Name: quarterly_report_schedule_save(boolean, text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.quarterly_report_schedule_save(_enabled boolean, _recipients text[]) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+DECLARE
+  u uuid := auth.uid();
+  clean text[];
+  bad text;
+BEGIN
+  IF NOT public.is_active_admin(u) THEN
+    RAISE EXCEPTION 'Admins only.' USING ERRCODE = '42501';
+  END IF;
+  SELECT COALESCE(array_agg(DISTINCT e ORDER BY e), '{}'::text[]) INTO clean
+    FROM (SELECT lower(btrim(x)) AS e FROM unnest(COALESCE(_recipients, '{}'::text[])) x) t
+    WHERE e <> '';
+  SELECT e INTO bad FROM unnest(clean) e
+    WHERE length(e) > 254 OR e !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' LIMIT 1;
+  IF bad IS NOT NULL THEN
+    RAISE EXCEPTION 'Not a valid email address.' USING ERRCODE = '22023';
+  END IF;
+  IF cardinality(clean) > 25 THEN
+    RAISE EXCEPTION 'At most 25 recipients.' USING ERRCODE = '22023';
+  END IF;
+  IF COALESCE(_enabled, false) AND cardinality(clean) = 0 THEN
+    RAISE EXCEPTION 'Add at least one recipient before switching the schedule on.' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.quarterly_report_schedule
+     SET enabled = COALESCE(_enabled, false), recipients = clean, updated_at = now(), updated_by = u
+   WHERE id;
+  -- Audit the change without storing the addresses themselves.
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (u, 'quarterly_report.schedule', 'quarterly_report_schedule',
+          format('enabled=%s recipients=%s', COALESCE(_enabled, false)::text, cardinality(clean)));
+  RETURN public.quarterly_report_schedule_get();
+END $_$;
+
+
+--
 -- Name: r11_may_inspect(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -5942,6 +6588,24 @@ CREATE FUNCTION public.radar_items_bump_revision() RETURNS trigger
     SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN NEW.revision := OLD.revision + 1; RETURN NEW; END $$;
+
+
+--
+-- Name: radar_items_exit_plan_on_hold(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.radar_items_exit_plan_on_hold() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+ IF NEW.data->>'ring' = 'hold'
+    AND (TG_OP = 'INSERT' OR OLD.data->>'ring' IS DISTINCT FROM 'hold')
+    AND public.feature_enabled('exit_plan_tracking') THEN
+   PERFORM public.exit_plan_open_internal(NEW.id, auth.uid(), 'Moved to Hold');
+ END IF;
+ RETURN NEW;
+END $$;
 
 
 --
@@ -9365,6 +10029,327 @@ END $$;
 
 
 --
+-- Name: ticket_queue; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ticket_queue (
+    id bigint NOT NULL,
+    event text NOT NULL,
+    source_ref text NOT NULL,
+    item_id text,
+    summary jsonb NOT NULL,
+    provider text,
+    status text DEFAULT 'pending'::text NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    next_attempt_at timestamp with time zone,
+    claimed_until timestamp with time zone,
+    last_error text,
+    ticket_key text,
+    ticket_url text,
+    ticket_status text,
+    status_checked_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    sent_at timestamp with time zone,
+    CONSTRAINT ticket_queue_attempts_check CHECK (((attempts >= 0) AND (attempts <= 5))),
+    CONSTRAINT ticket_queue_event_check CHECK ((event = ANY (ARRAY['committee_approved'::text, 'committee_rejected'::text, 'committee_changes_requested'::text, 'ring_hold'::text]))),
+    CONSTRAINT ticket_queue_item_id_check CHECK ((char_length(item_id) <= 200)),
+    CONSTRAINT ticket_queue_last_error_check CHECK ((char_length(last_error) <= 200)),
+    CONSTRAINT ticket_queue_provider_check CHECK ((provider = ANY (ARRAY['jira'::text, 'azure_devops'::text]))),
+    CONSTRAINT ticket_queue_source_ref_check CHECK (((char_length(source_ref) >= 1) AND (char_length(source_ref) <= 80))),
+    CONSTRAINT ticket_queue_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'failed'::text, 'sent'::text, 'dead'::text, 'discarded'::text]))),
+    CONSTRAINT ticket_queue_summary_check CHECK (((jsonb_typeof(summary) = 'object'::text) AND (pg_column_size(summary) < 8000))),
+    CONSTRAINT ticket_queue_ticket_key_check CHECK ((char_length(ticket_key) <= 100)),
+    CONSTRAINT ticket_queue_ticket_status_check CHECK ((char_length(ticket_status) <= 60)),
+    CONSTRAINT ticket_queue_ticket_url_check CHECK (((ticket_url ~ '^https://'::text) AND (char_length(ticket_url) <= 500)))
+);
+
+
+--
+-- Name: ticket_claim_batch(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_claim_batch(_limit integer DEFAULT 10) RETURNS SETOF public.ticket_queue
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE c public.ticket_connector;
+BEGIN
+  SELECT * INTO c FROM public.ticket_connector WHERE id = 1;
+  IF NOT FOUND OR NOT (c.enabled AND c.delivery_released AND c.test_status = 'ok')
+     OR NOT public.feature_allowed('ticketing', NULL::uuid) THEN
+    RETURN;
+  END IF;
+  RETURN QUERY
+  UPDATE public.ticket_queue q SET claimed_until = now() + interval '2 minutes', provider = c.provider
+  FROM (SELECT t.id FROM public.ticket_queue t
+        WHERE t.status IN ('pending', 'failed') AND t.attempts < 5
+          AND coalesce(t.next_attempt_at, '-infinity') <= now()
+          AND coalesce(t.claimed_until, '-infinity') < now()
+        ORDER BY t.id LIMIT least(greatest(coalesce(_limit, 10), 1), 50)
+        FOR UPDATE SKIP LOCKED) s
+  WHERE q.id = s.id
+  RETURNING q.*;
+END $$;
+
+
+--
+-- Name: ticket_connector_save(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_connector_save(_p jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE c public.ticket_connector; n public.ticket_connector; ev text[];
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501'; END IF;
+  IF coalesce((SELECT (value->>'requireAdminMfa')::boolean FROM public.radar_config WHERE key = 'settings'), false)
+     AND coalesce(auth.jwt()->>'aal', '') <> 'aal2' THEN RAISE EXCEPTION 'mfa_required' USING ERRCODE = '42501'; END IF;
+  IF NOT public.feature_allowed('ticketing', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE = '42501'; END IF;
+  IF jsonb_typeof(_p) IS DISTINCT FROM 'object' THEN RAISE EXCEPTION 'invalid_settings'; END IF;
+  SELECT * INTO c FROM public.ticket_connector WHERE id = 1 FOR UPDATE;
+  n := c;
+  n.provider := nullif(_p->>'provider', '');
+  n.jira_site := lower(nullif(btrim(coalesce(_p->>'jira_site', '')), ''));
+  n.jira_project := upper(nullif(btrim(coalesce(_p->>'jira_project', '')), ''));
+  n.jira_issue_type := nullif(btrim(coalesce(_p->>'jira_issue_type', '')), '');
+  n.azdo_org := nullif(btrim(coalesce(_p->>'azdo_org', '')), '');
+  n.azdo_project := nullif(btrim(coalesce(_p->>'azdo_project', '')), '');
+  n.azdo_work_item_type := nullif(btrim(coalesce(_p->>'azdo_work_item_type', '')), '');
+  IF jsonb_typeof(_p->'events') = 'array' THEN
+    SELECT coalesce(array_agg(DISTINCT e ORDER BY e), '{}') INTO ev FROM jsonb_array_elements_text(_p->'events') e;
+    n.events := ev;
+  END IF;
+  IF (n.provider, n.jira_site, n.jira_project, n.jira_issue_type, n.azdo_org, n.azdo_project, n.azdo_work_item_type)
+     IS DISTINCT FROM (c.provider, c.jira_site, c.jira_project, c.jira_issue_type, c.azdo_org, c.azdo_project, c.azdo_work_item_type) THEN
+    n.test_status := 'untested'; n.last_test_at := NULL; n.last_error := NULL;
+  END IF;
+  n.enabled := coalesce((_p->>'enabled')::boolean, false);
+  IF n.enabled AND n.test_status <> 'ok' THEN RAISE EXCEPTION 'test_required'; END IF;
+  UPDATE public.ticket_connector SET provider = n.provider, jira_site = n.jira_site, jira_project = n.jira_project,
+    jira_issue_type = n.jira_issue_type, azdo_org = n.azdo_org, azdo_project = n.azdo_project,
+    azdo_work_item_type = n.azdo_work_item_type, events = n.events, enabled = n.enabled,
+    test_status = n.test_status, last_test_at = n.last_test_at, last_error = n.last_error,
+    updated_at = now(), updated_by = auth.uid()
+  WHERE id = 1;
+  PERFORM public.audit_record(auth.uid(), 'ticket.connector_save', 'ticket_connector', 'success',
+    coalesce(n.provider, 'none') || ' enabled=' || n.enabled || ' events=' || array_to_string(n.events, ','));
+  RETURN (SELECT to_jsonb(t) - 'updated_by' FROM public.ticket_connector t WHERE id = 1);
+END $$;
+
+
+--
+-- Name: ticket_connector_test_result(uuid, boolean, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_connector_test_result(_actor uuid, _ok boolean, _error text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE err text := left(nullif(regexp_replace(coalesce(_error, ''), '[^A-Za-z0-9_:.-]', '', 'g'), ''), 200);
+BEGIN
+  IF _actor IS NULL OR NOT public.is_active_admin(_actor) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501'; END IF;
+  UPDATE public.ticket_connector SET test_status = CASE WHEN _ok THEN 'ok' ELSE 'failed' END,
+    -- A failing test switches the connector off: it may only run after a passing test.
+    enabled = enabled AND _ok,
+    last_test_at = now(), last_error = CASE WHEN _ok THEN NULL ELSE coalesce(err, 'error') END,
+    updated_at = now(), updated_by = _actor
+  WHERE id = 1;
+  PERFORM public.audit_record(_actor, 'ticket.connector_test', 'ticket_connector', CASE WHEN _ok THEN 'success' ELSE 'failed' END,
+    coalesce(err, 'ok'));
+  RETURN CASE WHEN _ok THEN 'ok' ELSE 'failed' END;
+END $$;
+
+
+--
+-- Name: ticket_discard(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_discard(_id bigint) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE n integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501'; END IF;
+  IF NOT public.feature_allowed('ticketing', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE = '42501'; END IF;
+  UPDATE public.ticket_queue SET status = 'discarded', claimed_until = NULL, next_attempt_at = NULL
+  WHERE id = _id AND status IN ('pending', 'failed', 'dead');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM public.audit_record(auth.uid(), 'ticket.discard', 'ticket_queue:' || _id, 'success', 'rows=' || n);
+  RETURN n > 0;
+END $$;
+
+
+--
+-- Name: ticket_on_gov_decision(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_on_gov_decision() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE ev text; it public.gov_items; nm text;
+BEGIN
+  ev := CASE NEW.outcome
+    WHEN 'approved' THEN 'committee_approved'
+    WHEN 'approved_with_conditions' THEN 'committee_approved'
+    WHEN 'rejected' THEN 'committee_rejected'
+    WHEN 'changes_requested' THEN 'committee_changes_requested' END;
+  IF ev IS NULL OR NOT public.ticket_wants(ev) THEN RETURN NULL; END IF;
+  BEGIN
+    SELECT * INTO it FROM public.gov_items WHERE id = NEW.item_id;
+    SELECT left(coalesce(r.data->>'name', it.title), 150) INTO nm
+      FROM (SELECT 1) one LEFT JOIN public.radar_items r ON r.id = it.technology_id;
+    -- Decision text only when the committee marked it public; never votes or people.
+    INSERT INTO public.ticket_queue (event, source_ref, item_id, summary)
+    VALUES (ev, 'gov_decision:' || NEW.id, nullif(it.technology_id, ''), jsonb_strip_nulls(jsonb_build_object(
+      'name', nm,
+      'outcome', NEW.outcome,
+      'ref', it.ref,
+      'proposedRing', nullif(it.proposed_ring, ''),
+      'decision', CASE WHEN NEW.is_public THEN left(NEW.decision, 2000) END,
+      'conditions', CASE WHEN NEW.is_public AND NEW.outcome = 'approved_with_conditions' THEN left(NEW.conditions, 1000) END,
+      'conditionExpires', CASE WHEN NEW.is_public THEN NEW.condition_expires END,
+      'decidedAt', NEW.decided_at)))
+    ON CONFLICT ON CONSTRAINT ticket_queue_once DO NOTHING;
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'ticket enqueue skipped (%)', SQLSTATE;
+  END;
+  RETURN NULL;
+END $$;
+
+
+--
+-- Name: ticket_on_ring_hold(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_on_ring_hold() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF NEW.after->>'ring' IS DISTINCT FROM 'hold' OR coalesce(NEW.before->>'ring', '') = 'hold'
+     OR NEW.operation = 'delete' OR NOT public.ticket_wants('ring_hold') THEN
+    RETURN NULL;
+  END IF;
+  BEGIN
+    INSERT INTO public.ticket_queue (event, source_ref, item_id, summary)
+    VALUES ('ring_hold', 'change_event:' || NEW.id, NEW.item_id, jsonb_strip_nulls(jsonb_build_object(
+      'name', left(coalesce(NEW.after->>'name', NEW.item_id), 150),
+      'fromRing', CASE WHEN NEW.before->>'ring' IN ('adopt', 'trial', 'assess') THEN NEW.before->>'ring' END,
+      'toRing', 'hold',
+      'reason', left(nullif(btrim(coalesce(NEW.reason, '')), ''), 1000),
+      'decidedAt', NEW.created_at)))
+    ON CONFLICT ON CONSTRAINT ticket_queue_once DO NOTHING;
+  EXCEPTION WHEN others THEN
+    RAISE WARNING 'ticket enqueue skipped (%)', SQLSTATE;
+  END;
+  RETURN NULL;
+END $$;
+
+
+--
+-- Name: ticket_record_result(bigint, boolean, text, text, text, text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_record_result(_id bigint, _ok boolean, _error text, _key text, _url text, _status text, _retry_seconds integer DEFAULT NULL::integer) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE q public.ticket_queue; st text; err text;
+BEGIN
+  SELECT * INTO q FROM public.ticket_queue WHERE id = _id FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'missing'; END IF;
+  IF q.status IN ('sent', 'dead', 'discarded') THEN RETURN q.status; END IF;
+  IF _ok THEN
+    st := 'sent';
+    UPDATE public.ticket_queue SET status = st, attempts = least(attempts + 1, 5),
+      ticket_key = left(nullif(btrim(coalesce(_key, '')), ''), 100),
+      ticket_url = CASE WHEN _url ~ '^https://' AND char_length(_url) <= 500 THEN _url END,
+      ticket_status = left(nullif(btrim(coalesce(_status, '')), ''), 60),
+      sent_at = now(), status_checked_at = now(), last_error = NULL, claimed_until = NULL, next_attempt_at = NULL
+    WHERE id = _id;
+  ELSE
+    err := left(nullif(regexp_replace(coalesce(_error, ''), '[^A-Za-z0-9_:.-]', '', 'g'), ''), 200);
+    st := CASE WHEN q.attempts + 1 >= 5 THEN 'dead' ELSE 'failed' END;
+    UPDATE public.ticket_queue SET status = st, attempts = q.attempts + 1, last_error = coalesce(err, 'error'),
+      claimed_until = NULL,
+      next_attempt_at = CASE WHEN st = 'failed' THEN now() + make_interval(secs =>
+        greatest(60, least(coalesce(_retry_seconds, (60 * power(2, q.attempts))::int), 86400))) END
+    WHERE id = _id;
+  END IF;
+  PERFORM public.audit_record(NULL, 'ticket.' || st, 'ticket_queue:' || _id,
+    CASE WHEN _ok THEN 'success' ELSE 'failed' END,
+    q.event || ' ' || coalesce(q.provider, '-') || ' ' || coalesce(left(_key, 100), err, 'error'));
+  RETURN st;
+END $$;
+
+
+--
+-- Name: ticket_retry(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_retry(_id bigint) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE n integer;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.is_active_admin(auth.uid()) THEN RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501'; END IF;
+  IF NOT public.feature_allowed('ticketing', auth.uid()) THEN RAISE EXCEPTION 'feature_disabled' USING ERRCODE = '42501'; END IF;
+  UPDATE public.ticket_queue SET status = 'pending', attempts = 0, next_attempt_at = NULL, claimed_until = NULL, last_error = NULL
+  WHERE id = _id AND status IN ('dead', 'failed');
+  GET DIAGNOSTICS n = ROW_COUNT;
+  PERFORM public.audit_record(auth.uid(), 'ticket.retry', 'ticket_queue:' || _id, 'success', 'rows=' || n);
+  RETURN n > 0;
+END $$;
+
+
+--
+-- Name: ticket_set_status(bigint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_set_status(_id bigint, _status text) RETURNS void
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  UPDATE public.ticket_queue SET ticket_status = coalesce(left(nullif(btrim(coalesce(_status, '')), ''), 60), ticket_status),
+    status_checked_at = now()
+  WHERE id = _id AND status = 'sent'
+$$;
+
+
+--
+-- Name: ticket_status_due(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_status_due(_limit integer DEFAULT 20) RETURNS TABLE(id bigint, provider text, ticket_key text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT q.id, q.provider, q.ticket_key FROM public.ticket_queue q
+  WHERE q.status = 'sent' AND q.ticket_key IS NOT NULL AND q.sent_at > now() - interval '90 days'
+    AND coalesce(q.status_checked_at, '-infinity') < now() - interval '1 hour'
+    AND EXISTS (SELECT 1 FROM public.ticket_connector c WHERE c.id = 1 AND c.enabled AND c.delivery_released AND c.provider = q.provider)
+  ORDER BY q.status_checked_at NULLS FIRST LIMIT least(greatest(coalesce(_limit, 20), 1), 50)
+$$;
+
+
+--
+-- Name: ticket_wants(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ticket_wants(_event text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT coalesce((SELECT c.enabled AND _event = ANY (c.events) FROM public.ticket_connector c WHERE c.id = 1), false)
+     AND public.feature_allowed('ticketing', NULL::uuid)
+$$;
+
+
+--
 -- Name: unmet_search_dismiss(text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -9431,6 +10416,320 @@ BEGIN
   'suppressed', (SELECT count(*) FROM agg WHERE visitors < min_visitors AND NOT dismissed),
   'dismissed', (SELECT count(*) FROM agg WHERE dismissed)) INTO result;
  RETURN result;
+END $$;
+
+
+--
+-- Name: usage_alias_remove(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_alias_remove(_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(false); _a text;
+BEGIN
+  DELETE FROM public.usage_aliases WHERE id = _id RETURNING ecosystem || ':' || alias INTO _a;
+  IF _a IS NULL THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (uid, 'usage.alias_removed', _id::text, left(_a, 240));
+END $$;
+
+
+--
+-- Name: usage_alias_save(text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_alias_save(_item_id text, _ecosystem text, _alias text) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(false); _id uuid; _a text := lower(btrim(coalesce(_alias, '')));
+BEGIN
+  IF _item_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.radar_items WHERE id = _item_id) THEN
+    RAISE EXCEPTION 'unknown_technology' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.usage_aliases(item_id, ecosystem, alias, created_by)
+  VALUES (_item_id, coalesce(nullif(_ecosystem, ''), 'any'), _a, uid)
+  ON CONFLICT (ecosystem, alias) DO UPDATE SET item_id = EXCLUDED.item_id
+  RETURNING id INTO _id;
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (uid, 'usage.alias_saved', coalesce(_item_id, '(ignored)'), left(coalesce(nullif(_ecosystem, ''), 'any') || ':' || _a, 240));
+  RETURN _id;
+END $$;
+
+
+--
+-- Name: usage_lease_check(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_lease_check(_org_id uuid, _lease uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  -- The fence: only the current, unexpired lease holder may write. FOR UPDATE serialises writers.
+  PERFORM 1 FROM public.usage_orgs
+   WHERE id = _org_id AND lease_token = _lease AND lease_until > now() FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lease_lost' USING ERRCODE = '55P03'; END IF;
+END $$;
+
+
+--
+-- Name: usage_norm(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_norm(_s text) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT regexp_replace(lower(coalesce(_s, '')), '[^a-z0-9]+', '', 'g') $$;
+
+
+--
+-- Name: usage_org_remove(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_org_remove(_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(true); _org text;
+BEGIN
+  DELETE FROM public.usage_orgs WHERE id = _id RETURNING org INTO _org;
+  IF _org IS NULL THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (uid, 'usage.org_removed', _org, 'repositories and findings deleted');
+END $$;
+
+
+--
+-- Name: usage_org_save(text, text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_org_save(_org text, _token_secret text, _enabled boolean) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(true); _id uuid;
+BEGIN
+  INSERT INTO public.usage_orgs(org, token_secret, enabled, created_by, scan_requested)
+  VALUES (_org, coalesce(nullif(_token_secret, ''), 'USAGE_GITHUB_TOKEN'), coalesce(_enabled, true), uid, true)
+  ON CONFLICT ((lower(org))) DO UPDATE
+    SET token_secret = EXCLUDED.token_secret, enabled = EXCLUDED.enabled
+  RETURNING id INTO _id;
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (uid, 'usage.org_saved', _org, format('secret=%s enabled=%s', coalesce(nullif(_token_secret, ''), 'USAGE_GITHUB_TOKEN'), coalesce(_enabled, true)));
+  RETURN _id;
+END $$;
+
+
+--
+-- Name: usage_report(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_report() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(false); _admin boolean; _out jsonb;
+BEGIN
+  _admin := public.is_active_admin(uid);
+  WITH pk AS (
+    SELECT f.ecosystem, f.package, r.id AS repo_id, o.org || '/' || r.name AS repo
+    FROM public.usage_findings f
+    JOIN public.usage_repos r ON r.id = f.repo_id
+    JOIN public.usage_orgs o ON o.id = r.org_id
+    GROUP BY 1, 2, 3, 4
+  ), items AS (
+    SELECT i.id, i.data->>'name' AS name, i.data->>'ring' AS ring, i.data->>'quadrant' AS quadrant,
+           public.usage_norm(i.data->>'name') AS norm
+    FROM public.radar_items i
+  ), alias_hit AS (
+    -- Longest matching alias wins; exact beats prefix of equal length.
+    SELECT DISTINCT ON (pk.ecosystem, pk.package, pk.repo_id)
+           pk.ecosystem, pk.package, pk.repo_id, pk.repo, a.item_id, true AS via_alias
+    FROM pk JOIN public.usage_aliases a
+      ON (a.ecosystem = 'any' OR a.ecosystem = pk.ecosystem)
+     AND (a.alias = pk.package
+          OR (right(a.alias, 1) = '*' AND starts_with(pk.package, left(a.alias, -1))))
+    ORDER BY pk.ecosystem, pk.package, pk.repo_id, (right(a.alias, 1) = '*'), length(a.alias) DESC
+  ), name_hit AS (
+    SELECT pk.ecosystem, pk.package, pk.repo_id, pk.repo, it.id AS item_id, false AS via_alias
+    FROM pk JOIN items it ON it.norm <> '' AND it.norm = public.usage_norm(pk.package)
+    WHERE NOT EXISTS (SELECT 1 FROM alias_hit h
+                      WHERE h.ecosystem = pk.ecosystem AND h.package = pk.package AND h.repo_id = pk.repo_id)
+  ), hits AS (
+    SELECT * FROM alias_hit UNION ALL SELECT * FROM name_hit
+  ), per_item AS (
+    SELECT h.item_id, count(DISTINCT h.repo_id) AS repo_count,
+           jsonb_agg(DISTINCT jsonb_build_object('repo', h.repo, 'ecosystem', h.ecosystem, 'package', h.package)) AS uses
+    FROM hits h WHERE h.item_id IS NOT NULL GROUP BY h.item_id
+  ), unmatched AS (
+    SELECT pk.ecosystem, pk.package, count(DISTINCT pk.repo_id) AS repo_count,
+           (array_agg(DISTINCT pk.repo ORDER BY pk.repo))[1:5] AS sample
+    FROM pk
+    WHERE NOT EXISTS (SELECT 1 FROM hits h
+                      WHERE h.ecosystem = pk.ecosystem AND h.package = pk.package AND h.repo_id = pk.repo_id)
+    GROUP BY 1, 2
+  )
+  SELECT jsonb_build_object(
+    'technologies', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('item_id', it.id, 'name', it.name, 'ring', it.ring,
+               'quadrant', it.quadrant, 'repo_count', coalesce(p.repo_count, 0), 'uses', coalesce(p.uses, '[]'::jsonb))
+             ORDER BY coalesce(p.repo_count, 0) DESC, it.name)
+      FROM items it LEFT JOIN per_item p ON p.item_id = it.id), '[]'::jsonb),
+    'missing', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('ecosystem', u.ecosystem, 'package', u.package,
+               'repo_count', u.repo_count, 'sample', to_jsonb(u.sample)) ORDER BY u.repo_count DESC, u.package)
+      FROM (SELECT * FROM unmatched ORDER BY repo_count DESC, package LIMIT 300) u), '[]'::jsonb),
+    'missing_total', (SELECT count(*) FROM unmatched),
+    'aliases', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', a.id, 'item_id', a.item_id, 'ecosystem', a.ecosystem,
+               'alias', a.alias, 'created_at', a.created_at) ORDER BY a.alias)
+      FROM public.usage_aliases a), '[]'::jsonb),
+    'orgs', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('id', o.id, 'org', o.org,
+               'token_secret', CASE WHEN _admin THEN o.token_secret END,
+               'enabled', o.enabled, 'last_scan_at', o.last_scan_at, 'last_status', o.last_status,
+               'last_error', CASE WHEN _admin THEN o.last_error END, 'scan_requested', o.scan_requested,
+               'scanning', coalesce(o.lease_until > now(), false),
+               'repo_count', (SELECT count(*) FROM public.usage_repos r WHERE r.org_id = o.id)) ORDER BY o.org)
+      FROM public.usage_orgs o), '[]'::jsonb),
+    'is_admin', _admin
+  ) INTO _out;
+  RETURN _out;
+END $$;
+
+
+--
+-- Name: usage_require(boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_require(_admin boolean) RETURNS uuid
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := auth.uid();
+BEGIN
+  IF uid IS NULL OR NOT public.feature_allowed('usage_discovery', uid) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF (_admin AND NOT public.is_active_admin(uid)) OR (NOT _admin AND NOT public.can_edit_items(uid)) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  RETURN uid;
+END $$;
+
+
+--
+-- Name: usage_scan_claim(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_scan_claim(_lease_seconds integer DEFAULT 300) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE o public.usage_orgs;
+BEGIN
+  IF NOT public.feature_enabled('usage_discovery') THEN RETURN NULL; END IF;
+  UPDATE public.usage_orgs u
+     SET lease_token = gen_random_uuid(),
+         lease_until = now() + make_interval(secs => greatest(30, least(coalesce(_lease_seconds, 300), 900)))
+   WHERE u.id = (
+     SELECT id FROM public.usage_orgs
+      WHERE enabled AND (lease_until IS NULL OR lease_until < now())
+        AND (scan_requested OR last_status IS DISTINCT FROM 'complete'
+             OR last_scan_at < now() - interval '20 hours')
+        -- A failed org (bad token, missing org) waits an hour unless an admin asks again.
+        AND (scan_requested OR last_status IS DISTINCT FROM 'failed'
+             OR last_attempt_at < now() - interval '1 hour')
+      ORDER BY scan_requested DESC, last_scan_at NULLS FIRST, org
+      LIMIT 1 FOR UPDATE SKIP LOCKED)
+  RETURNING u.* INTO o;
+  IF o.id IS NULL THEN RETURN NULL; END IF;
+  RETURN jsonb_build_object('org_id', o.id, 'org', o.org, 'token_secret', o.token_secret,
+    'lease', o.lease_token,
+    'known', coalesce((SELECT jsonb_object_agg(r.name, r.pushed_at) FROM public.usage_repos r WHERE r.org_id = o.id), '{}'::jsonb));
+END $$;
+
+
+--
+-- Name: usage_scan_finish(uuid, uuid, text, text, text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_scan_finish(_org_id uuid, _lease uuid, _status text, _error text, _seen text[]) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE _removed int := 0;
+BEGIN
+  PERFORM public.usage_lease_check(_org_id, _lease);
+  IF _status NOT IN ('complete', 'partial', 'failed') THEN
+    RAISE EXCEPTION 'invalid_status' USING ERRCODE = '22023';
+  END IF;
+  IF _status = 'complete' THEN
+    DELETE FROM public.usage_repos WHERE org_id = _org_id AND NOT (name = ANY (coalesce(_seen, '{}')));
+    GET DIAGNOSTICS _removed = ROW_COUNT;
+  END IF;
+  UPDATE public.usage_orgs
+     SET lease_token = NULL, lease_until = NULL, last_status = _status,
+         last_error = CASE WHEN _status = 'complete' THEN NULL ELSE left(_error, 200) END,
+         last_scan_at = CASE WHEN _status = 'complete' THEN now() ELSE last_scan_at END,
+         last_attempt_at = now(),
+         scan_requested = CASE WHEN _status = 'partial' THEN scan_requested ELSE false END
+   WHERE id = _org_id;
+  RETURN jsonb_build_object('removed', _removed);
+END $$;
+
+
+--
+-- Name: usage_scan_request(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_scan_request(_id uuid) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE uid uuid := public.usage_require(true); _org text;
+BEGIN
+  UPDATE public.usage_orgs SET scan_requested = true WHERE id = _id RETURNING org INTO _org;
+  IF _org IS NULL THEN RAISE EXCEPTION 'not_found' USING ERRCODE = 'P0002'; END IF;
+  INSERT INTO public.admin_activity(user_id, action, target, details)
+  VALUES (uid, 'usage.scan_requested', _org, NULL);
+END $$;
+
+
+--
+-- Name: usage_scan_store_repo(uuid, uuid, jsonb, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.usage_scan_store_repo(_org_id uuid, _lease uuid, _repo jsonb, _findings jsonb) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE _rid bigint; _n int;
+BEGIN
+  PERFORM public.usage_lease_check(_org_id, _lease);
+  IF jsonb_typeof(_findings) <> 'array' OR jsonb_array_length(_findings) > 2000
+     OR pg_column_size(_findings) > 524288 THEN
+    RAISE EXCEPTION 'invalid_findings' USING ERRCODE = '22023';
+  END IF;
+  INSERT INTO public.usage_repos(org_id, name, pushed_at, scanned_at, manifests, truncated)
+  VALUES (_org_id, _repo->>'name', (_repo->>'pushed_at')::timestamptz, now(),
+          coalesce((_repo->>'manifests')::int, 0), coalesce((_repo->>'truncated')::boolean, false))
+  ON CONFLICT (org_id, name) DO UPDATE
+    SET pushed_at = EXCLUDED.pushed_at, scanned_at = now(), manifests = EXCLUDED.manifests,
+        truncated = EXCLUDED.truncated
+  RETURNING id INTO _rid;
+  DELETE FROM public.usage_findings WHERE repo_id = _rid;
+  INSERT INTO public.usage_findings(repo_id, ecosystem, package, version, manifest)
+  SELECT DISTINCT ON (f->>'ecosystem', lower(f->>'package'), f->>'manifest')
+         _rid, f->>'ecosystem', lower(f->>'package'), nullif(left(f->>'version', 100), ''), f->>'manifest'
+  FROM jsonb_array_elements(_findings) f;
+  GET DIAGNOSTICS _n = ROW_COUNT;
+  UPDATE public.usage_orgs SET lease_until = greatest(lease_until, now() + interval '2 minutes') WHERE id = _org_id;
+  RETURN _n;
 END $$;
 
 
@@ -10177,6 +11476,65 @@ CREATE TABLE public.evaluation_reminder_settings (
 
 
 --
+-- Name: exit_plan_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exit_plan_events (
+    id bigint NOT NULL,
+    plan_id uuid NOT NULL,
+    item_id text NOT NULL,
+    kind text NOT NULL,
+    detail jsonb DEFAULT '{}'::jsonb NOT NULL,
+    reason text DEFAULT ''::text NOT NULL,
+    actor uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT exit_plan_events_kind_check CHECK ((kind = ANY (ARRAY['created'::text, 'reopened'::text, 'updated'::text, 'step_added'::text, 'step_updated'::text, 'step_done'::text, 'step_reopened'::text, 'step_removed'::text, 'reminder'::text])))
+);
+
+
+--
+-- Name: exit_plan_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exit_plan_events ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.exit_plan_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: exit_plan_reminder_runs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exit_plan_reminder_runs (
+    week text NOT NULL,
+    ran_at timestamp with time zone DEFAULT now() NOT NULL,
+    result jsonb DEFAULT '{}'::jsonb NOT NULL
+);
+
+
+--
+-- Name: exit_plan_steps; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.exit_plan_steps (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    plan_id uuid NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    title text NOT NULL,
+    due_date date,
+    done_at timestamp with time zone,
+    done_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT exit_plan_steps_title_check CHECK (((length(btrim(title)) >= 1) AND (length(btrim(title)) <= 200)))
+);
+
+
+--
 -- Name: external_references; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -10586,6 +11944,21 @@ CREATE TABLE public.item_comments (
 
 
 --
+-- Name: lifecycle_state; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lifecycle_state (
+    id integer NOT NULL,
+    lease_token uuid,
+    lease_until timestamp with time zone,
+    last_run_at timestamp with time zone,
+    last_result jsonb,
+    delivery_released boolean DEFAULT false NOT NULL,
+    CONSTRAINT lifecycle_state_id_check CHECK ((id = 1))
+);
+
+
+--
 -- Name: notification_outbox_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -10972,6 +12345,21 @@ CREATE TABLE public.public_holidays (
 --
 
 COMMENT ON TABLE public.public_holidays IS 'Official public holidays (non-working days) for working-day targets and monthly jobs.';
+
+
+--
+-- Name: quarterly_report_schedule; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quarterly_report_schedule (
+    id boolean DEFAULT true NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    recipients text[] DEFAULT '{}'::text[] NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    CONSTRAINT quarterly_report_schedule_id_check CHECK (id),
+    CONSTRAINT quarterly_report_schedule_recipients_check CHECK ((cardinality(recipients) <= 25))
+);
 
 
 --
@@ -11768,6 +13156,54 @@ CREATE TABLE public.technology_cybersecurity_grants (
 
 
 --
+-- Name: technology_lifecycle; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.technology_lifecycle (
+    item_id text NOT NULL,
+    eol_product text,
+    eol_cycle text,
+    package_ecosystem text,
+    package_name text,
+    release_notes_url text,
+    sources_updated_by uuid,
+    sources_updated_at timestamp with time zone,
+    eol_matched text,
+    eol_label text,
+    eol_releases jsonb DEFAULT '[]'::jsonb NOT NULL,
+    eol_checked_at timestamp with time zone,
+    eol_error text,
+    advisory_count integer,
+    advisory_more boolean DEFAULT false NOT NULL,
+    advisory_ids jsonb DEFAULT '[]'::jsonb NOT NULL,
+    advisories_checked_at timestamp with time zone,
+    advisory_error text,
+    licence text,
+    licence_version text,
+    licence_checked_at timestamp with time zone,
+    licence_error text,
+    licence_previous text,
+    licence_changed_at timestamp with time zone,
+    checked_at timestamp with time zone,
+    CONSTRAINT technology_lifecycle_advisory_count_check CHECK ((advisory_count >= 0)),
+    CONSTRAINT technology_lifecycle_advisory_error_check CHECK ((length(advisory_error) <= 60)),
+    CONSTRAINT technology_lifecycle_advisory_ids_check CHECK (((jsonb_typeof(advisory_ids) = 'array'::text) AND (jsonb_array_length(advisory_ids) <= 50))),
+    CONSTRAINT technology_lifecycle_check CHECK (((package_ecosystem IS NULL) = (package_name IS NULL))),
+    CONSTRAINT technology_lifecycle_eol_cycle_check CHECK ((eol_cycle ~ '^[A-Za-z0-9][A-Za-z0-9._+ -]{0,39}$'::text)),
+    CONSTRAINT technology_lifecycle_eol_error_check CHECK ((length(eol_error) <= 60)),
+    CONSTRAINT technology_lifecycle_eol_product_check CHECK ((eol_product ~ '^[a-z0-9][a-z0-9._+-]{0,79}$'::text)),
+    CONSTRAINT technology_lifecycle_eol_releases_check CHECK (((jsonb_typeof(eol_releases) = 'array'::text) AND (length((eol_releases)::text) <= 40000))),
+    CONSTRAINT technology_lifecycle_licence_check CHECK ((length(licence) <= 200)),
+    CONSTRAINT technology_lifecycle_licence_error_check CHECK ((length(licence_error) <= 60)),
+    CONSTRAINT technology_lifecycle_licence_previous_check CHECK ((length(licence_previous) <= 200)),
+    CONSTRAINT technology_lifecycle_licence_version_check CHECK ((length(licence_version) <= 100)),
+    CONSTRAINT technology_lifecycle_package_ecosystem_check CHECK ((package_ecosystem = ANY (ARRAY['npm'::text, 'PyPI'::text, 'Maven'::text, 'Go'::text, 'crates.io'::text, 'NuGet'::text, 'RubyGems'::text]))),
+    CONSTRAINT technology_lifecycle_package_name_check CHECK ((package_name ~ '^[A-Za-z0-9@][A-Za-z0-9@/._:+~-]{0,213}$'::text)),
+    CONSTRAINT technology_lifecycle_release_notes_url_check CHECK (((length(release_notes_url) <= 500) AND (release_notes_url ~ '^https://[^\s/@:]+\.[^\s/@:]+(/\S*)?$'::text)))
+);
+
+
+--
 -- Name: technology_review_receipts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11821,6 +13257,145 @@ CREATE TABLE public.technology_stewardship (
     CONSTRAINT technology_stewardship_migration_milestone_check CHECK ((length(migration_milestone) <= 500)),
     CONSTRAINT technology_stewardship_owner_team_check CHECK ((length(owner_team) <= 120)),
     CONSTRAINT technology_stewardship_plan_kind_check CHECK ((plan_kind = ANY (ARRAY['none'::text, 'adoption'::text, 'deprecation'::text])))
+);
+
+
+--
+-- Name: ticket_connector; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ticket_connector (
+    id smallint DEFAULT 1 NOT NULL,
+    enabled boolean DEFAULT false NOT NULL,
+    provider text,
+    jira_site text,
+    jira_project text,
+    jira_issue_type text,
+    azdo_org text,
+    azdo_project text,
+    azdo_work_item_type text,
+    events text[] DEFAULT ARRAY['committee_approved'::text, 'committee_rejected'::text, 'committee_changes_requested'::text, 'ring_hold'::text] NOT NULL,
+    test_status text DEFAULT 'untested'::text NOT NULL,
+    last_test_at timestamp with time zone,
+    last_error text,
+    delivery_released boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid,
+    CONSTRAINT ticket_connector_azdo_org_check CHECK ((azdo_org ~ '^[A-Za-z0-9](?:[A-Za-z0-9-]{0,48}[A-Za-z0-9])?$'::text)),
+    CONSTRAINT ticket_connector_azdo_project_check CHECK ((azdo_project ~ '^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$'::text)),
+    CONSTRAINT ticket_connector_azdo_work_item_type_check CHECK ((azdo_work_item_type ~ '^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}$'::text)),
+    CONSTRAINT ticket_connector_enabled_complete CHECK (((NOT enabled) OR ((test_status = 'ok'::text) AND (((provider = 'jira'::text) AND (jira_site IS NOT NULL) AND (jira_project IS NOT NULL) AND (jira_issue_type IS NOT NULL)) OR ((provider = 'azure_devops'::text) AND (azdo_org IS NOT NULL) AND (azdo_project IS NOT NULL) AND (azdo_work_item_type IS NOT NULL)))))),
+    CONSTRAINT ticket_connector_events_check CHECK ((events <@ ARRAY['committee_approved'::text, 'committee_rejected'::text, 'committee_changes_requested'::text, 'ring_hold'::text])),
+    CONSTRAINT ticket_connector_id_check CHECK ((id = 1)),
+    CONSTRAINT ticket_connector_jira_issue_type_check CHECK ((jira_issue_type ~ '^[A-Za-z0-9][A-Za-z0-9 _-]{0,59}$'::text)),
+    CONSTRAINT ticket_connector_jira_project_check CHECK ((jira_project ~ '^[A-Z][A-Z0-9_]{1,9}$'::text)),
+    CONSTRAINT ticket_connector_jira_site_check CHECK ((jira_site ~ '^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$'::text)),
+    CONSTRAINT ticket_connector_last_error_check CHECK ((char_length(last_error) <= 200)),
+    CONSTRAINT ticket_connector_provider_check CHECK ((provider = ANY (ARRAY['jira'::text, 'azure_devops'::text]))),
+    CONSTRAINT ticket_connector_test_status_check CHECK ((test_status = ANY (ARRAY['untested'::text, 'ok'::text, 'failed'::text])))
+);
+
+
+--
+-- Name: ticket_queue_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ticket_queue ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.ticket_queue_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: usage_aliases; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usage_aliases (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    item_id text,
+    ecosystem text DEFAULT 'any'::text NOT NULL,
+    alias text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT usage_aliases_alias_check CHECK ((alias ~ '^[a-z0-9@][a-z0-9@/._:+-]{0,212}\*?$'::text)),
+    CONSTRAINT usage_aliases_ecosystem_check CHECK ((ecosystem = ANY (ARRAY['any'::text, 'npm'::text, 'maven'::text, 'gradle'::text, 'pypi'::text, 'go'::text, 'docker'::text, 'nuget'::text])))
+);
+
+
+--
+-- Name: usage_findings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usage_findings (
+    repo_id bigint NOT NULL,
+    ecosystem text NOT NULL,
+    package text NOT NULL,
+    version text,
+    manifest text NOT NULL,
+    CONSTRAINT usage_findings_ecosystem_check CHECK ((ecosystem = ANY (ARRAY['npm'::text, 'maven'::text, 'gradle'::text, 'pypi'::text, 'go'::text, 'docker'::text, 'nuget'::text]))),
+    CONSTRAINT usage_findings_manifest_check CHECK (((length(manifest) >= 1) AND (length(manifest) <= 300))),
+    CONSTRAINT usage_findings_package_check CHECK (((length(package) >= 1) AND (length(package) <= 214))),
+    CONSTRAINT usage_findings_version_check CHECK ((length(version) <= 100))
+);
+
+
+--
+-- Name: usage_orgs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usage_orgs (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    org text NOT NULL,
+    token_secret text DEFAULT 'USAGE_GITHUB_TOKEN'::text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_scan_at timestamp with time zone,
+    last_attempt_at timestamp with time zone,
+    last_status text,
+    last_error text,
+    scan_requested boolean DEFAULT false NOT NULL,
+    lease_token uuid,
+    lease_until timestamp with time zone,
+    CONSTRAINT usage_orgs_last_error_check CHECK ((length(last_error) <= 200)),
+    CONSTRAINT usage_orgs_last_status_check CHECK ((last_status = ANY (ARRAY['complete'::text, 'partial'::text, 'failed'::text]))),
+    CONSTRAINT usage_orgs_org_check CHECK ((org ~ '^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$'::text)),
+    CONSTRAINT usage_orgs_token_secret_check CHECK ((token_secret ~ '^USAGE_GITHUB_TOKEN(_[A-Z0-9]{1,32})?$'::text))
+);
+
+
+--
+-- Name: usage_repos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usage_repos (
+    id bigint NOT NULL,
+    org_id uuid NOT NULL,
+    name text NOT NULL,
+    pushed_at timestamp with time zone,
+    scanned_at timestamp with time zone DEFAULT now() NOT NULL,
+    manifests integer DEFAULT 0 NOT NULL,
+    truncated boolean DEFAULT false NOT NULL,
+    CONSTRAINT usage_repos_manifests_check CHECK ((manifests >= 0)),
+    CONSTRAINT usage_repos_name_check CHECK ((name ~ '^[A-Za-z0-9_.-]{1,100}$'::text))
+);
+
+
+--
+-- Name: usage_repos_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usage_repos ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.usage_repos_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -12241,6 +13816,46 @@ ALTER TABLE ONLY public.evaluation_reminder_settings
 
 
 --
+-- Name: exit_plan_events exit_plan_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plan_events
+    ADD CONSTRAINT exit_plan_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exit_plan_reminder_runs exit_plan_reminder_runs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plan_reminder_runs
+    ADD CONSTRAINT exit_plan_reminder_runs_pkey PRIMARY KEY (week);
+
+
+--
+-- Name: exit_plan_steps exit_plan_steps_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plan_steps
+    ADD CONSTRAINT exit_plan_steps_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: exit_plans exit_plans_item_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plans
+    ADD CONSTRAINT exit_plans_item_id_key UNIQUE (item_id);
+
+
+--
+-- Name: exit_plans exit_plans_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plans
+    ADD CONSTRAINT exit_plans_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: external_references external_references_item_id_provider_url_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12425,6 +14040,14 @@ ALTER TABLE ONLY public.item_comments
 
 
 --
+-- Name: lifecycle_state lifecycle_state_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lifecycle_state
+    ADD CONSTRAINT lifecycle_state_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: notification_outbox notification_outbox_event_key_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -12606,6 +14229,14 @@ ALTER TABLE ONLY public.perm_user_technologies
 
 ALTER TABLE ONLY public.public_holidays
     ADD CONSTRAINT public_holidays_pkey PRIMARY KEY (day);
+
+
+--
+-- Name: quarterly_report_schedule quarterly_report_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quarterly_report_schedule
+    ADD CONSTRAINT quarterly_report_schedule_pkey PRIMARY KEY (id);
 
 
 --
@@ -12993,6 +14624,14 @@ ALTER TABLE ONLY public.technology_cybersecurity_grants
 
 
 --
+-- Name: technology_lifecycle technology_lifecycle_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.technology_lifecycle
+    ADD CONSTRAINT technology_lifecycle_pkey PRIMARY KEY (item_id);
+
+
+--
 -- Name: technology_requests technology_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13014,6 +14653,78 @@ ALTER TABLE ONLY public.technology_review_receipts
 
 ALTER TABLE ONLY public.technology_stewardship
     ADD CONSTRAINT technology_stewardship_pkey PRIMARY KEY (item_id);
+
+
+--
+-- Name: ticket_connector ticket_connector_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_connector
+    ADD CONSTRAINT ticket_connector_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ticket_queue ticket_queue_once; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_queue
+    ADD CONSTRAINT ticket_queue_once UNIQUE (event, source_ref);
+
+
+--
+-- Name: ticket_queue ticket_queue_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ticket_queue
+    ADD CONSTRAINT ticket_queue_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: usage_aliases usage_aliases_ecosystem_alias_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_aliases
+    ADD CONSTRAINT usage_aliases_ecosystem_alias_key UNIQUE (ecosystem, alias);
+
+
+--
+-- Name: usage_aliases usage_aliases_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_aliases
+    ADD CONSTRAINT usage_aliases_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: usage_findings usage_findings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_findings
+    ADD CONSTRAINT usage_findings_pkey PRIMARY KEY (repo_id, ecosystem, package, manifest);
+
+
+--
+-- Name: usage_orgs usage_orgs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_orgs
+    ADD CONSTRAINT usage_orgs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: usage_repos usage_repos_org_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_repos
+    ADD CONSTRAINT usage_repos_org_id_name_key UNIQUE (org_id, name);
+
+
+--
+-- Name: usage_repos usage_repos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_repos
+    ADD CONSTRAINT usage_repos_pkey PRIMARY KEY (id);
 
 
 --
@@ -13196,6 +14907,20 @@ CREATE INDEX assistant_logs_created_idx ON public.assistant_logs USING btree (cr
 --
 
 CREATE INDEX dependency_advisories_last_report_id_fk_idx ON public.dependency_advisories USING btree (last_report_id);
+
+
+--
+-- Name: exit_plan_events_plan; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exit_plan_events_plan ON public.exit_plan_events USING btree (plan_id, id DESC);
+
+
+--
+-- Name: exit_plan_steps_plan; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX exit_plan_steps_plan ON public.exit_plan_steps USING btree (plan_id, "position");
 
 
 --
@@ -13563,6 +15288,34 @@ CREATE INDEX technology_requests_status ON public.technology_requests USING btre
 
 
 --
+-- Name: ticket_queue_due; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ticket_queue_due ON public.ticket_queue USING btree (id) WHERE (status = ANY (ARRAY['pending'::text, 'failed'::text]));
+
+
+--
+-- Name: ticket_queue_item; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ticket_queue_item ON public.ticket_queue USING btree (item_id) WHERE (item_id IS NOT NULL);
+
+
+--
+-- Name: usage_findings_package_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX usage_findings_package_idx ON public.usage_findings USING btree (ecosystem, package);
+
+
+--
+-- Name: usage_orgs_org_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX usage_orgs_org_key ON public.usage_orgs USING btree (lower(org));
+
+
+--
 -- Name: user_roles_one_role_per_user; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -13616,6 +15369,20 @@ CREATE TRIGGER assessment_review_limit BEFORE INSERT OR UPDATE ON public.tech_as
 --
 
 CREATE TRIGGER evaluation_reminder_runs_webhook AFTER INSERT ON public.evaluation_reminder_runs FOR EACH ROW EXECUTE FUNCTION public.webhook_evaluation_enqueue();
+
+
+--
+-- Name: exit_plan_events exit_plan_events_append_only; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER exit_plan_events_append_only BEFORE DELETE OR UPDATE ON public.exit_plan_events FOR EACH ROW EXECUTE FUNCTION public.review_events_append_only();
+
+
+--
+-- Name: exit_plan_events exit_plan_events_no_truncate; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER exit_plan_events_no_truncate BEFORE TRUNCATE ON public.exit_plan_events FOR EACH STATEMENT EXECUTE FUNCTION public.review_events_append_only();
 
 
 --
@@ -13899,6 +15666,13 @@ CREATE TRIGGER radar_items_team_hold_notify AFTER UPDATE OF data ON public.radar
 
 
 --
+-- Name: radar_items radar_items_zz_exit_plan_on_hold; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER radar_items_zz_exit_plan_on_hold AFTER INSERT OR UPDATE OF data ON public.radar_items FOR EACH ROW EXECUTE FUNCTION public.radar_items_exit_plan_on_hold();
+
+
+--
 -- Name: radar_publication_items radar_publication_items_immutable; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -14130,6 +15904,20 @@ CREATE TRIGGER technology_review_limit BEFORE INSERT OR UPDATE ON public.technol
 
 
 --
+-- Name: gov_decisions ticket_on_gov_decision; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ticket_on_gov_decision AFTER INSERT ON public.gov_decisions FOR EACH ROW EXECUTE FUNCTION public.ticket_on_gov_decision();
+
+
+--
+-- Name: radar_change_events ticket_on_ring_hold; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ticket_on_ring_hold AFTER INSERT ON public.radar_change_events FOR EACH ROW EXECUTE FUNCTION public.ticket_on_ring_hold();
+
+
+--
 -- Name: user_roles user_roles_audit; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -14188,6 +15976,14 @@ ALTER TABLE ONLY public.ai_suggestion_requests
 
 ALTER TABLE ONLY public.dependency_advisories
     ADD CONSTRAINT dependency_advisories_last_report_id_fkey FOREIGN KEY (last_report_id) REFERENCES public.dependency_scan_reports(id);
+
+
+--
+-- Name: exit_plan_steps exit_plan_steps_plan_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.exit_plan_steps
+    ADD CONSTRAINT exit_plan_steps_plan_id_fkey FOREIGN KEY (plan_id) REFERENCES public.exit_plans(id) ON DELETE CASCADE;
 
 
 --
@@ -14556,6 +16352,38 @@ ALTER TABLE ONLY public.tech_assessment_scores
 
 ALTER TABLE ONLY public.tech_assessments
     ADD CONSTRAINT tech_assessments_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.radar_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: technology_lifecycle technology_lifecycle_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.technology_lifecycle
+    ADD CONSTRAINT technology_lifecycle_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.radar_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: usage_aliases usage_aliases_item_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_aliases
+    ADD CONSTRAINT usage_aliases_item_id_fkey FOREIGN KEY (item_id) REFERENCES public.radar_items(id) ON DELETE CASCADE;
+
+
+--
+-- Name: usage_findings usage_findings_repo_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_findings
+    ADD CONSTRAINT usage_findings_repo_id_fkey FOREIGN KEY (repo_id) REFERENCES public.usage_repos(id) ON DELETE CASCADE;
+
+
+--
+-- Name: usage_repos usage_repos_org_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usage_repos
+    ADD CONSTRAINT usage_repos_org_id_fkey FOREIGN KEY (org_id) REFERENCES public.usage_orgs(id) ON DELETE CASCADE;
 
 
 --
@@ -15275,6 +17103,51 @@ CREATE POLICY evaluation_settings_admin ON public.evaluation_reminder_settings F
 
 
 --
+-- Name: exit_plan_events; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exit_plan_events ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: exit_plan_events exit_plan_events_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY exit_plan_events_read ON public.exit_plan_events FOR SELECT TO authenticated USING ((public.is_role_holder(( SELECT auth.uid() AS uid)) AND public.feature_allowed('exit_plan_tracking'::text, ( SELECT auth.uid() AS uid))));
+
+
+--
+-- Name: exit_plan_reminder_runs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exit_plan_reminder_runs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: exit_plan_steps; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exit_plan_steps ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: exit_plan_steps exit_plan_steps_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY exit_plan_steps_read ON public.exit_plan_steps FOR SELECT TO authenticated USING ((public.is_role_holder(( SELECT auth.uid() AS uid)) AND public.feature_allowed('exit_plan_tracking'::text, ( SELECT auth.uid() AS uid))));
+
+
+--
+-- Name: exit_plans; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.exit_plans ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: exit_plans exit_plans_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY exit_plans_read ON public.exit_plans FOR SELECT TO authenticated USING ((public.is_role_holder(( SELECT auth.uid() AS uid)) AND public.feature_allowed('exit_plan_tracking'::text, ( SELECT auth.uid() AS uid))));
+
+
+--
 -- Name: external_references; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15605,6 +17478,12 @@ CREATE POLICY item_comments_read ON public.item_comments FOR SELECT TO authentic
 
 
 --
+-- Name: lifecycle_state; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.lifecycle_state ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: notification_outbox; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -15782,6 +17661,12 @@ ALTER TABLE public.perm_user_technologies ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.public_holidays ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: quarterly_report_schedule; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.quarterly_report_schedule ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: radar_analytics_salt; Type: ROW SECURITY; Schema: public; Owner: -
@@ -16096,6 +17981,21 @@ ALTER TABLE public.technology_access_state ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.technology_cybersecurity_grants ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: technology_lifecycle; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.technology_lifecycle ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: technology_lifecycle technology_lifecycle_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY technology_lifecycle_read ON public.technology_lifecycle FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_roles r
+  WHERE (r.user_id = ( SELECT auth.uid() AS uid)))));
+
+
+--
 -- Name: technology_requests; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -16112,6 +18012,56 @@ ALTER TABLE public.technology_review_receipts ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.technology_stewardship ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ticket_connector; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ticket_connector ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ticket_connector ticket_connector_admin_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY ticket_connector_admin_read ON public.ticket_connector FOR SELECT TO authenticated USING (public.is_active_admin(( SELECT auth.uid() AS uid)));
+
+
+--
+-- Name: ticket_queue; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ticket_queue ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ticket_queue ticket_queue_admin_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY ticket_queue_admin_read ON public.ticket_queue FOR SELECT TO authenticated USING (public.is_active_admin(( SELECT auth.uid() AS uid)));
+
+
+--
+-- Name: usage_aliases; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usage_aliases ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: usage_findings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usage_findings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: usage_orgs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usage_orgs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: usage_repos; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usage_repos ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: user_follow_scopes; Type: ROW SECURITY; Schema: public; Owner: -
@@ -16859,6 +18809,99 @@ GRANT ALL ON FUNCTION public.evaluation_reminder_run() TO service_role;
 REVOKE ALL ON FUNCTION public.evaluation_reminder_save(_days integer, _reason text) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.evaluation_reminder_save(_days integer, _reason text) TO service_role;
 GRANT ALL ON FUNCTION public.evaluation_reminder_save(_days integer, _reason text) TO authenticated;
+
+
+--
+-- Name: TABLE exit_plans; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.exit_plans TO authenticated;
+GRANT ALL ON TABLE public.exit_plans TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_can_edit(_uid uuid, _plan public.exit_plans); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_can_edit(_uid uuid, _plan public.exit_plans) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_can_edit(_uid uuid, _plan public.exit_plans) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_get(_item text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_get(_item text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_get(_item text) TO authenticated;
+GRANT ALL ON FUNCTION public.exit_plan_get(_item text) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_open(_item text, _reason text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_open(_item text, _reason text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_open(_item text, _reason text) TO authenticated;
+GRANT ALL ON FUNCTION public.exit_plan_open(_item text, _reason text) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_open_internal(_item text, _actor uuid, _reason text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_open_internal(_item text, _actor uuid, _reason text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_open_internal(_item text, _actor uuid, _reason text) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_reminder_plan(_today date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_reminder_plan(_today date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_reminder_plan(_today date) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_reminder_preview(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_reminder_preview() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_reminder_preview() TO authenticated;
+GRANT ALL ON FUNCTION public.exit_plan_reminder_preview() TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_reminder_run(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_reminder_run() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_reminder_run() TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_require(_uid uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_require(_uid uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_require(_uid uuid) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_save(_plan uuid, _p jsonb, _expected_revision integer, _reason text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_save(_plan uuid, _p jsonb, _expected_revision integer, _reason text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_save(_plan uuid, _p jsonb, _expected_revision integer, _reason text) TO authenticated;
+GRANT ALL ON FUNCTION public.exit_plan_save(_plan uuid, _p jsonb, _expected_revision integer, _reason text) TO service_role;
+
+
+--
+-- Name: FUNCTION exit_plan_step_save(_plan uuid, _step uuid, _p jsonb, _expected_revision integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.exit_plan_step_save(_plan uuid, _step uuid, _p jsonb, _expected_revision integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.exit_plan_step_save(_plan uuid, _step uuid, _p jsonb, _expected_revision integer) TO authenticated;
+GRANT ALL ON FUNCTION public.exit_plan_step_save(_plan uuid, _step uuid, _p jsonb, _expected_revision integer) TO service_role;
 
 
 --
@@ -17633,6 +19676,62 @@ GRANT ALL ON FUNCTION public.item_comment_unhide(_id uuid) TO authenticated;
 
 
 --
+-- Name: FUNCTION lifecycle_can_edit(_item text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_can_edit(_item text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_can_edit(_item text) TO authenticated;
+
+
+--
+-- Name: FUNCTION lifecycle_claim(_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_claim(_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_claim(_limit integer) TO service_role;
+
+
+--
+-- Name: FUNCTION lifecycle_eol_plan(_today date); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_eol_plan(_today date) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_eol_plan(_today date) TO service_role;
+
+
+--
+-- Name: FUNCTION lifecycle_finish(_token uuid, _result jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_finish(_token uuid, _result jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_finish(_token uuid, _result jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION lifecycle_may_edit(_uid uuid, _item text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_may_edit(_uid uuid, _item text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_may_edit(_uid uuid, _item text) TO service_role;
+
+
+--
+-- Name: FUNCTION lifecycle_record(_token uuid, _item text, _facts jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_record(_token uuid, _item text, _facts jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_record(_token uuid, _item text, _facts jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION lifecycle_set_sources(_item text, _eol_product text, _eol_cycle text, _ecosystem text, _package text, _release_notes text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_set_sources(_item text, _eol_product text, _eol_cycle text, _ecosystem text, _package text, _release_notes text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_set_sources(_item text, _eol_product text, _eol_cycle text, _ecosystem text, _package text, _release_notes text) TO authenticated;
+
+
+--
 -- Name: FUNCTION log_client_signin(); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18181,6 +20280,32 @@ GRANT ALL ON FUNCTION public.public_holiday_save(_day date, _name text) TO servi
 
 
 --
+-- Name: FUNCTION quarterly_report_schedule_get(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.quarterly_report_schedule_get() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.quarterly_report_schedule_get() TO authenticated;
+GRANT ALL ON FUNCTION public.quarterly_report_schedule_get() TO service_role;
+
+
+--
+-- Name: FUNCTION quarterly_report_schedule_recipients(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.quarterly_report_schedule_recipients() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.quarterly_report_schedule_recipients() TO service_role;
+
+
+--
+-- Name: FUNCTION quarterly_report_schedule_save(_enabled boolean, _recipients text[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.quarterly_report_schedule_save(_enabled boolean, _recipients text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.quarterly_report_schedule_save(_enabled boolean, _recipients text[]) TO authenticated;
+GRANT ALL ON FUNCTION public.quarterly_report_schedule_save(_enabled boolean, _recipients text[]) TO service_role;
+
+
+--
 -- Name: FUNCTION r11_may_inspect(_target uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18270,6 +20395,13 @@ REVOKE ALL ON FUNCTION public.radar_items_adopt_gate() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION public.radar_items_bump_revision() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.radar_items_bump_revision() TO service_role;
+
+
+--
+-- Name: FUNCTION radar_items_exit_plan_on_hold(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.radar_items_exit_plan_on_hold() FROM PUBLIC;
 
 
 --
@@ -19318,6 +21450,103 @@ GRANT ALL ON FUNCTION public.technology_validate_review(_item text, _date date, 
 
 
 --
+-- Name: TABLE ticket_queue; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.ticket_queue TO authenticated;
+GRANT ALL ON TABLE public.ticket_queue TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_claim_batch(_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_claim_batch(_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_claim_batch(_limit integer) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_connector_save(_p jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_connector_save(_p jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_connector_save(_p jsonb) TO authenticated;
+GRANT ALL ON FUNCTION public.ticket_connector_save(_p jsonb) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_connector_test_result(_actor uuid, _ok boolean, _error text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_connector_test_result(_actor uuid, _ok boolean, _error text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_connector_test_result(_actor uuid, _ok boolean, _error text) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_discard(_id bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_discard(_id bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_discard(_id bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.ticket_discard(_id bigint) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_on_gov_decision(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_on_gov_decision() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION ticket_on_ring_hold(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_on_ring_hold() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION ticket_record_result(_id bigint, _ok boolean, _error text, _key text, _url text, _status text, _retry_seconds integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_record_result(_id bigint, _ok boolean, _error text, _key text, _url text, _status text, _retry_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_record_result(_id bigint, _ok boolean, _error text, _key text, _url text, _status text, _retry_seconds integer) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_retry(_id bigint); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_retry(_id bigint) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_retry(_id bigint) TO authenticated;
+GRANT ALL ON FUNCTION public.ticket_retry(_id bigint) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_set_status(_id bigint, _status text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_set_status(_id bigint, _status text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_set_status(_id bigint, _status text) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_status_due(_limit integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_status_due(_limit integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_status_due(_limit integer) TO service_role;
+
+
+--
+-- Name: FUNCTION ticket_wants(_event text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ticket_wants(_event text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ticket_wants(_event text) TO service_role;
+
+
+--
 -- Name: FUNCTION unmet_search_dismiss(_query text, _reason text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -19342,6 +21571,102 @@ GRANT ALL ON FUNCTION public.unmet_search_restore(_query text) TO authenticated;
 REVOKE ALL ON FUNCTION public.unmet_searches_report(_days integer, _show_all boolean, _include_dismissed boolean) FROM PUBLIC;
 GRANT ALL ON FUNCTION public.unmet_searches_report(_days integer, _show_all boolean, _include_dismissed boolean) TO service_role;
 GRANT ALL ON FUNCTION public.unmet_searches_report(_days integer, _show_all boolean, _include_dismissed boolean) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_alias_remove(_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_alias_remove(_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_alias_remove(_id uuid) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_alias_save(_item_id text, _ecosystem text, _alias text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_alias_save(_item_id text, _ecosystem text, _alias text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_alias_save(_item_id text, _ecosystem text, _alias text) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_lease_check(_org_id uuid, _lease uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_lease_check(_org_id uuid, _lease uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_lease_check(_org_id uuid, _lease uuid) TO service_role;
+
+
+--
+-- Name: FUNCTION usage_norm(_s text); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_norm(_s text) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_norm(_s text) TO service_role;
+
+
+--
+-- Name: FUNCTION usage_org_remove(_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_org_remove(_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_org_remove(_id uuid) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_org_save(_org text, _token_secret text, _enabled boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_org_save(_org text, _token_secret text, _enabled boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_org_save(_org text, _token_secret text, _enabled boolean) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_report(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_report() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_report() TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_require(_admin boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_require(_admin boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_require(_admin boolean) TO service_role;
+
+
+--
+-- Name: FUNCTION usage_scan_claim(_lease_seconds integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_scan_claim(_lease_seconds integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_scan_claim(_lease_seconds integer) TO service_role;
+
+
+--
+-- Name: FUNCTION usage_scan_finish(_org_id uuid, _lease uuid, _status text, _error text, _seen text[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_scan_finish(_org_id uuid, _lease uuid, _status text, _error text, _seen text[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_scan_finish(_org_id uuid, _lease uuid, _status text, _error text, _seen text[]) TO service_role;
+
+
+--
+-- Name: FUNCTION usage_scan_request(_id uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_scan_request(_id uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_scan_request(_id uuid) TO authenticated;
+
+
+--
+-- Name: FUNCTION usage_scan_store_repo(_org_id uuid, _lease uuid, _repo jsonb, _findings jsonb); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.usage_scan_store_repo(_org_id uuid, _lease uuid, _repo jsonb, _findings jsonb) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.usage_scan_store_repo(_org_id uuid, _lease uuid, _repo jsonb, _findings jsonb) TO service_role;
 
 
 --
@@ -19672,6 +21997,29 @@ GRANT ALL ON TABLE public.evaluation_reminder_settings TO service_role;
 
 
 --
+-- Name: TABLE exit_plan_events; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.exit_plan_events TO authenticated;
+GRANT ALL ON TABLE public.exit_plan_events TO service_role;
+
+
+--
+-- Name: TABLE exit_plan_reminder_runs; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.exit_plan_reminder_runs TO service_role;
+
+
+--
+-- Name: TABLE exit_plan_steps; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.exit_plan_steps TO authenticated;
+GRANT ALL ON TABLE public.exit_plan_steps TO service_role;
+
+
+--
 -- Name: TABLE external_references; Type: ACL; Schema: public; Owner: -
 --
 
@@ -19864,6 +22212,13 @@ GRANT ALL ON TABLE public.item_comments TO service_role;
 
 
 --
+-- Name: TABLE lifecycle_state; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.lifecycle_state TO service_role;
+
+
+--
 -- Name: SEQUENCE notification_outbox_id_seq; Type: ACL; Schema: public; Owner: -
 --
 
@@ -20032,6 +22387,13 @@ GRANT ALL ON TABLE public.perm_user_technologies TO service_role;
 --
 
 GRANT ALL ON TABLE public.public_holidays TO service_role;
+
+
+--
+-- Name: TABLE quarterly_report_schedule; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.quarterly_report_schedule TO service_role;
 
 
 --
@@ -20457,6 +22819,14 @@ GRANT ALL ON TABLE public.technology_cybersecurity_grants TO service_role;
 
 
 --
+-- Name: TABLE technology_lifecycle; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.technology_lifecycle TO authenticated;
+GRANT ALL ON TABLE public.technology_lifecycle TO service_role;
+
+
+--
 -- Name: TABLE technology_review_receipts; Type: ACL; Schema: public; Owner: -
 --
 
@@ -20476,6 +22846,42 @@ GRANT ALL ON SEQUENCE public.technology_review_receipts_id_seq TO service_role;
 
 GRANT SELECT ON TABLE public.technology_stewardship TO authenticated;
 GRANT ALL ON TABLE public.technology_stewardship TO service_role;
+
+
+--
+-- Name: TABLE ticket_connector; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.ticket_connector TO authenticated;
+GRANT ALL ON TABLE public.ticket_connector TO service_role;
+
+
+--
+-- Name: TABLE usage_aliases; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.usage_aliases TO service_role;
+
+
+--
+-- Name: TABLE usage_findings; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.usage_findings TO service_role;
+
+
+--
+-- Name: TABLE usage_orgs; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.usage_orgs TO service_role;
+
+
+--
+-- Name: TABLE usage_repos; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.usage_repos TO service_role;
 
 
 --

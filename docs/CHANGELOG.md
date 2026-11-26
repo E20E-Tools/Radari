@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — Current-schema snapshot refreshed to 0155
+
+- `supabase/tests/schema-current.sql` and `reference-data.sql` regenerated (PostgreSQL 17.12) from the previous snapshot plus migrations 0147–0155, so `test:db:current` now runs on the schema the hosted database has.
+- The 0149–0152 rehearsals detect the installed tables and re-run only their migration's INSERTs (switches and settings rows) to reach the installed-off starting state; on an older snapshot they still apply the whole migration.
+- `feature-controls.db.test.ts`: `SNAPSHOT_MIGRATION` raised to 155.
+
 ## 2026-11-26 — Test maintenance
 
 - The three tests that read every source file (`no-direct-radar-writes`, `archy-viewer-bundle`, the route-owner check in `features.test.ts`) get a 60 s timeout instead of the 5 s default, so a busy machine no longer fails them.
