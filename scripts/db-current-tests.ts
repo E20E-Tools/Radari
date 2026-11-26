@@ -17,6 +17,9 @@ export const CURRENT_TESTS = [
   "src/lib/admin-action-approval.db.test.ts",
   "src/lib/identity-concurrency.db.test.ts",
   "src/lib/identity-account-flow.db.test.ts",
+  // Staged committee service grants (supabase/pending/perm_committee_services.sql) need today's
+  // governance functions, which the older snapshot lacks.
+  "src/lib/perm-committee-services.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).

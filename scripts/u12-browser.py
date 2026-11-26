@@ -196,6 +196,16 @@ async def main():
                 return
             if parsed.netloc != APP_HOST or path.startswith('/api/') or path.startswith('/_serverFn/'):
                 blocked.append(path)
+                # The Users page's admin queues read list server functions; with no server in this
+                # fixture they answer "nothing pending" in the server-function shape ({"result": ...}).
+                if path.startswith('/_serverFn/'):
+                    try:
+                        fn = json.loads(base64.urlsafe_b64decode(path.split('/_serverFn/')[1] + '===').decode()).get('export', '')
+                    except (ValueError, UnicodeDecodeError):
+                        fn = ''
+                    if fn.split('_')[0] in ('listCredentialRequests', 'listAdminActions'):
+                        await route.fulfill(json={'result': []}, status=200)
+                        return
                 await route.fulfill(json={}, status=200)
                 return
             # Only localhost documents and source/static assets reach the running app.
@@ -452,7 +462,7 @@ async def main():
         conflict_form = page.get_by_role('dialog')
         await conflict_form.get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 retained concurrent draft')
         other_context = await browser.new_context(viewport={'width': 1280, 'height': 1800})
-        other_context.set_default_timeout(10000)
+        other_context.set_default_timeout(COLD_LOAD_MS)  # its first dialog opens on a cold page
         await other_context.route_web_socket('**/*', lambda ws: ws.close())
         await other_context.route('**/*', lambda route: intercept(route, actor=OTHER))
         other_page = await other_context.new_page()

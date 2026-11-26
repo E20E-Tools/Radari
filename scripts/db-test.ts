@@ -23,7 +23,7 @@ const SEPARATE_REHEARSALS =
 // shared baseline must not carry (0091) or drive a stateful browser fixture. The default run
 // gives each one a fresh database so suites never share state or setup.
 const OWN_DATABASE =
-  /(?:review-date-sync|evaluation-reminder|batch-e-insights|insights-browser|batch-f-requests-teams|batch-f-browser|batch-g-committee|batch-g-part2|batch-g-part3|batch-g3-browser|batch-g-browser|batch-g2-browser|adoption-browser|design-theme-public|design-theme-save-browser|login-style-public|arabic-enabled-public|review-batch3-browser|home-layout(?:-browser|-visual-font)?|about-app|editor-acceptance|review-1117-hardening|improvement-batch1|history-date-parsing|english-only-browser|version-notice-browser)\.db\.test\.ts$/;
+  /(?:review-date-sync|evaluation-reminder|batch-e-insights|insights-browser|batch-f-requests-teams|batch-f-browser|batch-g-committee|batch-g-part2|batch-g-part3|batch-g3-browser|batch-g-browser|batch-g2-browser|adoption-browser|design-theme-public|design-theme-save-browser|login-style-public|arabic-enabled-public|review-batch3-browser|home-layout(?:-browser|-visual-font)?|about-app|editor-acceptance|review-1117-hardening|improvement-batch1|history-date-parsing|english-only-browser|version-notice-browser|review-followup-browser)\.db\.test\.ts$/;
 
 if (Bun.argv.length <= 2) {
   const all = [...new Bun.Glob("src/lib/*.db.test.ts").scanSync(root)].sort();
@@ -32,7 +32,46 @@ if (Bun.argv.length <= 2) {
   const shared = all.filter(
     (f) => !SEPARATE_REHEARSALS.test(f) && !OWN_DATABASE.test(f) && !current.has(f),
   );
-  const runs = [shared, ...all.filter((f) => OWN_DATABASE.test(f)).map((f) => [f])];
+  const allRuns = [shared, ...all.filter((f) => OWN_DATABASE.test(f)).map((f) => [f])];
+  // CI splits the default run across jobs with RADAR_DB_SHARD=<index>/<count> (1-based). Runs are
+  // placed longest first on the least-loaded shard, using rough CI minutes (unlisted runs count 1),
+  // so every run lands in exactly one shard and the slow browser runs never share one. Unset means
+  // every run, as before.
+  const shardSpec = process.env["RADAR_DB_SHARD"];
+  const shardMatch = shardSpec ? /^(\d+)\/(\d+)$/.exec(shardSpec) : null;
+  if (shardSpec && (!shardMatch || +shardMatch[1] < 1 || +shardMatch[1] > +shardMatch[2])) {
+    console.error(`RADAR_DB_SHARD must look like 1/3, got "${shardSpec}"`);
+    process.exit(1);
+  }
+  const ciMinutes: Record<string, number> = {
+    "src/lib/home-layout-visual-font.db.test.ts": 20,
+    "src/lib/design-theme-save-browser.db.test.ts": 9,
+    "src/lib/editor-acceptance.db.test.ts": 7,
+    "src/lib/home-layout-browser.db.test.ts": 5,
+    "src/lib/review-followup-browser.db.test.ts": 3,
+    "src/lib/review-batch3-browser.db.test.ts": 3,
+    "src/lib/insights-browser.db.test.ts": 2,
+    "src/lib/version-notice-browser.db.test.ts": 2,
+    "src/lib/adoption-browser.db.test.ts": 2,
+    "src/lib/batch-f-browser.db.test.ts": 2,
+  };
+  const weight = (run: string[]) =>
+    run.length === 1 ? (ciMinutes[run[0].replaceAll("\\", "/")] ?? 1) : 2;
+  let runs = allRuns;
+  if (shardMatch) {
+    const load = Array.from({ length: +shardMatch[2] }, () => 0);
+    const order = allRuns
+      .map((run, i) => ({ run, i }))
+      .sort((a, b) => weight(b.run) - weight(a.run));
+    const mine = new Set<number>();
+    for (const { run, i } of order) {
+      const target = load.indexOf(Math.min(...load));
+      load[target] += weight(run);
+      if (target === +shardMatch[1] - 1) mine.add(i);
+    }
+    runs = allRuns.filter((_, i) => mine.has(i));
+  }
+  if (shardMatch) console.log(`(shard ${shardSpec}: ${runs.length} of ${allRuns.length} runs)`);
   const failed: string[] = [];
   for (const run of runs) {
     console.log(

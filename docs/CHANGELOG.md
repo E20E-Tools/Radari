@@ -6,6 +6,13 @@
 - Same rules as the other AI tools: `ai-architecture.functions.ts` → `runTool` → `runJsonAi` (account check, scope guard on typed text, daily limit, one settled usage row), rate keys `ai:<name>`, caller-session reads only, unstored replies. Impact, duplicate and owner results return their recorded facts even when the provider fails; the duplicate and owner assistants make no AI call when nothing matches. Owner suggestion sends the model anonymous "Candidate N" counts, never account ids or emails.
 - Staged in `supabase/pending/ai_architecture_assistants.sql` (registry and flag rows only, installed off); rehearsed on disposable PostgreSQL 17 by `ai-architecture-assistants.db.test.ts`. `feature-controls.db.test.ts` now expects staged keys only once their registry rows exist. Not applied to hosted.
 
+## 2026-11-26 — CI isolated suites get their Python dependencies
+
+- The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).
+- `perm-committee-services.db.test.ts` moved to `CURRENT_TESTS`: it rehearses `supabase/pending/perm_committee_services.sql`, which needs today's governance functions (`gov_self_or_staff`) that the older `test:db` snapshot lacks. Nothing applied to the hosted database.
+- The default `test:db` run exceeded the 12-minute step limit, so CI splits it into `permissions-1`…`permissions-5` with `RADAR_DB_SHARD=<i>/<n>`, placing runs longest first by rough CI minutes (unset runs everything, as before). Permission shards get a 26-minute step limit because `home-layout-visual-font` allows 25 minutes.
+- Harness fixes uncovered once the browser scripts ran: `review-followup-browser` now gets its own database (its E2E fixtures seeded every `feature_flags` row into the shared baseline and broke `features.db.test.ts`), and the U12 stand-in answers `listCredentialRequests` / `listAdminActions` with an empty list instead of `{}` (the Users page crashed in `PendingCredentialsSection`, so the warm-up never settled).
+
 ## 2026-11-26 — Self-hosted web fonts
 
 - All ten theme and home-builder fonts are served by the site from `public/fonts/` (latin and latin-ext subsets, variable weights where available, OFL licenses in `public/fonts/licenses/`); nothing is requested from Google Fonts. Generated from the `@fontsource` packages by `bun scripts/build-fonts.ts`.
