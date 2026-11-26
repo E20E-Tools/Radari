@@ -117,6 +117,13 @@ const tables: Record<string, unknown[]> = {
   ],
   adopt_security_reviews: [],
   review_events: [],
+  technology_lifecycle: [
+    {
+      release_notes_url: "https://docs.example.com/k8s/releases",
+      eol_cycle: "1.31",
+      licence: "Apache-2.0",
+    },
+  ],
 };
 
 function builder(table: string) {
@@ -347,6 +354,14 @@ const SCHEMA_REPLY: Record<string, string> = {
       },
     ],
   }),
+  release_notes: JSON.stringify({
+    covers: "1.31",
+    breaking: ["Removed the old API."],
+    licence: [],
+    security: ["Fixed one advisory."],
+    actions: [],
+    summary: "One breaking change.",
+  }),
   impact: JSON.stringify({
     summary: "Small.",
     affected: [],
@@ -431,6 +446,7 @@ const mods = {
   tools: await import("./ai-tools.functions"),
   work: await import("./ai-work.functions"),
   docs: await import("./ai-docs.functions"),
+  release: await import("./ai-release-notes.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -739,6 +755,14 @@ const ENTRIES: Entry[] = [
     model: "configured",
   },
   {
+    name: "aiReleaseNotes",
+    fn: mods.release.aiReleaseNotes as never,
+    feature: "ai_release_notes",
+    guards: ["ai_release_notes"],
+    data: { requestId: rid, itemId: "t1" },
+    model: "configured",
+  },
+  {
     name: "runMonthlyReviewNow",
     fn: mods.insights.runMonthlyReviewNow as never,
     feature: "ai_monthly_review",
@@ -918,6 +942,21 @@ describe("work helpers refuse people without the right role, before any AI spend
     expect(begins()).toEqual([]);
     expect(S.fetched).toEqual([]);
   });
+});
+
+test("release-notes summary refuses people who may not edit the technology, before any AI spend", async () => {
+  S.denied.add("lifecycle_can_edit");
+  const r = (await invoke(mods.release.aiReleaseNotes as never, {
+    requestId: rid,
+    itemId: "t1",
+  })) as {
+    ok: boolean;
+    error?: string;
+  };
+  expect(r.ok).toBe(false);
+  expect(r.error).toContain("owner, its section editors and admins");
+  expect(begins()).toEqual([]);
+  expect(S.fetched).toEqual([]);
 });
 
 test("the technology's owner may prepare its review without being an editor", async () => {

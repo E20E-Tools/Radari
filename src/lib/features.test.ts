@@ -34,9 +34,9 @@ describe("service switch rules", () => {
     expect(saved).toEqual({});
   });
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
-    // 67 + five switches added 24 Nov 2026 (all on by default).
-    expect(FEATURES).toHaveLength(72);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(72);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + two lifecycle switches (off).
+    expect(FEATURES).toHaveLength(74);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -47,6 +47,9 @@ describe("service switch rules", () => {
       // Scheduled email/backup jobs stay off until the owner approves them (database default).
       "monthly_report_email",
       "scheduled_backup",
+      // Lifecycle data and its AI summary stay off until the staged SQL is approved.
+      "lifecycle_data",
+      "ai_release_notes",
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

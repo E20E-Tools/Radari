@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-26 — Technology lifecycle data (staged, switches off)
+
+- New switches `lifecycle_data` and `ai_release_notes`, both off. Schema staged in `supabase/pending/lifecycle_data.sql` (not applied); rehearsal `lifecycle-data.db.test.ts` (in `test:db:current`).
+- End of support: a cron-authenticated job (`/api/public/jobs/lifecycle-refresh`, lease in `lifecycle_state`, no hosted schedule) reads endoflife.date by name or by an editor-set product. The owner, section editors and admins set the product, the version in use, the package and the release notes link on the technology page (Governance → Lifecycle). Owner notices 6 and 3 months before the version's end of support go through `notify_users`, held by `lifecycle_state.delivery_released`.
+- Advisories: count and links from OSV.dev for technologies with a package ecosystem and name. Wording never says a technology is safe.
+- Licence watch: package licence from deps.dev. A change is stored and shown on the page; the committee notice follows the existing `gov_settings.notices_released` hold.
+- AI release-notes summary (`aiReleaseNotes`, root-19b): on demand, one `runJsonAi` call, unstored draft, reads the saved link through `fetchDocsPage`.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).

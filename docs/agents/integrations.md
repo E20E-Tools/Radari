@@ -38,6 +38,10 @@
 - Evaluation reminders resolve account owners then `perm_can_quadrant` editors then active admins; public item fields only enter digests. Admin previews are read-only even when disabled; execution and opt-in email claims are service-only, feature-gated and delivery-held (`delivery_released`; owner released it for in-app reminders on 2026-11-17). History dates are read only through `history_date` (YYYY-MM = first of the month, unparseable ignored), matching `item-status.ts`. Why: dry runs and feature enabling must not bypass the hold, and one bad date must not stop the monthly run.
 - The home-only Radix tour uses browser completion and feature/service-aware steps; Help replay never changes account/site preferences. Why: there is no appropriate existing per-account general preference store, and the entry/sign-in screen must never be blocked.
 
+## Lifecycle data
+
+- End of support, advisories and licence come only from the scheduled `lifecycle-refresh` job (`lifecycle_claim` lease → `lifecycle_record` → `lifecycle_finish`, service role, fixed host allowlist in `lifecycle-fetch.ts`); editors set only the lookup sources through the audited `lifecycle_set_sources`. A changed source clears the earlier facts. Owner end-of-support notices are held by `lifecycle_state.delivery_released` and committee licence notices by `gov_settings.notices_released`; neither is set from code. Advisory text never says a technology is safe. Why: public-source facts must not be hand-edited, a new package must never look like a licence change, and enabling the switch must not bypass the holds.
+
 ## Microsoft Teams
 
 - Teams channels store only an env-secret name (`TEAMS_WEBHOOK_URL[_SUFFIX]`, `url=''`); the URL is read server-side, host-allowlisted, and a channel counts as ready only when enabled, tested `ok` and `teams_notifications` is on. Delivery always goes through `team_webhook_queue` (lease, retries, dead after 5) with public-safe `summary` facts only. Why: webhook URLs are credentials and request handlers must never post directly.

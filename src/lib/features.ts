@@ -127,6 +127,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("dashboard", "governance", "Dashboard", ["/dashboard", "/dashboard/technologies"]),
   feature("saved_views", "explore", "Saved views", [], { dependsOn: ["dashboard"] }),
   feature("dependencies", "governance", "Dependency map", ["/dependencies"]),
+  feature("lifecycle_data", "governance", "Lifecycle data", [], {
+    descEn:
+      "End of support (endoflife.date), known advisories (OSV.dev) and licence watch on technology pages",
+    defaultOn: false,
+    serverFns: ["getLifecycle", "saveLifecycleSources"],
+    jobs: ["/api/public/jobs/lifecycle-refresh"],
+  }),
   feature("governance_center", "governance", "Governance center", ["/manage/governance"], {
     core: true,
     serverFns: ["listAdminActions", "decideAdminAction", "aiKeyStatus"],
@@ -210,6 +217,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
     defaultOn: false,
     serverFns: ["getAiTrends", "refreshAiTrendsNow", "getTrendsLastRun"],
     jobs: ["/api/public/jobs/ai-trends"],
+  }),
+  feature("ai_release_notes", "ai", "AI release-notes summary", [], {
+    descEn:
+      "On request, summarises a technology's public release notes: breaking changes, licence and security fixes",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiReleaseNotes"],
   }),
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
     descEn: "Archy, welcome greeting, voice and assistant chat",

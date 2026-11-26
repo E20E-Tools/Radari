@@ -21,6 +21,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
+- **Lifecycle data** — staged in `supabase/pending/lifecycle_data.sql`; rehearsed on a disposable database (`bun run test:db:current src/lib/lifecycle-data.db.test.ts`). Needs owner approval to apply. After that: turn on `lifecycle_data` (and `ai_release_notes` if wanted), approve a schedule for `/api/public/jobs/lifecycle-refresh` (10 technologies per call, each rechecked after 20 hours), then decide on releasing `lifecycle_state.delivery_released` for owner end-of-support notices.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI
