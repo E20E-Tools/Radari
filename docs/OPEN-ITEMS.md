@@ -16,20 +16,20 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Notifications and delivery (live-notification hold still applies)
 
-- **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on, and a cron for the job is approved.
+- **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on; its quarterly cron is wired (2026-11-26) and starts once `CRON_SECRET` exists.
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
-- **Ticketing connector (Jira / Azure DevOps)** — applied (`0149`) and `ticketing` switched on (`0155`, 2026-11-26). Still needed: `TICKETING_*` secrets, an admin connection test, `ticket_connector.delivery_released`, and a schedule for `/api/public/jobs/ticketing`. [Setup](TICKETING.md)
+- **Ticketing connector (Jira / Azure DevOps)** — applied (`0149`) and `ticketing` switched on (`0155`, 2026-11-26). Still needed: `TICKETING_*` secrets, an admin connection test, `ticket_connector.delivery_released`, and `CRON_SECRET` (the daily schedule is wired since 2026-11-26). [Setup](TICKETING.md)
 - **Slack / Teams radar lookup** — applied and `chat_bot` switched on (2026-11-26). Still needed: `SLACK_SIGNING_SECRET` and/or `TEAMS_OUTGOING_WEBHOOK_SECRET`; requests are refused until set. [Setup](CHAT-BOT.md)
-- **Governance health batch** — applied (`0150`) and all three switches on (2026-11-26). Still needed: a weekly schedule for `/api/public/jobs/exit-plan-reminders` (in-app reminders follow `evaluation_reminder_settings.delivery_released`), and `RADAR_COMPARE_HOSTS` if URL import is wanted.
-- **Lifecycle data** — applied (`0152`); `lifecycle_data` and `ai_release_notes` on (2026-11-26). Still needed: a daily schedule for the lifecycle job; owner end-of-support notices stay held until `lifecycle_state.delivery_released` is set.
+- **Governance health batch** — applied (`0150`) and all three switches on (2026-11-26). Still needed: `CRON_SECRET` for the weekly exit-plan reminder schedule (wired 2026-11-26) (in-app reminders follow `evaluation_reminder_settings.delivery_released`), and `RADAR_COMPARE_HOSTS` if URL import is wanted.
+- **Lifecycle data** — applied (`0152`); `lifecycle_data` and `ai_release_notes` on (2026-11-26). Still needed: `CRON_SECRET` for the daily lifecycle schedule (wired 2026-11-26); owner end-of-support notices stay held until `lifecycle_state.delivery_released` is set.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI
 
 - **AI architecture assistants** — applied (`0154`) and all six on (2026-11-26); they use the existing AI budget and daily limit.
-- **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
+- **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron (and the five other job crons wired 2026-11-26) is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 
 ## Testing
 
@@ -37,7 +37,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Other
 
-- **Technology usage discovery** — applied (`0151`) and `usage_discovery` on (2026-11-26). Still needed: a read-only `USAGE_GITHUB_TOKEN` secret, an organization added by an admin, and a schedule for the scan job.
+- **Technology usage discovery** — applied (`0151`) and `usage_discovery` on (2026-11-26). Still needed: a read-only `USAGE_GITHUB_TOKEN` secret, an organization added by an admin, and `CRON_SECRET` for the weekly scan schedule (wired 2026-11-26).
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 
