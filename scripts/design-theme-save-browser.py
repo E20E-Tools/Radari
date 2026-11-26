@@ -4,7 +4,7 @@ from urllib.parse import urlparse,parse_qs
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'e2e/security'))
 from fixtures import FakeBackend,USERS,seed_users,sql,APP,literal,claims_for
-from playwright.async_api import async_playwright,expect
+from playwright.async_api import async_playwright,expect,TimeoutError as PlaywrightTimeoutError
 OUT=Path('/tmp/browser/design-theme-save');OUT.mkdir(parents=True,exist_ok=True)
 async def main():
  seed_users(); backend=FakeBackend()
@@ -123,7 +123,16 @@ async def main():
     for width,height in [(1280,1800),(390,844)]:
      await actor.set_viewport_size({'width':width,'height':height})
      await actor.wait_for_timeout(2000)
-     await actor.get_by_role('button',name='Turn off night mode',exact=True).click()
+     # On a busy runner the first click can land before the header hydrates and do nothing.
+     # Click again only while the button still offers "Turn off", so a late toggle is never undone.
+     for _ in range(3):
+      await actor.get_by_role('button',name='Turn off night mode',exact=True).click()
+      try:
+       await actor.get_by_role('button',name='Turn on night mode',exact=True).wait_for(timeout=5000)
+       break
+      except PlaywrightTimeoutError:
+       if not await actor.get_by_role('button',name='Turn off night mode',exact=True).count():
+        break
      try:
       await expect(actor.get_by_role('button',name='Turn on night mode',exact=True)).to_have_attribute('aria-pressed','false')
      except AssertionError:
