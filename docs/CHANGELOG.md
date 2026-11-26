@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — Job schedules wired (owner approved "do all")
+
+- Vercel Cron now lists six jobs when `CRON_SECRET` exists at build time: ai-trends (Mon 05:17 UTC), ticketing (daily 04:23), lifecycle-refresh (daily 03:41), usage-discovery (Sun 02:11), exit-plan-reminders (Mon 05:29), quarterly-report (1 Jan/Apr/Jul/Oct 06:07). Without the secret the list stays empty, as before.
+- Fix: these six job routes accept GET as well as POST. Vercel Cron calls with GET, so the weekly AI trends cron would have been refused once the secret was added. Both methods still need the cron secret.
+- Delivery holds are unchanged: tickets and end-of-support notices wait for `delivery_released`, the quarterly email for its schedule switch and email setup.
+
 ## 2026-11-26 — Current-schema snapshot refreshed to 0155
 
 - `supabase/tests/schema-current.sql` and `reference-data.sql` regenerated (PostgreSQL 17.12) from the previous snapshot plus migrations 0147–0155, so `test:db:current` now runs on the schema the hosted database has.

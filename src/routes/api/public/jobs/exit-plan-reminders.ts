@@ -10,25 +10,27 @@ export const Route = createFileRoute("/api/public/jobs/exit-plan-reminders")({
   staticData: { sitemap: false },
   server: {
     handlers: {
-      POST: async ({ request }) => {
-        const failure = await authenticateCronRequest(request);
-        if (failure) return failure;
-        const { withJobMonitoring } = await import("@/lib/error-monitoring.server");
-        return withJobMonitoring("exit-plan-reminders", async () => {
-          const { jobFeatureAllowed } = await import("@/lib/features.server");
-          if (!(await jobFeatureAllowed("exit_plan_tracking")))
-            return Response.json({ success: true, skipped: "feature_disabled" });
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { data, error } = await (supabaseAdmin as SupabaseClient).rpc(
-            "exit_plan_reminder_run",
-          );
-          if (error) {
-            console.error("exit_plan_reminder_run failed", error.code ?? "db_error");
-            return Response.json({ success: false, code: "db_error" }, { status: 500 });
-          }
-          return Response.json({ success: true, result: data });
-        });
-      },
+      // Vercel Cron calls with GET; manual and external schedulers use POST. Both need the cron secret.
+      GET: async ({ request }) => run(request),
+      POST: async ({ request }) => run(request),
     },
   },
 });
+
+async function run(request: Request): Promise<Response> {
+  const failure = await authenticateCronRequest(request);
+  if (failure) return failure;
+  const { withJobMonitoring } = await import("@/lib/error-monitoring.server");
+  return withJobMonitoring("exit-plan-reminders", async () => {
+    const { jobFeatureAllowed } = await import("@/lib/features.server");
+    if (!(await jobFeatureAllowed("exit_plan_tracking")))
+      return Response.json({ success: true, skipped: "feature_disabled" });
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await (supabaseAdmin as SupabaseClient).rpc("exit_plan_reminder_run");
+    if (error) {
+      console.error("exit_plan_reminder_run failed", error.code ?? "db_error");
+      return Response.json({ success: false, code: "db_error" }, { status: 500 });
+    }
+    return Response.json({ success: true, result: data });
+  });
+}
