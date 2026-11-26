@@ -5,10 +5,10 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged usage discovery (supabase/pending/usage_discovery.sql) on the current schema.
+// Staged usage discovery (drizzle/migrations/0151_usage_discovery.sql) on the current schema.
 // Run alone: bun run test:db:current src/lib/usage-discovery.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/usage_discovery.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0151_usage_discovery.sql", import.meta.url),
   "utf8",
 );
 

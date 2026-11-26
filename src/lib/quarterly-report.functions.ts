@@ -11,7 +11,7 @@ import { PERIOD_RE, quarterStarted, type QuarterlyReport } from "./quarterly-rep
  * Quarterly management report (Settings › Reports and the team dashboard), under the existing
  * "Reports & activity" switch. Generated on demand by active admins and editors with their own
  * session (RLS applies); the PDF is drawn in the browser. The optional schedule is admin-only and
- * lives in staged SQL (supabase/pending/quarterly_report_schedule.sql): until it is applied the
+ * lives in staged SQL (drizzle/migrations/0153_quarterly_report_schedule.sql): until it is applied the
  * schedule reads as "not installed" and nothing can be switched on.
  */
 

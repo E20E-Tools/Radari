@@ -5,10 +5,10 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged tracked exit plans (supabase/pending/exit_plan_tracking.sql) rehearsed on the current
+// Staged tracked exit plans (drizzle/migrations/0150_exit_plan_tracking.sql) rehearsed on the current
 // schema. Run alone: bun run test:db:current src/lib/exit-plan-tracking.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/exit_plan_tracking.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0150_exit_plan_tracking.sql", import.meta.url),
   "utf8",
 );
 

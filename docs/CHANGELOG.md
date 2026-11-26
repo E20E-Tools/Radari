@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 — New features applied and switched on (owner approved)
+
+- Six staged files applied to the hosted database and moved into Drizzle history: `0149_ticketing_chat_integrations`, `0150_exit_plan_tracking`, `0151_usage_discovery`, `0152_lifecycle_data`, `0153_quarterly_report_schedule`, `0154_ai_architecture_assistants`. Rehearsed together on a disposable PostgreSQL 17 database first.
+- `0155_enable_new_features` switches on the 14 new services (audiences as staged). Hosted check: all 14 report enabled, and MAINTAIN grants to browser roles stay at 0.
+- Outbound delivery keeps its holds: tickets, end-of-support notices and the quarterly email send nothing until their secrets, schedules and `delivery_released` flags are set (see open items).
+- `feature-controls.db.test.ts` also reads migrations newer than the current snapshot (`SNAPSHOT_MIGRATION = 148`).
+
 ## 2026-11-26 — Committee service grants and MAINTAIN revoke applied (owner approved)
 
 - Owner approved both by name; applied to the hosted database as `0147_perm_committee_services` and `0148_revoke_maintain_grants`, moved byte-for-byte from `supabase/pending/` into Drizzle history (root-57).

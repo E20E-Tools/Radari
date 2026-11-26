@@ -41,7 +41,7 @@ export interface TicketTarget {
   azdo_work_item_type: string | null;
 }
 
-// Mirrors the CHECK constraints in supabase/pending/ticketing_chat_integrations.sql.
+// Mirrors the CHECK constraints in drizzle/migrations/0149_ticketing_chat_integrations.sql.
 export const TARGET_RULES = {
   jira_site: /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$/,
   jira_project: /^[A-Z][A-Z0-9_]{1,9}$/,

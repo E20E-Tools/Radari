@@ -6,11 +6,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged architecture assistant switches (supabase/pending/ai_architecture_assistants.sql)
+// Staged architecture assistant switches (drizzle/migrations/0154_ai_architecture_assistants.sql)
 // rehearsed on the current schema, inside one rolled-back transaction. Run alone:
 //   bun run test:db:current src/lib/ai-architecture-assistants.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/ai_architecture_assistants.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0154_ai_architecture_assistants.sql", import.meta.url),
   "utf8",
 );
 

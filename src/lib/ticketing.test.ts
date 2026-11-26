@@ -70,7 +70,7 @@ describe("ticket targets", () => {
 
   test("TypeScript rules match the staged SQL CHECK constraints", () => {
     const sql = readFileSync(
-      new URL("../../supabase/pending/ticketing_chat_integrations.sql", import.meta.url),
+      new URL("../../drizzle/migrations/0149_ticketing_chat_integrations.sql", import.meta.url),
       "utf8",
     );
     for (const [key, rule] of Object.entries(TARGET_RULES))

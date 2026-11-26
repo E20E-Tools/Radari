@@ -1,5 +1,5 @@
 /**
- * Tracked exit plans (staged schema `supabase/pending/exit_plan_tracking.sql`): one plan per Hold
+ * Tracked exit plans (staged schema `drizzle/migrations/0150_exit_plan_tracking.sql`): one plan per Hold
  * technology with steps, due dates, a replacement and an owner. Percent complete is derived from
  * the steps here and never stored. The older derived view (`exit-plans.ts`, team progress from
  * stewardship) is unchanged.

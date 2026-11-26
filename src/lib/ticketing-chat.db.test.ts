@@ -5,11 +5,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged ticketing connector + chat bot switch (supabase/pending/ticketing_chat_integrations.sql)
+// Staged ticketing connector + chat bot switch (drizzle/migrations/0149_ticketing_chat_integrations.sql)
 // on the current schema, inside one rolled-back transaction. Run alone:
 //   bun run test:db:current src/lib/ticketing-chat.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/ticketing_chat_integrations.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0149_ticketing_chat_integrations.sql", import.meta.url),
   "utf8",
 );
 

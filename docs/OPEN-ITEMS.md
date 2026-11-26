@@ -16,19 +16,19 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Notifications and delivery (live-notification hold still applies)
 
-- **Quarterly report email schedule** — staged in `supabase/pending/quarterly_report_schedule.sql` (settings row, switch OFF by default, admin-only RPCs, service-only recipient list). Rehearsed 2026-11-26 on a disposable database (`bun run test:db:current src/lib/quarterly-report-schedule.db.test.ts`: pass). Needs owner approval to move into Drizzle history; sending also needs email keys and an external schedule for `/api/public/jobs/quarterly-report` (for example early in January, April, July and October). The on-demand PDF works without it.
+- **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on, and a cron for the job is approved.
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
-- **Ticketing connector (Jira / Azure DevOps)** — staged in `supabase/pending/ticketing_chat_integrations.sql` (rehearsed); approve and apply, add `TICKETING_*` secrets, switch on `ticketing`, test, then release with `ticket_connector.delivery_released` and schedule `/api/public/jobs/ticketing`. [Setup](TICKETING.md)
-- **Slack / Teams radar lookup** — needs the same staged SQL, `SLACK_SIGNING_SECRET` and/or `TEAMS_OUTGOING_WEBHOOK_SECRET`, and the `chat_bot` service switched on. [Setup](CHAT-BOT.md)
-- **Governance health batch** — staged in `supabase/pending/exit_plan_tracking.sql` (health score, tracked exit plans, radar comparison switches, all off; exit plan tables and functions). Rehearsed on a disposable database (`bun run test:db:current src/lib/exit-plan-tracking.db.test.ts`: pass). Needs owner approval to apply; then switch features on, approve a weekly schedule for `/api/public/jobs/exit-plan-reminders` (reminders stay held by `delivery_released`), and set `RADAR_COMPARE_HOSTS` if URL import is wanted.
-- **Lifecycle data** — staged in `supabase/pending/lifecycle_data.sql`; rehearsed on a disposable database (`bun run test:db:current src/lib/lifecycle-data.db.test.ts`). Needs owner approval to apply. After that: turn on `lifecycle_data` (and `ai_release_notes` if wanted), approve a schedule for `/api/public/jobs/lifecycle-refresh` (10 technologies per call, each rechecked after 20 hours), then decide on releasing `lifecycle_state.delivery_released` for owner end-of-support notices.
+- **Ticketing connector (Jira / Azure DevOps)** — applied (`0149`) and `ticketing` switched on (`0155`, 2026-11-26). Still needed: `TICKETING_*` secrets, an admin connection test, `ticket_connector.delivery_released`, and a schedule for `/api/public/jobs/ticketing`. [Setup](TICKETING.md)
+- **Slack / Teams radar lookup** — applied and `chat_bot` switched on (2026-11-26). Still needed: `SLACK_SIGNING_SECRET` and/or `TEAMS_OUTGOING_WEBHOOK_SECRET`; requests are refused until set. [Setup](CHAT-BOT.md)
+- **Governance health batch** — applied (`0150`) and all three switches on (2026-11-26). Still needed: a weekly schedule for `/api/public/jobs/exit-plan-reminders` (in-app reminders follow `evaluation_reminder_settings.delivery_released`), and `RADAR_COMPARE_HOSTS` if URL import is wanted.
+- **Lifecycle data** — applied (`0152`); `lifecycle_data` and `ai_release_notes` on (2026-11-26). Still needed: a daily schedule for the lifecycle job; owner end-of-support notices stay held until `lifecycle_state.delivery_released` is set.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI
 
-- **AI architecture assistants** — six switches staged in `supabase/pending/ai_architecture_assistants.sql` (installed off; rehearsed on PostgreSQL 17). Needs owner approval to move into Drizzle history and apply, then an admin turns each on in Settings › Features. Each use counts toward the daily AI limit.
+- **AI architecture assistants** — applied (`0154`) and all six on (2026-11-26); they use the existing AI budget and daily limit.
 - **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 
 ## Testing
@@ -37,7 +37,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Other
 
-- **Technology usage discovery** — built and switched off; schema staged in `supabase/pending/usage_discovery.sql` (rehearsed: `bun run test:db:current src/lib/usage-discovery.db.test.ts`). To turn on: approve and apply the SQL, add a read-only `USAGE_GITHUB_TOKEN` (fine-grained, Contents + Metadata read) in Vercel, switch on `usage_discovery`, connect an organization on /usage, and schedule `/api/public/jobs/usage-discovery` (cron secret; daily is enough).
+- **Technology usage discovery** — applied (`0151`) and `usage_discovery` on (2026-11-26). Still needed: a read-only `USAGE_GITHUB_TOKEN` secret, an organization added by an admin, and a schedule for the scan job.
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 

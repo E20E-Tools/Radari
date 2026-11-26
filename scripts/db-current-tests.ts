@@ -15,16 +15,16 @@ export const CURRENT_TESTS = [
   "src/lib/feature-controls.db.test.ts",
   // R03 admin approval (installed 0146, execution off).
   "src/lib/admin-action-approval.db.test.ts",
-  // Staged lifecycle data (supabase/pending/lifecycle_data.sql), rehearsed in a rolled-back transaction.
+  // Staged lifecycle data (drizzle/migrations/0152_lifecycle_data.sql), rehearsed in a rolled-back transaction.
   "src/lib/lifecycle-data.db.test.ts",
   "src/lib/identity-concurrency.db.test.ts",
   "src/lib/identity-account-flow.db.test.ts",
   // Staged committee service grants (drizzle/migrations/0147_perm_committee_services.sql) need today's
   // governance functions, which the older snapshot lacks.
   "src/lib/perm-committee-services.db.test.ts",
-  // Staged ticketing connector and chat bot (supabase/pending/ticketing_chat_integrations.sql).
+  // Staged ticketing connector and chat bot (drizzle/migrations/0149_ticketing_chat_integrations.sql).
   "src/lib/ticketing-chat.db.test.ts",
-  // Staged quarterly report schedule (supabase/pending/quarterly_report_schedule.sql).
+  // Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql).
   "src/lib/quarterly-report-schedule.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
@@ -47,7 +47,7 @@ export const CURRENT_TESTS = [
   "src/lib/webhook-enqueue-gate.db.test.ts",
   // Staged tracked exit plans: uses technology_metadata_allowed, which only today's schema has.
   "src/lib/exit-plan-tracking.db.test.ts",
-  // Staged usage discovery rehearsal (supabase/pending/usage_discovery.sql, not applied).
+  // Staged usage discovery rehearsal (drizzle/migrations/0151_usage_discovery.sql, not applied).
   "src/lib/usage-discovery.db.test.ts",
   // Staged AI architecture assistant switches (supabase/pending), rehearsed in a rolled-back transaction.
   "src/lib/ai-architecture-assistants.db.test.ts",

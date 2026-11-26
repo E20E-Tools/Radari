@@ -266,7 +266,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
       "aiTriageRequest",
     ],
   }),
-  // Architecture assistants (Nov 2026): staged in supabase/pending/ai_architecture_assistants.sql,
+  // Architecture assistants (Nov 2026): staged in drizzle/migrations/0154_ai_architecture_assistants.sql,
   // each off until the owner approves it. Cards live on /assistants.
   feature("ai_adr_review", "ai", "ADR review assistant", [], {
     descEn:
@@ -488,7 +488,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
     dependsOn: ["dashboard"],
   }),
   // Governance health batch (staged, all off): derived score, tracked exit plans and a read-only
-  // comparison with another radar export (supabase/pending/exit_plan_tracking.sql).
+  // comparison with another radar export (drizzle/migrations/0150_exit_plan_tracking.sql).
   feature("health_score", "governance", "Technology health score", [], {
     descEn: "0–100 score with a breakdown on technology pages and a sortable dashboard list",
     defaultOn: false,

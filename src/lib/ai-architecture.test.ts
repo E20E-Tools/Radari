@@ -37,7 +37,7 @@ describe("registration", () => {
   });
   test("the staged SQL registers exactly these switches, installed off", async () => {
     const sql = await Bun.file(
-      new URL("../../supabase/pending/ai_architecture_assistants.sql", import.meta.url),
+      new URL("../../drizzle/migrations/0154_ai_architecture_assistants.sql", import.meta.url),
     ).text();
     for (const key of ARCHITECTURE_ASSISTANTS) {
       expect(sql).toContain(`('${key}',false,false,ARRAY['ai'],'{}')`);
