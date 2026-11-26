@@ -121,6 +121,18 @@ export const EMAIL_TOPICS: EmailTopic[] = [
     },
   },
   {
+    key: "quarterly_report",
+    title: "Quarterly management report",
+    who: "Recipients an administrator chose (Settings → Reports)",
+    when: "Once a quarter, for the quarter just ended (its own job; schedule switch off by default)",
+    delivery: "job",
+    switchable: false,
+    sample: {
+      subject: "Technology Radar: quarterly report (Q3 2026)",
+      body: "• Radar: 24 technologies\n• Ring movements: 4\n• New: 2 · Retired: 1\n\nThe full report is attached as a PDF.",
+    },
+  },
+  {
     key: "exec_briefing",
     title: "Executive briefing",
     who: "The admin who writes it (to forward to leadership)",

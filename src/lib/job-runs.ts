@@ -25,6 +25,7 @@ export const JOBS: readonly JobInfo[] = [
   { id: "committee-reminders", label: "Committee reminders" },
   { id: "weekly-digest", label: "Weekly digest" },
   { id: "monthly-report", label: "Monthly report email" },
+  { id: "quarterly-report", label: "Quarterly report email" },
   { id: "ai-monthly-review", label: "Monthly AI review" },
   { id: "radar-backup", label: "Scheduled backup" },
   { id: "health-checks", label: "Service health checks" },

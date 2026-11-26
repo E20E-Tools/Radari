@@ -52,3 +52,8 @@
 ## Microsoft Teams
 
 - Teams channels store only an env-secret name (`TEAMS_WEBHOOK_URL[_SUFFIX]`, `url=''`); the URL is read server-side, host-allowlisted, and a channel counts as ready only when enabled, tested `ok` and `teams_notifications` is on. Delivery always goes through `team_webhook_queue` (lease, retries, dead after 5) with public-safe `summary` facts only. Why: webhook URLs are credentials and request handlers must never post directly.
+
+## Quarterly report and embed views
+
+- The quarterly management report is generated on demand by admins/editors with their own session under `reports_activity`; the PDF code (`quarterly-report-pdf.ts`, `pdf-writer.ts`) is imported only on demand. Its optional email goes only through `email-sender.server.ts`, to admin-chosen recipients from the staged `quarterly_report_schedule` (off by default), never with an AI section. Why: the bundle budget, the central recipient policy and AI budgets must not be bypassed by a scheduled job.
+- Embed views (`view=quadrant|ring|tech`) are search parameters on `/embed` only, reading public data; never add framable sub-paths. Why: `isEmbedPath` and `readsFullData` stay exact, so no other path can be framed or read role-holder data.

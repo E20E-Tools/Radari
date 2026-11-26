@@ -4,7 +4,7 @@ import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { ProposalsOverview } from "@/components/ProposalsOverview";
 import { TeamWorkTabs } from "@/components/TeamWorkTabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Ban, Hourglass, UserX } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -23,6 +23,10 @@ import { computeKpis, isReviewOverdue } from "@/lib/dashboard";
 import { HealthScoreList } from "@/components/health/HealthScoreCard";
 import { ExitPlanReminderPreview } from "@/components/exit-plan/ExitPlanReminderPreview";
 import { useAuth } from "@/lib/auth";
+
+const QuarterlyReportCard = lazy(() =>
+  import("@/components/QuarterlyReportCard").then((m) => ({ default: m.QuarterlyReportCard })),
+);
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   staticData: { sitemap: false },
@@ -213,6 +217,12 @@ function DashboardPage() {
           />
         )}
       </div>
+
+      <FeatureGate feature="reports_activity">
+        <Suspense fallback={null}>
+          <QuarterlyReportCard />
+        </Suspense>
+      </FeatureGate>
     </div>
   );
 }

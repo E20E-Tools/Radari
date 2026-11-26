@@ -6,6 +6,7 @@ import { SettingRow, SettingsCard, SettingsLinkCard } from "../settings-ui";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { FeatureSwitches } from "@/components/FeatureSwitches";
 import { ReportPage } from "@/components/ReportPage";
+import { QuarterlyReportCard } from "@/components/QuarterlyReportCard";
 import { useSecurityLink } from "@/hooks/useSecurityLink";
 import { useMonitoringLink } from "@/hooks/useMonitoringLink";
 import { FeatureGate, useFeatures } from "@/lib/feature-provider";
@@ -93,7 +94,10 @@ export function ReportsActivitySection() {
   return (
     <FeatureGate feature="reports_activity">
       <AdminMfaRequired>
-        <ReportPage embedded />
+        <div className="space-y-6">
+          <QuarterlyReportCard showSchedule />
+          <ReportPage embedded />
+        </div>
       </AdminMfaRequired>
     </FeatureGate>
   );
