@@ -20,6 +20,8 @@ export const CURRENT_TESTS = [
   // Staged committee service grants (supabase/pending/perm_committee_services.sql) need today's
   // governance functions, which the older snapshot lacks.
   "src/lib/perm-committee-services.db.test.ts",
+  // Staged ticketing connector and chat bot (supabase/pending/ticketing_chat_integrations.sql).
+  "src/lib/ticketing-chat.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).
