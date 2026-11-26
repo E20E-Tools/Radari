@@ -5,12 +5,12 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged least-privilege change (supabase/pending/revoke_maintain_grants.sql) on the current
+// Staged least-privilege change (drizzle/migrations/0148_revoke_maintain_grants.sql) on the current
 // schema. Needs PostgreSQL 17 (MAINTAIN). Run alone:
 //   bun run test:db src/lib/revoke-maintain-grants.db.test.ts
 // (test:db:current uses a PostgreSQL 16 snapshot that has no MAINTAIN grants.)
 const staged = readFileSync(
-  new URL("../../supabase/pending/revoke_maintain_grants.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0148_revoke_maintain_grants.sql", import.meta.url),
   "utf8",
 );
 

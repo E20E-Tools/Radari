@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 — Committee service grants and MAINTAIN revoke applied (owner approved)
+
+- Owner approved both by name; applied to the hosted database as `0147_perm_committee_services` and `0148_revoke_maintain_grants`, moved byte-for-byte from `supabase/pending/` into Drizzle history (root-57).
+- 0147: explicit "No access" on `committee.view` / `committee.manage` is now enforced in the database (six `gov_*` functions; admins never denied). Hosted check: 6 of 6 functions carry the check.
+- 0148: MAINTAIN revoked from `anon` and `authenticated` on every public table, plus postgres default privileges. Hosted check: 96 grants before, 0 after; other table privileges unchanged.
+- The six feature branches (#6–#10, #12) merged together; all their switches stay off and their SQL stays staged.
+
 ## 2026-11-26 — Ticketing connector and Slack/Teams radar lookup (staged, off)
 
 - Tickets: committee decisions (approved, approved with conditions, rejected, changes requested) and moves to Hold can create a Jira Cloud or Azure DevOps ticket with the decision, technology and link back; key and status are stored. Triggers queue into `ticket_queue`; the `ticketing` job (cron) claims only after the owner sets `delivery_released`, the connector test passed and the `ticketing` service is on. 10 s deadline, no redirects, 64 KB cap, backoff, dead after 5, every attempt in `admin_activity`. Secrets `TICKETING_*` env only. [Setup](TICKETING.md)

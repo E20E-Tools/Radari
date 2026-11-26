@@ -19,7 +19,7 @@ export const CURRENT_TESTS = [
   "src/lib/lifecycle-data.db.test.ts",
   "src/lib/identity-concurrency.db.test.ts",
   "src/lib/identity-account-flow.db.test.ts",
-  // Staged committee service grants (supabase/pending/perm_committee_services.sql) need today's
+  // Staged committee service grants (drizzle/migrations/0147_perm_committee_services.sql) need today's
   // governance functions, which the older snapshot lacks.
   "src/lib/perm-committee-services.db.test.ts",
   // Staged ticketing connector and chat bot (supabase/pending/ticketing_chat_integrations.sql).
