@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
-import { FEATURES } from "./features";
+import { FEATURES as ALL_FEATURES, STAGED_FEATURE_KEYS } from "./features";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
 const user = "a1560000-0000-4000-8000-000000000001";
 const suggestion = "a1560000-0000-4000-8000-000000000002";
@@ -19,6 +19,17 @@ async function run(body: string) {
   if (code !== 0) throw new Error(err);
   return out.trim().split("\n").at(-1);
 }
+// Staged services are expected only once their registry rows are installed (docs/agents/features.md).
+const installed = new Set(
+  ((await run("SELECT string_agg(key, ',') FROM public.feature_registry")) ?? "").split(","),
+);
+const FEATURES = ALL_FEATURES.filter(
+  (f) => !STAGED_FEATURE_KEYS.includes(f.key) || installed.has(f.key),
+);
+test("staged services stay off by default in code", () => {
+  for (const key of STAGED_FEATURE_KEYS)
+    expect(ALL_FEATURES.find((f) => f.key === key)?.defaultOn).toBe(false);
+});
 test("every current feature matches database defaults, core and dependencies", async () => {
   const expected = FEATURES.map((f) => ({
     key: f.key,
