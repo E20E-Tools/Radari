@@ -43,4 +43,6 @@ export const CURRENT_TESTS = [
   "src/lib/webhook-enqueue-gate.db.test.ts",
   // Staged tracked exit plans: uses technology_metadata_allowed, which only today's schema has.
   "src/lib/exit-plan-tracking.db.test.ts",
+  // Staged usage discovery rehearsal (supabase/pending/usage_discovery.sql, not applied).
+  "src/lib/usage-discovery.db.test.ts",
 ];

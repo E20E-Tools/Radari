@@ -40,6 +40,7 @@ import { Route as AuthenticatedRequestsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedReviewsRouteImport } from './routes/_authenticated/reviews'
 import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticated/security'
 import { Route as AuthenticatedTrendsRouteImport } from './routes/_authenticated/trends'
+import { Route as AuthenticatedUsageRouteImport } from './routes/_authenticated/usage'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as BrandFileRouteImport } from './routes/brand.$file'
 import { Route as DownloadsE20eTechRadarHelpBookletDotpdfRouteImport } from './routes/downloads/e20e-tech-radar-help-booklet[.]pdf'
@@ -239,6 +240,11 @@ const AuthenticatedSecurityRoute = AuthenticatedSecurityRouteImport.update({
 const AuthenticatedTrendsRoute = AuthenticatedTrendsRouteImport.update({
   id: '/trends',
   path: '/trends',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUsageRoute = AuthenticatedUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
@@ -501,6 +507,7 @@ export interface FileRoutesByFullPath {
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -574,6 +581,7 @@ export interface FileRoutesByTo {
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -649,6 +657,7 @@ export interface FileRoutesById {
   '/_authenticated/reviews': typeof AuthenticatedReviewsRoute
   '/_authenticated/security': typeof AuthenticatedSecurityRoute
   '/_authenticated/trends': typeof AuthenticatedTrendsRoute
+  '/_authenticated/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -724,6 +733,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/security'
     | '/trends'
+    | '/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -797,6 +807,7 @@ export interface FileRouteTypes {
     | '/reviews'
     | '/security'
     | '/trends'
+    | '/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -871,6 +882,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reviews'
     | '/_authenticated/security'
     | '/_authenticated/trends'
+    | '/_authenticated/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -1185,6 +1197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTrendsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/usage': {
+      id: '/_authenticated/usage'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AuthenticatedUsageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/assistant': {
       id: '/api/assistant'
       path: '/api/assistant'
@@ -1490,6 +1509,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
   AuthenticatedTrendsRoute: typeof AuthenticatedTrendsRoute
+  AuthenticatedUsageRoute: typeof AuthenticatedUsageRoute
   AuthenticatedDashboardTechnologiesRoute: typeof AuthenticatedDashboardTechnologiesRoute
   AuthenticatedManageCommitteeRoute: typeof AuthenticatedManageCommitteeRoute
   AuthenticatedManageGovernanceRoute: typeof AuthenticatedManageGovernanceRoute
@@ -1516,6 +1536,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
   AuthenticatedTrendsRoute: AuthenticatedTrendsRoute,
+  AuthenticatedUsageRoute: AuthenticatedUsageRoute,
   AuthenticatedDashboardTechnologiesRoute:
     AuthenticatedDashboardTechnologiesRoute,
   AuthenticatedManageCommitteeRoute: AuthenticatedManageCommitteeRoute,

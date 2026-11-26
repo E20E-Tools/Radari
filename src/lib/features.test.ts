@@ -41,6 +41,9 @@ describe("service switch rules", () => {
     // switches (staged, off by default).
     expect(FEATURES).toHaveLength(75);
     expect(new Set(FEATURES.map((f) => f.key)).size).toBe(75);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + usage discovery (off).
+    expect(FEATURES).toHaveLength(73);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(73);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -58,6 +61,8 @@ describe("service switch rules", () => {
       "health_score",
       "exit_plan_tracking",
       "radar_comparison",
+      // Usage discovery stays off until the owner approves the GitHub token and schedule.
+      "usage_discovery",
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

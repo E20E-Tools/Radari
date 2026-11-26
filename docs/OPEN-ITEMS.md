@@ -36,6 +36,8 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Other
 
+- **Technology usage discovery** — built and switched off; schema staged in `supabase/pending/usage_discovery.sql` (rehearsed: `bun run test:db:current src/lib/usage-discovery.db.test.ts`). To turn on: approve and apply the SQL, add a read-only `USAGE_GITHUB_TOKEN` (fine-grained, Contents + Metadata read) in Vercel, switch on `usage_discovery`, connect an organization on /usage, and schedule `/api/public/jobs/usage-discovery` (cron secret; daily is enough).
+
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.
 
 - Add at least one person to the "Cybersecurity approvers" group (Settings → Permissions → Groups); until then nothing can enter Adopt (rule from migration 0131).

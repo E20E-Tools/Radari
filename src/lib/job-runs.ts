@@ -32,6 +32,7 @@ export const JOBS: readonly JobInfo[] = [
   { id: "ticketing", label: "Tickets for committee decisions and Hold moves" },
   { id: "data-cleanup", label: "Data cleanup" },
   { id: "exit-plan-reminders", label: "Exit plan reminders" },
+  { id: "usage-discovery", label: "Technology usage discovery (GitHub)" },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

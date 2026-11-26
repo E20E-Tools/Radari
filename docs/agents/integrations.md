@@ -19,7 +19,7 @@
 
 ## root-34
 
-- APIs read public data; `rk_` keys are hashed. Code reaches GitHub only via Git sync.
+- APIs read public data; `rk_` keys are hashed. Code reaches GitHub only via Git sync and the read-only usage discovery worker (below).
 
 ## root-38
 
@@ -42,6 +42,9 @@
 
 - Tickets (Jira Cloud / Azure DevOps) are queued only by triggers on `gov_decisions`/`radar_change_events` into `ticket_queue` with public-safe facts (decision text only when public; no votes or people); `ticket_claim_batch` returns nothing until `ticket_connector.delivery_released` (owner-only, never from code), a passing test and the `ticketing` service; results only via audited `ticket_record_result` (dead after 5). Credentials are `TICKETING_*` env secrets; hosts are fixed patterns checked in SQL, server and UI. Why: the live-notification hold and outbound rules apply to every external write.
 - The chat bot answers only signed Slack/Teams requests (signature before any database work), reads `radar_items_public` with the public key and is rate limited fail-closed. Why: an inbound integration must never widen what anonymous users can read. See docs/TICKETING.md and docs/CHAT-BOT.md.
+## Usage discovery
+
+- GitHub organizations store only an env-secret name (`USAGE_GITHUB_TOKEN[_SUFFIX]`); the read-only token is read server-side by `usage-discovery.server.ts`, sent only to `api.github.com` (redirects refused, capped reads, deadlines). The job claims one organization at a time with `usage_scan_claim`; every write passes the lease token (`usage_lease_check`), and only a complete listing deletes vanished repositories. Matching to technologies (exact normalized name or editor alias) happens at read time in `usage_report`; nothing writes `radar_items`; missing technologies link to the normal request form. Why: tokens are credentials, overlapping runs must not clobber each other, and the radar changes only through governance.
 
 ## Microsoft Teams
 
