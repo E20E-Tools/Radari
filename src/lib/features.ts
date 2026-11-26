@@ -258,7 +258,14 @@ export const FEATURES: readonly FeatureDefinition[] = [
     serverFns: ["getGitSyncStatus", "setGitSyncMode"],
   }),
   feature("reports_activity", "content", "Reports & activity", ["/manage/report"], {
-    serverFns: ["downloadFullCsv"],
+    serverFns: [
+      "downloadFullCsv",
+      "getQuarterlyReport",
+      "getQuarterlyReportSchedule",
+      "saveQuarterlyReportSchedule",
+    ],
+    // Quarterly report email: also needs the staged schedule switch (off by default).
+    jobs: ["/api/public/jobs/quarterly-report"],
   }),
   feature("monthly_report_email", "content", "Monthly report email", [], {
     // Off until the owner approves email and a schedule (matches the database default).
