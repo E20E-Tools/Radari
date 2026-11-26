@@ -14,6 +14,8 @@ import {
 } from "./features";
 import { visibleMenu } from "./nav-menu";
 import { ARCHITECTURE_ASSISTANTS } from "./ai-architecture";
+// Reads every route file; on a busy machine that can exceed the 5 s default, so allow longer.
+const SCAN_TIMEOUT_MS = 60_000;
 describe("service switch rules", () => {
   test("Archy can be disabled and restored without changing other AI services", () => {
     const saved: FeatureFlags = {};
@@ -177,55 +179,62 @@ describe("service switch rules", () => {
     expect(has(off)).toBe(false);
     expect(has({})).toBe(true);
   });
-  test("all non-core page and API routes have exactly one owner", () => {
-    const exceptions = new Set([
-      "/__root",
-      "/_authenticated",
-      "/_authenticated/route",
-      "/auth",
-      "/reset-password",
-      "/manage",
-      "/manage/help",
-      "/manage/governance",
-      "/unavailable",
-      "/api/public/csp-report",
-      // Public uptime monitor is deliberately always on, independent of feature switches.
-      "/api/public/health",
-      // Public SEO endpoints: no feature switch, always on like robots.txt.
-      "/sitemap.xml",
-      "/sitemap[.]xml",
-      // Build ID for the new-version notice: core, always on for guests and users.
-      "/version.json",
-      "/version[.]json",
-      // Retired pages that only forward old links to History.
-      "/editions",
-      "/whats-new",
-    ]);
-    function walk(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-        e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
-      );
-    }
-    for (const file of walk(join(import.meta.dir, "../routes")).filter((f) => /\.tsx?$/.test(f))) {
-      const code = readFileSync(file, "utf8");
-      const match = code.match(/createFileRoute\(["']([^"']+)["']\)/);
-      if (!match) continue;
-      const raw = match[1] ?? "";
-      const path = raw
-        .replace("/_authenticated", "")
-        .replace("manage_", "manage")
-        .replace("board_", "board")
-        .replace("requests_", "requests");
-      if (exceptions.has(raw) || exceptions.has(path)) continue;
-      expect(featureForPath(path), file).toBeDefined();
-      const owners = FEATURES.filter((f) =>
-        [...f.routes, ...f.apiRoutes, ...f.jobs].some(
-          (pattern) =>
-            featureForPath(path)?.key === f.key &&
-            (pattern === path || (pattern.endsWith("*") && path.startsWith(pattern.slice(0, -1)))),
-        ),
-      );
-      expect(owners.length, file).toBe(1);
-    }
-  });
+  test(
+    "all non-core page and API routes have exactly one owner",
+    () => {
+      const exceptions = new Set([
+        "/__root",
+        "/_authenticated",
+        "/_authenticated/route",
+        "/auth",
+        "/reset-password",
+        "/manage",
+        "/manage/help",
+        "/manage/governance",
+        "/unavailable",
+        "/api/public/csp-report",
+        // Public uptime monitor is deliberately always on, independent of feature switches.
+        "/api/public/health",
+        // Public SEO endpoints: no feature switch, always on like robots.txt.
+        "/sitemap.xml",
+        "/sitemap[.]xml",
+        // Build ID for the new-version notice: core, always on for guests and users.
+        "/version.json",
+        "/version[.]json",
+        // Retired pages that only forward old links to History.
+        "/editions",
+        "/whats-new",
+      ]);
+      function walk(dir: string): string[] {
+        return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+          e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+        );
+      }
+      for (const file of walk(join(import.meta.dir, "../routes")).filter((f) =>
+        /\.tsx?$/.test(f),
+      )) {
+        const code = readFileSync(file, "utf8");
+        const match = code.match(/createFileRoute\(["']([^"']+)["']\)/);
+        if (!match) continue;
+        const raw = match[1] ?? "";
+        const path = raw
+          .replace("/_authenticated", "")
+          .replace("manage_", "manage")
+          .replace("board_", "board")
+          .replace("requests_", "requests");
+        if (exceptions.has(raw) || exceptions.has(path)) continue;
+        expect(featureForPath(path), file).toBeDefined();
+        const owners = FEATURES.filter((f) =>
+          [...f.routes, ...f.apiRoutes, ...f.jobs].some(
+            (pattern) =>
+              featureForPath(path)?.key === f.key &&
+              (pattern === path ||
+                (pattern.endsWith("*") && path.startsWith(pattern.slice(0, -1)))),
+          ),
+        );
+        expect(owners.length, file).toBe(1);
+      }
+    },
+    SCAN_TIMEOUT_MS,
+  );
 });
