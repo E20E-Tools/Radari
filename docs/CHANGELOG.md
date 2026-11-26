@@ -1,11 +1,59 @@
 # Changelog
 
+## 2026-11-26 — Committee service grants and MAINTAIN revoke applied (owner approved)
+
+- Owner approved both by name; applied to the hosted database as `0147_perm_committee_services` and `0148_revoke_maintain_grants`, moved byte-for-byte from `supabase/pending/` into Drizzle history (root-57).
+- 0147: explicit "No access" on `committee.view` / `committee.manage` is now enforced in the database (six `gov_*` functions; admins never denied). Hosted check: 6 of 6 functions carry the check.
+- 0148: MAINTAIN revoked from `anon` and `authenticated` on every public table, plus postgres default privileges. Hosted check: 96 grants before, 0 after; other table privileges unchanged.
+- The six feature branches (#6–#10, #12) merged together; all their switches stay off and their SQL stays staged.
+
+## 2026-11-26 — Ticketing connector and Slack/Teams radar lookup (staged, off)
+
+- Tickets: committee decisions (approved, approved with conditions, rejected, changes requested) and moves to Hold can create a Jira Cloud or Azure DevOps ticket with the decision, technology and link back; key and status are stored. Triggers queue into `ticket_queue`; the `ticketing` job (cron) claims only after the owner sets `delivery_released`, the connector test passed and the `ticketing` service is on. 10 s deadline, no redirects, 64 KB cap, backoff, dead after 5, every attempt in `admin_activity`. Secrets `TICKETING_*` env only. [Setup](TICKETING.md)
+- Chat: `/api/public/chat/slack` and `/api/public/chat/teams` answer `/radar <name>` from `radar_items_public` with the public key; Slack v0 and Teams HMAC signatures (5-minute window) checked before any database work; fail-closed 120/min per workspace and 10/min per user. `chat_bot` service off by default. [Setup](CHAT-BOT.md)
+- Schema staged in `supabase/pending/ticketing_chat_integrations.sql`; rehearsal `bun run test:db:current src/lib/ticketing-chat.db.test.ts` (PostgreSQL 17, pass). Nothing applied or sent.
+
+## 2026-11-26 — Governance health: health score, tracked exit plans, radar comparison (staged, all off)
+
+- **Health score** (`health_score`): 0–100 per technology from review freshness (25), named owner (20), security status (20), teams using it (15), documentation link (10) and end of support (10, only when a date is known; otherwise not counted and the rest scaled to 100). One tested module `src/lib/health-score.ts`; derived on every view, never stored or editable. Breakdown card on technology pages; sortable list on the dashboard.
+- **Tracked exit plans** (`exit_plan_tracking`, needs `reviews`): moving a technology to Hold opens a plan for its owner (stewardship/technology owner; replacement and target date start from stewardship). Steps with due dates, percent complete derived from steps, writes only through permission-checked `exit_plan_*` functions (technology editors or the plan owner; reassign/cancel need technology rights; revision-checked) with an append-only `exit_plan_events` log. Weekly in-app reminders via `notify_users`, held by the existing `delivery_released` hold; new job route `/api/public/jobs/exit-plan-reminders` (no schedule). Admin read-only preview on the dashboard.
+- **Radar comparison** (`radar_comparison`, admins): `/radar-comparison` compares an uploaded export (JSON backup with checksum check, public feed or list) or a URL import from hosts in `RADAR_COMPARE_HOSTS` (https, no redirects, public addresses, 10 s, 5 MB) with this radar: same ring, different ring (with a ring matrix) and technologies only one side has. Read-only; nothing is merged.
+- Schema staged in `supabase/pending/exit_plan_tracking.sql` (also registers the three switches, off); rehearsed with `bun run test:db:current src/lib/exit-plan-tracking.db.test.ts`. Nothing applied to the hosted database.
+
+## 2026-11-26 — Technology usage discovery (switched off, schema staged)
+
+- New `/usage` page for editors and admins: per technology, which repositories use it; a Drift tab with Hold technologies still used, used packages missing from the radar (Request opens the normal request form pre-filled; Map to technology; Hide) and Adopt technologies used nowhere (shown after the first complete scan). The radar is never edited automatically.
+- Admins connect GitHub organizations; the token is a server env secret (`USAGE_GITHUB_TOKEN` or `USAGE_GITHUB_TOKEN_<SUFFIX>`), the database stores only its name. Editors maintain aliases (exact or `prefix*`, per ecosystem).
+- Job `/api/public/jobs/usage-discovery` (cron auth, not scheduled) reads `package.json`, `pom.xml`, `build.gradle(.kts)`, `requirements*.txt`, `pyproject.toml`, `go.mod`, Dockerfile base images and `*.csproj`; forks, archived and unchanged repositories are skipped. Writes are fenced by a per-organization lease; partial runs continue next time and never delete repositories.
+- Feature `usage_discovery` is off by default; SQL in `supabase/pending/usage_discovery.sql` with rehearsal `usage-discovery.db.test.ts`. `feature-controls.db.test.ts` now adds registry rows staged in `supabase/pending/` inside its transaction, so staged switches are checked too.
+
+## 2026-11-26 — Technology lifecycle data (staged, switches off)
+
+- New switches `lifecycle_data` and `ai_release_notes`, both off. Schema staged in `supabase/pending/lifecycle_data.sql` (not applied); rehearsal `lifecycle-data.db.test.ts` (in `test:db:current`).
+- End of support: a cron-authenticated job (`/api/public/jobs/lifecycle-refresh`, lease in `lifecycle_state`, no hosted schedule) reads endoflife.date by name or by an editor-set product. The owner, section editors and admins set the product, the version in use, the package and the release notes link on the technology page (Governance → Lifecycle). Owner notices 6 and 3 months before the version's end of support go through `notify_users`, held by `lifecycle_state.delivery_released`.
+- Advisories: count and links from OSV.dev for technologies with a package ecosystem and name. Wording never says a technology is safe.
+- Licence watch: package licence from deps.dev. A change is stored and shown on the page; the committee notice follows the existing `gov_settings.notices_released` hold.
+- AI release-notes summary (`aiReleaseNotes`, root-19b): on demand, one `runJsonAi` call, unstored draft, reads the saved link through `fetchDocsPage`.
+
+## 2026-11-26 — AI architecture assistants (staged, off)
+
+- Six on-demand assistants on the new `/assistants` page, each behind its own switch (`ai_adr_review`, `ai_impact_analysis`, `ai_duplicate_check`, `ai_request_writer`, `ai_committee_questions`, `ai_owner_suggestion`; all depend on `ai`, all off): ADR review against the radar and the public decision log; ring-move impact (teams, open requests, relations, links); duplicate detection for proposed technologies; a request writer that hands its draft to the normal request form; committee question prep (committee readers and admins); owner suggestion from past activity (admins).
+- Same rules as the other AI tools: `ai-architecture.functions.ts` → `runTool` → `runJsonAi` (account check, scope guard on typed text, daily limit, one settled usage row), rate keys `ai:<name>`, caller-session reads only, unstored replies. Impact, duplicate and owner results return their recorded facts even when the provider fails; the duplicate and owner assistants make no AI call when nothing matches. Owner suggestion sends the model anonymous "Candidate N" counts, never account ids or emails.
+- Staged in `supabase/pending/ai_architecture_assistants.sql` (registry and flag rows only, installed off); rehearsed on disposable PostgreSQL 17 by `ai-architecture-assistants.db.test.ts`. `feature-controls.db.test.ts` now expects staged keys only once their registry rows exist. Not applied to hosted.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).
 - `perm-committee-services.db.test.ts` moved to `CURRENT_TESTS`: it rehearses `supabase/pending/perm_committee_services.sql`, which needs today's governance functions (`gov_self_or_staff`) that the older `test:db` snapshot lacks. Nothing applied to the hosted database.
 - The default `test:db` run exceeded the 12-minute step limit, so CI splits it into `permissions-1`…`permissions-5` with `RADAR_DB_SHARD=<i>/<n>`, placing runs longest first by rough CI minutes (unset runs everything, as before). Permission shards get a 26-minute step limit because `home-layout-visual-font` allows 25 minutes.
 - Harness fixes uncovered once the browser scripts ran: `review-followup-browser` now gets its own database (its E2E fixtures seeded every `feature_flags` row into the shared baseline and broke `features.db.test.ts`), and the U12 stand-in answers `listCredentialRequests` / `listAdminActions` with an empty list instead of `{}` (the Users page crashed in `PendingCredentialsSection`, so the warm-up never settled).
+
+## 2026-11-26 — Quarterly management report and embeddable views
+
+- Quarterly management report (Settings › Reports and the team dashboard, under "Reports & activity"): pick a quarter and download a PDF with the radar picture, ring movements, new and retired technologies, committee decisions, overdue reviews and the top risks (shared `riskScore`). Admins and editors only, using their own session; facts come from the executive-briefing sources plus the change log and stewardship (`quarterly-report.ts`, `quarterly-report.server.ts`). Admins with AI insights can add the AI executive briefing (this or last quarter) as a separate section labelled AI-generated.
+- The PDF is drawn by a small in-repo writer (`pdf-writer.ts`, built-in Helvetica, vector radar; no new dependency) that loads only when a report is made; the radar placement moved to the pure `radar-plot.ts` so the chart and the PDF match.
+- Optional quarterly email to admin-chosen recipients: job `/api/public/jobs/quarterly-report` (not scheduled by the app) sends the PDF for the quarter just ended through the central sender and its recipient policy, at most once per quarter, never with an AI section. The schedule switch and recipient list are staged in `supabase/pending/quarterly_report_schedule.sql` (off by default, admin-only, audited without addresses); rehearsed with `bun run test:db:current src/lib/quarterly-report-schedule.db.test.ts` (pass). Until it is applied the schedule reads "awaiting database approval" and nothing is sent.
+- Embeddable views on the existing `/embed` page (search parameters only, so the frame-ancestors exception is still exactly `/embed`): `view=quadrant&quadrant=ID`, `view=ring&ring=adopt` and `view=tech&item=ID` (a single technology card), public radar data only. The Integrations embed builder picks the view and copies an escaped iframe snippet (`embed-views.ts`).
 
 ## 2026-11-26 — Self-hosted web fonts
 

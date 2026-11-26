@@ -13,6 +13,7 @@ import {
   type FeatureRole,
 } from "./features";
 import { visibleMenu } from "./nav-menu";
+import { ARCHITECTURE_ASSISTANTS } from "./ai-architecture";
 describe("service switch rules", () => {
   test("Archy can be disabled and restored without changing other AI services", () => {
     const saved: FeatureFlags = {};
@@ -34,9 +35,11 @@ describe("service switch rules", () => {
     expect(saved).toEqual({});
   });
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
-    // 67 + five switches added 24 Nov 2026 (all on by default).
-    expect(FEATURES).toHaveLength(72);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(72);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + 14 staged switches, all off:
+    // ticketing and chat bot, three governance health, usage discovery, two lifecycle and six
+    // architecture assistants.
+    expect(FEATURES).toHaveLength(86);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(86);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -47,6 +50,20 @@ describe("service switch rules", () => {
       // Scheduled email/backup jobs stay off until the owner approves them (database default).
       "monthly_report_email",
       "scheduled_backup",
+      // Outbound tickets and the inbound chat bot stay off until the owner activates them.
+      "ticketing",
+      "chat_bot",
+      // Governance health batch: staged in supabase/pending, off until the owner approves.
+      "health_score",
+      "exit_plan_tracking",
+      "radar_comparison",
+      // Usage discovery stays off until the owner approves the GitHub token and schedule.
+      "usage_discovery",
+      // Lifecycle data and its AI summary stay off until the staged SQL is approved.
+      "lifecycle_data",
+      "ai_release_notes",
+      // Architecture assistants: staged in supabase/pending, off until the owner approves.
+      ...ARCHITECTURE_ASSISTANTS,
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

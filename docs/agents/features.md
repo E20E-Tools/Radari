@@ -11,3 +11,7 @@
 ## lib-09
 
 - Feature Settings uses installed registry keys for readiness and `feature-impact.ts` for recursive role-specific availability diffs; missing keys remain pending so the UI cannot imply an uninstalled gate is enforced. Candidate registry/Demo/review changes run only in dedicated disposable rehearsals pending production approval.
+
+## Staged services
+
+- Services whose registry rows exist only in `supabase/pending/` stay `defaultOn: false`; `feature-controls.db.test.ts` reads the staged files' `feature_registry` inserts and expects those keys only once their rows are installed. Why: the current-schema suite must keep comparing installed rows exactly without failing on unapproved SQL.

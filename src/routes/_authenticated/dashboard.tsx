@@ -4,7 +4,7 @@ import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { ProposalsOverview } from "@/components/ProposalsOverview";
 import { TeamWorkTabs } from "@/components/TeamWorkTabs";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, Ban, Hourglass, UserX } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,6 +20,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore } from "@/lib/radar-store";
 import type { RadarItem } from "@/lib/radar-types";
 import { computeKpis, isReviewOverdue } from "@/lib/dashboard";
+import { HealthScoreList } from "@/components/health/HealthScoreCard";
+import { ExitPlanReminderPreview } from "@/components/exit-plan/ExitPlanReminderPreview";
+import { useAuth } from "@/lib/auth";
+
+const QuarterlyReportCard = lazy(() =>
+  import("@/components/QuarterlyReportCard").then((m) => ({ default: m.QuarterlyReportCard })),
+);
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   staticData: { sitemap: false },
@@ -49,6 +56,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 function DashboardPage() {
   const { items } = useRadarStore();
+  const { isAdmin } = useAuth();
   const today = new Date().toISOString().slice(0, 10);
   const kpis = useMemo(() => computeKpis(items, today), [items, today]);
   const overdue = useMemo(
@@ -108,14 +116,27 @@ function DashboardPage() {
             {"What needs attention now. Filter, save views and bulk-update in the workbench."}
           </p>
         </div>
-        <Link
-          to="/dashboard/technologies"
-          search={{}}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:border-primary/60"
-        >
-          {"Open technology workbench"}
-          <ArrowRight className="size-4" aria-hidden />
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to="/dashboard/technologies"
+            search={{}}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:border-primary/60"
+          >
+            {"Open technology workbench"}
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+          {isAdmin && (
+            <FeatureGate feature="radar_comparison">
+              <Link
+                to="/radar-comparison"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:border-primary/60"
+              >
+                {"Compare with another radar"}
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </FeatureGate>
+          )}
+        </div>
       </div>
 
       <FeatureGate feature="request_sla">
@@ -149,6 +170,15 @@ function DashboardPage() {
       <FeatureGate feature="requests">
         <ProposalsOverview />
       </FeatureGate>
+
+      <FeatureGate feature="health_score">
+        <HealthScoreList items={items} />
+      </FeatureGate>
+      {isAdmin && (
+        <FeatureGate feature="exit_plan_tracking">
+          <ExitPlanReminderPreview />
+        </FeatureGate>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <AttentionList
@@ -187,6 +217,12 @@ function DashboardPage() {
           />
         )}
       </div>
+
+      <FeatureGate feature="reports_activity">
+        <Suspense fallback={null}>
+          <QuarterlyReportCard />
+        </Suspense>
+      </FeatureGate>
     </div>
   );
 }

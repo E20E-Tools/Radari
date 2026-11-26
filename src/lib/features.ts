@@ -127,6 +127,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("dashboard", "governance", "Dashboard", ["/dashboard", "/dashboard/technologies"]),
   feature("saved_views", "explore", "Saved views", [], { dependsOn: ["dashboard"] }),
   feature("dependencies", "governance", "Dependency map", ["/dependencies"]),
+  feature("lifecycle_data", "governance", "Lifecycle data", [], {
+    descEn:
+      "End of support (endoflife.date), known advisories (OSV.dev) and licence watch on technology pages",
+    defaultOn: false,
+    serverFns: ["getLifecycle", "saveLifecycleSources"],
+    jobs: ["/api/public/jobs/lifecycle-refresh"],
+  }),
   feature("governance_center", "governance", "Governance center", ["/manage/governance"], {
     core: true,
     serverFns: ["listAdminActions", "decideAdminAction", "aiKeyStatus"],
@@ -187,7 +194,7 @@ export const FEATURES: readonly FeatureDefinition[] = [
       apiRoutes: ["/api/public/dependency-scan"],
     },
   ),
-  feature("ai", "ai", "AI services", [], {
+  feature("ai", "ai", "AI services", ["/assistants"], {
     serverFns: ["getAiProvider", "saveAiProvider", "aiProviderSecretStatus"],
   }),
   feature("ai_insights", "ai", "AI insights", [], {
@@ -210,6 +217,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
     defaultOn: false,
     serverFns: ["getAiTrends", "refreshAiTrendsNow", "getTrendsLastRun"],
     jobs: ["/api/public/jobs/ai-trends"],
+  }),
+  feature("ai_release_notes", "ai", "AI release-notes summary", [], {
+    descEn:
+      "On request, summarises a technology's public release notes: breaking changes, licence and security fixes",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiReleaseNotes"],
   }),
   feature("ai_assistant", "ai", "Archy — intelligent assistant", [], {
     descEn: "Archy, welcome greeting, voice and assistant chat",
@@ -252,13 +266,59 @@ export const FEATURES: readonly FeatureDefinition[] = [
       "aiTriageRequest",
     ],
   }),
+  // Architecture assistants (Nov 2026): staged in supabase/pending/ai_architecture_assistants.sql,
+  // each off until the owner approves it. Cards live on /assistants.
+  feature("ai_adr_review", "ai", "ADR review assistant", [], {
+    descEn:
+      "Critiques a draft architecture decision record against the radar and earlier decisions",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiAdrReview"],
+  }),
+  feature("ai_impact_analysis", "ai", "Ring move impact analyzer", [], {
+    descEn: "Lists the teams, requests and related technologies a ring move affects",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiImpactAnalysis"],
+  }),
+  feature("ai_duplicate_check", "ai", "Duplicate detector", [], {
+    descEn: "Flags proposed technologies that overlap radar items or open requests",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiDuplicateCheck"],
+  }),
+  feature("ai_request_writer", "ai", "Request-writing assistant", [], {
+    descEn: "Turns rough notes into a clear, complete technology request draft",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiRequestWriter"],
+  }),
+  feature("ai_committee_questions", "ai", "Committee question prep", [], {
+    descEn: "Drafts the questions the committee should ask about a request",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiCommitteeQuestions"],
+  }),
+  feature("ai_owner_suggestion", "ai", "Owner suggestion", [], {
+    descEn: "Proposes a likely steward for a technology from past activity (admins)",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiOwnerSuggestion"],
+  }),
   feature("excel_import", "content", "Excel import"),
   feature("demo_data", "content", "Demo data snapshots & import"),
   feature("git_sync", "content", "Git sync", [], {
     serverFns: ["getGitSyncStatus", "setGitSyncMode"],
   }),
   feature("reports_activity", "content", "Reports & activity", ["/manage/report"], {
-    serverFns: ["downloadFullCsv"],
+    serverFns: [
+      "downloadFullCsv",
+      "getQuarterlyReport",
+      "getQuarterlyReportSchedule",
+      "saveQuarterlyReportSchedule",
+    ],
+    // Quarterly report email: also needs the staged schedule switch (off by default).
+    jobs: ["/api/public/jobs/quarterly-report"],
   }),
   feature("monthly_report_email", "content", "Monthly report email", [], {
     // Off until the owner approves email and a schedule (matches the database default).
@@ -321,8 +381,35 @@ export const FEATURES: readonly FeatureDefinition[] = [
     ],
     jobs: ["/api/public/jobs/team-webhooks"],
   }),
+  feature("usage_discovery", "integrations", "Technology usage discovery", ["/usage"], {
+    descEn:
+      "Reads dependency manifests in connected GitHub organizations and shows which repositories use each technology",
+    // Off until the owner approves the GitHub token and the schedule (matches the staged SQL).
+    defaultOn: false,
+    serverFns: [
+      "getUsageReport",
+      "saveUsageOrg",
+      "removeUsageOrg",
+      "scanUsageOrgNow",
+      "saveUsageAlias",
+      "removeUsageAlias",
+    ],
+    jobs: ["/api/public/jobs/usage-discovery"],
+  }),
   feature("adr_viewer", "integrations", "ADR viewer", [], {
     serverFns: ["fetchAdr", "adrSourceInfo"],
+  }),
+  feature("ticketing", "integrations", "Tickets for committee decisions", [], {
+    descEn:
+      "Creates a Jira Cloud or Azure DevOps ticket when the committee decides or a technology moves to Hold",
+    defaultOn: false,
+    serverFns: ["getTicketing", "saveTicketing", "testTicketing", "retryTicket", "discardTicket"],
+    jobs: ["/api/public/jobs/ticketing"],
+  }),
+  feature("chat_bot", "integrations", "Slack and Teams radar lookup", [], {
+    descEn: "Answers /radar <technology> in Slack or Teams from public radar data only",
+    defaultOn: false,
+    apiRoutes: ["/api/public/chat/slack", "/api/public/chat/teams"],
   }),
   feature("sso", "identity", "Single sign-on", [], {
     serverFns: ["getSsoDomain"],
@@ -399,6 +486,30 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("stale_reviews", "governance", "Stale technology reminders", [], {
     descEn: "Dashboard list of technologies 12 months or more in Trial or Assess without a move",
     dependsOn: ["dashboard"],
+  }),
+  // Governance health batch (staged, all off): derived score, tracked exit plans and a read-only
+  // comparison with another radar export (supabase/pending/exit_plan_tracking.sql).
+  feature("health_score", "governance", "Technology health score", [], {
+    descEn: "0–100 score with a breakdown on technology pages and a sortable dashboard list",
+    defaultOn: false,
+  }),
+  feature("exit_plan_tracking", "governance", "Tracked exit plans", [], {
+    descEn: "Hold technologies get an owned exit plan with steps, due dates and reminders",
+    defaultOn: false,
+    dependsOn: ["reviews"],
+    serverFns: [
+      "getExitPlan",
+      "openExitPlan",
+      "saveExitPlan",
+      "saveExitPlanStep",
+      "previewExitPlanReminders",
+    ],
+    jobs: ["/api/public/jobs/exit-plan-reminders"],
+  }),
+  feature("radar_comparison", "governance", "Radar comparison", ["/radar-comparison"], {
+    descEn: "Admins compare another radar export with this radar; read-only, nothing is merged",
+    defaultOn: false,
+    serverFns: ["fetchComparisonRadar"],
   }),
 ];
 export interface FeatureFlag {

@@ -5,10 +5,10 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged committee service enforcement (supabase/pending/perm_committee_services.sql) on the
+// Staged committee service enforcement (drizzle/migrations/0147_perm_committee_services.sql) on the
 // current schema. Run alone: bun run test:db:current src/lib/perm-committee-services.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/perm_committee_services.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0147_perm_committee_services.sql", import.meta.url),
   "utf8",
 );
 

@@ -41,6 +41,15 @@ function ApiDocs() {
             "lang: en (English only; other values are ignored); theme: light/dark; size: 240–1600 pixels; rings and quadrants (or sections): comma-separated IDs."
           }
         </p>
+        <code dir="ltr" className="block break-all">
+          /embed?view=quadrant&amp;quadrant=tools · /embed?view=ring&amp;ring=adopt ·
+          /embed?view=tech&amp;item=ID
+        </code>
+        <p>
+          {
+            "view: quadrant (one quadrant, with its technologies by ring), ring (one ring, by quadrant) or tech (a single technology card). Public radar data only."
+          }
+        </p>
       </section>
       <section className="space-y-2 rounded-lg border border-border p-4">
         <h2 className="font-semibold">{"Weekly summary job"}</h2>

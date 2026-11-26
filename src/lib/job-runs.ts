@@ -25,11 +25,16 @@ export const JOBS: readonly JobInfo[] = [
   { id: "committee-reminders", label: "Committee reminders" },
   { id: "weekly-digest", label: "Weekly digest" },
   { id: "monthly-report", label: "Monthly report email" },
+  { id: "quarterly-report", label: "Quarterly report email" },
   { id: "ai-monthly-review", label: "Monthly AI review" },
   { id: "radar-backup", label: "Scheduled backup" },
   { id: "health-checks", label: "Service health checks" },
   { id: "team-webhooks", label: "Team webhooks" },
+  { id: "ticketing", label: "Tickets for committee decisions and Hold moves" },
   { id: "data-cleanup", label: "Data cleanup" },
+  { id: "exit-plan-reminders", label: "Exit plan reminders" },
+  { id: "usage-discovery", label: "Technology usage discovery (GitHub)" },
+  { id: "lifecycle-refresh", label: "Lifecycle data (end of support, advisories, licences)" },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

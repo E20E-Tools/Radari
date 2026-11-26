@@ -27,6 +27,7 @@ import { Route as UnavailableRouteImport } from './routes/unavailable'
 import { Route as VersionDotjsonRouteImport } from './routes/version[.]json'
 import { Route as WhatsNewRouteImport } from './routes/whats-new'
 import { Route as AuthenticatedAiSuggestRouteImport } from './routes/_authenticated/ai-suggest'
+import { Route as AuthenticatedAssistantsRouteImport } from './routes/_authenticated/assistants'
 import { Route as AuthenticatedCyberReviewRouteImport } from './routes/_authenticated/cyber-review'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDecisionsRouteImport } from './routes/_authenticated/decisions'
@@ -35,10 +36,12 @@ import { Route as AuthenticatedDependencyMonitoringRouteImport } from './routes/
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
 import { Route as AuthenticatedMonitoringRouteImport } from './routes/_authenticated/monitoring'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedRadarComparisonRouteImport } from './routes/_authenticated/radar-comparison'
 import { Route as AuthenticatedRequestsRouteImport } from './routes/_authenticated/requests'
 import { Route as AuthenticatedReviewsRouteImport } from './routes/_authenticated/reviews'
 import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticated/security'
 import { Route as AuthenticatedTrendsRouteImport } from './routes/_authenticated/trends'
+import { Route as AuthenticatedUsageRouteImport } from './routes/_authenticated/usage'
 import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as BrandFileRouteImport } from './routes/brand.$file'
 import { Route as DownloadsE20eTechRadarHelpBookletDotpdfRouteImport } from './routes/downloads/e20e-tech-radar-help-booklet[.]pdf'
@@ -59,18 +62,25 @@ import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedb
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicRadarRouteImport } from './routes/api/public/radar'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiPublicChatSlackRouteImport } from './routes/api/public/chat/slack'
+import { Route as ApiPublicChatTeamsRouteImport } from './routes/api/public/chat/teams'
 import { Route as ApiPublicJobsAiMonthlyReviewRouteImport } from './routes/api/public/jobs/ai-monthly-review'
 import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/jobs/ai-trends'
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
 import { Route as ApiPublicJobsDataCleanupRouteImport } from './routes/api/public/jobs/data-cleanup'
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
+import { Route as ApiPublicJobsExitPlanRemindersRouteImport } from './routes/api/public/jobs/exit-plan-reminders'
 import { Route as ApiPublicJobsHealthChecksRouteImport } from './routes/api/public/jobs/health-checks'
+import { Route as ApiPublicJobsLifecycleRefreshRouteImport } from './routes/api/public/jobs/lifecycle-refresh'
 import { Route as ApiPublicJobsMonthlyReportRouteImport } from './routes/api/public/jobs/monthly-report'
 import { Route as ApiPublicJobsNotificationEmailRouteImport } from './routes/api/public/jobs/notification-email'
+import { Route as ApiPublicJobsQuarterlyReportRouteImport } from './routes/api/public/jobs/quarterly-report'
 import { Route as ApiPublicJobsRadarBackupRouteImport } from './routes/api/public/jobs/radar-backup'
 import { Route as ApiPublicJobsRequestEscalationRouteImport } from './routes/api/public/jobs/request-escalation'
 import { Route as ApiPublicJobsRequestUpdateEmailRouteImport } from './routes/api/public/jobs/request-update-email'
 import { Route as ApiPublicJobsTeamWebhooksRouteImport } from './routes/api/public/jobs/team-webhooks'
+import { Route as ApiPublicJobsTicketingRouteImport } from './routes/api/public/jobs/ticketing'
+import { Route as ApiPublicJobsUsageDiscoveryRouteImport } from './routes/api/public/jobs/usage-discovery'
 import { Route as ApiPublicJobsWeeklyDigestRouteImport } from './routes/api/public/jobs/weekly-digest'
 import { Route as ApiPublicV1EditionsRouteImport } from './routes/api/public/v1/editions'
 import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
@@ -166,6 +176,11 @@ const AuthenticatedAiSuggestRoute = AuthenticatedAiSuggestRouteImport.update({
   path: '/ai-suggest',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAssistantsRoute = AuthenticatedAssistantsRouteImport.update({
+  id: '/assistants',
+  path: '/assistants',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCyberReviewRoute =
   AuthenticatedCyberReviewRouteImport.update({
     id: '/cyber-review',
@@ -210,6 +225,12 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRadarComparisonRoute =
+  AuthenticatedRadarComparisonRouteImport.update({
+    id: '/radar-comparison',
+    path: '/radar-comparison',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedRequestsRoute = AuthenticatedRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
@@ -228,6 +249,11 @@ const AuthenticatedSecurityRoute = AuthenticatedSecurityRouteImport.update({
 const AuthenticatedTrendsRoute = AuthenticatedTrendsRouteImport.update({
   id: '/trends',
   path: '/trends',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUsageRoute = AuthenticatedUsageRouteImport.update({
+  id: '/usage',
+  path: '/usage',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiAssistantRoute = ApiAssistantRouteImport.update({
@@ -338,6 +364,16 @@ const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   path: '/api/public/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicChatSlackRoute = ApiPublicChatSlackRouteImport.update({
+  id: '/api/public/chat/slack',
+  path: '/api/public/chat/slack',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicChatTeamsRoute = ApiPublicChatTeamsRouteImport.update({
+  id: '/api/public/chat/teams',
+  path: '/api/public/chat/teams',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsAiMonthlyReviewRoute =
   ApiPublicJobsAiMonthlyReviewRouteImport.update({
     id: '/api/public/jobs/ai-monthly-review',
@@ -367,10 +403,22 @@ const ApiPublicJobsEvaluationReminderRoute =
     path: '/api/public/jobs/evaluation-reminder',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsExitPlanRemindersRoute =
+  ApiPublicJobsExitPlanRemindersRouteImport.update({
+    id: '/api/public/jobs/exit-plan-reminders',
+    path: '/api/public/jobs/exit-plan-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsHealthChecksRoute =
   ApiPublicJobsHealthChecksRouteImport.update({
     id: '/api/public/jobs/health-checks',
     path: '/api/public/jobs/health-checks',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsLifecycleRefreshRoute =
+  ApiPublicJobsLifecycleRefreshRouteImport.update({
+    id: '/api/public/jobs/lifecycle-refresh',
+    path: '/api/public/jobs/lifecycle-refresh',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsMonthlyReportRoute =
@@ -383,6 +431,12 @@ const ApiPublicJobsNotificationEmailRoute =
   ApiPublicJobsNotificationEmailRouteImport.update({
     id: '/api/public/jobs/notification-email',
     path: '/api/public/jobs/notification-email',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsQuarterlyReportRoute =
+  ApiPublicJobsQuarterlyReportRouteImport.update({
+    id: '/api/public/jobs/quarterly-report',
+    path: '/api/public/jobs/quarterly-report',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsRadarBackupRoute =
@@ -407,6 +461,17 @@ const ApiPublicJobsTeamWebhooksRoute =
   ApiPublicJobsTeamWebhooksRouteImport.update({
     id: '/api/public/jobs/team-webhooks',
     path: '/api/public/jobs/team-webhooks',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicJobsTicketingRoute = ApiPublicJobsTicketingRouteImport.update({
+  id: '/api/public/jobs/ticketing',
+  path: '/api/public/jobs/ticketing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicJobsUsageDiscoveryRoute =
+  ApiPublicJobsUsageDiscoveryRouteImport.update({
+    id: '/api/public/jobs/usage-discovery',
+    path: '/api/public/jobs/usage-discovery',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicJobsWeeklyDigestRoute =
@@ -456,6 +521,7 @@ export interface FileRoutesByFullPath {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/assistants': typeof AuthenticatedAssistantsRoute
   '/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/decisions': typeof AuthenticatedDecisionsRoute
@@ -464,10 +530,12 @@ export interface FileRoutesByFullPath {
   '/manage': typeof AuthenticatedManageRoute
   '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/requests': typeof AuthenticatedRequestsRoute
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -488,18 +556,25 @@ export interface FileRoutesByFullPath {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
+  '/api/public/jobs/quarterly-report': typeof ApiPublicJobsQuarterlyReportRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -524,6 +599,7 @@ export interface FileRoutesByTo {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/assistants': typeof AuthenticatedAssistantsRoute
   '/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/decisions': typeof AuthenticatedDecisionsRoute
@@ -532,10 +608,12 @@ export interface FileRoutesByTo {
   '/manage': typeof AuthenticatedManageRoute
   '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/requests': typeof AuthenticatedRequestsRoute
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
   '/trends': typeof AuthenticatedTrendsRoute
+  '/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -556,18 +634,25 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
+  '/api/public/jobs/quarterly-report': typeof ApiPublicJobsQuarterlyReportRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -594,6 +679,7 @@ export interface FileRoutesById {
   '/version.json': typeof VersionDotjsonRoute
   '/whats-new': typeof WhatsNewRoute
   '/_authenticated/ai-suggest': typeof AuthenticatedAiSuggestRoute
+  '/_authenticated/assistants': typeof AuthenticatedAssistantsRoute
   '/_authenticated/cyber-review': typeof AuthenticatedCyberReviewRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/decisions': typeof AuthenticatedDecisionsRoute
@@ -602,10 +688,12 @@ export interface FileRoutesById {
   '/_authenticated/manage': typeof AuthenticatedManageRoute
   '/_authenticated/monitoring': typeof AuthenticatedMonitoringRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/_authenticated/requests': typeof AuthenticatedRequestsRoute
   '/_authenticated/reviews': typeof AuthenticatedReviewsRoute
   '/_authenticated/security': typeof AuthenticatedSecurityRoute
   '/_authenticated/trends': typeof AuthenticatedTrendsRoute
+  '/_authenticated/usage': typeof AuthenticatedUsageRoute
   '/api/assistant': typeof ApiAssistantRoute
   '/brand/$file': typeof BrandFileRoute
   '/downloads/e20e-tech-radar-help-booklet.pdf': typeof DownloadsE20eTechRadarHelpBookletDotpdfRoute
@@ -626,18 +714,25 @@ export interface FileRoutesById {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
+  '/api/public/jobs/quarterly-report': typeof ApiPublicJobsQuarterlyReportRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -664,6 +759,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
+    | '/assistants'
     | '/cyber-review'
     | '/dashboard'
     | '/decisions'
@@ -672,10 +768,12 @@ export interface FileRouteTypes {
     | '/manage'
     | '/monitoring'
     | '/notifications'
+    | '/radar-comparison'
     | '/requests'
     | '/reviews'
     | '/security'
     | '/trends'
+    | '/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -696,18 +794,25 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
+    | '/api/public/jobs/quarterly-report'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -732,6 +837,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/ai-suggest'
+    | '/assistants'
     | '/cyber-review'
     | '/dashboard'
     | '/decisions'
@@ -740,10 +846,12 @@ export interface FileRouteTypes {
     | '/manage'
     | '/monitoring'
     | '/notifications'
+    | '/radar-comparison'
     | '/requests'
     | '/reviews'
     | '/security'
     | '/trends'
+    | '/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -764,18 +872,25 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
+    | '/api/public/jobs/quarterly-report'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -801,6 +916,7 @@ export interface FileRouteTypes {
     | '/version.json'
     | '/whats-new'
     | '/_authenticated/ai-suggest'
+    | '/_authenticated/assistants'
     | '/_authenticated/cyber-review'
     | '/_authenticated/dashboard'
     | '/_authenticated/decisions'
@@ -809,10 +925,12 @@ export interface FileRouteTypes {
     | '/_authenticated/manage'
     | '/_authenticated/monitoring'
     | '/_authenticated/notifications'
+    | '/_authenticated/radar-comparison'
     | '/_authenticated/requests'
     | '/_authenticated/reviews'
     | '/_authenticated/security'
     | '/_authenticated/trends'
+    | '/_authenticated/usage'
     | '/api/assistant'
     | '/brand/$file'
     | '/downloads/e20e-tech-radar-help-booklet.pdf'
@@ -833,18 +951,25 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
+    | '/api/public/jobs/quarterly-report'
     | '/api/public/jobs/radar-backup'
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -882,18 +1007,25 @@ export interface RootRouteChildren {
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicRadarRoute: typeof ApiPublicRadarRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
+  ApiPublicChatSlackRoute: typeof ApiPublicChatSlackRoute
+  ApiPublicChatTeamsRoute: typeof ApiPublicChatTeamsRoute
   ApiPublicJobsAiMonthlyReviewRoute: typeof ApiPublicJobsAiMonthlyReviewRoute
   ApiPublicJobsAiTrendsRoute: typeof ApiPublicJobsAiTrendsRoute
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
   ApiPublicJobsDataCleanupRoute: typeof ApiPublicJobsDataCleanupRoute
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
+  ApiPublicJobsExitPlanRemindersRoute: typeof ApiPublicJobsExitPlanRemindersRoute
   ApiPublicJobsHealthChecksRoute: typeof ApiPublicJobsHealthChecksRoute
+  ApiPublicJobsLifecycleRefreshRoute: typeof ApiPublicJobsLifecycleRefreshRoute
   ApiPublicJobsMonthlyReportRoute: typeof ApiPublicJobsMonthlyReportRoute
   ApiPublicJobsNotificationEmailRoute: typeof ApiPublicJobsNotificationEmailRoute
+  ApiPublicJobsQuarterlyReportRoute: typeof ApiPublicJobsQuarterlyReportRoute
   ApiPublicJobsRadarBackupRoute: typeof ApiPublicJobsRadarBackupRoute
   ApiPublicJobsRequestEscalationRoute: typeof ApiPublicJobsRequestEscalationRoute
   ApiPublicJobsRequestUpdateEmailRoute: typeof ApiPublicJobsRequestUpdateEmailRoute
   ApiPublicJobsTeamWebhooksRoute: typeof ApiPublicJobsTeamWebhooksRoute
+  ApiPublicJobsTicketingRoute: typeof ApiPublicJobsTicketingRoute
+  ApiPublicJobsUsageDiscoveryRoute: typeof ApiPublicJobsUsageDiscoveryRoute
   ApiPublicJobsWeeklyDigestRoute: typeof ApiPublicJobsWeeklyDigestRoute
   ApiPublicV1EditionsRoute: typeof ApiPublicV1EditionsRoute
   ApiPublicV1OpenapiDotjsonRoute: typeof ApiPublicV1OpenapiDotjsonRoute
@@ -1028,6 +1160,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAiSuggestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/assistants': {
+      id: '/_authenticated/assistants'
+      path: '/assistants'
+      fullPath: '/assistants'
+      preLoaderRoute: typeof AuthenticatedAssistantsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/cyber-review': {
       id: '/_authenticated/cyber-review'
       path: '/cyber-review'
@@ -1084,6 +1223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/radar-comparison': {
+      id: '/_authenticated/radar-comparison'
+      path: '/radar-comparison'
+      fullPath: '/radar-comparison'
+      preLoaderRoute: typeof AuthenticatedRadarComparisonRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/requests': {
       id: '/_authenticated/requests'
       path: '/requests'
@@ -1110,6 +1256,13 @@ declare module '@tanstack/react-router' {
       path: '/trends'
       fullPath: '/trends'
       preLoaderRoute: typeof AuthenticatedTrendsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/usage': {
+      id: '/_authenticated/usage'
+      path: '/usage'
+      fullPath: '/usage'
+      preLoaderRoute: typeof AuthenticatedUsageRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/assistant': {
@@ -1252,6 +1405,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/chat/slack': {
+      id: '/api/public/chat/slack'
+      path: '/api/public/chat/slack'
+      fullPath: '/api/public/chat/slack'
+      preLoaderRoute: typeof ApiPublicChatSlackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/chat/teams': {
+      id: '/api/public/chat/teams'
+      path: '/api/public/chat/teams'
+      fullPath: '/api/public/chat/teams'
+      preLoaderRoute: typeof ApiPublicChatTeamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/ai-monthly-review': {
       id: '/api/public/jobs/ai-monthly-review'
       path: '/api/public/jobs/ai-monthly-review'
@@ -1287,11 +1454,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsEvaluationReminderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/exit-plan-reminders': {
+      id: '/api/public/jobs/exit-plan-reminders'
+      path: '/api/public/jobs/exit-plan-reminders'
+      fullPath: '/api/public/jobs/exit-plan-reminders'
+      preLoaderRoute: typeof ApiPublicJobsExitPlanRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/health-checks': {
       id: '/api/public/jobs/health-checks'
       path: '/api/public/jobs/health-checks'
       fullPath: '/api/public/jobs/health-checks'
       preLoaderRoute: typeof ApiPublicJobsHealthChecksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/lifecycle-refresh': {
+      id: '/api/public/jobs/lifecycle-refresh'
+      path: '/api/public/jobs/lifecycle-refresh'
+      fullPath: '/api/public/jobs/lifecycle-refresh'
+      preLoaderRoute: typeof ApiPublicJobsLifecycleRefreshRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/monthly-report': {
@@ -1306,6 +1487,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/notification-email'
       fullPath: '/api/public/jobs/notification-email'
       preLoaderRoute: typeof ApiPublicJobsNotificationEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/quarterly-report': {
+      id: '/api/public/jobs/quarterly-report'
+      path: '/api/public/jobs/quarterly-report'
+      fullPath: '/api/public/jobs/quarterly-report'
+      preLoaderRoute: typeof ApiPublicJobsQuarterlyReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/radar-backup': {
@@ -1334,6 +1522,20 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/team-webhooks'
       fullPath: '/api/public/jobs/team-webhooks'
       preLoaderRoute: typeof ApiPublicJobsTeamWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/ticketing': {
+      id: '/api/public/jobs/ticketing'
+      path: '/api/public/jobs/ticketing'
+      fullPath: '/api/public/jobs/ticketing'
+      preLoaderRoute: typeof ApiPublicJobsTicketingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/usage-discovery': {
+      id: '/api/public/jobs/usage-discovery'
+      path: '/api/public/jobs/usage-discovery'
+      fullPath: '/api/public/jobs/usage-discovery'
+      preLoaderRoute: typeof ApiPublicJobsUsageDiscoveryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/weekly-digest': {
@@ -1376,6 +1578,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAiSuggestRoute: typeof AuthenticatedAiSuggestRoute
+  AuthenticatedAssistantsRoute: typeof AuthenticatedAssistantsRoute
   AuthenticatedCyberReviewRoute: typeof AuthenticatedCyberReviewRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDecisionsRoute: typeof AuthenticatedDecisionsRoute
@@ -1384,10 +1587,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedManageRoute: typeof AuthenticatedManageRoute
   AuthenticatedMonitoringRoute: typeof AuthenticatedMonitoringRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedRadarComparisonRoute: typeof AuthenticatedRadarComparisonRoute
   AuthenticatedRequestsRoute: typeof AuthenticatedRequestsRoute
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
   AuthenticatedTrendsRoute: typeof AuthenticatedTrendsRoute
+  AuthenticatedUsageRoute: typeof AuthenticatedUsageRoute
   AuthenticatedDashboardTechnologiesRoute: typeof AuthenticatedDashboardTechnologiesRoute
   AuthenticatedManageCommitteeRoute: typeof AuthenticatedManageCommitteeRoute
   AuthenticatedManageGovernanceRoute: typeof AuthenticatedManageGovernanceRoute
@@ -1400,6 +1605,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAiSuggestRoute: AuthenticatedAiSuggestRoute,
+  AuthenticatedAssistantsRoute: AuthenticatedAssistantsRoute,
   AuthenticatedCyberReviewRoute: AuthenticatedCyberReviewRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDecisionsRoute: AuthenticatedDecisionsRoute,
@@ -1409,10 +1615,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedManageRoute: AuthenticatedManageRoute,
   AuthenticatedMonitoringRoute: AuthenticatedMonitoringRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedRadarComparisonRoute: AuthenticatedRadarComparisonRoute,
   AuthenticatedRequestsRoute: AuthenticatedRequestsRoute,
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
   AuthenticatedTrendsRoute: AuthenticatedTrendsRoute,
+  AuthenticatedUsageRoute: AuthenticatedUsageRoute,
   AuthenticatedDashboardTechnologiesRoute:
     AuthenticatedDashboardTechnologiesRoute,
   AuthenticatedManageCommitteeRoute: AuthenticatedManageCommitteeRoute,
@@ -1472,18 +1680,25 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicRadarRoute: ApiPublicRadarRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
+  ApiPublicChatSlackRoute: ApiPublicChatSlackRoute,
+  ApiPublicChatTeamsRoute: ApiPublicChatTeamsRoute,
   ApiPublicJobsAiMonthlyReviewRoute: ApiPublicJobsAiMonthlyReviewRoute,
   ApiPublicJobsAiTrendsRoute: ApiPublicJobsAiTrendsRoute,
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
   ApiPublicJobsDataCleanupRoute: ApiPublicJobsDataCleanupRoute,
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,
+  ApiPublicJobsExitPlanRemindersRoute: ApiPublicJobsExitPlanRemindersRoute,
   ApiPublicJobsHealthChecksRoute: ApiPublicJobsHealthChecksRoute,
+  ApiPublicJobsLifecycleRefreshRoute: ApiPublicJobsLifecycleRefreshRoute,
   ApiPublicJobsMonthlyReportRoute: ApiPublicJobsMonthlyReportRoute,
   ApiPublicJobsNotificationEmailRoute: ApiPublicJobsNotificationEmailRoute,
+  ApiPublicJobsQuarterlyReportRoute: ApiPublicJobsQuarterlyReportRoute,
   ApiPublicJobsRadarBackupRoute: ApiPublicJobsRadarBackupRoute,
   ApiPublicJobsRequestEscalationRoute: ApiPublicJobsRequestEscalationRoute,
   ApiPublicJobsRequestUpdateEmailRoute: ApiPublicJobsRequestUpdateEmailRoute,
   ApiPublicJobsTeamWebhooksRoute: ApiPublicJobsTeamWebhooksRoute,
+  ApiPublicJobsTicketingRoute: ApiPublicJobsTicketingRoute,
+  ApiPublicJobsUsageDiscoveryRoute: ApiPublicJobsUsageDiscoveryRoute,
   ApiPublicJobsWeeklyDigestRoute: ApiPublicJobsWeeklyDigestRoute,
   ApiPublicV1EditionsRoute: ApiPublicV1EditionsRoute,
   ApiPublicV1OpenapiDotjsonRoute: ApiPublicV1OpenapiDotjsonRoute,

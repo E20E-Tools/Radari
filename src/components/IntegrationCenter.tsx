@@ -14,6 +14,8 @@ import { useRadarStore } from "@/lib/radar-store";
 import { Button } from "@/components/ui/button";
 import { TeamWebhooksSection } from "@/components/TeamWebhooksSection";
 import { ApiKeysSection } from "@/components/ApiKeysSection";
+import { ChatBotCard, TicketingCard } from "@/components/TicketingCard";
+import { siteUrl } from "@/lib/site-url";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CONNECTORS, validateExternalRef, type ConnectorDef } from "@/lib/integrations";
 import { adrSourceInfo } from "@/lib/adr.functions";
@@ -183,6 +185,9 @@ function IntegrationCenterBody({
           <FeatureGate feature="embed">
             <EmbedWidget />
           </FeatureGate>
+          <FeatureGate feature="chat_bot">
+            <ChatBotCard site={siteUrl()} />
+          </FeatureGate>
           <div className="space-y-4">
             <GroupHeader
               title={tx("Chat platforms")}
@@ -201,6 +206,9 @@ function IntegrationCenterBody({
             />
             {grid(pick(["github", "gitlab", "jira", "azure_devops", "backstage"]))}
           </div>
+          <FeatureGate feature="ticketing">
+            <TicketingCard />
+          </FeatureGate>
           <FeatureGate feature="adr_viewer">
             <AdrSourcesCard />
           </FeatureGate>
