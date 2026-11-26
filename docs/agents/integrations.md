@@ -19,7 +19,7 @@
 
 ## root-34
 
-- APIs read public data; `rk_` keys are hashed. Code reaches GitHub only via Git sync.
+- APIs read public data; `rk_` keys are hashed. Code reaches GitHub only via Git sync and the read-only usage discovery worker (below).
 
 ## root-38
 
@@ -37,6 +37,10 @@
 
 - Evaluation reminders resolve account owners then `perm_can_quadrant` editors then active admins; public item fields only enter digests. Admin previews are read-only even when disabled; execution and opt-in email claims are service-only, feature-gated and delivery-held (`delivery_released`; owner released it for in-app reminders on 2026-11-17). History dates are read only through `history_date` (YYYY-MM = first of the month, unparseable ignored), matching `item-status.ts`. Why: dry runs and feature enabling must not bypass the hold, and one bad date must not stop the monthly run.
 - The home-only Radix tour uses browser completion and feature/service-aware steps; Help replay never changes account/site preferences. Why: there is no appropriate existing per-account general preference store, and the entry/sign-in screen must never be blocked.
+
+## Usage discovery
+
+- GitHub organizations store only an env-secret name (`USAGE_GITHUB_TOKEN[_SUFFIX]`); the read-only token is read server-side by `usage-discovery.server.ts`, sent only to `api.github.com` (redirects refused, capped reads, deadlines). The job claims one organization at a time with `usage_scan_claim`; every write passes the lease token (`usage_lease_check`), and only a complete listing deletes vanished repositories. Matching to technologies (exact normalized name or editor alias) happens at read time in `usage_report`; nothing writes `radar_items`; missing technologies link to the normal request form. Why: tokens are credentials, overlapping runs must not clobber each other, and the radar changes only through governance.
 
 ## Microsoft Teams
 

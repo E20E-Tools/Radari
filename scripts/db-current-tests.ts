@@ -39,4 +39,6 @@ export const CURRENT_TESTS = [
   "src/lib/security-settings.db.test.ts",
   "src/lib/teams-read-boundary.db.test.ts",
   "src/lib/webhook-enqueue-gate.db.test.ts",
+  // Staged usage discovery rehearsal (supabase/pending/usage_discovery.sql, not applied).
+  "src/lib/usage-discovery.db.test.ts",
 ];

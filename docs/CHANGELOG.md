@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 — Technology usage discovery (switched off, schema staged)
+
+- New `/usage` page for editors and admins: per technology, which repositories use it; a Drift tab with Hold technologies still used, used packages missing from the radar (Request opens the normal request form pre-filled; Map to technology; Hide) and Adopt technologies used nowhere (shown after the first complete scan). The radar is never edited automatically.
+- Admins connect GitHub organizations; the token is a server env secret (`USAGE_GITHUB_TOKEN` or `USAGE_GITHUB_TOKEN_<SUFFIX>`), the database stores only its name. Editors maintain aliases (exact or `prefix*`, per ecosystem).
+- Job `/api/public/jobs/usage-discovery` (cron auth, not scheduled) reads `package.json`, `pom.xml`, `build.gradle(.kts)`, `requirements*.txt`, `pyproject.toml`, `go.mod`, Dockerfile base images and `*.csproj`; forks, archived and unchanged repositories are skipped. Writes are fenced by a per-organization lease; partial runs continue next time and never delete repositories.
+- Feature `usage_discovery` is off by default; SQL in `supabase/pending/usage_discovery.sql` with rehearsal `usage-discovery.db.test.ts`. `feature-controls.db.test.ts` now adds registry rows staged in `supabase/pending/` inside its transaction, so staged switches are checked too.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).

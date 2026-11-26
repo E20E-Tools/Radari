@@ -1,14 +1,28 @@
 import { expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 import { FEATURES } from "./features";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
+// Switches staged in supabase/pending/ are not in the schema snapshot yet. Their registry rows are
+// added inside each rolled-back transaction, so staged keys are checked against FEATURES too.
+const pendingDir = new URL("../../supabase/pending/", import.meta.url);
+const stagedRegistry = readdirSync(pendingDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .flatMap(
+    (f) =>
+      readFileSync(new URL(f, pendingDir), "utf8").match(
+        /INSERT INTO public\.feature_registry\b[^;]*;/g,
+      ) ?? [],
+  )
+  .join("\n");
 const user = "a1560000-0000-4000-8000-000000000001";
 const suggestion = "a1560000-0000-4000-8000-000000000002";
 const setup = `INSERT INTO auth.users(id,email) VALUES('${user}','feature-controls@local.invalid'); UPDATE public.user_roles SET role='admin' WHERE user_id='${user}';`;
 const auth = `SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','{"sub":"${user}","role":"authenticated","aal":"aal2"}',true);`;
 async function run(body: string) {
   const p = Bun.spawn(
-    ["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-c", `BEGIN; ${body}; ROLLBACK;`],
+    ["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-c", `BEGIN; ${stagedRegistry} ${body}; ROLLBACK;`],
     { stdout: "pipe", stderr: "pipe" },
   );
   const [out, err, code] = await Promise.all([

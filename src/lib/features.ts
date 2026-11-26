@@ -321,6 +321,21 @@ export const FEATURES: readonly FeatureDefinition[] = [
     ],
     jobs: ["/api/public/jobs/team-webhooks"],
   }),
+  feature("usage_discovery", "integrations", "Technology usage discovery", ["/usage"], {
+    descEn:
+      "Reads dependency manifests in connected GitHub organizations and shows which repositories use each technology",
+    // Off until the owner approves the GitHub token and the schedule (matches the staged SQL).
+    defaultOn: false,
+    serverFns: [
+      "getUsageReport",
+      "saveUsageOrg",
+      "removeUsageOrg",
+      "scanUsageOrgNow",
+      "saveUsageAlias",
+      "removeUsageAlias",
+    ],
+    jobs: ["/api/public/jobs/usage-discovery"],
+  }),
   feature("adr_viewer", "integrations", "ADR viewer", [], {
     serverFns: ["fetchAdr", "adrSourceInfo"],
   }),
