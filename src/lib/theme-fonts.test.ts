@@ -1,11 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
+  ALL_THEME_FONTS,
   FONT_BOOT_SCRIPT,
   FONT_CACHE_KEY,
-  familiesInUrl,
+  cachedFamilies,
   firstFamily,
-  googleFontsUrl,
-  isSafeFontUrl,
+  fontHref,
   neededFonts,
 } from "./theme-fonts";
 
@@ -22,23 +23,29 @@ test("keeps only web fonts the theme uses, plus the brand font", () => {
   expect(neededFonts(["Georgia, serif", `"Segoe UI"`])).toEqual(["Sora"]);
 });
 
-test("builds one Google Fonts URL", () => {
-  expect(googleFontsUrl(["Alexandria", "Sora"])).toBe(
-    "https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap",
-  );
-  expect(googleFontsUrl([])).toBeNull();
+test("every theme font is served by the site itself", () => {
+  expect(fontHref("Alexandria")).toBe("/fonts/alexandria.css");
+  expect(fontHref("Georgia")).toBeNull();
+  for (const family of ALL_THEME_FONTS) {
+    const css = readFileSync(`public${fontHref(family)}`, "utf8");
+    expect(css).toContain(`font-family: '${family}'`);
+    expect(css).not.toMatch(/https?:/);
+    const files = [...css.matchAll(/url\(\.\/(files\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(existsSync(`public/fonts/${f}`)).toBe(true);
+  }
+  // No stray files: every woff2 belongs to a stylesheet.
+  const used = ALL_THEME_FONTS.map((f) => readFileSync(`public${fontHref(f)}`, "utf8")).join("");
+  for (const f of readdirSync("public/fonts/files")) expect(used).toContain(f);
 });
 
 describe("font boot cache", () => {
-  const url = googleFontsUrl(["Space Grotesk", "Sora"])!;
-  test("accepts only fonts.googleapis.com URLs of our shape", () => {
-    expect(isSafeFontUrl(url)).toBe(true);
-    expect(isSafeFontUrl("https://evil.example/css2?family=Sora")).toBe(false);
-    expect(isSafeFontUrl(url + '"><script>')).toBe(false);
-    expect(isSafeFontUrl(null)).toBe(false);
-    expect(familiesInUrl(url)).toEqual(["Space Grotesk", "Sora"]);
+  test("keeps only families the site serves", () => {
+    expect(cachedFamilies("Space Grotesk,Sora,Evil")).toEqual(["Space Grotesk", "Sora"]);
+    expect(cachedFamilies('Sora"><script>')).toEqual([]);
+    expect(cachedFamilies(null)).toEqual([]);
   });
-  test("head script adds the cached stylesheet and ignores anything else", () => {
+  test("head script adds the cached families' stylesheets and ignores anything else", () => {
     const run = (stored: string | null) => {
       const added: { rel: string; href: string; attr?: string }[] = [];
       const doc = {
@@ -63,10 +70,12 @@ describe("font boot cache", () => {
       new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
       return added;
     };
-    expect(run(url)).toEqual([
-      expect.objectContaining({ rel: "stylesheet", href: url, attr: "boot" }),
+    expect(run("Space Grotesk,Sora")).toEqual([
+      expect.objectContaining({ rel: "stylesheet", href: "/fonts/space-grotesk.css" }),
+      expect.objectContaining({ rel: "stylesheet", href: "/fonts/sora.css" }),
     ]);
     expect(run("https://evil.example/x.css")).toEqual([]);
+    expect(run("constructor,__proto__")).toEqual([]);
     expect(run(null)).toEqual([]);
   });
 });

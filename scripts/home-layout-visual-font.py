@@ -41,7 +41,7 @@ async def main():
    ctx=await browser.new_context(viewport={'width':1280,'height':1800},accept_downloads=True);await ctx.route('**/*',handle);await ctx.route_web_socket('**/*',ws)
    try:
     font_requests=[]
-    ctx.on('response',lambda r:font_requests.append(r.url) if urlparse(r.url).hostname=='fonts.gstatic.com' and r.status==200 else None)
+    ctx.on('response',lambda r:font_requests.append(r.url) if r.url.startswith(APP+'/fonts/files/') and r.url.endswith('.woff2') and r.status==200 else None)
     page=await ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
     await page.goto(APP+'/auth',wait_until='domcontentloaded');await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS['admin']))
     await page.goto(APP+'/manage?section=home-page',wait_until='domcontentloaded');await page.get_by_role('button',name='Save draft',exact=True).wait_for(timeout=90000)

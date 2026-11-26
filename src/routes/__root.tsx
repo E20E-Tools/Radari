@@ -1,8 +1,8 @@
 import {
   FONT_BOOT_SCRIPT,
   FONT_CACHE_KEY,
-  familiesInUrl,
-  googleFontsUrl,
+  cachedFamilies,
+  loadFonts,
   neededFonts,
 } from "@/lib/theme-fonts";
 import { useI18n } from "@/lib/i18n";
@@ -126,13 +126,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        // Default-theme fonts only. Other active theme families load on demand.
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap",
-      },
+      // Default-theme fonts only, served by the site itself. Other theme families load on demand.
+      { rel: "stylesheet", href: "/fonts/space-grotesk.css", "data-font-family": "Space Grotesk" },
+      { rel: "stylesheet", href: "/fonts/dm-sans.css", "data-font-family": "DM Sans" },
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
       { rel: "apple-touch-icon", type: "image/png", href: "/apple-touch-icon.png" },
@@ -173,11 +169,6 @@ function RootShell({ children }: { children: ReactNode }) {
  */
 function DeferredFonts() {
   useEffect(() => {
-    const loaded = new Set<string>();
-    // Families the head script already requested from last visit's cache.
-    document.head
-      .querySelectorAll<HTMLLinkElement>('link[data-theme-fonts="boot"]')
-      .forEach((l) => familiesInUrl(l.href).forEach((f) => loaded.add(f)));
     const add = () => {
       const root = document.documentElement;
       const css = getComputedStyle(root);
@@ -191,21 +182,13 @@ function DeferredFonts() {
       // Only once the saved theme is on the page (not the pre-paint default).
       if (root.dataset["fontTheme"]) {
         try {
-          const cached = googleFontsUrl(all);
-          if (cached) localStorage.setItem(FONT_CACHE_KEY, cached);
+          localStorage.setItem(FONT_CACHE_KEY, cachedFamilies(all.join(",")).join(","));
         } catch {
           // Storage blocked: fonts still load below, just not early next time.
         }
       }
-      const want = all.filter((f) => !loaded.has(f));
-      const href = googleFontsUrl(want);
-      if (!href) return;
-      want.forEach((f) => loaded.add(f));
-      const link = document.createElement("link");
-      link.rel = "stylesheet";
-      link.href = href;
-      link.dataset["themeFonts"] = want.join(",");
-      document.head.appendChild(link);
+      // loadFonts skips families already linked (the head links and the boot script's).
+      loadFonts(all);
     };
     const idle = (window as { requestIdleCallback?: unknown }).requestIdleCallback as
       ((cb: () => void, opts?: { timeout: number }) => number) | undefined;

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 — Self-hosted web fonts
+
+- All ten theme and home-builder fonts are served by the site from `public/fonts/` (latin and latin-ext subsets, variable weights where available, OFL licenses in `public/fonts/licenses/`); nothing is requested from Google Fonts. Generated from the `@fontsource` packages by `bun scripts/build-fonts.ts`.
+- CSP narrowed to `style-src 'self' 'unsafe-inline'` and `font-src 'self'`. The font boot cache now stores family names (key `radar-theme-fonts-v2`) and accepts only known families.
+- `home-layout-visual-font` counts the site's own `/fonts/files/*.woff2` responses, so its font phase no longer needs internet access.
+- Removed `supabase/pending/review_date_sync.sql`: it is migration 0120, already applied to the hosted database (its trigger and functions exist there).
+
 ## 2026-11-26 — MAINTAIN revoke rehearsed on PostgreSQL 17 (nothing applied)
 
 - `supabase/pending/revoke_maintain_grants.sql` rehearsed on a disposable PostgreSQL 17.12 cluster from `supabase/tests/schema.sql` (dumped from 17.11): 56 MAINTAIN grants to `anon`/`authenticated` before, 0 after; every other table privilege and every RLS policy unchanged (hash compared); a table created afterwards by `postgres` gets no MAINTAIN. New `revoke-maintain-grants.db.test.ts` (run: `bun run test:db src/lib/revoke-maintain-grants.db.test.ts` with PostgreSQL 17 on PATH).

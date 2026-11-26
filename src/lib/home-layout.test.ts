@@ -12,7 +12,7 @@ import {
   sanitizeHomeLayout,
   HOME_FONTS,
   homeScreenFonts,
-  homeFontStylesheet,
+  homeFontStylesheets,
 } from "./home-layout";
 describe("home layout security and defaults", () => {
   test("only fonts used by visible blocks on the active screen load", () => {
@@ -29,9 +29,10 @@ describe("home layout security and defaults", () => {
     expect(homeScreenFonts(d, "entry")).toEqual(["Sora"]);
     block.removed = false;
     expect(homeScreenFonts(d, "entry")).toEqual(["Nunito", "Sora"]);
-    expect(homeFontStylesheet(["Sora"])).toBe(
-      "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap",
-    );
+    expect(homeFontStylesheets(["Sora", "Nunito"])).toEqual([
+      "/fonts/sora.css",
+      "/fonts/nunito.css",
+    ]);
   });
   test("allowlist contains only verified portable fonts or theme inheritance", () => {
     expect(HOME_FONTS).not.toContain("Georgia");

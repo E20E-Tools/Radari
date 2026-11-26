@@ -1,23 +1,26 @@
 import { useEffect } from "react";
 import {
   homeScreenFonts,
-  homeFontStylesheet,
+  homeFontStylesheets,
   type HomeLayout,
   type HomeScreenId,
 } from "@/lib/home-layout";
 
-/** Uses the same CSP-approved stylesheet origin as the site's theme fonts. */
+/** Loads the visible screen's fonts from the site itself, like the theme fonts. */
 export function HomeFonts({ layout, screen }: { layout: HomeLayout; screen: HomeScreenId }) {
   const families = homeScreenFonts(layout, screen).join("|");
   useEffect(() => {
     if (!families) return;
     const id = `home-fonts-${families.replaceAll(/[^a-zA-Z]/g, "-")}`;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href = homeFontStylesheet(families.split("|"));
-    document.head.appendChild(link);
-    return () => link.remove();
+    const links = homeFontStylesheets(families.split("|")).map((href, i) => {
+      const link = document.createElement("link");
+      link.id = `${id}-${i}`;
+      link.rel = "stylesheet";
+      link.href = href;
+      document.head.appendChild(link);
+      return link;
+    });
+    return () => links.forEach((link) => link.remove());
   }, [families]);
   return null;
 }

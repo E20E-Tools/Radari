@@ -1,3 +1,4 @@
+import { fontHref } from "./theme-fonts";
 import { z } from "zod";
 import { MENU_PAGES } from "./nav-menu";
 import { isValidLogoValue } from "./brand-logo";
@@ -39,11 +40,9 @@ export function homeScreenFonts(layout: HomeLayout, screen: HomeScreenId): strin
     )
     .sort();
 }
-export function homeFontStylesheet(fonts: string[]): string {
-  // All allowlisted families support these weights; browsers synthesize heavier weights.
-  return `https://fonts.googleapis.com/css2?${fonts
-    .map((f) => `family=${encodeURIComponent(f)}:wght@400;500;600;700`)
-    .join("&")}&display=swap`;
+/** The site's own stylesheets for the given families (served from public/fonts/). */
+export function homeFontStylesheets(fonts: string[]): string[] {
+  return fonts.map(fontHref).filter((h): h is string => h !== null);
 }
 export const HOME_TOKENS = [
   "background",

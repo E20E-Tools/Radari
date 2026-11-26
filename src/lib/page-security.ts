@@ -40,8 +40,9 @@ export function pageCsp(
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
     "script-src-attr 'none'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    // Web fonts are served by the site itself (public/fonts/), so no font origin is allowed.
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data: blob: https:",
     `connect-src 'self' blob: data: ${backendConnectSources(backendUrl)}`,
     embed ? "frame-ancestors *" : "frame-ancestors 'none'",
