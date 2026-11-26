@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — Test maintenance
+
+- The three tests that read every source file (`no-direct-radar-writes`, `archy-viewer-bundle`, the route-owner check in `features.test.ts`) get a 60 s timeout instead of the 5 s default, so a busy machine no longer fails them.
+- `feature-controls.db.test.ts` no longer fails when `supabase/pending/` is missing (git drops the empty folder); the folder keeps a README.
+- The current-schema snapshot stays at the pre-0147 schema on purpose: the 0147–0154 rehearsals apply their migration on top of it and assert the installed-off starting state. Refreshing it means turning those rehearsals into checks of the installed schema (open item).
+
 ## 2026-11-26 — New features applied and switched on (owner approved)
 
 - Six staged files applied to the hosted database and moved into Drizzle history: `0149_ticketing_chat_integrations`, `0150_exit_plan_tracking`, `0151_usage_discovery`, `0152_lifecycle_data`, `0153_quarterly_report_schedule`, `0154_ai_architecture_assistants`. Rehearsed together on a disposable PostgreSQL 17 database first.

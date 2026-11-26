@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+// Reads every source file; on a busy machine that can exceed the 5 s default, so allow longer.
+const SCAN_TIMEOUT_MS = 60_000;
 
 const root = join(import.meta.dirname, "..", "..", "..");
 const pkg = ["@google", "model-viewer"].join("/");
@@ -22,12 +24,16 @@ function sourceFiles(dir: string): string[] {
  * on the published site answered 500.
  */
 describe("Archy 3D viewer stays out of the server bundle", () => {
-  it("no app source imports the viewer package by name", () => {
-    const offenders = sourceFiles(join(root, "src"))
-      .filter((file) => readFileSync(file, "utf8").includes(pkg))
-      .map((file) => file.slice(root.length + 1));
-    expect(offenders).toEqual([]);
-  });
+  it(
+    "no app source imports the viewer package by name",
+    () => {
+      const offenders = sourceFiles(join(root, "src"))
+        .filter((file) => readFileSync(file, "utf8").includes(pkg))
+        .map((file) => file.slice(root.length + 1));
+      expect(offenders).toEqual([]);
+    },
+    SCAN_TIMEOUT_MS,
+  );
 
   it("serves a self-hosted viewer bundle from public/", () => {
     expect(existsSync(bundle)).toBe(true);

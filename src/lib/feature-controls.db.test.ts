@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 import { FEATURES as ALL_FEATURES } from "./features";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
@@ -11,7 +11,7 @@ const SNAPSHOT_MIGRATION = 148;
 const pendingDir = new URL("../../supabase/pending/", import.meta.url);
 const migrationsDir = new URL("../../drizzle/migrations/", import.meta.url);
 const sources = [
-  ...readdirSync(pendingDir)
+  ...(existsSync(pendingDir) ? readdirSync(pendingDir) : [])
     .filter((f) => f.endsWith(".sql"))
     .sort()
     .map((f) => new URL(f, pendingDir)),
