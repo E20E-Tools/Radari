@@ -35,6 +35,7 @@ import { Route as AuthenticatedDependencyMonitoringRouteImport } from './routes/
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
 import { Route as AuthenticatedMonitoringRouteImport } from './routes/_authenticated/monitoring'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedRadarComparisonRouteImport } from './routes/_authenticated/radar-comparison'
 import { Route as AuthenticatedRequestsRouteImport } from './routes/_authenticated/requests'
 import { Route as AuthenticatedReviewsRouteImport } from './routes/_authenticated/reviews'
 import { Route as AuthenticatedSecurityRouteImport } from './routes/_authenticated/security'
@@ -64,6 +65,7 @@ import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/j
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
 import { Route as ApiPublicJobsDataCleanupRouteImport } from './routes/api/public/jobs/data-cleanup'
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
+import { Route as ApiPublicJobsExitPlanRemindersRouteImport } from './routes/api/public/jobs/exit-plan-reminders'
 import { Route as ApiPublicJobsHealthChecksRouteImport } from './routes/api/public/jobs/health-checks'
 import { Route as ApiPublicJobsMonthlyReportRouteImport } from './routes/api/public/jobs/monthly-report'
 import { Route as ApiPublicJobsNotificationEmailRouteImport } from './routes/api/public/jobs/notification-email'
@@ -208,6 +210,12 @@ const AuthenticatedNotificationsRoute =
   AuthenticatedNotificationsRouteImport.update({
     id: '/notifications',
     path: '/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedRadarComparisonRoute =
+  AuthenticatedRadarComparisonRouteImport.update({
+    id: '/radar-comparison',
+    path: '/radar-comparison',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedRequestsRoute = AuthenticatedRequestsRouteImport.update({
@@ -367,6 +375,12 @@ const ApiPublicJobsEvaluationReminderRoute =
     path: '/api/public/jobs/evaluation-reminder',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsExitPlanRemindersRoute =
+  ApiPublicJobsExitPlanRemindersRouteImport.update({
+    id: '/api/public/jobs/exit-plan-reminders',
+    path: '/api/public/jobs/exit-plan-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsHealthChecksRoute =
   ApiPublicJobsHealthChecksRouteImport.update({
     id: '/api/public/jobs/health-checks',
@@ -464,6 +478,7 @@ export interface FileRoutesByFullPath {
   '/manage': typeof AuthenticatedManageRoute
   '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/requests': typeof AuthenticatedRequestsRoute
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
@@ -493,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
@@ -532,6 +548,7 @@ export interface FileRoutesByTo {
   '/manage': typeof AuthenticatedManageRoute
   '/monitoring': typeof AuthenticatedMonitoringRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
+  '/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/requests': typeof AuthenticatedRequestsRoute
   '/reviews': typeof AuthenticatedReviewsRoute
   '/security': typeof AuthenticatedSecurityRoute
@@ -561,6 +578,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
@@ -602,6 +620,7 @@ export interface FileRoutesById {
   '/_authenticated/manage': typeof AuthenticatedManageRoute
   '/_authenticated/monitoring': typeof AuthenticatedMonitoringRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/radar-comparison': typeof AuthenticatedRadarComparisonRoute
   '/_authenticated/requests': typeof AuthenticatedRequestsRoute
   '/_authenticated/reviews': typeof AuthenticatedReviewsRoute
   '/_authenticated/security': typeof AuthenticatedSecurityRoute
@@ -631,6 +650,7 @@ export interface FileRoutesById {
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
+  '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
@@ -672,6 +692,7 @@ export interface FileRouteTypes {
     | '/manage'
     | '/monitoring'
     | '/notifications'
+    | '/radar-comparison'
     | '/requests'
     | '/reviews'
     | '/security'
@@ -701,6 +722,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
@@ -740,6 +762,7 @@ export interface FileRouteTypes {
     | '/manage'
     | '/monitoring'
     | '/notifications'
+    | '/radar-comparison'
     | '/requests'
     | '/reviews'
     | '/security'
@@ -769,6 +792,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
@@ -809,6 +833,7 @@ export interface FileRouteTypes {
     | '/_authenticated/manage'
     | '/_authenticated/monitoring'
     | '/_authenticated/notifications'
+    | '/_authenticated/radar-comparison'
     | '/_authenticated/requests'
     | '/_authenticated/reviews'
     | '/_authenticated/security'
@@ -838,6 +863,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
+    | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
@@ -887,6 +913,7 @@ export interface RootRouteChildren {
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
   ApiPublicJobsDataCleanupRoute: typeof ApiPublicJobsDataCleanupRoute
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
+  ApiPublicJobsExitPlanRemindersRoute: typeof ApiPublicJobsExitPlanRemindersRoute
   ApiPublicJobsHealthChecksRoute: typeof ApiPublicJobsHealthChecksRoute
   ApiPublicJobsMonthlyReportRoute: typeof ApiPublicJobsMonthlyReportRoute
   ApiPublicJobsNotificationEmailRoute: typeof ApiPublicJobsNotificationEmailRoute
@@ -1082,6 +1109,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/radar-comparison': {
+      id: '/_authenticated/radar-comparison'
+      path: '/radar-comparison'
+      fullPath: '/radar-comparison'
+      preLoaderRoute: typeof AuthenticatedRadarComparisonRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/requests': {
@@ -1287,6 +1321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsEvaluationReminderRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/exit-plan-reminders': {
+      id: '/api/public/jobs/exit-plan-reminders'
+      path: '/api/public/jobs/exit-plan-reminders'
+      fullPath: '/api/public/jobs/exit-plan-reminders'
+      preLoaderRoute: typeof ApiPublicJobsExitPlanRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/health-checks': {
       id: '/api/public/jobs/health-checks'
       path: '/api/public/jobs/health-checks'
@@ -1384,6 +1425,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedManageRoute: typeof AuthenticatedManageRoute
   AuthenticatedMonitoringRoute: typeof AuthenticatedMonitoringRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedRadarComparisonRoute: typeof AuthenticatedRadarComparisonRoute
   AuthenticatedRequestsRoute: typeof AuthenticatedRequestsRoute
   AuthenticatedReviewsRoute: typeof AuthenticatedReviewsRoute
   AuthenticatedSecurityRoute: typeof AuthenticatedSecurityRoute
@@ -1409,6 +1451,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedManageRoute: AuthenticatedManageRoute,
   AuthenticatedMonitoringRoute: AuthenticatedMonitoringRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedRadarComparisonRoute: AuthenticatedRadarComparisonRoute,
   AuthenticatedRequestsRoute: AuthenticatedRequestsRoute,
   AuthenticatedReviewsRoute: AuthenticatedReviewsRoute,
   AuthenticatedSecurityRoute: AuthenticatedSecurityRoute,
@@ -1477,6 +1520,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
   ApiPublicJobsDataCleanupRoute: ApiPublicJobsDataCleanupRoute,
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,
+  ApiPublicJobsExitPlanRemindersRoute: ApiPublicJobsExitPlanRemindersRoute,
   ApiPublicJobsHealthChecksRoute: ApiPublicJobsHealthChecksRoute,
   ApiPublicJobsMonthlyReportRoute: ApiPublicJobsMonthlyReportRoute,
   ApiPublicJobsNotificationEmailRoute: ApiPublicJobsNotificationEmailRoute,

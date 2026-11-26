@@ -21,6 +21,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
+- **Governance health batch** — staged in `supabase/pending/exit_plan_tracking.sql` (health score, tracked exit plans, radar comparison switches, all off; exit plan tables and functions). Rehearsed on a disposable database (`bun run test:db:current src/lib/exit-plan-tracking.db.test.ts`: pass). Needs owner approval to apply; then switch features on, approve a weekly schedule for `/api/public/jobs/exit-plan-reminders` (reminders stay held by `delivery_released`), and set `RADAR_COMPARE_HOSTS` if URL import is wanted.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI

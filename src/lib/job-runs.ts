@@ -30,6 +30,7 @@ export const JOBS: readonly JobInfo[] = [
   { id: "health-checks", label: "Service health checks" },
   { id: "team-webhooks", label: "Team webhooks" },
   { id: "data-cleanup", label: "Data cleanup" },
+  { id: "exit-plan-reminders", label: "Exit plan reminders" },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

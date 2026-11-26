@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-26 — Governance health: health score, tracked exit plans, radar comparison (staged, all off)
+
+- **Health score** (`health_score`): 0–100 per technology from review freshness (25), named owner (20), security status (20), teams using it (15), documentation link (10) and end of support (10, only when a date is known; otherwise not counted and the rest scaled to 100). One tested module `src/lib/health-score.ts`; derived on every view, never stored or editable. Breakdown card on technology pages; sortable list on the dashboard.
+- **Tracked exit plans** (`exit_plan_tracking`, needs `reviews`): moving a technology to Hold opens a plan for its owner (stewardship/technology owner; replacement and target date start from stewardship). Steps with due dates, percent complete derived from steps, writes only through permission-checked `exit_plan_*` functions (technology editors or the plan owner; reassign/cancel need technology rights; revision-checked) with an append-only `exit_plan_events` log. Weekly in-app reminders via `notify_users`, held by the existing `delivery_released` hold; new job route `/api/public/jobs/exit-plan-reminders` (no schedule). Admin read-only preview on the dashboard.
+- **Radar comparison** (`radar_comparison`, admins): `/radar-comparison` compares an uploaded export (JSON backup with checksum check, public feed or list) or a URL import from hosts in `RADAR_COMPARE_HOSTS` (https, no redirects, public addresses, 10 s, 5 MB) with this radar: same ring, different ring (with a ring matrix) and technologies only one side has. Read-only; nothing is merged.
+- Schema staged in `supabase/pending/exit_plan_tracking.sql` (also registers the three switches, off); rehearsed with `bun run test:db:current src/lib/exit-plan-tracking.db.test.ts`. Nothing applied to the hosted database.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).
