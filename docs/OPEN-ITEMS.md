@@ -23,6 +23,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **Committee notices** — governance V2 sends nothing yet; `gov_settings.notices_released` stays false and the `committee-reminders` job only reports counts. Decide after a real test account email. [Spec](../spec/SPEC-committee-v2.md)
 - **Ticketing connector (Jira / Azure DevOps)** — staged in `supabase/pending/ticketing_chat_integrations.sql` (rehearsed); approve and apply, add `TICKETING_*` secrets, switch on `ticketing`, test, then release with `ticket_connector.delivery_released` and schedule `/api/public/jobs/ticketing`. [Setup](TICKETING.md)
 - **Slack / Teams radar lookup** — needs the same staged SQL, `SLACK_SIGNING_SECRET` and/or `TEAMS_OUTGOING_WEBHOOK_SECRET`, and the `chat_bot` service switched on. [Setup](CHAT-BOT.md)
+- **Governance health batch** — staged in `supabase/pending/exit_plan_tracking.sql` (health score, tracked exit plans, radar comparison switches, all off; exit plan tables and functions). Rehearsed on a disposable database (`bun run test:db:current src/lib/exit-plan-tracking.db.test.ts`: pass). Needs owner approval to apply; then switch features on, approve a weekly schedule for `/api/public/jobs/exit-plan-reminders` (reminders stay held by `delivery_released`), and set `RADAR_COMPARE_HOSTS` if URL import is wanted.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
 ## AI

@@ -412,6 +412,30 @@ export const FEATURES: readonly FeatureDefinition[] = [
     descEn: "Dashboard list of technologies 12 months or more in Trial or Assess without a move",
     dependsOn: ["dashboard"],
   }),
+  // Governance health batch (staged, all off): derived score, tracked exit plans and a read-only
+  // comparison with another radar export (supabase/pending/exit_plan_tracking.sql).
+  feature("health_score", "governance", "Technology health score", [], {
+    descEn: "0–100 score with a breakdown on technology pages and a sortable dashboard list",
+    defaultOn: false,
+  }),
+  feature("exit_plan_tracking", "governance", "Tracked exit plans", [], {
+    descEn: "Hold technologies get an owned exit plan with steps, due dates and reminders",
+    defaultOn: false,
+    dependsOn: ["reviews"],
+    serverFns: [
+      "getExitPlan",
+      "openExitPlan",
+      "saveExitPlan",
+      "saveExitPlanStep",
+      "previewExitPlanReminders",
+    ],
+    jobs: ["/api/public/jobs/exit-plan-reminders"],
+  }),
+  feature("radar_comparison", "governance", "Radar comparison", ["/radar-comparison"], {
+    descEn: "Admins compare another radar export with this radar; read-only, nothing is merged",
+    defaultOn: false,
+    serverFns: ["fetchComparisonRadar"],
+  }),
 ];
 /**
  * Services whose `feature_registry` rows exist only in staged SQL (supabase/pending/) until the

@@ -31,6 +31,7 @@ export const JOBS: readonly JobInfo[] = [
   { id: "team-webhooks", label: "Team webhooks" },
   { id: "ticketing", label: "Tickets for committee decisions and Hold moves" },
   { id: "data-cleanup", label: "Data cleanup" },
+  { id: "exit-plan-reminders", label: "Exit plan reminders" },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

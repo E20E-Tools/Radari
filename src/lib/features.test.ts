@@ -37,6 +37,10 @@ describe("service switch rules", () => {
     // 67 + five switches added 24 Nov 2026 (all on by default) + ticketing and chat bot (off).
     expect(FEATURES).toHaveLength(74);
     expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + three governance health
+    // switches (staged, off by default).
+    expect(FEATURES).toHaveLength(75);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(75);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -50,6 +54,10 @@ describe("service switch rules", () => {
       // Outbound tickets and the inbound chat bot stay off until the owner activates them.
       "ticketing",
       "chat_bot",
+      // Governance health batch: staged in supabase/pending, off until the owner approves.
+      "health_score",
+      "exit_plan_tracking",
+      "radar_comparison",
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);
