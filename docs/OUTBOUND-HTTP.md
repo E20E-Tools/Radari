@@ -10,6 +10,7 @@ All server-side outbound requests go through `src/lib/http-guard.ts` helpers.
 | ADR viewer (`fetchAdrRaw`)                             | 10 s end to end incl. DNS and body                                                       | 400 KB                                                                          | refused                              |
 | Email (Resend)                                         | 15 s                                                                                     | body discarded                                                                  | refused                              |
 | Team webhooks                                          | 10 s                                                                                     | body discarded                                                                  | refused                              |
+| Tickets (Jira Cloud / Azure DevOps, `ticketCall`)      | 10 s end to end incl. body                                                               | 64 KB JSON, never stored or logged                                              | refused                              |
 | GitHub connection test                                 | 8 s                                                                                      | body discarded                                                                  | refused                              |
 | Help booklet download                                  | 15 s to headers                                                                          | streamed through                                                                | refused                              |
 
@@ -46,6 +47,13 @@ Do not weaken these allowlists on the assumption that the DNS check covers rebin
   loopback, private, link-local, CGNAT, multicast, documentation, reserved, 6to4/Teredo, local-use
   NAT64 and mapped/NAT64 forms of blocked IPv4). ADR sources may not be IP literals. Every outbound
   call uses `redirect: "manual"` and refuses 3xx; credentials go only to exact allow-listed hosts.
+
+- **Chat bot** (`/api/public/chat/slack`, `/api/public/chat/teams`): POST only, 8 KB / 32 KB caps,
+  platform signature (Slack v0 or Teams HMAC, 5-minute window) verified before any database work,
+  fail-closed per-workspace and per-user limits, reads only `radar_items_public` with the public
+  key, no CORS. See docs/CHAT-BOT.md.
+- **Ticket hosts**: only `<site>.atlassian.net` and `dev.azure.com/<org>` built from settings that
+  SQL CHECKs, the server and the browser all validate; credentials go to those hosts only.
 
 ## Monitoring (error reports in, health checks out)
 

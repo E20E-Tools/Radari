@@ -59,6 +59,8 @@ import { Route as ApiPublicFeedbackRouteImport } from './routes/api/public/feedb
 import { Route as ApiPublicHealthRouteImport } from './routes/api/public/health'
 import { Route as ApiPublicRadarRouteImport } from './routes/api/public/radar'
 import { Route as ApiPublicTrackRouteImport } from './routes/api/public/track'
+import { Route as ApiPublicChatSlackRouteImport } from './routes/api/public/chat/slack'
+import { Route as ApiPublicChatTeamsRouteImport } from './routes/api/public/chat/teams'
 import { Route as ApiPublicJobsAiMonthlyReviewRouteImport } from './routes/api/public/jobs/ai-monthly-review'
 import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/jobs/ai-trends'
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
@@ -71,6 +73,7 @@ import { Route as ApiPublicJobsRadarBackupRouteImport } from './routes/api/publi
 import { Route as ApiPublicJobsRequestEscalationRouteImport } from './routes/api/public/jobs/request-escalation'
 import { Route as ApiPublicJobsRequestUpdateEmailRouteImport } from './routes/api/public/jobs/request-update-email'
 import { Route as ApiPublicJobsTeamWebhooksRouteImport } from './routes/api/public/jobs/team-webhooks'
+import { Route as ApiPublicJobsTicketingRouteImport } from './routes/api/public/jobs/ticketing'
 import { Route as ApiPublicJobsWeeklyDigestRouteImport } from './routes/api/public/jobs/weekly-digest'
 import { Route as ApiPublicV1EditionsRouteImport } from './routes/api/public/v1/editions'
 import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
@@ -338,6 +341,16 @@ const ApiPublicTrackRoute = ApiPublicTrackRouteImport.update({
   path: '/api/public/track',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicChatSlackRoute = ApiPublicChatSlackRouteImport.update({
+  id: '/api/public/chat/slack',
+  path: '/api/public/chat/slack',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicChatTeamsRoute = ApiPublicChatTeamsRouteImport.update({
+  id: '/api/public/chat/teams',
+  path: '/api/public/chat/teams',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsAiMonthlyReviewRoute =
   ApiPublicJobsAiMonthlyReviewRouteImport.update({
     id: '/api/public/jobs/ai-monthly-review',
@@ -409,6 +422,11 @@ const ApiPublicJobsTeamWebhooksRoute =
     path: '/api/public/jobs/team-webhooks',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsTicketingRoute = ApiPublicJobsTicketingRouteImport.update({
+  id: '/api/public/jobs/ticketing',
+  path: '/api/public/jobs/ticketing',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicJobsWeeklyDigestRoute =
   ApiPublicJobsWeeklyDigestRouteImport.update({
     id: '/api/public/jobs/weekly-digest',
@@ -488,6 +506,8 @@ export interface FileRoutesByFullPath {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -500,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -556,6 +577,8 @@ export interface FileRoutesByTo {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -568,6 +591,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -626,6 +650,8 @@ export interface FileRoutesById {
   '/api/public/health': typeof ApiPublicHealthRoute
   '/api/public/radar': typeof ApiPublicRadarRoute
   '/api/public/track': typeof ApiPublicTrackRoute
+  '/api/public/chat/slack': typeof ApiPublicChatSlackRoute
+  '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
@@ -638,6 +664,7 @@ export interface FileRoutesById {
   '/api/public/jobs/request-escalation': typeof ApiPublicJobsRequestEscalationRoute
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
+  '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -696,6 +723,8 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -708,6 +737,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -764,6 +794,8 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -776,6 +808,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -833,6 +866,8 @@ export interface FileRouteTypes {
     | '/api/public/health'
     | '/api/public/radar'
     | '/api/public/track'
+    | '/api/public/chat/slack'
+    | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
     | '/api/public/jobs/committee-reminders'
@@ -845,6 +880,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-escalation'
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
+    | '/api/public/jobs/ticketing'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -882,6 +918,8 @@ export interface RootRouteChildren {
   ApiPublicHealthRoute: typeof ApiPublicHealthRoute
   ApiPublicRadarRoute: typeof ApiPublicRadarRoute
   ApiPublicTrackRoute: typeof ApiPublicTrackRoute
+  ApiPublicChatSlackRoute: typeof ApiPublicChatSlackRoute
+  ApiPublicChatTeamsRoute: typeof ApiPublicChatTeamsRoute
   ApiPublicJobsAiMonthlyReviewRoute: typeof ApiPublicJobsAiMonthlyReviewRoute
   ApiPublicJobsAiTrendsRoute: typeof ApiPublicJobsAiTrendsRoute
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
@@ -894,6 +932,7 @@ export interface RootRouteChildren {
   ApiPublicJobsRequestEscalationRoute: typeof ApiPublicJobsRequestEscalationRoute
   ApiPublicJobsRequestUpdateEmailRoute: typeof ApiPublicJobsRequestUpdateEmailRoute
   ApiPublicJobsTeamWebhooksRoute: typeof ApiPublicJobsTeamWebhooksRoute
+  ApiPublicJobsTicketingRoute: typeof ApiPublicJobsTicketingRoute
   ApiPublicJobsWeeklyDigestRoute: typeof ApiPublicJobsWeeklyDigestRoute
   ApiPublicV1EditionsRoute: typeof ApiPublicV1EditionsRoute
   ApiPublicV1OpenapiDotjsonRoute: typeof ApiPublicV1OpenapiDotjsonRoute
@@ -1252,6 +1291,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicTrackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/chat/slack': {
+      id: '/api/public/chat/slack'
+      path: '/api/public/chat/slack'
+      fullPath: '/api/public/chat/slack'
+      preLoaderRoute: typeof ApiPublicChatSlackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/chat/teams': {
+      id: '/api/public/chat/teams'
+      path: '/api/public/chat/teams'
+      fullPath: '/api/public/chat/teams'
+      preLoaderRoute: typeof ApiPublicChatTeamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/ai-monthly-review': {
       id: '/api/public/jobs/ai-monthly-review'
       path: '/api/public/jobs/ai-monthly-review'
@@ -1334,6 +1387,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/jobs/team-webhooks'
       fullPath: '/api/public/jobs/team-webhooks'
       preLoaderRoute: typeof ApiPublicJobsTeamWebhooksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/jobs/ticketing': {
+      id: '/api/public/jobs/ticketing'
+      path: '/api/public/jobs/ticketing'
+      fullPath: '/api/public/jobs/ticketing'
+      preLoaderRoute: typeof ApiPublicJobsTicketingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/jobs/weekly-digest': {
@@ -1472,6 +1532,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicHealthRoute: ApiPublicHealthRoute,
   ApiPublicRadarRoute: ApiPublicRadarRoute,
   ApiPublicTrackRoute: ApiPublicTrackRoute,
+  ApiPublicChatSlackRoute: ApiPublicChatSlackRoute,
+  ApiPublicChatTeamsRoute: ApiPublicChatTeamsRoute,
   ApiPublicJobsAiMonthlyReviewRoute: ApiPublicJobsAiMonthlyReviewRoute,
   ApiPublicJobsAiTrendsRoute: ApiPublicJobsAiTrendsRoute,
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
@@ -1484,6 +1546,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsRequestEscalationRoute: ApiPublicJobsRequestEscalationRoute,
   ApiPublicJobsRequestUpdateEmailRoute: ApiPublicJobsRequestUpdateEmailRoute,
   ApiPublicJobsTeamWebhooksRoute: ApiPublicJobsTeamWebhooksRoute,
+  ApiPublicJobsTicketingRoute: ApiPublicJobsTicketingRoute,
   ApiPublicJobsWeeklyDigestRoute: ApiPublicJobsWeeklyDigestRoute,
   ApiPublicV1EditionsRoute: ApiPublicV1EditionsRoute,
   ApiPublicV1OpenapiDotjsonRoute: ApiPublicV1OpenapiDotjsonRoute,

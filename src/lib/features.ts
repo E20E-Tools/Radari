@@ -324,6 +324,18 @@ export const FEATURES: readonly FeatureDefinition[] = [
   feature("adr_viewer", "integrations", "ADR viewer", [], {
     serverFns: ["fetchAdr", "adrSourceInfo"],
   }),
+  feature("ticketing", "integrations", "Tickets for committee decisions", [], {
+    descEn:
+      "Creates a Jira Cloud or Azure DevOps ticket when the committee decides or a technology moves to Hold",
+    defaultOn: false,
+    serverFns: ["getTicketing", "saveTicketing", "testTicketing", "retryTicket", "discardTicket"],
+    jobs: ["/api/public/jobs/ticketing"],
+  }),
+  feature("chat_bot", "integrations", "Slack and Teams radar lookup", [], {
+    descEn: "Answers /radar <technology> in Slack or Teams from public radar data only",
+    defaultOn: false,
+    apiRoutes: ["/api/public/chat/slack", "/api/public/chat/teams"],
+  }),
   feature("sso", "identity", "Single sign-on", [], {
     serverFns: ["getSsoDomain"],
   }),

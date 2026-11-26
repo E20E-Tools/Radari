@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-26 — Ticketing connector and Slack/Teams radar lookup (staged, off)
+
+- Tickets: committee decisions (approved, approved with conditions, rejected, changes requested) and moves to Hold can create a Jira Cloud or Azure DevOps ticket with the decision, technology and link back; key and status are stored. Triggers queue into `ticket_queue`; the `ticketing` job (cron) claims only after the owner sets `delivery_released`, the connector test passed and the `ticketing` service is on. 10 s deadline, no redirects, 64 KB cap, backoff, dead after 5, every attempt in `admin_activity`. Secrets `TICKETING_*` env only. [Setup](TICKETING.md)
+- Chat: `/api/public/chat/slack` and `/api/public/chat/teams` answer `/radar <name>` from `radar_items_public` with the public key; Slack v0 and Teams HMAC signatures (5-minute window) checked before any database work; fail-closed 120/min per workspace and 10/min per user. `chat_bot` service off by default. [Setup](CHAT-BOT.md)
+- Schema staged in `supabase/pending/ticketing_chat_integrations.sql`; rehearsal `bun run test:db:current src/lib/ticketing-chat.db.test.ts` (PostgreSQL 17, pass). Nothing applied or sent.
+
 ## 2026-11-26 — CI isolated suites get their Python dependencies
 
 - The `current` suite now installs Python, Playwright and Chromium (R03 and UI-quality browser scripts failed with `No module named 'playwright'`). Every browser suite installs `playwright xlsxwriter requests pillow numpy openpyxl`, covering the review follow-up and home visual/font scripts (`No module named 'PIL'`).

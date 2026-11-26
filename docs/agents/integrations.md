@@ -38,6 +38,11 @@
 - Evaluation reminders resolve account owners then `perm_can_quadrant` editors then active admins; public item fields only enter digests. Admin previews are read-only even when disabled; execution and opt-in email claims are service-only, feature-gated and delivery-held (`delivery_released`; owner released it for in-app reminders on 2026-11-17). History dates are read only through `history_date` (YYYY-MM = first of the month, unparseable ignored), matching `item-status.ts`. Why: dry runs and feature enabling must not bypass the hold, and one bad date must not stop the monthly run.
 - The home-only Radix tour uses browser completion and feature/service-aware steps; Help replay never changes account/site preferences. Why: there is no appropriate existing per-account general preference store, and the entry/sign-in screen must never be blocked.
 
+## Tickets and chat bot
+
+- Tickets (Jira Cloud / Azure DevOps) are queued only by triggers on `gov_decisions`/`radar_change_events` into `ticket_queue` with public-safe facts (decision text only when public; no votes or people); `ticket_claim_batch` returns nothing until `ticket_connector.delivery_released` (owner-only, never from code), a passing test and the `ticketing` service; results only via audited `ticket_record_result` (dead after 5). Credentials are `TICKETING_*` env secrets; hosts are fixed patterns checked in SQL, server and UI. Why: the live-notification hold and outbound rules apply to every external write.
+- The chat bot answers only signed Slack/Teams requests (signature before any database work), reads `radar_items_public` with the public key and is rate limited fail-closed. Why: an inbound integration must never widen what anonymous users can read. See docs/TICKETING.md and docs/CHAT-BOT.md.
+
 ## Microsoft Teams
 
 - Teams channels store only an env-secret name (`TEAMS_WEBHOOK_URL[_SUFFIX]`, `url=''`); the URL is read server-side, host-allowlisted, and a channel counts as ready only when enabled, tested `ok` and `teams_notifications` is on. Delivery always goes through `team_webhook_queue` (lease, retries, dead after 5) with public-safe `summary` facts only. Why: webhook URLs are credentials and request handlers must never post directly.

@@ -302,6 +302,7 @@ Some features run on a schedule. Call these with `POST` and the header `Authoriz
 | AI monthly review (`/api/public/jobs/ai-monthly-review`, if enabled) | Monthly                       |
 | Webhook delivery (`/api/public/jobs/team-webhooks`)                  | Every few minutes             |
 | Committee reminders (`/api/public/jobs/committee-reminders`)         | Daily                         |
+| Tickets (`/api/public/jobs/ticketing`, if enabled and released)      | Every 5 minutes               |
 
 Only schedule jobs for features you have switched on in Settings → System → Features.
 
