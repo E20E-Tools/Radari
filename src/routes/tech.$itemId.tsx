@@ -8,6 +8,7 @@ import { TechJourney } from "@/components/TechJourney";
 import { TechHealthCard } from "@/components/TechHealthCard";
 import { HealthScoreCard } from "@/components/health/HealthScoreCard";
 import { ExitPlanPanel } from "@/components/exit-plan/ExitPlanPanel";
+import { LifecyclePanel } from "@/components/LifecyclePanel";
 import { technologyQuestions } from "@/lib/assistant-prompt";
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { previewTechLayout } from "@/lib/layout-preview";
@@ -350,7 +351,8 @@ function TechPage() {
         hasGovernance:
           features.allowed("assessments") ||
           features.allowed("governance_committee") ||
-          (!!user && features.allowed("exit_plan_tracking")),
+          (!!user && features.allowed("exit_plan_tracking")) ||
+          (!!user && features.allowed("lifecycle_data")),
         discussionAllowed: features.allowed("discussion"),
         // The facts box sits at the top beside the overview, so it is not a section to jump to:
         // listing it made the scroll-spy highlight "Details" while reading the top of the page.
@@ -633,10 +635,13 @@ function TechPage() {
       {tabs.includes("governance") && (
         <Panel
           look={look}
-          summary={tx("Assessment and committee decisions")}
+          summary={tx("Assessment, committee decisions and lifecycle")}
           id="governance"
           title={tx("Governance")}
         >
+          <FeatureGate feature="lifecycle_data">
+            <LifecyclePanel itemId={c.id} name={c.name} />
+          </FeatureGate>
           {m.insights.assessments && (
             <FeatureGate feature="assessments">
               <LazyBox>

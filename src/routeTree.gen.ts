@@ -70,6 +70,7 @@ import { Route as ApiPublicJobsDataCleanupRouteImport } from './routes/api/publi
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
 import { Route as ApiPublicJobsExitPlanRemindersRouteImport } from './routes/api/public/jobs/exit-plan-reminders'
 import { Route as ApiPublicJobsHealthChecksRouteImport } from './routes/api/public/jobs/health-checks'
+import { Route as ApiPublicJobsLifecycleRefreshRouteImport } from './routes/api/public/jobs/lifecycle-refresh'
 import { Route as ApiPublicJobsMonthlyReportRouteImport } from './routes/api/public/jobs/monthly-report'
 import { Route as ApiPublicJobsNotificationEmailRouteImport } from './routes/api/public/jobs/notification-email'
 import { Route as ApiPublicJobsRadarBackupRouteImport } from './routes/api/public/jobs/radar-backup'
@@ -406,6 +407,12 @@ const ApiPublicJobsHealthChecksRoute =
     path: '/api/public/jobs/health-checks',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsLifecycleRefreshRoute =
+  ApiPublicJobsLifecycleRefreshRouteImport.update({
+    id: '/api/public/jobs/lifecycle-refresh',
+    path: '/api/public/jobs/lifecycle-refresh',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsMonthlyReportRoute =
   ApiPublicJobsMonthlyReportRouteImport.update({
     id: '/api/public/jobs/monthly-report',
@@ -537,6 +544,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
@@ -611,6 +619,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
@@ -687,6 +696,7 @@ export interface FileRoutesById {
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
   '/api/public/jobs/exit-plan-reminders': typeof ApiPublicJobsExitPlanRemindersRoute
   '/api/public/jobs/health-checks': typeof ApiPublicJobsHealthChecksRoute
+  '/api/public/jobs/lifecycle-refresh': typeof ApiPublicJobsLifecycleRefreshRoute
   '/api/public/jobs/monthly-report': typeof ApiPublicJobsMonthlyReportRoute
   '/api/public/jobs/notification-email': typeof ApiPublicJobsNotificationEmailRoute
   '/api/public/jobs/radar-backup': typeof ApiPublicJobsRadarBackupRoute
@@ -763,6 +773,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
@@ -837,6 +848,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
@@ -912,6 +924,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/evaluation-reminder'
     | '/api/public/jobs/exit-plan-reminders'
     | '/api/public/jobs/health-checks'
+    | '/api/public/jobs/lifecycle-refresh'
     | '/api/public/jobs/monthly-report'
     | '/api/public/jobs/notification-email'
     | '/api/public/jobs/radar-backup'
@@ -965,6 +978,7 @@ export interface RootRouteChildren {
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
   ApiPublicJobsExitPlanRemindersRoute: typeof ApiPublicJobsExitPlanRemindersRoute
   ApiPublicJobsHealthChecksRoute: typeof ApiPublicJobsHealthChecksRoute
+  ApiPublicJobsLifecycleRefreshRoute: typeof ApiPublicJobsLifecycleRefreshRoute
   ApiPublicJobsMonthlyReportRoute: typeof ApiPublicJobsMonthlyReportRoute
   ApiPublicJobsNotificationEmailRoute: typeof ApiPublicJobsNotificationEmailRoute
   ApiPublicJobsRadarBackupRoute: typeof ApiPublicJobsRadarBackupRoute
@@ -1407,6 +1421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsHealthChecksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/lifecycle-refresh': {
+      id: '/api/public/jobs/lifecycle-refresh'
+      path: '/api/public/jobs/lifecycle-refresh'
+      fullPath: '/api/public/jobs/lifecycle-refresh'
+      preLoaderRoute: typeof ApiPublicJobsLifecycleRefreshRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/monthly-report': {
       id: '/api/public/jobs/monthly-report'
       path: '/api/public/jobs/monthly-report'
@@ -1605,6 +1626,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,
   ApiPublicJobsExitPlanRemindersRoute: ApiPublicJobsExitPlanRemindersRoute,
   ApiPublicJobsHealthChecksRoute: ApiPublicJobsHealthChecksRoute,
+  ApiPublicJobsLifecycleRefreshRoute: ApiPublicJobsLifecycleRefreshRoute,
   ApiPublicJobsMonthlyReportRoute: ApiPublicJobsMonthlyReportRoute,
   ApiPublicJobsNotificationEmailRoute: ApiPublicJobsNotificationEmailRoute,
   ApiPublicJobsRadarBackupRoute: ApiPublicJobsRadarBackupRoute,

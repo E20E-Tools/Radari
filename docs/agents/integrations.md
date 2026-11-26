@@ -45,6 +45,9 @@
 ## Usage discovery
 
 - GitHub organizations store only an env-secret name (`USAGE_GITHUB_TOKEN[_SUFFIX]`); the read-only token is read server-side by `usage-discovery.server.ts`, sent only to `api.github.com` (redirects refused, capped reads, deadlines). The job claims one organization at a time with `usage_scan_claim`; every write passes the lease token (`usage_lease_check`), and only a complete listing deletes vanished repositories. Matching to technologies (exact normalized name or editor alias) happens at read time in `usage_report`; nothing writes `radar_items`; missing technologies link to the normal request form. Why: tokens are credentials, overlapping runs must not clobber each other, and the radar changes only through governance.
+## Lifecycle data
+
+- End of support, advisories and licence come only from the scheduled `lifecycle-refresh` job (`lifecycle_claim` lease → `lifecycle_record` → `lifecycle_finish`, service role, fixed host allowlist in `lifecycle-fetch.ts`); editors set only the lookup sources through the audited `lifecycle_set_sources`. A changed source clears the earlier facts. Owner end-of-support notices are held by `lifecycle_state.delivery_released` and committee licence notices by `gov_settings.notices_released`; neither is set from code. Advisory text never says a technology is safe. Why: public-source facts must not be hand-edited, a new package must never look like a licence change, and enabling the switch must not bypass the holds.
 
 ## Microsoft Teams
 

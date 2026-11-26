@@ -14,6 +14,8 @@ All server-side outbound requests go through `src/lib/http-guard.ts` helpers.
 | GitHub usage discovery (`usage-discovery.server.ts`)   | 8 s per request inside a 50 s run (25 s for Scan now)                                    | list 2 MB, tree 4 MB, manifest 512 KB; ≤600 calls per org                       | refused                              |
 | GitHub connection test                                 | 8 s                                                                                      | body discarded                                                                  | refused                              |
 | Help booklet download                                  | 15 s to headers                                                                          | streamed through                                                                | refused                              |
+| Lifecycle lookups (`fetchLifecycleJson`)               | 10 s end to end incl. DNS and body                                                       | 3 MB; JSON only; hosts `endoflife.date`, `api.osv.dev`, `api.deps.dev` only     | refused                              |
+| AI release-notes page (`fetchDocsPage`)                | 10 s end to end incl. DNS and body                                                       | 600 KB; HTML or plain text only                                                 | same site only (≤3, each re-checked) |
 
 - `fetchWithBudget().cancel()` clears the timer, aborts the request and cancels the response body. It runs automatically when the initial request throws; the first body is cancelled before any retry.
 - `sseData` cancels its reader whenever iteration stops early (limit hit, consumer `break`, abort).

@@ -33,6 +33,7 @@ export const JOBS: readonly JobInfo[] = [
   { id: "data-cleanup", label: "Data cleanup" },
   { id: "exit-plan-reminders", label: "Exit plan reminders" },
   { id: "usage-discovery", label: "Technology usage discovery (GitHub)" },
+  { id: "lifecycle-refresh", label: "Lifecycle data (end of support, advisories, licences)" },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

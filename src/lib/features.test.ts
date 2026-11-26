@@ -44,6 +44,9 @@ describe("service switch rules", () => {
     // 67 + five switches added 24 Nov 2026 (all on by default) + usage discovery (off).
     expect(FEATURES).toHaveLength(73);
     expect(new Set(FEATURES.map((f) => f.key)).size).toBe(73);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + two lifecycle switches (off).
+    expect(FEATURES).toHaveLength(74);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -63,6 +66,9 @@ describe("service switch rules", () => {
       "radar_comparison",
       // Usage discovery stays off until the owner approves the GitHub token and schedule.
       "usage_discovery",
+      // Lifecycle data and its AI summary stay off until the staged SQL is approved.
+      "lifecycle_data",
+      "ai_release_notes",
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

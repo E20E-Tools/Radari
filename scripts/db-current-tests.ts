@@ -15,6 +15,8 @@ export const CURRENT_TESTS = [
   "src/lib/feature-controls.db.test.ts",
   // R03 admin approval (installed 0146, execution off).
   "src/lib/admin-action-approval.db.test.ts",
+  // Staged lifecycle data (supabase/pending/lifecycle_data.sql), rehearsed in a rolled-back transaction.
+  "src/lib/lifecycle-data.db.test.ts",
   "src/lib/identity-concurrency.db.test.ts",
   "src/lib/identity-account-flow.db.test.ts",
   // Staged committee service grants (supabase/pending/perm_committee_services.sql) need today's
