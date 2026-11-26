@@ -35,23 +35,11 @@ describe("service switch rules", () => {
     expect(saved).toEqual({});
   });
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
-    // 67 + five switches added 24 Nov 2026 (all on by default) + ticketing and chat bot (off).
-    expect(FEATURES).toHaveLength(74);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
-    // 67 + five switches added 24 Nov 2026 (all on by default) + three governance health
-    // switches (staged, off by default).
-    expect(FEATURES).toHaveLength(75);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(75);
-    // 67 + five switches added 24 Nov 2026 (all on by default) + usage discovery (off).
-    expect(FEATURES).toHaveLength(73);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(73);
-    // 67 + five switches added 24 Nov 2026 (all on by default) + two lifecycle switches (off).
-    expect(FEATURES).toHaveLength(74);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(74);
-    // 67 + five switches added 24 Nov 2026 (all on by default) + six architecture assistants
-    // (staged, off by default).
-    expect(FEATURES).toHaveLength(78);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(78);
+    // 67 + five switches added 24 Nov 2026 (all on by default) + 14 staged switches, all off:
+    // ticketing and chat bot, three governance health, usage discovery, two lifecycle and six
+    // architecture assistants.
+    expect(FEATURES).toHaveLength(86);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(86);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",

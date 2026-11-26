@@ -80,6 +80,7 @@ import { Route as ApiPublicJobsRequestEscalationRouteImport } from './routes/api
 import { Route as ApiPublicJobsRequestUpdateEmailRouteImport } from './routes/api/public/jobs/request-update-email'
 import { Route as ApiPublicJobsTeamWebhooksRouteImport } from './routes/api/public/jobs/team-webhooks'
 import { Route as ApiPublicJobsTicketingRouteImport } from './routes/api/public/jobs/ticketing'
+import { Route as ApiPublicJobsUsageDiscoveryRouteImport } from './routes/api/public/jobs/usage-discovery'
 import { Route as ApiPublicJobsWeeklyDigestRouteImport } from './routes/api/public/jobs/weekly-digest'
 import { Route as ApiPublicV1EditionsRouteImport } from './routes/api/public/v1/editions'
 import { Route as ApiPublicV1OpenapiDotjsonRouteImport } from './routes/api/public/v1/openapi[.]json'
@@ -467,6 +468,12 @@ const ApiPublicJobsTicketingRoute = ApiPublicJobsTicketingRouteImport.update({
   path: '/api/public/jobs/ticketing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsUsageDiscoveryRoute =
+  ApiPublicJobsUsageDiscoveryRouteImport.update({
+    id: '/api/public/jobs/usage-discovery',
+    path: '/api/public/jobs/usage-discovery',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsWeeklyDigestRoute =
   ApiPublicJobsWeeklyDigestRouteImport.update({
     id: '/api/public/jobs/weekly-digest',
@@ -567,6 +574,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -644,6 +652,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -723,6 +732,7 @@ export interface FileRoutesById {
   '/api/public/jobs/request-update-email': typeof ApiPublicJobsRequestUpdateEmailRoute
   '/api/public/jobs/team-webhooks': typeof ApiPublicJobsTeamWebhooksRoute
   '/api/public/jobs/ticketing': typeof ApiPublicJobsTicketingRoute
+  '/api/public/jobs/usage-discovery': typeof ApiPublicJobsUsageDiscoveryRoute
   '/api/public/jobs/weekly-digest': typeof ApiPublicJobsWeeklyDigestRoute
   '/api/public/v1/editions': typeof ApiPublicV1EditionsRoute
   '/api/public/v1/openapi.json': typeof ApiPublicV1OpenapiDotjsonRoute
@@ -802,6 +812,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -879,6 +890,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -957,6 +969,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/request-update-email'
     | '/api/public/jobs/team-webhooks'
     | '/api/public/jobs/ticketing'
+    | '/api/public/jobs/usage-discovery'
     | '/api/public/jobs/weekly-digest'
     | '/api/public/v1/editions'
     | '/api/public/v1/openapi.json'
@@ -1012,6 +1025,7 @@ export interface RootRouteChildren {
   ApiPublicJobsRequestUpdateEmailRoute: typeof ApiPublicJobsRequestUpdateEmailRoute
   ApiPublicJobsTeamWebhooksRoute: typeof ApiPublicJobsTeamWebhooksRoute
   ApiPublicJobsTicketingRoute: typeof ApiPublicJobsTicketingRoute
+  ApiPublicJobsUsageDiscoveryRoute: typeof ApiPublicJobsUsageDiscoveryRoute
   ApiPublicJobsWeeklyDigestRoute: typeof ApiPublicJobsWeeklyDigestRoute
   ApiPublicV1EditionsRoute: typeof ApiPublicV1EditionsRoute
   ApiPublicV1OpenapiDotjsonRoute: typeof ApiPublicV1OpenapiDotjsonRoute
@@ -1517,6 +1531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsTicketingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/usage-discovery': {
+      id: '/api/public/jobs/usage-discovery'
+      path: '/api/public/jobs/usage-discovery'
+      fullPath: '/api/public/jobs/usage-discovery'
+      preLoaderRoute: typeof ApiPublicJobsUsageDiscoveryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/weekly-digest': {
       id: '/api/public/jobs/weekly-digest'
       path: '/api/public/jobs/weekly-digest'
@@ -1677,6 +1698,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsRequestUpdateEmailRoute: ApiPublicJobsRequestUpdateEmailRoute,
   ApiPublicJobsTeamWebhooksRoute: ApiPublicJobsTeamWebhooksRoute,
   ApiPublicJobsTicketingRoute: ApiPublicJobsTicketingRoute,
+  ApiPublicJobsUsageDiscoveryRoute: ApiPublicJobsUsageDiscoveryRoute,
   ApiPublicJobsWeeklyDigestRoute: ApiPublicJobsWeeklyDigestRoute,
   ApiPublicV1EditionsRoute: ApiPublicV1EditionsRoute,
   ApiPublicV1OpenapiDotjsonRoute: ApiPublicV1OpenapiDotjsonRoute,

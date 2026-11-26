@@ -14,4 +14,4 @@
 
 ## Staged services
 
-- Services whose registry rows exist only in `supabase/pending/` are listed in `STAGED_FEATURE_KEYS` (`features.ts`), stay `defaultOn: false`, and registry DB checks expect them only once their rows are installed; remove the key when the SQL is applied. Why: the current-schema suite must keep comparing installed rows exactly without failing on unapproved SQL.
+- Services whose registry rows exist only in `supabase/pending/` stay `defaultOn: false`; `feature-controls.db.test.ts` reads the staged files' `feature_registry` inserts and expects those keys only once their rows are installed. Why: the current-schema suite must keep comparing installed rows exactly without failing on unapproved SQL.

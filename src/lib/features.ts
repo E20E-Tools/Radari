@@ -512,17 +512,6 @@ export const FEATURES: readonly FeatureDefinition[] = [
     serverFns: ["fetchComparisonRadar"],
   }),
 ];
-/**
- * Services whose `feature_registry` rows exist only in staged SQL (supabase/pending/) until the
- * owner approves and applies it. They stay off (defaultOn false) and the database denies them
- * (`feature_allowed` of an unknown key is false); registry checks expect their rows only once
- * installed. Remove a key here when its SQL moves into Drizzle history.
- */
-export const STAGED_FEATURE_KEYS: readonly string[] = [
-  // supabase/pending/ticketing_chat_integrations.sql
-  "ticketing",
-  "chat_bot",
-];
 export interface FeatureFlag {
   key: string;
   enabled: boolean;
