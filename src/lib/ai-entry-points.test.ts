@@ -806,10 +806,10 @@ const ENTRIES: Entry[] = [
     fn: mods.release.aiReleaseNotes as never,
     feature: "ai_release_notes",
     guards: ["ai_release_notes"],
-      data: { requestId: rid, itemId: "t1" },
-      model: "configured",
-    },
-    {
+    data: { requestId: rid, itemId: "t1" },
+    model: "configured",
+  },
+  {
     name: "aiAdrReview",
     fn: mods.arch.aiAdrReview as never,
     feature: "ai_adr_review",
