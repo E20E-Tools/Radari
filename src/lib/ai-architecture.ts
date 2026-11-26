@@ -4,7 +4,7 @@
  * the pure rules that run before (and without) the AI call.
  *
  * Each assistant has its own switch (off by default, staged in
- * supabase/pending/ai_architecture_assistants.sql). Replies are advisory and never stored; a person
+ * drizzle/migrations/0154_ai_architecture_assistants.sql). Replies are advisory and never stored; a person
  * applies them through the normal permission-checked screens. The impact, duplicate and owner
  * assistants first collect plain facts from data the caller can already read, so when the AI
  * provider is unavailable or the daily limit is reached the person still gets those facts.

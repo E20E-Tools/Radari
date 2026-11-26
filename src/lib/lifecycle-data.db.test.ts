@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-// Staged lifecycle data (supabase/pending/lifecycle_data.sql) rehearsed on today's schema inside
+// Staged lifecycle data (drizzle/migrations/0152_lifecycle_data.sql) rehearsed on today's schema inside
 // a rolled-back transaction. Run alone: bun run test:db:current src/lib/lifecycle-data.db.test.ts
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 const staged = readFileSync(
-  new URL("../../supabase/pending/lifecycle_data.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0152_lifecycle_data.sql", import.meta.url),
   "utf8",
 );
 

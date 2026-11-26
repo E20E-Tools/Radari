@@ -1044,6 +1044,55 @@
       "when": 1795699070000,
       "tag": "0148_revoke_maintain_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1795703647671,
+      "tag": "0149_ticketing_chat_integrations",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1795703648671,
+      "tag": "0150_exit_plan_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1795703649671,
+      "tag": "0151_usage_discovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1795703650671,
+      "tag": "0152_lifecycle_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1795703651671,
+      "tag": "0153_quarterly_report_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1795703652671,
+      "tag": "0154_ai_architecture_assistants",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1795703772156,
+      "tag": "0155_enable_new_features",
+      "breakpoints": true
     }
   ]
 }

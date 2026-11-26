@@ -5,11 +5,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged quarterly report schedule (supabase/pending/quarterly_report_schedule.sql) rehearsed on the
+// Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql) rehearsed on the
 // current schema, inside a rolled-back transaction. Nothing is applied anywhere else.
 // Run alone: bun run test:db:current src/lib/quarterly-report-schedule.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/quarterly_report_schedule.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0153_quarterly_report_schedule.sql", import.meta.url),
   "utf8",
 );
 

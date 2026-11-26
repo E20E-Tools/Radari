@@ -3,17 +3,26 @@ import { readdirSync, readFileSync } from "node:fs";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 import { FEATURES as ALL_FEATURES } from "./features";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
-// Switches staged in supabase/pending/ are not in the schema snapshot yet. Their registry rows are
-// added inside each rolled-back transaction, so staged keys are checked against FEATURES too.
+// Switches staged in supabase/pending/, or applied in migrations newer than the schema snapshot,
+// are not in the snapshot yet. Their registry rows are added inside each rolled-back transaction,
+// so those keys are checked against FEATURES too. Raise SNAPSHOT_MIGRATION when the current
+// snapshot (supabase/tests/schema-current.sql) is refreshed.
+const SNAPSHOT_MIGRATION = 148;
 const pendingDir = new URL("../../supabase/pending/", import.meta.url);
-const stagedRegistry = readdirSync(pendingDir)
-  .filter((f) => f.endsWith(".sql"))
-  .sort()
+const migrationsDir = new URL("../../drizzle/migrations/", import.meta.url);
+const sources = [
+  ...readdirSync(pendingDir)
+    .filter((f) => f.endsWith(".sql"))
+    .sort()
+    .map((f) => new URL(f, pendingDir)),
+  ...readdirSync(migrationsDir)
+    .filter((f) => f.endsWith(".sql") && Number(f.slice(0, 4)) > SNAPSHOT_MIGRATION)
+    .sort()
+    .map((f) => new URL(f, migrationsDir)),
+];
+const stagedRegistry = sources
   .flatMap(
-    (f) =>
-      readFileSync(new URL(f, pendingDir), "utf8").match(
-        /INSERT INTO public\.feature_registry\b[^;]*;/g,
-      ) ?? [],
+    (u) => readFileSync(u, "utf8").match(/INSERT INTO public\.feature_registry\b[^;]*;/g) ?? [],
   )
   .join("\n");
 const user = "a1560000-0000-4000-8000-000000000001";
@@ -34,15 +43,14 @@ async function run(body: string) {
   return out.trim().split("\n").at(-1);
 }
 /**
- * Keys registered only by staged SQL (supabase/pending/*.sql, not applied yet). Registered in
- * code, they stay pending until their rows exist (docs/agents/features.md), so these checks skip
- * them while the database has no row and include them again as soon as the SQL is applied.
+ * Keys registered only by SQL the snapshot does not contain yet (staged files and newer
+ * migrations). Registered in code, they stay pending until their rows exist
+ * (docs/agents/features.md), so these checks skip them while the database has no row.
  */
 function stagedFeatureKeys(): Set<string> {
-  const dir = new URL("../../supabase/pending/", import.meta.url);
   const keys = new Set<string>();
-  for (const name of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
-    const sql = readFileSync(new URL(name, dir), "utf8");
+  for (const u of sources) {
+    const sql = readFileSync(u, "utf8");
     for (const stmt of sql.matchAll(/INSERT INTO public\.feature_registry\s*\([^;]*;/gi))
       for (const m of stmt[0].matchAll(/\(\s*'([a-z0-9_]+)'\s*,\s*(?:true|false)\s*,/gi))
         keys.add(m[1]!);
