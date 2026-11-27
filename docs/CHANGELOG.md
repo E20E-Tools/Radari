@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-27 — AI report and dashboard builder (staged, off)
+
+- Reports gets an "Ask AI" tab and the Dashboard an "Your AI panels" section: describe a report or dashboard view in plain language and the AI returns a declarative view spec (allow-listed sources, fields, filters, groupings and chart types; `src/lib/ai-view-spec.ts`). The server validates it and runs it in TypeScript over the radar rows the caller's own session can read. The AI never sees radar rows and never writes SQL or code.
+- Reports export with the existing exporters (Excel, CSV, JSON, Word, HTML, Markdown, text). Dashboard previews can be pinned once they render, then unpinned or deleted; panels store only the spec in `ai_dashboard_panels` (owner-only, admins may share with role holders, 24 per person, audited when shared).
+- Archy gets a fourth mode, "Build a report or dashboard": one AI call, then a link that hands the validated spec to the Reports or Dashboard screen (per-account session storage, re-validated and re-run there, no second AI call).
+- Two switches, `ai_report_builder` (admins) and `ai_dashboard_builder` (signed in), depending on `ai`; they use the existing budget, daily limit and assistant lifecycle. Owner approved 2026-11-27: applied on the hosted database as `0156_ai_view_builder` and switched on by `0157_enable_ai_view_builder`; the screens appear once this branch is merged and deployed. Details: [archive](archive/ai-view-builder.md).
+
 ## 2026-11-26 — Job schedules wired (owner approved "do all")
 
 - Vercel Cron now lists six jobs when `CRON_SECRET` exists at build time: ai-trends (Mon 05:17 UTC), ticketing (daily 04:23), lifecycle-refresh (daily 03:41), usage-discovery (Sun 02:11), exit-plan-reminders (Mon 05:29), quarterly-report (1 Jan/Apr/Jul/Oct 06:07). Without the secret the list stays empty, as before.

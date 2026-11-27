@@ -305,6 +305,27 @@ export const FEATURES: readonly FeatureDefinition[] = [
     defaultOn: false,
     serverFns: ["aiOwnerSuggestion"],
   }),
+  // AI report and dashboard builder (Nov 2026): added in drizzle/migrations/0156_ai_view_builder.sql
+  // and switched on by 0157 (owner approved 2026-11-27). The AI returns a declarative spec; the server runs it.
+  feature("ai_report_builder", "ai", "AI report builder", [], {
+    descEn: "Ask for a report in plain language on the Reports screen; it is built from radar data",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: ["aiBuildReport", "runAiReport"],
+  }),
+  feature("ai_dashboard_builder", "ai", "AI dashboard builder", [], {
+    descEn: "Ask for dashboard tiles and charts, preview them and pin the ones that work",
+    dependsOn: ["ai"],
+    defaultOn: false,
+    serverFns: [
+      "aiBuildDashboard",
+      "runAiDashboard",
+      "listAiPanels",
+      "saveAiPanel",
+      "setAiPanelPinned",
+      "deleteAiPanel",
+    ],
+  }),
   feature("excel_import", "content", "Excel import"),
   feature("demo_data", "content", "Demo data snapshots & import"),
   feature("git_sync", "content", "Git sync", [], {

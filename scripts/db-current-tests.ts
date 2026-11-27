@@ -51,4 +51,8 @@ export const CURRENT_TESTS = [
   "src/lib/usage-discovery.db.test.ts",
   // Staged AI architecture assistant switches (supabase/pending), rehearsed in a rolled-back transaction.
   "src/lib/ai-architecture-assistants.db.test.ts",
+  // AI report/dashboard builder: switches plus the ai_dashboard_panels table (migration 0156).
+  "src/lib/ai-view-builder.db.test.ts",
+  // Its browser acceptance (Linux disposable database + isolated app, like ui-quality-browser).
+  "src/lib/ai-view-builder-browser.db.test.ts",
 ];

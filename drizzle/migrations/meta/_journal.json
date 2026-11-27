@@ -1093,6 +1093,20 @@
       "when": 1795703772156,
       "tag": "0155_enable_new_features",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1795703773156,
+      "tag": "0156_ai_view_builder",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1795703774156,
+      "tag": "0157_enable_ai_view_builder",
+      "breakpoints": true
     }
   ]
 }

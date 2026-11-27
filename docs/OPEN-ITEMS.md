@@ -28,6 +28,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## AI
 
+- **AI report and dashboard builder** — applied on hosted (0156) and switched on (0157), owner approved 2026-11-27. Remaining: merge the PR so the screens deploy, and run the Linux browser acceptance (`ai-view-builder-browser.db.test.ts`). [Details](archive/ai-view-builder.md)
 - **AI architecture assistants** — applied (`0154`) and all six on (2026-11-26); they use the existing AI budget and daily limit.
 - **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron (and the five other job crons wired 2026-11-26) is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 

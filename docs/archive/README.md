@@ -50,6 +50,7 @@ Summaries live in [CHANGELOG](../CHANGELOG.md); still-open gates live in [OPEN-I
 - [Batch D Arabic stored text](IMPROVEMENT-BATCH-D.md) — closed 2026-11-18: obsolete after English-only (B1–B4); database notices stay English and Arabic columns are kept untouched.
 - [Weekly digest rollout](weekly-digest-rollout.md) — closed: preference migration applied, `weekly-digest` schedule active.
 - [Bilingual confirmations/accessibility review](bilingual-confirmations-accessibility-review.md) and [editor permission coverage review](editor-permission-coverage-review.md) — completed reviews; remaining notes are test-coverage suggestions, not owner gates.
+- [AI report and dashboard builder](ai-view-builder.md) — staged 2026-11-27, off; activation steps are in [OPEN-ITEMS](../OPEN-ITEMS.md).
 
 ## Active readiness retained outside the archive
 
