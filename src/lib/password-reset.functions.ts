@@ -13,7 +13,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     const rate = await checkRateLimit(request, "auth:password-reset", "anonymous", true);
     if (!rate.allowed) return { ok: true };
     const { sendPasswordReset } = await import("./email-sender.server");
-    const origin = new URL(request.url).origin;
-    await sendPasswordReset({ email: data.email }, `${origin}/reset-password`).catch(() => false);
+    const { passwordResetRedirect } = await import("./site-url");
+    await sendPasswordReset({ email: data.email }, passwordResetRedirect()).catch(() => false);
     return { ok: true };
   });

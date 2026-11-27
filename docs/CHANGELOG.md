@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-27 — Low fixes from the 2026-11-27 review (L1, L2, L4, L6–L9)
+
+- L1: password-reset emails link to `SITE_URL` (`passwordResetRedirect`), never to the request's Host.
+- L2: Supabase Auth calls made by the server-function middleware (claims, JWKS) get a 10 s deadline (`auth-fetch.ts`); database calls keep none, so a long import or replace is never cut off mid-write.
+- L4: deleting an AI panel you cannot see (someone else's private panel, or already gone) now reports "could not be deleted" instead of success.
+- L6: business "today" (AI views, Archy facts and change proposals, owner suggestions, committee action status, assessment warnings) uses the Riyadh calendar day (`riyadhToday`), as the database does; hash salts and rate-limit days stay on UTC.
+- L7: the public SSO-domain lookup is rate limited per visitor (fails open).
+- L8: ADR markdown shows images as links and never loads them.
+- L9: DEPLOYMENT.md names Vercel as production and documents `CLIENT_IP_SOURCE`; OUTBOUND-HTTP.md notes that DNS pinning is possible on Vercel's Node.js runtime; OPEN-ITEMS no longer asks to merge the deployed AI view builder.
+- Left out on purpose (owner decision or risk): L3 session revocation, L5 per-person pins for shared panels, and the stale header comment in the applied migration `0156` (applied files stay byte-for-byte). L10 was fixed in #22; L11's tests came with #22 and #23.
+
 ## 2026-11-27 — Medium fixes from the 2026-11-27 review (M2, M3, M4; SQL staged, not applied)
 
 - AI views (M4): `loadVisibleRows` (`src/lib/ai-view-rows.ts`) flags a view `incomplete` when a page read, the settings read or the row cap fails, and falls back to the public mirror only when `radar_items` really returned no rows, never after an error. Reports, dashboard previews, saved panels and Archy's build reply say the view may be incomplete.

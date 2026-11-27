@@ -2,6 +2,7 @@
 // Every rule that decides anything (quorum, majority, recusal, permissions) lives in SQL; these
 // helpers only describe, count and display what the database returned.
 import { RELATION_INFO, type RelationType } from "./relations";
+import { riyadhToday } from "./riyadh-date";
 
 export type GovRole = "chair" | "member" | "secretary" | "observer";
 export type ItemKind =
@@ -387,7 +388,7 @@ export function allowedOutcomes(t: Tally | null): Outcome[] {
 // ---------- execution ----------
 export function actionState(
   a: Pick<GovAction, "status" | "due_on">,
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = riyadhToday(),
 ): "done" | "cancelled" | "late" | "due_soon" | "on_track" {
   if (a.status === "done") return "done";
   if (a.status === "cancelled") return "cancelled";

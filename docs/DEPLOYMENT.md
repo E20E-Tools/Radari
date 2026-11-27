@@ -10,10 +10,10 @@ This guide explains how to run Tech Radar outside its current managed hosting: o
 
 Tech Radar has two parts:
 
-| Part                | What it is                                                                                                                                           | Where it can run                                                                                  |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| **Web application** | A TanStack Start (React 19, server-side rendering) app built with Vite. It serves the pages, the `/api/public/*` routes and the server functions.    | Any Node.js 22 host, a container platform (Docker, Kubernetes, OpenShift), or Cloudflare Workers. |
-| **Backend**         | PostgreSQL 15+ with Supabase services: Auth (sign-in), Storage (logo and request attachments), Realtime (live updates) and PostgREST (database API). | Self-hosted Supabase (Docker) in your data centre, or a managed Supabase project in the cloud.    |
+| Part                | What it is                                                                                                                                           | Where it can run                                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Web application** | A TanStack Start (React 19, server-side rendering) app built with Vite. It serves the pages, the `/api/public/*` routes and the server functions.    | Vercel (current production), any Node.js 22 host, a container platform (Docker, Kubernetes, OpenShift), or Cloudflare Workers. |
+| **Backend**         | PostgreSQL 15+ with Supabase services: Auth (sign-in), Storage (logo and request attachments), Realtime (live updates) and PostgREST (database API). | Self-hosted Supabase (Docker) in your data centre, or a managed Supabase project in the cloud.                                 |
 
 The database schema, security rules (row-level security), functions and triggers are all in `drizzle/migrations/`, applied in file-name order.
 
@@ -141,7 +141,7 @@ Secrets must live only in the server environment or a secret manager (HashiCorp 
 
 ## 5. Build and run
 
-The build uses Nitro. By default it targets Cloudflare; for your own servers build for Node.js. Run this build in your own CI or on your own machine: builds made on the current managed hosting always target Cloudflare and ignore `NITRO_PRESET`. The Node.js build has not yet been run end to end, so rehearse it on staging. Node.js 22 is recommended (no version is pinned); CI uses Bun 1.4.4.
+The build uses Nitro. Production runs on **Vercel** (Node.js functions): every merge to `main` deploys `radar.e20e.tools`, each branch gets a protected preview, and `vite.config.ts` passes the Vercel settings (including the cron list, which is empty until `CRON_SECRET` exists at build time). Nitro picks its target from the build environment; for your own servers build for Node.js with `NITRO_PRESET=node-server`. The client IP used for rate limits comes from the hosting edge (`x-vercel-forwarded-for` on Vercel, `cf-connecting-ip` on Cloudflare Workers); behind any other proxy set `CLIENT_IP_SOURCE` (see docs/OUTBOUND-HTTP.md). The self-hosted Node.js build has not yet been run end to end, so rehearse it on staging. Node.js 22 is recommended (no version is pinned); CI uses Bun 1.4.4.
 
 ```sh
 bun install --frozen-lockfile
@@ -286,7 +286,8 @@ The app sets its own Content-Security-Policy with per-request nonces. Do not add
 | AWS          | ECS Fargate or EKS behind an ALB                       | Managed Supabase, or self-hosted Supabase on EC2 with RDS PostgreSQL       |
 | Azure        | Azure Container Apps or AKS behind Application Gateway | Managed Supabase, or self-hosted on VMs with Azure Database for PostgreSQL |
 | Google Cloud | Cloud Run or GKE                                       | Managed Supabase, or self-hosted on Compute Engine with Cloud SQL          |
-| Cloudflare   | Workers (default build, no `NITRO_PRESET`)             | Managed Supabase                                                           |
+| Vercel       | Node.js functions (current production)                 | Managed Supabase                                                           |
+| Cloudflare   | Workers (`NITRO_PRESET=cloudflare-module`)             | Managed Supabase                                                           |
 
 ---
 

@@ -31,6 +31,8 @@ The runtime `fetch` (Vercel Node.js functions in production, Cloudflare Workers 
 
 Do not weaken these allowlists on the assumption that the DNS check covers rebinding.
 
+On Vercel's Node.js runtime (unlike Workers) a fetch could be pinned to the checked address with an undici dispatcher `connect.lookup`; that is possible future hardening for the editor-supplied documentation links (`docs-fetch.ts`), not a reason to relax the controls above. Those fetches are https-only, so a rebinding target would also need a valid certificate for the hostname (review 2026-11-27 L9).
+
 ## Inbound request checks (Nov 2026 review)
 
 - **Client IP** (`trustedClientIp` / `clientIpSource` in `analytics.ts`; review 2026-11-27 H1): only

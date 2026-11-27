@@ -32,6 +32,7 @@ import {
   type OwnerFacts,
   type RequestDraftSuggestion,
 } from "./ai-architecture";
+import { riyadhToday } from "./riyadh-date";
 
 /**
  * AI architecture assistants. Same rules as ai-tools/ai-work (docs/agents/ai.md root-19b/19c):
@@ -453,7 +454,7 @@ export const aiOwnerSuggestion = createServerFn({ method: "POST" })
           .map((o) => o.owner_user_id),
         exclude: [SYSTEM_USER, mine?.owner_user_id ?? null],
       },
-      new Date().toISOString().slice(0, 10),
+      riyadhToday(),
     );
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const candidates: OwnerCandidate[] = await Promise.all(

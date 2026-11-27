@@ -1,3 +1,5 @@
+import { riyadhToday } from "./riyadh-date";
+
 export const DEFAULT_STALE_DAYS = 180;
 export function validateStaleDays(value: number): boolean {
   return Number.isInteger(value) && value >= 30 && value <= 730;
@@ -6,7 +8,7 @@ export function reminderKey(userId: string, month: string): string {
   return `evaluation:${month}:${userId}`;
 }
 export function riyadhDate(now: Date): string {
-  return new Date(now.getTime() + 3 * 3600000).toISOString().slice(0, 10);
+  return riyadhToday(now);
 }
 /** Saudi working week Sunday–Thursday, skipping listed public holidays (YYYY-MM-DD); mirrors the SQL job. */
 export function firstWorkingDay(month: string, holidays: readonly string[] = []): string {

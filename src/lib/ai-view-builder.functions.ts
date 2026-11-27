@@ -17,6 +17,7 @@ import {
   type ViewResult,
   type ViewSpec,
 } from "./ai-view-spec";
+import { riyadhToday } from "./riyadh-date";
 
 /**
  * AI report and dashboard builder (docs/agents/ai.md root-19g). The AI call is the same as every
@@ -30,7 +31,7 @@ import {
 type Db = SupabaseClient;
 type Ctx = { supabase: unknown; userId: string };
 const db = (c: Ctx) => c.supabase as Db;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => riyadhToday();
 
 /** Radar rows the caller may read, flagged `incomplete` when any read failed (ai-view-rows.ts). */
 const loadVisible = (client: Db): Promise<VisibleRows> =>
@@ -253,14 +254,20 @@ export const deleteAiPanel = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ id: uuid }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "views:deleteAiPanel");
-    const panels = db(context).from("ai_dashboard_panels");
-    const { error } = await panels.delete().eq("id", data.id);
-    // RLS turns a delete of someone else's panel into "0 rows"; check the row is really gone.
+    const failed = { ok: false as const, error: "The panel could not be deleted." };
+    // A panel the caller cannot see (someone else's private panel, or already gone) is reported as
+    // not deleted, never as success (review 2026-11-27 L4).
+    const { data: before, error: readError } = await db(context)
+      .from("ai_dashboard_panels")
+      .select("id")
+      .eq("id", data.id);
+    if (readError || !before?.length) return failed;
+    const { error } = await db(context).from("ai_dashboard_panels").delete().eq("id", data.id);
+    // RLS turns a delete the caller may not do into "0 rows"; check the row is really gone.
     const { data: left } = await db(context)
       .from("ai_dashboard_panels")
       .select("id")
       .eq("id", data.id);
-    if (error || left?.length)
-      return { ok: false as const, error: "The panel could not be deleted." };
+    if (error || left?.length) return failed;
     return { ok: true as const };
   });

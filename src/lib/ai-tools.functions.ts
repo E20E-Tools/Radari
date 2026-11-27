@@ -30,6 +30,7 @@ import {
   type ToolResult,
 } from "./ai-tools";
 import { MISSING_INFO_OPTIONS } from "./requests";
+import { riyadhToday } from "./riyadh-date";
 
 /**
  * AI tools: advisory helpers for requests, radar content, reports and Archy.
@@ -290,7 +291,7 @@ export const aiFollowDigest = createServerFn({ method: "POST" })
     const ids = new Set(data.ids);
     const followed = ctx.items.filter((i) => ids.has(i.id));
     if (!followed.length) return deny("None of the technologies you follow are on the radar.");
-    const today = new Date().toISOString().slice(0, 10);
+    const today = riyadhToday();
     const facts = followed.map((i) => ({
       name: i.name,
       ring: i.ring,
@@ -408,7 +409,7 @@ export const proposeRadarChange = createServerFn({ method: "POST" })
     await requireAuthRate(context.userId, "ai:proposeRadarChange");
     const { loadRadarContext, catalog, runTool } = await import("./ai-tools.server");
     const ctx = await loadRadarContext(context.supabase);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = riyadhToday();
     const res = await runTool<ChangeProposal>({
       db: context.supabase,
       userId: context.userId,

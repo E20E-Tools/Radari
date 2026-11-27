@@ -1,4 +1,5 @@
 import { safeCsvCell } from "./item-field-rules";
+import { riyadhToday } from "./riyadh-date";
 // FEAT-001: pure assessment logic — mirrors the SQL math in migration 0026.
 export interface AssessmentCriterion {
   key: string;
@@ -76,7 +77,7 @@ export type EvidenceWarning =
 export function evidenceWarnings(
   a: Pick<TechAssessment, "scores" | "evidenceLinks" | "rationale" | "nextReviewDate">,
   criteria: AssessmentCriterion[],
-  today: string = new Date().toISOString().slice(0, 10),
+  today: string = riyadhToday(),
 ): EvidenceWarning[] {
   const out: EvidenceWarning[] = [];
   const active = criteria.filter((c) => c.active);

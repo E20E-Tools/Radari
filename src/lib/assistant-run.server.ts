@@ -34,6 +34,7 @@ import type { z } from "zod";
 import { safeStreamingText, type AssistantPhase, type AssistantResult } from "./assistant-wire";
 import { TECHNOLOGY_ALIASES, fuzzyToken } from "./assistant-retrieval";
 import { norm } from "./assistant-context";
+import { riyadhToday } from "./riyadh-date";
 
 export async function runAssistant(
   data: z.infer<typeof assistantRequestSchema>,
@@ -53,7 +54,7 @@ export async function runAssistant(
   await requireAuthRate(context.userId, "assistant:askAssistant");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Everything the assistant knows is read with the caller's own client (see assistant-facts.server).
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const loaded = await loadAssistantItems(context.supabase, today);
   if (!loaded) return { ok: false, error: budgetMessage("provider_unavailable") };
   const scopeItems = loaded;
