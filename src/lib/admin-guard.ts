@@ -21,22 +21,31 @@ export async function isActiveAdminCaller(
   }
 }
 
-/** Server-only: requires an active (unsuspended, session-policy-ok) admin; records "admin.denied" otherwise. */
+/**
+ * Server-only: requires an active (unsuspended, session-policy-ok) admin whose session is still live
+ * in Supabase Auth (a revoked session is refused at once, not when its token expires; review
+ * 2026-11-27 L3). Records "admin.denied" otherwise.
+ */
 export async function assertActiveAdmin(
-  ctx: { supabase: unknown; userId: string },
+  ctx: { supabase: unknown; userId: string; accessToken?: string | undefined },
   target = "user_management",
 ): Promise<SupabaseClient> {
   const db = ctx.supabase as SupabaseClient;
-  const { data, error } = await db.rpc("is_active_admin", { _user_id: ctx.userId });
-  if (error || !data) {
+  const deny = async (details?: string) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await supabaseAdmin.rpc("audit_record", {
       _actor: ctx.userId,
       _action: "admin.denied",
       _target: target,
       _outcome: "denied",
+      ...(details ? { _details: details } : {}),
     });
     throw new Error("Admins only");
-  }
+  };
+  const { data, error } = await db.rpc("is_active_admin", { _user_id: ctx.userId });
+  if (error || !data) return deny();
+  const { confirmLiveSession } = await import("./admin-session");
+  const session = await confirmLiveSession(db, ctx);
+  if (!session.ok) return deny(`session_${session.reason}`);
   return db;
 }

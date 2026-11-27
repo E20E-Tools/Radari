@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-27 — Review L3 and L5 (owner approved; pins table applied as 0160)
+
+- L3: admin-only server functions confirm the caller's session with Supabase Auth (`getUser`) after the active-admin check (`admin-session.ts`, called from `assertActiveAdmin`), so an admin signed out everywhere or whose password was reset loses admin access at once instead of when the token expires. Fails closed (no token, Auth error or another user); the denial is audited with its reason. Other server functions keep the local token check; suspension stays enforced in SQL.
+- L5: a shared AI panel's pin is now per person. Private panels keep the pin on the panel row; for shared panels the row pin is the default and each person's choice is stored in the new `ai_dashboard_panel_pins` (own rows only, shared panels you can see, feature-gated, removed with the panel). Anyone who sees a shared panel can pin or unpin it for themself; an admin unpinning it no longer hides it for everyone. Owner approved; applied to the hosted database as `0160_ai_dashboard_panel_pins` and moved byte-for-byte into Drizzle history. Hosted check: RLS on, four own-row policies, feature-gate and touch triggers, no rows, `anon` has no access. (The app still falls back to the panel row if the table is missing.)
+
 ## 2026-11-27 — Review database fixes applied (owner approved)
 
 - Owner approved both by name; applied to the hosted database as `0158_gov_vote_item_lock` (M2: a committee vote waits for a decision in progress and is then refused, instead of landing after the count) and `0159_lifecycle_licence_notice_queue` (M3: licence-change notices found during the committee hold are queued and sent after release). Moved byte-for-byte from `supabase/pending/` into Drizzle history (root-57).

@@ -54,7 +54,8 @@ export function AiDashboardPanels() {
 
   const panels = q.data ?? [];
   const pinned = panels.filter((p) => p.pinned);
-  const saved = panels.filter((p) => !p.pinned && p.mine);
+  // Unpinned panels this person can pin again: their own, and shared ones they unpinned for themself.
+  const saved = panels.filter((p) => !p.pinned && p.canPin);
   return (
     <section aria-labelledby="ai-panels-heading" className="space-y-4">
       {confirmationDialog}
@@ -87,18 +88,22 @@ export function AiDashboardPanels() {
                   </span>
                 )}
               </h3>
-              {p.mine && (
+              {(p.canPin || p.mine) && (
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => void toggle(p, false)}>
-                    <PinOff className="size-4" aria-hidden />
-                    {"Unpin"}
-                    <span className="sr-only">{` ${p.title}`}</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => void drop(p)}>
-                    <Trash2 className="size-4" aria-hidden />
-                    {"Delete"}
-                    <span className="sr-only">{` ${p.title}`}</span>
-                  </Button>
+                  {p.canPin && (
+                    <Button variant="outline" size="sm" onClick={() => void toggle(p, false)}>
+                      <PinOff className="size-4" aria-hidden />
+                      {"Unpin"}
+                      <span className="sr-only">{` ${p.title}`}</span>
+                    </Button>
+                  )}
+                  {p.mine && (
+                    <Button variant="outline" size="sm" onClick={() => void drop(p)}>
+                      <Trash2 className="size-4" aria-hidden />
+                      {"Delete"}
+                      <span className="sr-only">{` ${p.title}`}</span>
+                    </Button>
+                  )}
                 </div>
               )}
             </div>
@@ -136,11 +141,13 @@ export function AiDashboardPanels() {
                     {"Pin"}
                     <span className="sr-only">{` ${p.title}`}</span>
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => void drop(p)}>
-                    <Trash2 className="size-4" aria-hidden />
-                    {"Delete"}
-                    <span className="sr-only">{` ${p.title}`}</span>
-                  </Button>
+                  {p.mine && (
+                    <Button variant="outline" size="sm" onClick={() => void drop(p)}>
+                      <Trash2 className="size-4" aria-hidden />
+                      {"Delete"}
+                      <span className="sr-only">{` ${p.title}`}</span>
+                    </Button>
+                  )}
                 </span>
               </li>
             ))}

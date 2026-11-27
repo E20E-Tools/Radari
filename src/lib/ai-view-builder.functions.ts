@@ -18,6 +18,15 @@ import {
   type ViewSpec,
 } from "./ai-view-spec";
 import { riyadhToday } from "./riyadh-date";
+import {
+  canPin,
+  effectivePinned,
+  isMissingTable,
+  pinTarget,
+  readPinRows,
+  type PanelPinRow,
+  type PinTable,
+} from "./ai-panel-pins";
 
 /**
  * AI report and dashboard builder (docs/agents/ai.md root-19g). The AI call is the same as every
@@ -129,6 +138,8 @@ export interface SavedPanel {
   pinned: boolean;
   shared: boolean;
   mine: boolean;
+  /** Whether this person may pin or unpin it (own panels; shared panels once personal pins exist). */
+  canPin: boolean;
   position: number;
   updatedAt: string;
   /** Null when the stored spec no longer passes validation (shown as a broken panel). */
@@ -159,6 +170,16 @@ export const listAiPanels = createServerFn({ method: "GET" })
       .limit(LIMITS.panels * 3);
     if (error) throw new Error("Saved dashboard panels could not be loaded.");
     const rows = (data ?? []) as PanelRow[];
+    // Personal pins for shared panels (L5); a missing table means "not installed yet".
+    const pinTable: PinTable = rows.some((r) => r.shared)
+      ? await (async () => {
+          const res = await db(context)
+            .from("ai_dashboard_panel_pins")
+            .select("panel_id,pinned")
+            .eq("user_id", context.userId);
+          return readPinRows(res.data, res.error);
+        })()
+      : { installed: false, pins: new Map() };
     const visible: VisibleRows = rows.length
       ? await loadVisible(db(context))
       : { items: [], categories: [], incomplete: false };
@@ -166,9 +187,10 @@ export const listAiPanels = createServerFn({ method: "GET" })
       const base = {
         id: r.id,
         title: r.title,
-        pinned: r.pinned,
+        pinned: effectivePinned(r, pinTable),
         shared: r.shared,
         mine: r.owner_id === context.userId,
+        canPin: canPin(r, context.userId, pinTable),
         position: r.position,
         updatedAt: r.updated_at,
       };
@@ -239,13 +261,37 @@ export const setAiPanelPinned = createServerFn({ method: "POST" })
   .validator((d: unknown) => z.object({ id: uuid, pinned: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "views:setAiPanelPinned");
+    const failed = { ok: false as const, error: "The panel could not be changed." };
+    const { data: found, error: readError } = await db(context)
+      .from("ai_dashboard_panels")
+      .select("id,owner_id,pinned,shared")
+      .eq("id", data.id);
+    const row = (found ?? [])[0] as PanelPinRow | undefined;
+    if (readError || !row) return failed;
+    // Shared panels: the person's own pin (L5) once that table exists; otherwise the panel row.
+    let installed = false;
+    if (row.shared) {
+      const probe = await db(context).from("ai_dashboard_panel_pins").select("panel_id").limit(1);
+      if (probe.error && !isMissingTable(probe.error)) return failed;
+      installed = !probe.error;
+    }
+    const target = pinTarget(row, context.userId, installed);
+    if (target === "denied") return failed;
+    if (target === "personal") {
+      const { error } = await db(context)
+        .from("ai_dashboard_panel_pins")
+        .upsert(
+          { panel_id: row.id, user_id: context.userId, pinned: data.pinned },
+          { onConflict: "panel_id,user_id" },
+        );
+      return error ? failed : { ok: true as const };
+    }
     const { data: rows, error } = await db(context)
       .from("ai_dashboard_panels")
       .update({ pinned: data.pinned })
       .eq("id", data.id)
       .select("id");
-    if (error || !rows?.length)
-      return { ok: false as const, error: "The panel could not be changed." };
+    if (error || !rows?.length) return failed;
     return { ok: true as const };
   });
 

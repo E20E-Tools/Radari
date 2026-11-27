@@ -209,8 +209,20 @@ const userDb = {
       };
     return { data: true, error: null };
   },
+  // Admin-only functions confirm the session with Auth (admin-session.ts); this one is live.
+  auth: {
+    getUser: async (jwt: string) => ({
+      data: { user: jwt === "live-token" ? { id: "11111111-1111-4111-8111-111111111111" } : null },
+      error: jwt === "live-token" ? null : { code: "session_not_found" },
+    }),
+  },
 };
-const ctx = { supabase: userDb, userId: "11111111-1111-4111-8111-111111111111", claims: {} };
+const ctx = {
+  supabase: userDb,
+  userId: "11111111-1111-4111-8111-111111111111",
+  claims: {},
+  accessToken: "live-token",
+};
 
 // ---------- fake transport ----------
 const REPLY = JSON.stringify({

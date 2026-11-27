@@ -6,7 +6,7 @@
 
 ## root-16
 
-- Admin-only server fns use `admin-guard.ts` (`is_active_admin` + audited denial), never `has_role('admin')` (guard test). Definer functions keep `pg_temp` last in search_path (DB test).
+- Admin-only server fns use `admin-guard.ts` (`is_active_admin`, then a live-session check with Supabase Auth via `admin-session.ts`, + audited denial), never `has_role('admin')` (guard test). Why: the middleware's local token check cannot see a revoked session, so admin actions must not wait for token expiry. Definer functions keep `pg_temp` last in search_path (DB test).
 
 ## root-17
 

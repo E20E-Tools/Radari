@@ -101,6 +101,8 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
         supabase,
         userId: data.claims.sub,
         claims: data.claims,
+        // Server-side only: admin-only functions confirm the session with Auth (admin-session.ts).
+        accessToken: token,
       },
     });
   },

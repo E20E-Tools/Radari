@@ -1121,6 +1121,13 @@
       "when": 1795703776156,
       "tag": "0159_lifecycle_licence_notice_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1795703777156,
+      "tag": "0160_ai_dashboard_panel_pins",
+      "breakpoints": true
     }
   ]
 }
