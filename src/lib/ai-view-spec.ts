@@ -202,20 +202,20 @@ function tidyFilter(f: unknown): unknown {
   return {
     ...o,
     value:
-      typeof o.value === "number" || typeof o.value === "boolean"
-        ? String(o.value)
-        : cut(o.value, LIMITS.value),
-    ...(Array.isArray(o.values)
-      ? { values: o.values.slice(0, LIMITS.values).map((v) => cut(v, LIMITS.value)) }
+      typeof o["value"] === "number" || typeof o["value"] === "boolean"
+        ? String(o["value"])
+        : cut(o["value"], LIMITS.value),
+    ...(Array.isArray(o["values"])
+      ? { values: o["values"].slice(0, LIMITS.values).map((v) => cut(v, LIMITS.value)) }
       : {}),
-    days: clampInt(o.days, 0, LIMITS.days),
+    days: clampInt(o["days"], 0, LIMITS.days),
   };
 }
 
 function tidyBlock(b: unknown, notes: string[]): unknown {
   if (!isObj(b)) return b;
   const o = noNulls(b);
-  const title = cut(o.title, LIMITS.title);
+  const title = cut(o["title"], LIMITS.title);
   const known = (list: unknown, what: string) => {
     if (!Array.isArray(list)) return list;
     const unknown = list.filter((k) => typeof k !== "string" || !FIELD_KEY_SET.has(k));
@@ -228,13 +228,13 @@ function tidyBlock(b: unknown, notes: string[]): unknown {
   return {
     ...o,
     title,
-    ...(Array.isArray(o.filters)
-      ? { filters: o.filters.slice(0, LIMITS.filters).map(tidyFilter) }
+    ...(Array.isArray(o["filters"])
+      ? { filters: o["filters"].slice(0, LIMITS.filters).map(tidyFilter) }
       : {}),
-    ...(Array.isArray(o.columns)
-      ? { columns: (known(o.columns, "column") as unknown[]).slice(0, LIMITS.columns) }
+    ...(Array.isArray(o["columns"])
+      ? { columns: (known(o["columns"], "column") as unknown[]).slice(0, LIMITS.columns) }
       : {}),
-    limit: clampInt(o.limit, 1, LIMITS.rows),
+    limit: clampInt(o["limit"], 1, LIMITS.rows),
   };
 }
 
@@ -243,9 +243,9 @@ function tidySpec(raw: unknown, notes: string[]): unknown {
   const o = noNulls(raw);
   return {
     ...o,
-    title: cut(o.title, LIMITS.title),
-    description: cut(o.description, LIMITS.description),
-    ...(Array.isArray(o.blocks) ? { blocks: o.blocks.map((b) => tidyBlock(b, notes)) } : {}),
+    title: cut(o["title"], LIMITS.title),
+    description: cut(o["description"], LIMITS.description),
+    ...(Array.isArray(o["blocks"]) ? { blocks: o["blocks"].map((b) => tidyBlock(b, notes)) } : {}),
   };
 }
 
@@ -255,7 +255,9 @@ function issueAt(error: z.ZodError): string {
   return i ? (i.path.length ? i.path.join(".") : "shape") : "shape";
 }
 const blockTitle = (b: unknown, i: number) =>
-  isObj(b) && typeof b.title === "string" && b.title.trim() ? b.title.trim() : `Part ${i + 1}`;
+  isObj(b) && typeof b["title"] === "string" && b["title"].trim()
+    ? b["title"].trim()
+    : `Part ${i + 1}`;
 
 export type ParsedSpec =
   { ok: true; spec: ViewSpec; dropped: string[] } | { ok: false; error: string };
