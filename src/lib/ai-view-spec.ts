@@ -234,7 +234,10 @@ function tidyBlock(b: unknown, notes: string[]): unknown {
     ...(Array.isArray(o["columns"])
       ? { columns: (known(o["columns"], "column") as unknown[]).slice(0, LIMITS.columns) }
       : {}),
-    limit: clampInt(o["limit"], 1, LIMITS.rows),
+    // The model writes 0 (or less) for "no limit given", as it does for unused filter parts.
+    ...(typeof o["limit"] === "number" && o["limit"] < 1
+      ? { limit: undefined }
+      : { limit: clampInt(o["limit"], 1, LIMITS.rows) }),
   };
 }
 

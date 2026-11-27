@@ -173,7 +173,9 @@ describe("validation", () => {
       expect(r.spec.blocks[0].sort).toBe("value_desc");
       expect(r.spec.blocks[0].filters[0].days).toBe(LIMITS.days);
     }
-    expect(ok(spec([block({ limit: 0 })])).blocks[0].limit).toBe(1);
+    // 0 means "not set" to the model, so the default row limit applies.
+    expect(ok(spec([block({ limit: 0 })])).blocks[0].limit).toBe(100);
+    expect(ok(spec([block({ limit: 2.4 })])).blocks[0].limit).toBe(2);
   });
   test("one malformed block is dropped with where it failed; the rest still build", () => {
     const r = parseViewSpec(

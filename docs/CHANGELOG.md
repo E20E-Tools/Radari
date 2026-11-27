@@ -4,6 +4,7 @@
 
 - Live test: a free-text report request failed with "The view description was not valid", because the model only sees the JSON Schema as text and one slip (a null, an out-of-range `limit`/`days`, over-long text or an invented column) rejected the whole spec.
 - `parseViewSpec` now tidies the reply before the strict check: text is cut to its limit, numbers are clamped, nulls take defaults, and unknown columns are left out and reported. Each block is checked on its own, so a malformed block is dropped with where it failed instead of sinking the view. Unknown sources, operators, displays and extra keys are still refused; errors now name the failing path.
+- Follow-up after re-testing on production: a `limit` of 0 (the model's "not set") now takes the default of 100 rows instead of being clamped to 1.
 
 ## 2026-11-27 — AI report and dashboard builder (staged, off)
 
