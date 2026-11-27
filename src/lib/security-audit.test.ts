@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import {
   OFFSET_MAX,
   PAGE_SIZE_MAX,
@@ -9,6 +9,16 @@ import {
 } from "./security-audit";
 import { hashedNetwork, safeRequestId } from "./security-events.server";
 import { FEATURES } from "./features";
+
+// These cases send `cf-connecting-ip`, the header the Cloudflare edge sets (see client-ip.test.ts).
+const savedIpSource = process.env["CLIENT_IP_SOURCE"];
+beforeAll(() => {
+  process.env["CLIENT_IP_SOURCE"] = "cloudflare";
+});
+afterAll(() => {
+  if (savedIpSource === undefined) delete process.env["CLIENT_IP_SOURCE"];
+  else process.env["CLIENT_IP_SOURCE"] = savedIpSource;
+});
 
 describe("security audit rules", () => {
   test("search filters are bounded", () => {

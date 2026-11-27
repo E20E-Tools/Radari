@@ -180,9 +180,8 @@ export const listAiPanels = createServerFn({ method: "GET" })
     if (error) throw new Error("Saved dashboard panels could not be loaded.");
     const rows = (data ?? []) as PanelRow[];
     const visible = rows.length ? await loadVisible(db(context)) : { items: [], categories: [] };
-    return rows.map((r) => {
-      const parsed = parseViewSpec(r.spec, "dashboard");
-      return {
+    return rows.map((r): SavedPanel => {
+      const base = {
         id: r.id,
         title: r.title,
         pinned: r.pinned,
@@ -190,15 +189,24 @@ export const listAiPanels = createServerFn({ method: "GET" })
         mine: r.owner_id === context.userId,
         position: r.position,
         updatedAt: r.updated_at,
-        view: parsed.ok
-          ? {
-              spec: parsed.spec,
-              result: runViewSpec(parsed.spec, visible.items, visible.categories, today()),
-              dropped: parsed.dropped,
-            }
-          : null,
-        error: parsed.ok ? "" : "This panel's saved description is no longer valid.",
       };
+      const parsed = parseViewSpec(r.spec, "dashboard");
+      if (!parsed.ok)
+        return { ...base, view: null, error: "This panel's saved description is no longer valid." };
+      // One panel that cannot be computed is shown as broken; it never fails the whole list.
+      try {
+        return {
+          ...base,
+          view: {
+            spec: parsed.spec,
+            result: runViewSpec(parsed.spec, visible.items, visible.categories, today()),
+            dropped: parsed.dropped,
+          },
+          error: "",
+        };
+      } catch {
+        return { ...base, view: null, error: "This panel could not be shown right now." };
+      }
     });
   });
 

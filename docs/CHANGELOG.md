@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-27 — Fixes from the 2026-11-27 review (H1, M1, L10)
+
+- Client IP (H1): production runs on Vercel, where `cf-connecting-ip` is whatever the client sends, so any visitor could choose its own anonymous rate-limit key. `trustedClientIp` now reads the header the hosting edge overwrites: `x-vercel-forwarded-for` (then `x-real-ip`) on Vercel, `cf-connecting-ip` only on Cloudflare Workers, and none elsewhere unless `CLIENT_IP_SOURCE` names the edge. Rate limits, recovery sign-in and security events all use it. Tests cover each platform and a missing header.
+- AI view builder (M1): history dates are read through `historyDay` (month-only dates become the first of the month); entries with a null, missing or unparseable date are skipped instead of breaking every report and dashboard. Saved panels are computed one by one, so one broken panel no longer fails the whole list.
+- Format check (L10): `docs/CHANGELOG.md` back to LF line ends; one test file formatted. Report: [archive](archive/REVIEW-2026-11-27.md) (PR #21).
+
 ## 2026-11-27 — AI view builder: tolerant spec check
 
 - Live test: a free-text report request failed with "The view description was not valid", because the model only sees the JSON Schema as text and one slip (a null, an out-of-range `limit`/`days`, over-long text or an invented column) rejected the whole spec.

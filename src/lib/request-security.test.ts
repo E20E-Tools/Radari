@@ -1,9 +1,19 @@
-import { describe, expect, it } from "bun:test";
+import { beforeAll, afterAll, describe, expect, it } from "bun:test";
 import { isAllowedOrigin, trustedClientIp } from "./analytics";
 import { isPrivateAddress, safeProviderFetch } from "./ai-endpoint";
 import { canonicalIpv6, ipNetworkKey, isGlobalAddress, parseIp } from "./ip-address";
 import { adrAccess, parseAllowedRepos, toRawAdrUrl } from "./adr";
 import { rateClientKey } from "./rate-limit";
+
+// These cases send `cf-connecting-ip`, the header the Cloudflare edge sets (see client-ip.test.ts).
+const savedIpSource = process.env["CLIENT_IP_SOURCE"];
+beforeAll(() => {
+  process.env["CLIENT_IP_SOURCE"] = "cloudflare";
+});
+afterAll(() => {
+  if (savedIpSource === undefined) delete process.env["CLIENT_IP_SOURCE"];
+  else process.env["CLIENT_IP_SOURCE"] = savedIpSource;
+});
 
 const URL_ = "https://radar.e20e.tools/api/public/track";
 const ok = (h: Record<string, string>) => isAllowedOrigin(new Headers(h), URL_);

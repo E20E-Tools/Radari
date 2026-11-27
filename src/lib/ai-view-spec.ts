@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Category, RadarItem } from "./radar-types";
 import { RINGS, STATUSES } from "./radar-types";
 import type { ReportTable } from "./report-data";
+import { historyDay } from "./history-date";
 
 /**
  * AI report and dashboard builder (Nov 2026): the declarative "view spec".
@@ -368,6 +369,29 @@ const splitList = (v: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+/**
+ * History entries with a readable date, as `YYYY-MM-DD` (month-only dates become the first of the
+ * month, as in `item-status.ts`). Stored rows are untrusted JSON: the public mirror can carry a null
+ * date, so entries without a parseable date (or that are not objects) are skipped, never thrown on.
+ */
+function datedHistory(item: RadarItem): { day: string; ring: string; note: string }[] {
+  const list: unknown = item.history;
+  if (!Array.isArray(list)) return [];
+  const out: { day: string; ring: string; note: string }[] = [];
+  for (const h of list as unknown[]) {
+    if (!h || typeof h !== "object") continue;
+    const e = h as { date?: unknown; ring?: unknown; note?: unknown };
+    const day = typeof e.date === "string" ? historyDay(e.date) : null;
+    if (!day) continue;
+    out.push({
+      day,
+      ring: typeof e.ring === "string" ? e.ring : "",
+      note: typeof e.note === "string" ? e.note : "",
+    });
+  }
+  return out;
+}
+
 export function techRows(items: RadarItem[], categories: Category[]): Row[] {
   const q = new Map(categories.map((c) => [c.id, c.name]));
   return items.map((i) => ({
@@ -384,8 +408,8 @@ export function techRows(items: RadarItem[], categories: Category[]): Row[] {
     recommendedAlternative: i.recommendedAlternative ?? "",
     nextReviewDate: (i.nextReviewDate ?? "").slice(0, 10),
     lastMoved:
-      [...(i.history ?? [])]
-        .map((h) => h.date.slice(0, 10))
+      datedHistory(i)
+        .map((h) => h.day)
         .sort()
         .at(-1) ?? "",
     hasDocumentation: !!i.documentationUrl?.trim(),
@@ -396,12 +420,12 @@ export function techRows(items: RadarItem[], categories: Category[]): Row[] {
 export function historyRows(items: RadarItem[], categories: Category[]): Row[] {
   const q = new Map(categories.map((c) => [c.id, c.name]));
   return items.flatMap((i) =>
-    (i.history ?? []).map((h) => ({
-      date: h.date.slice(0, 10),
+    datedHistory(i).map((h) => ({
+      date: h.day,
       technology: i.name,
       quadrant: q.get(i.quadrant) ?? i.quadrant,
       ring: h.ring,
-      note: h.note ?? "",
+      note: h.note,
     })),
   );
 }

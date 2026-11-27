@@ -295,6 +295,78 @@ describe("execution", () => {
   });
 });
 
+// Review 2026-11-27 M1: stored history is untrusted JSON; one bad entry must not break a view.
+describe("history dates", () => {
+  const messy: RadarItem[] = [
+    item({
+      name: "Postgres",
+      history: [
+        { date: null, ring: "assess", note: "No date (public mirror shape)" },
+        { ring: "trial" },
+        null,
+        "2026-01-01",
+        { date: "not a date", ring: "trial", note: "" },
+        { date: "2024-02", ring: "trial", note: "Month only" },
+        { date: "2026-02-30", ring: "trial", note: "Impossible day" },
+        { date: "2025-07-15T10:00:00Z", ring: "adopt", note: "Timestamp" },
+      ] as unknown as RadarItem["history"],
+    }),
+    item({ name: "Redis", history: null as unknown as RadarItem["history"] }),
+    item({ name: "Kafka", history: { date: "2026-01-01" } as unknown as RadarItem["history"] }),
+  ];
+  const historyTable = (list: RadarItem[]) =>
+    runViewSpec(
+      ok(spec([block({ source: "history", columns: ["date", "technology", "ring", "note"] })])),
+      list,
+      cats,
+      TODAY,
+    ).blocks[0]!;
+
+  test("entries with a null, missing or unparseable date are skipped, not thrown on", () => {
+    const b = historyTable(messy);
+    expect(b.total).toBe(2);
+    expect(b.table.rows.map((r) => r[0]).sort()).toEqual(["2024-02-01", "2025-07-15"]);
+  });
+  test("month-only YYYY-MM dates count as the first of the month", () => {
+    const b = runViewSpec(
+      ok(
+        spec([
+          block({
+            source: "history",
+            display: "bar",
+            groupBy: ["date"],
+            dateBucket: "quarter",
+          }),
+        ]),
+      ),
+      messy,
+      cats,
+      TODAY,
+    ).blocks[0]!;
+    expect(b.table.rows.map((r) => r[0])).toContain("2024-Q1");
+  });
+  test("last ring change uses only readable dates", () => {
+    const b = runViewSpec(ok(spec([block({ columns: ["name", "lastMoved"] })])), messy, cats, TODAY)
+      .blocks[0]!;
+    const byName = Object.fromEntries(b.table.rows.map((r) => [r[0], r[1]]));
+    expect(byName["Postgres"]).toBe("2025-07-15");
+    expect(byName["Redis"]).toBe("");
+    expect(byName["Kafka"]).toBe("");
+  });
+  test("date filters read month-only dates", () => {
+    const s = ok(
+      spec([
+        block({
+          source: "history",
+          display: "kpi",
+          filters: [{ field: "date", op: "before", value: "2024-03-01" }],
+        }),
+      ]),
+    );
+    expect(runViewSpec(s, messy, cats, TODAY).blocks[0]!.total).toBe(1);
+  });
+});
+
 describe("helpers", () => {
   test("export tables have safe, unique sheet names", () => {
     const s = ok(

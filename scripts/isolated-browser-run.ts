@@ -13,6 +13,8 @@ export const ISOLATED_APP_ENV = {
   HTTPS_PROXY: "http://127.0.0.1:9",
   NO_PROXY: "localhost,127.0.0.1",
   E2E_APP_URL: "http://localhost:8091",
+  // The isolated tests send `cf-connecting-ip` as the edge would; trust it on these local servers.
+  CLIENT_IP_SOURCE: "cloudflare",
 };
 
 export const isIsolatedDb = () =>

@@ -1,5 +1,15 @@
-import { describe, expect, test } from "bun:test";
+import { beforeAll, afterAll, describe, expect, test } from "bun:test";
 import { clientKey, isAllowedOrigin, parseTrackBody, trustedClientIp } from "./analytics";
+
+// These cases send `cf-connecting-ip`, the header the Cloudflare edge sets (see client-ip.test.ts).
+const savedIpSource = process.env["CLIENT_IP_SOURCE"];
+beforeAll(() => {
+  process.env["CLIENT_IP_SOURCE"] = "cloudflare";
+});
+afterAll(() => {
+  if (savedIpSource === undefined) delete process.env["CLIENT_IP_SOURCE"];
+  else process.env["CLIENT_IP_SOURCE"] = savedIpSource;
+});
 
 describe("forgery validation", () => {
   test("accepts a plain view and a search with text", () => {

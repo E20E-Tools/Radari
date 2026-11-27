@@ -35,16 +35,52 @@ export function parseTrackBody(raw: string): TrackBody | null {
 }
 
 /**
- * Visitor address from the hosting network only. On Cloudflare Workers `cf-connecting-ip` is set by
- * the edge and always overwrites any client-supplied value; `x-forwarded-for` / `x-real-ip` /
- * `true-client-ip` are client-controlled and never read. The value is strictly parsed; IPv6 is
- * canonicalised and grouped to its /64 (IPv4-mapped IPv6 collapses to the IPv4 address) so equivalent
- * spellings share one key and one visitor cannot rotate addresses inside a /64 to dodge limits.
+ * Which edge sets the visitor address header on this deployment. Only a header the hosting edge
+ * overwrites can be trusted; the same header on any other host is whatever the client sent.
+ * - `vercel` (Vercel sets `VERCEL=1` at runtime): `x-vercel-forwarded-for`, then `x-real-ip`.
+ * - `cloudflare` (Cloudflare Workers runtime): `cf-connecting-ip`.
+ * - `none`: no header is trusted; every visitor shares the "untrusted" key.
+ * `CLIENT_IP_SOURCE` (`vercel` | `cloudflare` | `none`) names the edge for other hosts, e.g. a Node
+ * server behind Cloudflare or the isolated test servers. It never overrides a detected Vercel runtime.
  */
-export function trustedClientIp(headers: Headers): string | null {
-  const raw = headers.get("cf-connecting-ip")?.trim() ?? "";
-  if (!raw || raw.length > 45) return null;
-  return ipNetworkKey(raw);
+export type ClientIpSource = "vercel" | "cloudflare" | "none";
+export function clientIpSource(
+  env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env,
+  userAgent: string | undefined = (globalThis as { navigator?: { userAgent?: string } }).navigator
+    ?.userAgent,
+): ClientIpSource {
+  if (env["VERCEL"]) return "vercel";
+  if (userAgent === "Cloudflare-Workers") return "cloudflare";
+  const named = env["CLIENT_IP_SOURCE"]?.trim().toLowerCase();
+  return named === "vercel" || named === "cloudflare" ? named : "none";
+}
+
+const IP_HEADERS: Record<ClientIpSource, readonly string[]> = {
+  vercel: ["x-vercel-forwarded-for", "x-real-ip"],
+  cloudflare: ["cf-connecting-ip"],
+  none: [],
+};
+
+/**
+ * Visitor address from the hosting edge only (see `clientIpSource`); `x-forwarded-for`,
+ * `true-client-ip` and the other platform's header are never read. The first trusted header that is
+ * present decides: a list or malformed value gives null rather than falling through to a weaker one.
+ * The value is strictly parsed; IPv6 is canonicalised and grouped to its /64 (IPv4-mapped IPv6
+ * collapses to the IPv4 address) so equivalent spellings share one key and one visitor cannot rotate
+ * addresses inside a /64 to dodge limits.
+ */
+export function trustedClientIp(
+  headers: Headers,
+  source: ClientIpSource = clientIpSource(),
+): string | null {
+  for (const name of IP_HEADERS[source]) {
+    const value = headers.get(name);
+    if (value === null) continue;
+    const raw = value.trim();
+    if (!raw || raw.length > 45) return null;
+    return ipNetworkKey(raw);
+  }
+  return null;
 }
 
 /** Raw client key (trusted IP + user agent). Hashed with a daily server salt in the database; never stored as-is. */

@@ -23,7 +23,7 @@ All server-side outbound requests go through `src/lib/http-guard.ts` helpers.
 
 ## Residual risk: DNS rebinding
 
-Cloudflare Workers `fetch` resolves hostnames itself and cannot be pinned to an address we checked. The DoH private-address check is therefore defence in depth only: a hostile authoritative DNS server could answer differently between the check and the connection. The controls that actually prevent SSRF are:
+The runtime `fetch` (Vercel Node.js functions in production, Cloudflare Workers on that build) resolves hostnames itself and is not pinned to an address we checked. The DoH private-address check is therefore defence in depth only: a hostile authoritative DNS server could answer differently between the check and the connection. The controls that actually prevent SSRF are:
 
 1. Exact HTTPS host allowlists (`AI_PROVIDERS` / `checkProviderUrl`, ADR host + repository allowlists, webhook URL validation).
 2. Redirects are never followed.
@@ -33,10 +33,15 @@ Do not weaken these allowlists on the assumption that the DNS check covers rebin
 
 ## Inbound request checks (Nov 2026 review)
 
-- **Client IP**: only `cf-connecting-ip`, which Cloudflare's edge always overwrites on the production
-  Workers path; `x-forwarded-for`, `x-real-ip` and `true-client-ip` are never read. Values are strictly
-  parsed (`ip-address.ts`); IPv6 is canonicalised (RFC 5952) and grouped to its /64, IPv4-mapped IPv6
-  collapses to the IPv4 address. A missing/invalid header shares one `untrusted` bucket.
+- **Client IP** (`trustedClientIp` / `clientIpSource` in `analytics.ts`; review 2026-11-27 H1): only
+  the header the hosting edge overwrites is read. On Vercel (production, `VERCEL` set at runtime) that
+  is `x-vercel-forwarded-for`, then `x-real-ip`; on the Cloudflare Workers build it is
+  `cf-connecting-ip`. Any other host trusts no header unless `CLIENT_IP_SOURCE` (`vercel` /
+  `cloudflare`) names the edge in front of it; it cannot override a detected Vercel runtime.
+  `x-forwarded-for`, `true-client-ip` and the other platform's header are never read, so a client
+  cannot pick its own rate-limit key. Values are strictly parsed (`ip-address.ts`; lists are
+  refused); IPv6 is canonicalised (RFC 5952) and grouped to its /64, IPv4-mapped IPv6 collapses to the
+  IPv4 address. A missing/invalid header shares one `untrusted` bucket.
 - **Origin** (`/api/public/track`): exact origin match (scheme, host, port); `null` and malformed
   origins rejected; missing Origin allowed (non-browser) but still rate limited.
 - **Rate limits**: `api_rate_hit` fails open for public reads (radar, v1, csp-report) to keep the

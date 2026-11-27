@@ -51,6 +51,8 @@ const handler = (
     server: { handlers: { POST: (args: { request: Request }) => Promise<Response> } };
   }
 ).server.handlers.POST;
+// The requests below send `cf-connecting-ip` as the Cloudflare edge would; trust it here only.
+process.env["CLIENT_IP_SOURCE"] = "cloudflare";
 const app = Bun.serve({
   hostname: "127.0.0.1",
   port: 0,
