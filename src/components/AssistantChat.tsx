@@ -25,6 +25,7 @@ import { searchOfficialDocs, type DocsResult } from "@/lib/ai-docs.functions";
 import { aiBuildDashboard, aiBuildReport } from "@/lib/ai-view-builder.functions";
 import { guessViewKind, type ViewKind } from "@/lib/ai-view-spec";
 import { putViewHandoff } from "@/lib/ai-view-handoff";
+import { INCOMPLETE_VIEW_TEXT } from "@/lib/ai-view-rows";
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
@@ -327,7 +328,9 @@ function AssistantConversation({
           {
             id,
             role: "assistant",
-            content: `I built **${card.title}** (${parts}). Open it on the ${where} screen to check it and ${then}.`,
+            content:
+              `I built **${card.title}** (${parts}). Open it on the ${where} screen to check it and ${then}.` +
+              (r.value.incomplete ? ` ${INCOMPLETE_VIEW_TEXT}` : ""),
           },
         ],
         recordKey,

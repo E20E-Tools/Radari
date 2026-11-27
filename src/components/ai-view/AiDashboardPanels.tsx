@@ -11,6 +11,7 @@ import {
   setAiPanelPinned,
   type SavedPanel,
 } from "@/lib/ai-view-builder.functions";
+import { INCOMPLETE_VIEW_TEXT } from "@/lib/ai-view-rows";
 import { ViewBlocks, ViewErrorBoundary } from "./ViewBlocks";
 import { AiViewBuilder } from "./AiViewBuilder";
 
@@ -102,9 +103,16 @@ export function AiDashboardPanels() {
               )}
             </div>
             {p.view ? (
-              <ViewErrorBoundary>
-                <ViewBlocks result={p.view.result} spec={p.view.spec} />
-              </ViewErrorBoundary>
+              <>
+                {p.view.incomplete && (
+                  <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
+                    {INCOMPLETE_VIEW_TEXT}
+                  </p>
+                )}
+                <ViewErrorBoundary>
+                  <ViewBlocks result={p.view.result} spec={p.view.spec} />
+                </ViewErrorBoundary>
+              </>
             ) : (
               <p role="alert" className="text-sm text-destructive">
                 {p.error}

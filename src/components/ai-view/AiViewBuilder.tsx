@@ -16,6 +16,7 @@ import {
 } from "@/lib/ai-view-builder.functions";
 import { LIMITS, viewReportTables, type ViewKind } from "@/lib/ai-view-spec";
 import { VIEW_HANDOFF_EVENT, takeViewHandoff } from "@/lib/ai-view-handoff";
+import { INCOMPLETE_VIEW_TEXT } from "@/lib/ai-view-rows";
 import type { TextReportFormat } from "@/lib/report-serialization";
 import { ViewBlocks, ViewErrorBoundary } from "./ViewBlocks";
 
@@ -213,6 +214,11 @@ export function AiViewBuilder({ kind, onPinned }: { kind: ViewKind; onPinned?: (
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
+          </p>
+        )}
+        {shown?.incomplete && (
+          <p role="status" className="rounded-md border border-amber-500/40 p-3 text-sm">
+            {INCOMPLETE_VIEW_TEXT}
           </p>
         )}
         {shown && shown.dropped.length > 0 && (

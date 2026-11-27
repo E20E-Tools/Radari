@@ -4,9 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { featureGuard } from "./features.functions";
 import { requireAuthRate } from "./auth-rate.server";
-import { typedRpc } from "./typed-rpc";
 import type { ToolResult } from "./ai-tools";
-import type { Category, RadarItem } from "./radar-types";
+import { loadVisibleRows, type ViewRowsClient, type VisibleRows } from "./ai-view-rows";
 import {
   LIMITS,
   VIEW_SPEC_SCHEMA,
@@ -33,39 +32,17 @@ type Ctx = { supabase: unknown; userId: string };
 const db = (c: Ctx) => c.supabase as Db;
 const today = () => new Date().toISOString().slice(0, 10);
 
-/** Radar rows the caller may read: full items for role holders (RLS), else the public mirror. */
-async function loadVisible(client: Db): Promise<{ items: RadarItem[]; categories: Category[] }> {
-  const page = async (table: "radar_items" | "radar_items_public") => {
-    const out: RadarItem[] = [];
-    for (let start = 0; start < 20_000; start += 1000) {
-      const { data, error } = await client
-        .from(table)
-        .select("id,data")
-        .order("id")
-        .range(start, start + 999);
-      if (error) return out;
-      for (const r of (data ?? []) as { id: string; data: RadarItem | null }[])
-        if (r.data && typeof r.data.name === "string")
-          out.push({ ...r.data, id: r.data.id ?? r.id, history: r.data.history ?? [] });
-      if (!data || data.length < 1000) break;
-    }
-    return out;
-  };
-  const [own, cfg] = await Promise.all([
-    page("radar_items"),
-    typedRpc(client, "radar_config_public"),
-  ]);
-  const items = own.length ? own : await page("radar_items_public");
-  const rows = (Array.isArray(cfg.data) ? cfg.data : []) as { key: string; value: unknown }[];
-  const cats = rows.find((r) => r.key === "categories")?.value;
-  return { items, categories: Array.isArray(cats) ? (cats as Category[]) : [] };
-}
+/** Radar rows the caller may read, flagged `incomplete` when any read failed (ai-view-rows.ts). */
+const loadVisible = (client: Db): Promise<VisibleRows> =>
+  loadVisibleRows(client as unknown as ViewRowsClient);
 
 export interface BuiltView {
   spec: ViewSpec;
   result: ViewResult;
   /** Parts of the AI's answer that broke a rule and were left out, with the reason. */
   dropped: string[];
+  /** Some radar rows or labels could not be read, so the result may be missing data. */
+  incomplete: boolean;
 }
 
 async function build(kind: ViewKind, data: z.infer<typeof viewPromptSchema>, context: Ctx) {
@@ -90,6 +67,7 @@ async function build(kind: ViewKind, data: z.infer<typeof viewPromptSchema>, con
       spec: parsed.spec,
       result: runViewSpec(parsed.spec, visible.items, visible.categories, today()),
       dropped: parsed.dropped,
+      incomplete: visible.incomplete,
     },
   };
 }
@@ -121,6 +99,7 @@ async function rerun(kind: ViewKind, spec: unknown, context: Ctx): Promise<ToolR
       spec: parsed.spec,
       result: runViewSpec(parsed.spec, visible.items, visible.categories, today()),
       dropped: parsed.dropped,
+      incomplete: visible.incomplete,
     },
   };
 }
@@ -179,7 +158,9 @@ export const listAiPanels = createServerFn({ method: "GET" })
       .limit(LIMITS.panels * 3);
     if (error) throw new Error("Saved dashboard panels could not be loaded.");
     const rows = (data ?? []) as PanelRow[];
-    const visible = rows.length ? await loadVisible(db(context)) : { items: [], categories: [] };
+    const visible: VisibleRows = rows.length
+      ? await loadVisible(db(context))
+      : { items: [], categories: [], incomplete: false };
     return rows.map((r): SavedPanel => {
       const base = {
         id: r.id,
@@ -201,6 +182,7 @@ export const listAiPanels = createServerFn({ method: "GET" })
             spec: parsed.spec,
             result: runViewSpec(parsed.spec, visible.items, visible.categories, today()),
             dropped: parsed.dropped,
+            incomplete: visible.incomplete,
           },
           error: "",
         };

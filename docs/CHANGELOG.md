@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-27 — Medium fixes from the 2026-11-27 review (M2, M3, M4; SQL staged, not applied)
+
+- AI views (M4): `loadVisibleRows` (`src/lib/ai-view-rows.ts`) flags a view `incomplete` when a page read, the settings read or the row cap fails, and falls back to the public mirror only when `radar_items` really returned no rows, never after an error. Reports, dashboard previews, saved panels and Archy's build reply say the view may be incomplete.
+- Committee votes (M2, staged): `supabase/pending/gov_vote_item_lock.sql` makes `gov_vote_write` take `FOR SHARE` on the item before checking that voting is open, so a vote cast while `gov_decide` records the decision waits and is then refused instead of landing after the count. The two-session rehearsal (`gov-vote-lock.db.test.ts`) reproduces the race on today's function and shows the staged one closes it.
+- Licence notices (M3, staged): `supabase/pending/lifecycle_licence_notice_queue.sql` queues a licence-change notice found while the committee hold is on (service-only `lifecycle_licence_notice_queue`) instead of dropping it; `lifecycle_finish` sends queued notices on the first run after the hold is lifted (same recipients and dedupe key) and closes ones a later change or a source reset superseded. Rehearsal: `lifecycle-licence-queue.db.test.ts`.
+- Neither SQL file is applied to the hosted database; both wait for owner approval (open items).
+
 ## 2026-11-27 — Fixes from the 2026-11-27 review (H1, M1, L10)
 
 - Client IP (H1): production runs on Vercel, where `cf-connecting-ip` is whatever the client sends, so any visitor could choose its own anonymous rate-limit key. `trustedClientIp` now reads the header the hosting edge overwrites: `x-vercel-forwarded-for` (then `x-real-ip`) on Vercel, `cf-connecting-ip` only on Cloudflare Workers, and none elsewhere unless `CLIENT_IP_SOURCE` names the edge. Rate limits, recovery sign-in and security events all use it. Tests cover each platform and a missing header.
