@@ -135,6 +135,10 @@ export const viewSpecSchema = z
     blocks: z.array(blockSchema).min(1).max(LIMITS.blocks.dashboard),
   })
   .strict();
+/** The spec's outer shape; each block is then checked on its own so one bad block cannot sink the rest. */
+const specShellSchema = viewSpecSchema.extend({
+  blocks: z.array(z.unknown()).min(1).max(LIMITS.blocks.dashboard),
+});
 export type ViewFilter = z.infer<typeof filterSchema>;
 export type ViewBlock = z.infer<typeof blockSchema>;
 export type ViewSpec = z.infer<typeof viewSpecSchema>;
@@ -177,6 +181,84 @@ function blockProblem(b: ViewBlock): string | null {
   return null;
 }
 
+// ---------- tidying the AI's reply ----------
+// The model sees the JSON Schema only as text, so its reply can carry nulls, out-of-range numbers,
+// over-long text or a field name it made up. These are tidied (clamped, cut, removed and reported)
+// before the strict check, so a small slip no longer rejects the whole view. Unknown sources,
+// operators, displays and extra keys are still refused by the strict schema.
+const isObj = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const cut = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : v);
+const clampInt = (v: unknown, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : v;
+/** Removes null values so the schema's defaults apply. */
+const noNulls = (o: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null));
+const FIELD_KEY_SET = new Set<string>(ALL_FIELD_KEYS);
+
+function tidyFilter(f: unknown): unknown {
+  if (!isObj(f)) return f;
+  const o = noNulls(f);
+  return {
+    ...o,
+    value:
+      typeof o["value"] === "number" || typeof o["value"] === "boolean"
+        ? String(o["value"])
+        : cut(o["value"], LIMITS.value),
+    ...(Array.isArray(o["values"])
+      ? { values: o["values"].slice(0, LIMITS.values).map((v) => cut(v, LIMITS.value)) }
+      : {}),
+    days: clampInt(o["days"], 0, LIMITS.days),
+  };
+}
+
+function tidyBlock(b: unknown, notes: string[]): unknown {
+  if (!isObj(b)) return b;
+  const o = noNulls(b);
+  const title = cut(o["title"], LIMITS.title);
+  const known = (list: unknown, what: string) => {
+    if (!Array.isArray(list)) return list;
+    const unknown = list.filter((k) => typeof k !== "string" || !FIELD_KEY_SET.has(k));
+    if (unknown.length)
+      notes.push(
+        `${typeof title === "string" && title ? title : "A part"}: left out ${what} ${unknown.map(String).join(", ")} (not a radar field).`,
+      );
+    return list.filter((k) => typeof k === "string" && FIELD_KEY_SET.has(k));
+  };
+  return {
+    ...o,
+    title,
+    ...(Array.isArray(o["filters"])
+      ? { filters: o["filters"].slice(0, LIMITS.filters).map(tidyFilter) }
+      : {}),
+    ...(Array.isArray(o["columns"])
+      ? { columns: (known(o["columns"], "column") as unknown[]).slice(0, LIMITS.columns) }
+      : {}),
+    limit: clampInt(o["limit"], 1, LIMITS.rows),
+  };
+}
+
+function tidySpec(raw: unknown, notes: string[]): unknown {
+  if (!isObj(raw)) return raw;
+  const o = noNulls(raw);
+  return {
+    ...o,
+    title: cut(o["title"], LIMITS.title),
+    description: cut(o["description"], LIMITS.description),
+    ...(Array.isArray(o["blocks"]) ? { blocks: o["blocks"].map((b) => tidyBlock(b, notes)) } : {}),
+  };
+}
+
+/** Where the first schema problem is, e.g. "blocks.0.display", for the person and for support. */
+function issueAt(error: z.ZodError): string {
+  const i = error.issues[0];
+  return i ? (i.path.length ? i.path.join(".") : "shape") : "shape";
+}
+const blockTitle = (b: unknown, i: number) =>
+  isObj(b) && typeof b["title"] === "string" && b["title"].trim()
+    ? b["title"].trim()
+    : `Part ${i + 1}`;
+
 export type ParsedSpec =
   { ok: true; spec: ViewSpec; dropped: string[] } | { ok: false; error: string };
 
@@ -185,12 +267,23 @@ export type ParsedSpec =
  * rule are dropped with a reason; a spec with no valid block is refused.
  */
 export function parseViewSpec(raw: unknown, kind?: ViewKind): ParsedSpec {
-  const parsed = viewSpecSchema.safeParse(raw);
-  if (!parsed.success) return { ok: false, error: "The view description was not valid." };
-  const spec = parsed.data;
-  if (kind && spec.kind !== kind)
-    return { ok: false, error: "The view description was not valid." };
-  const dropped: string[] = [];
+  const notes: string[] = [];
+  const shell = specShellSchema.safeParse(tidySpec(raw, notes));
+  if (!shell.success)
+    return { ok: false, error: `The view description was not valid (${issueAt(shell.error)}).` };
+  if (kind && shell.data.kind !== kind)
+    return { ok: false, error: "The view description was not valid (wrong screen)." };
+  const dropped: string[] = [...notes];
+  const parsedBlocks: ViewBlock[] = [];
+  shell.data.blocks.forEach((b, i) => {
+    const r = blockSchema.safeParse(b);
+    if (r.success) parsedBlocks.push(r.data);
+    else
+      dropped.push(
+        `${blockTitle(b, i)}: uses an option the radar does not support (${issueAt(r.error)}).`,
+      );
+  });
+  const spec: ViewSpec = { ...shell.data, blocks: parsedBlocks };
   const blocks = spec.blocks.slice(0, LIMITS.blocks[spec.kind]).filter((b) => {
     const problem = blockProblem(b);
     if (problem) dropped.push(`${b.title}: ${problem}`);

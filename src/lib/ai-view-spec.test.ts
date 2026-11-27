@@ -89,7 +89,6 @@ describe("validation", () => {
   test("unknown fields, sources, ops and extra keys are refused (no SQL, no code)", () => {
     for (const bad of [
       spec([block({ source: "auth.users" })]),
-      spec([block({ columns: ["email"] })]),
       spec([block({ filters: [{ field: "ring", op: "raw_sql", value: "1=1" }] })]),
       spec([block({ sql: "select * from user_roles" })]),
       { ...spec([block({})]), version: 2 },
@@ -142,9 +141,52 @@ describe("validation", () => {
     expect(r.ok && r.dropped.some((d) => d.includes("first 4"))).toBe(true);
     expect(parseViewSpec(spec([...many, block({})], "dashboard")).ok).toBe(false);
   });
-  test("over-long text and limits are rejected by the schema", () => {
-    expect(parseViewSpec({ ...spec([block({})]), title: "x".repeat(200) }).ok).toBe(false);
-    expect(parseViewSpec(spec([block({ limit: 100000 })])).ok).toBe(false);
+  test("unknown columns are left out and reported, never shown", () => {
+    const r = parseViewSpec(spec([block({ columns: ["name", "email", "owner"] })]));
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.spec.blocks[0].columns).toEqual(["name"]);
+      expect(r.dropped.join(" ")).toContain("email, owner");
+    }
+    expect(parseViewSpec(spec([block({ columns: ["email"], display: "bar" })])).ok).toBe(false);
+  });
+  test("AI slips are tidied: over-long text cut, numbers clamped, nulls take defaults", () => {
+    const r = parseViewSpec({
+      ...spec([
+        block({
+          title: "t".repeat(300),
+          limit: 100000,
+          sort: null,
+          filters: [
+            { field: "nextReviewDate", op: "next_days", value: null, values: null, days: 99999 },
+          ],
+        }),
+      ]),
+      title: "x".repeat(200),
+      description: null,
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.spec.title).toHaveLength(LIMITS.title);
+      expect(r.spec.blocks[0].title).toHaveLength(LIMITS.title);
+      expect(r.spec.blocks[0].limit).toBe(LIMITS.rows);
+      expect(r.spec.blocks[0].sort).toBe("value_desc");
+      expect(r.spec.blocks[0].filters[0].days).toBe(LIMITS.days);
+    }
+    expect(ok(spec([block({ limit: 0 })])).blocks[0].limit).toBe(1);
+  });
+  test("one malformed block is dropped with where it failed; the rest still build", () => {
+    const r = parseViewSpec(
+      spec([block({ title: "Good" }), block({ title: "Odd", display: "gauge" })]),
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.spec.blocks.map((b) => b.title)).toEqual(["Good"]);
+      expect(r.dropped[0]).toContain("Odd");
+      expect(r.dropped[0]).toContain("display");
+    }
+    const bad = parseViewSpec({ ...spec([block({})]), kind: "page" });
+    expect(!bad.ok && bad.error).toContain("kind");
   });
 });
 

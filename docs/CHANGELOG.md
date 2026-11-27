@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-27 — AI view builder: tolerant spec check
+
+- Live test: a free-text report request failed with "The view description was not valid", because the model only sees the JSON Schema as text and one slip (a null, an out-of-range `limit`/`days`, over-long text or an invented column) rejected the whole spec.
+- `parseViewSpec` now tidies the reply before the strict check: text is cut to its limit, numbers are clamped, nulls take defaults, and unknown columns are left out and reported. Each block is checked on its own, so a malformed block is dropped with where it failed instead of sinking the view. Unknown sources, operators, displays and extra keys are still refused; errors now name the failing path.
+
 ## 2026-11-27 — AI report and dashboard builder (staged, off)
 
 - Reports gets an "Ask AI" tab and the Dashboard an "Your AI panels" section: describe a report or dashboard view in plain language and the AI returns a declarative view spec (allow-listed sources, fields, filters, groupings and chart types; `src/lib/ai-view-spec.ts`). The server validates it and runs it in TypeScript over the radar rows the caller's own session can read. The AI never sees radar rows and never writes SQL or code.
