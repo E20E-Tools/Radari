@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-27 — Extra table privileges for browser roles revoked (owner approved, 0161)
+
+- Found while verifying 0160: the migration role's default privileges still give `anon` and `authenticated` TRUNCATE, REFERENCES and TRIGGER on new tables (0148 removed only MAINTAIN). Hosted: `authenticated` holds them on 6 tables (the four `admin_*` tables from 0146 and both AI panel tables), `anon` on the four `admin_*` tables, where it also holds SELECT/INSERT/UPDATE/DELETE that RLS already blocks.
+- `supabase/pending/revoke_extra_table_privileges.sql` revokes the three privileges on every public table, all `anon` grants on the four `admin_*` tables, and the default for new tables. `authenticated` keeps its SELECT/INSERT/UPDATE/DELETE grants and every policy is unchanged. Rehearsal: `revoke-extra-table-privileges.db.test.ts` (12 extra grants recreated, 0 left, other grants and policies identical). Not reachable through PostgREST; defence in depth.
+- Owner approved; applied to the hosted database as `0161_revoke_extra_table_privileges` and moved byte-for-byte into Drizzle history. Hosted check: extra grants 30 → 0, `anon` grants on the `admin_*` tables 16 → 0, all other browser-role grants and every policy identical (md5 before and after), `service_role` unchanged on all 143 tables, and the `postgres` default for new tables now `arwd` for browser roles.
+
 ## 2026-11-27 — Review L3 and L5 (owner approved; pins table applied as 0160)
 
 - L3: admin-only server functions confirm the caller's session with Supabase Auth (`getUser`) after the active-admin check (`admin-session.ts`, called from `assertActiveAdmin`), so an admin signed out everywhere or whose password was reset loses admin access at once instead of when the token expires. Fails closed (no token, Auth error or another user); the denial is audited with its reason. Other server functions keep the local token check; suspension stays enforced in SQL.

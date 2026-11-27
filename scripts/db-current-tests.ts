@@ -61,4 +61,6 @@ export const CURRENT_TESTS = [
   "src/lib/lifecycle-licence-queue.db.test.ts",
   // Per-person pins for shared AI panels (0160, review L5), applied on top of 0156.
   "src/lib/ai-panel-pins.db.test.ts",
+  // Least-privilege follow-up to 0148 (0161); the snapshot predates it.
+  "src/lib/revoke-extra-table-privileges.db.test.ts",
 ];
