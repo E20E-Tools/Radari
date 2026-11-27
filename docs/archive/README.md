@@ -41,7 +41,7 @@ These are completed preparation/verification records and prior plans, not curren
 Summaries live in [CHANGELOG](../CHANGELOG.md); still-open gates live in [OPEN-ITEMS](../OPEN-ITEMS.md).
 
 - Improvement batches: [A](IMPROVEMENT-BATCH-A.md), [B](IMPROVEMENT-BATCH-B.md), [C](IMPROVEMENT-BATCH-C.md), [D](IMPROVEMENT-BATCH-D.md), [E](IMPROVEMENT-BATCH-E.md), [F](IMPROVEMENT-BATCH-F.md), [G](IMPROVEMENT-BATCH-G.md) — previously `docs/`.
-- Reviews: [10 Nov](REVIEW-2026-11-10.md), [15 Nov](REVIEW-2026-11-15.md), [17 Nov](REVIEW-2026-11-17.md) (includes improvement batch 1) — previously `docs/`.
+- Reviews: [10 Nov](REVIEW-2026-11-10.md), [15 Nov](REVIEW-2026-11-15.md), [17 Nov](REVIEW-2026-11-17.md) (includes improvement batch 1), [27 Nov](REVIEW-2026-11-27.md) (fixed in #22–#24; its two database fixes applied as 0158/0159, owner approved 2026-11-27) — previously `docs/`.
 - [R05 protected security settings](r05-security-settings.md) — closed: applied live as migration 0094.
 - [R23 repository readiness](r23-repository-readiness.md) — closed: approved one-off review of technology-radar main completed; its sync-template finding is superseded (legacy radar sync removed).
 - [AI trends readiness](AI-TRENDS-READINESS.md) — superseded by the active [AI-TRENDS-ACTIVATION](../AI-TRENDS-ACTIVATION.md) checklist.

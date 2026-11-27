@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-// Staged held licence-notice queue (supabase/pending/lifecycle_licence_notice_queue.sql, review
+// Held licence-notice queue (drizzle/migrations/0159_lifecycle_licence_notice_queue.sql, review
 // 2026-11-27 M3) on top of the installed lifecycle data (0152), inside one rolled-back transaction.
 // Run alone: bun run test:db:current src/lib/lifecycle-licence-queue.db.test.ts
 const isolated = Boolean(
@@ -9,7 +9,7 @@ const isolated = Boolean(
 );
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const migration = read("../../drizzle/migrations/0152_lifecycle_data.sql");
-const staged = read("../../supabase/pending/lifecycle_licence_notice_queue.sql");
+const staged = read("../../drizzle/migrations/0159_lifecycle_licence_notice_queue.sql");
 // Same starting point as lifecycle-data.db.test.ts: the snapshot has 0152's objects; re-run only its
 // INSERTs (switches and settings rows). On an older snapshot the whole migration is applied.
 const installed =
@@ -72,7 +72,7 @@ async function run(sql: string) {
     stdout: "pipe",
     stderr: "pipe",
   });
-  // The staged file is applied twice (idempotent); its "already exists" notices are not errors.
+  // The migration is applied twice (idempotent); its "already exists" notices are not errors.
   p.stdin.write(
     `BEGIN;\nSET LOCAL client_min_messages = warning;\n${base}\n${staged}\n${staged}\n${seed}\n${sql};\nROLLBACK;`,
   );
@@ -97,7 +97,7 @@ SELECT pg_temp.as_service();`;
 const chairNotices = (item: string) =>
   `(SELECT count(*) FROM public.notifications WHERE user_id='${CHAIR}' AND kind='committee' AND item_id='${item}' AND dedupe_key LIKE 'lifecycle:licence:%')`;
 
-describe.skipIf(!isolated)("held licence notices are queued (staged M3)", () => {
+describe.skipIf(!isolated)("held licence notices are queued (0159, M3)", () => {
   test("a change found while held is queued, sent once after release, never while held", async () => {
     const r = await run(String.raw`${setup}
 SELECT 'first=' || (pg_temp.run_licence('lq-redis','BSD-3-Clause')->>'notice');

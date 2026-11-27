@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-27 — Review database fixes applied (owner approved)
+
+- Owner approved both by name; applied to the hosted database as `0158_gov_vote_item_lock` (M2: a committee vote waits for a decision in progress and is then refused, instead of landing after the count) and `0159_lifecycle_licence_notice_queue` (M3: licence-change notices found during the committee hold are queued and sent after release). Moved byte-for-byte from `supabase/pending/` into Drizzle history (root-57).
+- Before applying, the hosted bodies of `gov_vote_write`, `lifecycle_record` and `lifecycle_finish` were checked to match 0124/0152 exactly. Hosted check after: all four function bodies match the files, every one is security definer with `pg_temp` last and executable by `service_role` only; `lifecycle_licence_notice_queue` has RLS on, no browser grants and no rows.
+- Nothing is sent by this change: the committee hold (`gov_settings.notices_released`) is unchanged.
+
 ## 2026-11-27 — Low fixes from the 2026-11-27 review (L1, L2, L4, L6–L9)
 
 - L1: password-reset emails link to `SITE_URL` (`passwordResetRedirect`), never to the request's Host.

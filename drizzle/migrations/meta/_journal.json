@@ -1107,6 +1107,20 @@
       "when": 1795703774156,
       "tag": "0157_enable_ai_view_builder",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1795703775156,
+      "tag": "0158_gov_vote_item_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1795703776156,
+      "tag": "0159_lifecycle_licence_notice_queue",
+      "breakpoints": true
     }
   ]
 }

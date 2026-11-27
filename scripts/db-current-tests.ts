@@ -55,8 +55,8 @@ export const CURRENT_TESTS = [
   "src/lib/ai-view-builder.db.test.ts",
   // Its browser acceptance (Linux disposable database + isolated app, like ui-quality-browser).
   "src/lib/ai-view-builder-browser.db.test.ts",
-  // Staged committee vote lock (supabase/pending/gov_vote_item_lock.sql, review M2): two real sessions.
+  // Committee vote lock (0158, review M2; the snapshot predates it): two real sessions.
   "src/lib/gov-vote-lock.db.test.ts",
-  // Staged held licence-notice queue (supabase/pending/lifecycle_licence_notice_queue.sql, review M3).
+  // Held licence-notice queue (0159, review M3), applied on top of the snapshot.
   "src/lib/lifecycle-licence-queue.db.test.ts",
 ];

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-// Staged committee vote lock (supabase/pending/gov_vote_item_lock.sql, review 2026-11-27 M2),
+// Committee vote lock (drizzle/migrations/0158_gov_vote_item_lock.sql, review 2026-11-27 M2; applied 2026-11-27),
 // rehearsed with two real sessions on the throwaway database. Run alone:
 //   bun run test:db:current src/lib/gov-vote-lock.db.test.ts
 // The fixture is committed (two sessions cannot share an open transaction); the database is
@@ -10,7 +10,7 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 const staged = readFileSync(
-  new URL("../../supabase/pending/gov_vote_item_lock.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0158_gov_vote_item_lock.sql", import.meta.url),
   "utf8",
 );
 
@@ -83,7 +83,7 @@ async function raceOnce() {
   return { decide, vote, after };
 }
 
-describe.skipIf(!isolated)("committee vote lock (staged M2)", () => {
+describe.skipIf(!isolated)("committee vote lock (0158, M2)", () => {
   test("today's function: a vote cast during the decision lands on the decided item (the race)", async () => {
     const r = await raceOnce();
     expect(r.decide.code).toBe(0);
@@ -93,7 +93,7 @@ describe.skipIf(!isolated)("committee vote lock (staged M2)", () => {
     expect(r.after.val("votes")).toBe("1"); // counted after the tally: the bug
   }, 30_000);
 
-  test("staged function: the vote waits for the decision and is then refused", async () => {
+  test("0158 function: the vote waits for the decision and is then refused", async () => {
     const apply = await psql(`${staged}\n${staged}`); // applying twice changes nothing
     expect(apply.err).toBe("");
     expect(apply.code).toBe(0);
@@ -107,7 +107,7 @@ describe.skipIf(!isolated)("committee vote lock (staged M2)", () => {
     expect(r.after.val("votes")).toBe("0");
   }, 30_000);
 
-  test("staged function: open voting still works, votes on one item do not block each other", async () => {
+  test("0158 function: open voting still works, votes on one item do not block each other", async () => {
     expect((await psql(reset)).code).toBe(0);
     // One session holds its vote's FOR SHARE open; a second member votes meanwhile.
     const holder = psql(String.raw`

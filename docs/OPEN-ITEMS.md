@@ -16,7 +16,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Notifications and delivery (live-notification hold still applies)
 
-- **Review 2026-11-27 database fixes (staged, not applied)** — approve and apply two files from `supabase/pending/`, then move each into Drizzle history byte-for-byte: `gov_vote_item_lock.sql` (M2: a committee vote can no longer land after the decision's count) and `lifecycle_licence_notice_queue.sql` (M3: licence-change notices found during the committee hold are queued and sent after release, not lost). Both are rehearsed on a disposable PostgreSQL 17 database. [Review](archive/REVIEW-2026-11-27.md)
 - **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on; its quarterly cron is wired (2026-11-26) and starts once `CRON_SECRET` exists.
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
 - **Microsoft Teams** — add the `TEAMS_WEBHOOK_URL` secret, enable the features, test the channel and approve the team-webhooks schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)
