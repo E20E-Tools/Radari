@@ -5,11 +5,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged AI report/dashboard builder (supabase/pending/ai_view_builder.sql) rehearsed on the
+// Staged AI report/dashboard builder (drizzle/migrations/0156_ai_view_builder.sql) rehearsed on the
 // current schema inside one rolled-back transaction. Run alone:
 //   bun run test:db:current src/lib/ai-view-builder.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/ai_view_builder.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0156_ai_view_builder.sql", import.meta.url),
   "utf8",
 );
 

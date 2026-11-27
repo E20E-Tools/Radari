@@ -305,8 +305,8 @@ export const FEATURES: readonly FeatureDefinition[] = [
     defaultOn: false,
     serverFns: ["aiOwnerSuggestion"],
   }),
-  // AI report and dashboard builder (Nov 2026): staged in supabase/pending/ai_view_builder.sql,
-  // off until the owner approves. The AI returns a declarative spec; the server runs it.
+  // AI report and dashboard builder (Nov 2026): added in drizzle/migrations/0156_ai_view_builder.sql
+  // and switched on by 0157 (owner approved 2026-11-27). The AI returns a declarative spec; the server runs it.
   feature("ai_report_builder", "ai", "AI report builder", [], {
     descEn: "Ask for a report in plain language on the Reports screen; it is built from radar data",
     dependsOn: ["ai"],

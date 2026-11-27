@@ -52,8 +52,11 @@ from Archy.
   → `scripts/ai-view-builder-browser.py`. Not runnable on the Windows workstation (the isolated
   harness needs `/tmp/radar-db-*`).
 
-## Activation (owner approval needed)
+## Activation (owner approved 2026-11-27)
 
-1. Apply `supabase/pending/ai_view_builder.sql` to the hosted database and move it byte-for-byte
-   into Drizzle history as the next migration.
-2. Switch on `ai_report_builder` and/or `ai_dashboard_builder` in Feature Settings.
+1. Applied on the hosted database as `0156_ai_view_builder` (byte-for-byte the staged file, now
+   `drizzle/migrations/0156_ai_view_builder.sql`). Verified: both registry rows, RLS on, four
+   policies, four triggers, no anon access, no rows.
+2. `0157_enable_ai_view_builder` switched on `ai_report_builder` (admins) and
+   `ai_dashboard_builder` (signed in).
+3. The screens appear once the PR is merged and deployed; until then the switches have no effect.
