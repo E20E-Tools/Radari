@@ -150,6 +150,7 @@ function builder(table: string) {
     "is",
     "neq",
     "update",
+    "range",
   ])
     q[m] = () => q;
   q["insert"] = () => ({
@@ -358,6 +359,44 @@ const SCHEMA_REPLY: Record<string, string> = {
       },
     ],
   }),
+  report_view_spec: JSON.stringify({
+    version: 1,
+    kind: "report",
+    title: "Hold technologies",
+    description: "",
+    blocks: [
+      {
+        title: "Hold",
+        source: "technologies",
+        display: "table",
+        filters: [{ field: "ring", op: "eq", value: "hold", values: [], days: 0 }],
+        columns: ["name", "recommendedAlternative"],
+        groupBy: [],
+        dateBucket: "none",
+        sort: "label_asc",
+        limit: 100,
+      },
+    ],
+  }),
+  dashboard_view_spec: JSON.stringify({
+    version: 1,
+    kind: "dashboard",
+    title: "Rings",
+    description: "",
+    blocks: [
+      {
+        title: "Per ring",
+        source: "technologies",
+        display: "bar",
+        filters: [],
+        columns: [],
+        groupBy: ["ring"],
+        dateBucket: "none",
+        sort: "value_desc",
+        limit: 20,
+      },
+    ],
+  }),
   release_notes: JSON.stringify({
     covers: "1.31",
     breaking: ["Removed the old API."],
@@ -494,6 +533,7 @@ const mods = {
   docs: await import("./ai-docs.functions"),
   release: await import("./ai-release-notes.functions"),
   arch: await import("./ai-architecture.functions"),
+  views: await import("./ai-view-builder.functions"),
 };
 const { runAssistant } = await import("./assistant-run.server");
 
@@ -867,6 +907,22 @@ const ENTRIES: Entry[] = [
     model: "configured",
   },
   {
+    name: "aiBuildReport",
+    fn: mods.views.aiBuildReport as never,
+    feature: "ai_report_builder",
+    guards: ["ai_report_builder"],
+    data: { requestId: rid, prompt: "Hold technologies with their alternatives" },
+    model: "configured",
+  },
+  {
+    name: "aiBuildDashboard",
+    fn: mods.views.aiBuildDashboard as never,
+    feature: "ai_dashboard_builder",
+    guards: ["ai_dashboard_builder"],
+    data: { requestId: rid, prompt: "Technologies per ring as a chart" },
+    model: "configured",
+  },
+  {
     name: "runMonthlyReviewNow",
     fn: mods.insights.runMonthlyReviewNow as never,
     feature: "ai_monthly_review",
@@ -1193,5 +1249,46 @@ describe("architecture assistants", () => {
     expect(bodies.length).toBe(1);
     expect(bodies[0]).not.toContain("22222222-2222-4222-8222-222222222222");
     expect(bodies[0]).toContain("Candidate 1");
+  });
+});
+
+describe("AI report and dashboard builder", () => {
+  test("the reply is a validated spec run over the caller's own rows, not data sent to AI", async () => {
+    const r = (await invoke(mods.views.aiBuildDashboard as never, {
+      requestId: rid,
+      prompt: "Technologies per ring as a chart",
+    })) as { ok: boolean; value: { result: { blocks: { points: unknown[] }[] } } };
+    expect(r.ok).toBe(true);
+    expect(r.value.result.blocks[0]!.points).toEqual([
+      { label: "adopt", values: [1] },
+      { label: "trial", values: [1] },
+    ]);
+    const body = JSON.stringify(S.admin);
+    expect(body).not.toContain("Terraform");
+  });
+  test("an invalid AI spec is refused after the budgeted call settles", async () => {
+    const saved = SCHEMA_REPLY["dashboard_view_spec"]!;
+    SCHEMA_REPLY["dashboard_view_spec"] = JSON.stringify({
+      ...JSON.parse(saved),
+      blocks: [{ ...JSON.parse(saved).blocks[0], groupBy: ["description"] }],
+    });
+    try {
+      const r = (await invoke(mods.views.aiBuildDashboard as never, {
+        requestId: rid,
+        prompt: "Technologies per description",
+      })) as { ok: boolean; error: string };
+      expect(r.ok).toBe(false);
+      expect(r.error).toContain("could not build");
+      expect(finishes()).toHaveLength(1);
+    } finally {
+      SCHEMA_REPLY["dashboard_view_spec"] = saved;
+    }
+  });
+  test("re-running a stored spec never calls the AI", async () => {
+    const spec = JSON.parse(SCHEMA_REPLY["report_view_spec"]!);
+    const r = (await invoke(mods.views.runAiReport as never, { spec })) as { ok: boolean };
+    expect(r.ok).toBe(true);
+    expect(begins()).toEqual([]);
+    expect(S.fetched).toEqual([]);
   });
 });

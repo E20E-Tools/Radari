@@ -15,12 +15,16 @@ import {
   BookOpenText,
   PencilLine,
   ExternalLink,
+  LayoutDashboard,
 } from "lucide-react";
 import { MEDIA } from "@/lib/media";
 import { proposeRadarChange } from "@/lib/ai-tools.functions";
 import { looksLikeChange } from "@/lib/ai-tools";
 import { ProposalCard, type Proposal } from "@/components/ai-tools/ProposalCard";
 import { searchOfficialDocs, type DocsResult } from "@/lib/ai-docs.functions";
+import { aiBuildDashboard, aiBuildReport } from "@/lib/ai-view-builder.functions";
+import { guessViewKind, type ViewKind } from "@/lib/ai-view-spec";
+import { putViewHandoff } from "@/lib/ai-view-handoff";
 import { useServerFn } from "@tanstack/react-start";
 import { streamWithFallback, consumeAssistantStream } from "@/lib/assistant-wire";
 import { assistantStarters, nextDailyReset } from "@/lib/assistant-starters";
@@ -31,7 +35,8 @@ import {
   takePendingAsk,
 } from "@/lib/assistant-prompt";
 import { useRadarStore } from "@/lib/radar-store";
-import { useLocation } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
+type BuildCard = { kind: ViewKind; title: string; parts: number; stored: boolean };
 import { askAssistant, rateAnswer } from "@/lib/assistant.functions";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
@@ -251,7 +256,7 @@ function AssistantConversation({
   const [modeRaw, setModeRaw] = useState<ArchyMode>(() => {
     try {
       const v = localStorage.getItem(modeKey);
-      return v === "search" || v === "change" ? v : "ask";
+      return v === "search" || v === "change" || v === "build" ? v : "ask";
     } catch {
       return "ask";
     }
@@ -264,7 +269,79 @@ function AssistantConversation({
       // a light per-browser convenience; the switch still works for this visit
     }
   };
-  const mode: ArchyMode = !changesOn && modeRaw === "change" ? "ask" : modeRaw;
+  // Build hands off to the Reports screen (admins) or the Dashboard; each needs its own switch.
+  const { isAdmin: buildAdmin } = useAuth();
+  const reportScreenOn = useFeature("reports_activity").allowed;
+  const reportBuildOn = useFeature("ai_report_builder").allowed && buildAdmin && reportScreenOn;
+  const dashboardScreenOn = useFeature("dashboard").allowed;
+  const dashboardBuildOn = useFeature("ai_dashboard_builder").allowed && dashboardScreenOn;
+  const buildOn = reportBuildOn || dashboardBuildOn;
+  const mode: ArchyMode =
+    (!changesOn && modeRaw === "change") || (!buildOn && modeRaw === "build") ? "ask" : modeRaw;
+  const shownModes = MODES.filter(
+    (m) => (changesOn || m.key !== "change") && (buildOn || m.key !== "build"),
+  );
+  const [builds, setBuilds] = useState<Record<string, BuildCard>>({});
+  const buildReport = useServerFn(aiBuildReport);
+  const buildDashboard = useServerFn(aiBuildDashboard);
+
+  /** "Build": one AI call returns a validated report/dashboard spec; its screen shows it. */
+  const sendBuild = async (text: string) => {
+    const gen = genRef.current;
+    const recordKey = conv.key;
+    const next: Msg[] = [...messages, { id: crypto.randomUUID(), role: "user", content: text }];
+    setInput("");
+    setError("", recordKey);
+    setMessages(next, recordKey);
+    setBusy(true);
+    setPhase({ phase: "generating", via: "stream" });
+    atBottom.current = true;
+    const guess = guessViewKind(text);
+    const kind: ViewKind =
+      guess === "dashboard"
+        ? dashboardBuildOn
+          ? "dashboard"
+          : "report"
+        : reportBuildOn
+          ? "report"
+          : "dashboard";
+    const prompt = text.slice(0, 600);
+    try {
+      const fn = kind === "report" ? buildReport : buildDashboard;
+      const r = await fn({ data: { prompt, requestId: `view-${crypto.randomUUID()}` } });
+      if (!mounted.current || genRef.current !== gen) return;
+      if (!r.ok) {
+        setError(tl(r.error), recordKey);
+        return;
+      }
+      const stored = putViewHandoff(userId, { kind, prompt, spec: r.value.spec });
+      const id = crypto.randomUUID();
+      const card = { kind, title: r.value.spec.title, parts: r.value.result.blocks.length, stored };
+      setBuilds((b) => ({ ...b, [id]: card }));
+      const where = kind === "report" ? "Reports" : "Dashboard";
+      const then = kind === "report" ? "export it" : "pin it if it looks right";
+      const parts = `${card.parts} ${card.parts === 1 ? "part" : "parts"}`;
+      setMessages(
+        [
+          ...next,
+          {
+            id,
+            role: "assistant",
+            content: `I built **${card.title}** (${parts}). Open it on the ${where} screen to check it and ${then}.`,
+          },
+        ],
+        recordKey,
+      );
+    } catch {
+      if (mounted.current && genRef.current === gen)
+        setError(tx("Could not reach the assistant. Please try again."), recordKey);
+    } finally {
+      if (mounted.current && genRef.current === gen) {
+        setBusy(false);
+        setPhase(null);
+      }
+    }
+  };
   const [proposals, setProposals] = useState<Record<string, Proposal>>({});
   const [docs, setDocs] = useState<Record<string, DocsResult>>({});
   const propose = useServerFn(proposeRadarChange);
@@ -340,6 +417,7 @@ function AssistantConversation({
     const text = (suggestion ?? input).trim();
     if (!text || busy || Date.now() < blockedUntil || remaining === 0) return;
     if (!suggestion && mode === "search") return sendSearch(text);
+    if (buildOn && !suggestion && mode === "build") return sendBuild(text);
     if (changesOn && !suggestion && (mode === "change" || looksLikeChange(text)))
       return sendChange(text);
     const gen = genRef.current;
@@ -637,6 +715,7 @@ function AssistantConversation({
                 </div>
                 {proposals[m.id] && <ProposalCard p={proposals[m.id]!} />}
                 {docs[m.id] && <DocsSourceCard d={docs[m.id]!} />}
+                {builds[m.id] && <BuildHandoffCard c={builds[m.id]!} />}
                 {m.refs && m.refs.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground">{tx("Radar sources:")}</span>
@@ -771,9 +850,11 @@ function AssistantConversation({
           role="radiogroup"
           aria-label={tx("What do you want to do?")}
           className="mb-2 grid gap-1 rounded-xl bg-muted p-1 text-xs"
-          style={{ gridTemplateColumns: `repeat(${changesOn ? 3 : 2}, minmax(0, 1fr))` }}
+          style={{
+            gridTemplateColumns: `repeat(${shownModes.length === 4 ? 2 : shownModes.length}, minmax(0, 1fr))`,
+          }}
         >
-          {MODES.filter((m) => changesOn || m.key !== "change").map(({ key, label, Icon }) => (
+          {shownModes.map(({ key, label, Icon }) => (
             <button
               key={key}
               type="button"
@@ -804,11 +885,13 @@ function AssistantConversation({
             }}
             rows={1}
             placeholder={
-              mode === "change"
-                ? tx("e.g. Set Kafka's license to Opensource")
-                : mode === "search"
-                  ? tx("e.g. What is the latest Kubernetes release?")
-                  : tx("Ask Archy about the radar…")
+              mode === "build"
+                ? tx("e.g. A dashboard of technologies per ring, with overdue reviews")
+                : mode === "change"
+                  ? tx("e.g. Set Kafka's license to Opensource")
+                  : mode === "search"
+                    ? tx("e.g. What is the latest Kubernetes release?")
+                    : tx("Ask Archy about the radar…")
             }
             className="max-h-28 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
           />
@@ -840,17 +923,21 @@ function AssistantConversation({
           )}
         </div>
         <p className="mt-1.5 px-1 text-xs text-muted-foreground">
-          {mode === "change"
+          {mode === "build"
             ? tx(
-                "Archy prepares the change; nothing is saved until you confirm. Your permissions decide whether it is saved or sent as a request.",
+                "Archy describes the report or dashboard; it is built from the radar data you can see and opened on its screen. Nothing is saved until you pin it.",
               )
-            : mode === "search"
+            : mode === "change"
               ? tx(
-                  "Archy reads the technology's official documentation page (its saved Documentation link) and answers from it, with the source.",
+                  "Archy prepares the change; nothing is saved until you confirm. Your permissions decide whether it is saved or sent as a request.",
                 )
-              : tx(
-                  "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
-                )}
+              : mode === "search"
+                ? tx(
+                    "Archy reads the technology's official documentation page (its saved Documentation link) and answers from it, with the source.",
+                  )
+                : tx(
+                    "Enter to send, Shift + Enter for a new line. Answers come from the radar; check before you decide.",
+                  )}
         </p>
       </div>
     </section>
@@ -858,12 +945,36 @@ function AssistantConversation({
 }
 
 /** Small round portrait of Archy used in the header and next to answers. */
-type ArchyMode = "ask" | "search" | "change";
+type ArchyMode = "ask" | "search" | "change" | "build";
 const MODES: { key: ArchyMode; label: string; Icon: typeof MessageCircle }[] = [
   { key: "ask", label: "Ask about the radar", Icon: MessageCircle },
   { key: "search", label: "Search official docs", Icon: BookOpenText },
   { key: "change", label: "Change a technology", Icon: PencilLine },
+  { key: "build", label: "Build a report or dashboard", Icon: LayoutDashboard },
 ];
+
+/** Link from an Archy "Build" answer to the screen that shows (and exports or pins) it. */
+function BuildHandoffCard({ c }: { c: BuildCard }) {
+  const className =
+    "inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:border-primary/60";
+  if (!c.stored)
+    return (
+      <p className="text-xs text-muted-foreground">
+        {"This browser blocked temporary storage, so open the screen and ask there instead."}
+      </p>
+    );
+  return c.kind === "report" ? (
+    <Link to="/manage" search={{ section: "reports" } as never} className={className}>
+      <LayoutDashboard className="size-4" aria-hidden />
+      {"Open in Reports"}
+    </Link>
+  ) : (
+    <Link to="/dashboard" className={className}>
+      <LayoutDashboard className="size-4" aria-hidden />
+      {"Open in Dashboard"}
+    </Link>
+  );
+}
 
 /** Where a "Search" answer came from: the official page, and the passages it relied on. */
 function DocsSourceCard({ d }: { d: DocsResult }) {

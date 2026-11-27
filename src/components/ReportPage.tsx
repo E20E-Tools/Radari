@@ -9,6 +9,8 @@ import { PageHeading } from "@/components/PageHeading";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ReadyReports } from "@/components/report/ReadyReports";
+import { AiViewBuilder } from "@/components/ai-view/AiViewBuilder";
+import { VIEW_HANDOFF_EVENT, hasViewHandoff } from "@/lib/ai-view-handoff";
 import { PrintPdfButton } from "@/components/PrintPdfButton";
 import { ReportContentsPicker } from "@/components/report/ReportContentsPicker";
 import { TechnologyPicker } from "@/components/report/TechnologyPicker";
@@ -43,7 +45,7 @@ type Format = TextReportFormat | "xlsx" | "docx";
 export function ReportPage({ embedded = false }: { embedded?: boolean }) {
   const { tl, tx } = useI18n();
   const { items, categories, settings } = useRadarStore();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
   const features = useFeatures();
   const { ids: followed } = useFollows();
   const [filters, setFilters] = useState<ReportFilters>({ ...EMPTY_REPORT_FILTERS });
@@ -68,6 +70,19 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const allowed = isAdmin && features.ready && features.allowed("reports_activity");
   const needsActivity = parts.includes("activity");
+  const aiReports = features.allowed("ai_report_builder");
+  // Archy hands a built report to this screen; open the Ask AI tab so it is shown at once.
+  const [tab, setTab] = useState("ready");
+  useEffect(() => {
+    const uid = user?.id;
+    if (!aiReports || !uid) return;
+    const open = () => {
+      if (hasViewHandoff(uid, "report")) setTab("ask-ai");
+    };
+    open();
+    window.addEventListener(VIEW_HANDOFF_EVENT, open);
+    return () => window.removeEventListener(VIEW_HANDOFF_EVENT, open);
+  }, [aiReports, user?.id]);
   useEffect(() => {
     if (!allowed || !needsActivity) return;
     let active = true;
@@ -233,12 +248,13 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
           {tx("{n} technologies", { n: items.length })}
         </span>
       </div>
-      <Tabs defaultValue="ready">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList
           className="mb-5 flex h-auto w-full justify-start gap-1 overflow-x-auto whitespace-nowrap [scrollbar-width:thin] print:hidden"
           aria-label={tx("Report views")}
         >
           <TabsTrigger value="ready">{tx("Ready reports")}</TabsTrigger>
+          {aiReports && <TabsTrigger value="ask-ai">{tx("Ask AI")}</TabsTrigger>}
           <TabsTrigger value="builder">{tx("Report builder")}</TabsTrigger>
           <TabsTrigger value="analytics">{tx("Radar analysis")}</TabsTrigger>
           <TabsTrigger value="activity">{tx("Activity & sign-ins")}</TabsTrigger>
@@ -256,6 +272,11 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
         <TabsContent value="ready">
           <ReadyReports />
         </TabsContent>
+        {aiReports && (
+          <TabsContent value="ask-ai">
+            <AiViewBuilder kind="report" />
+          </TabsContent>
+        )}
         <TabsContent value="builder">
           <section
             aria-label={tx("Report filters")}

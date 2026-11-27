@@ -24,6 +24,9 @@ import { HealthScoreList } from "@/components/health/HealthScoreCard";
 import { ExitPlanReminderPreview } from "@/components/exit-plan/ExitPlanReminderPreview";
 import { useAuth } from "@/lib/auth";
 
+const AiDashboardPanels = lazy(() =>
+  import("@/components/ai-view/AiDashboardPanels").then((m) => ({ default: m.AiDashboardPanels })),
+);
 const QuarterlyReportCard = lazy(() =>
   import("@/components/QuarterlyReportCard").then((m) => ({ default: m.QuarterlyReportCard })),
 );
@@ -221,6 +224,11 @@ function DashboardPage() {
       <FeatureGate feature="reports_activity">
         <Suspense fallback={null}>
           <QuarterlyReportCard />
+        </Suspense>
+      </FeatureGate>
+      <FeatureGate feature="ai_dashboard_builder">
+        <Suspense fallback={null}>
+          <AiDashboardPanels />
         </Suspense>
       </FeatureGate>
     </div>

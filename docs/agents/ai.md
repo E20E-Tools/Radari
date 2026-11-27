@@ -32,6 +32,10 @@
 
 - Architecture assistants (`ai-architecture.functions.ts`, rules in `ai-architecture.ts`, page `/assistants` under `ai`): ADR review, ring-move impact (owner/editors), duplicate check, request writer, committee questions (`gov_can_read` or admin) and owner suggestion (admin). One switch each (off, `dependsOn: ["ai"]`), same rules as root-19b. Facts-first assistants return `{ ok: false, error, facts }` on an AI failure so the page still shows recorded facts. Owner suggestion sends only "Candidate N" labels and counts; emails are looked up for the admin after ranking. Why: assistants must degrade to plain facts and never leak identities to the provider.
 
+## root-19g
+
+- AI report/dashboard builder (`ai-view-builder.functions.ts`, rules in `ai-view-spec.ts`): the AI returns only a declarative view spec built from the allow-list (sources `technologies`/`history`, typed fields, filter ops, groupings, chart types); `parseViewSpec` (strict zod plus per-block rules, broken blocks dropped with a reason) validates every spec from the AI, browser storage or a saved panel, and `runViewSpec` runs it over rows read with the caller's own session (`radar_items` under RLS, else `radar_items_public`). The model sees field names and quadrant names, never rows. One switch each (`ai_report_builder`, `ai_dashboard_builder`, off, `dependsOn: ["ai"]`), same AI call rules as root-19b; re-running a spec, Archy hand-off and saved panels never call the AI. Why: a model reply must never become a query or code, and a view can never show more than the person could open.
+
 ## root-20
 
 - No secrets in DB (CHECKs): AI keys only from URL-matched env secrets, never cross-sent. Usage logs keep safe codes (`ai-provider-error.ts`).

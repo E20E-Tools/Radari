@@ -28,6 +28,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## AI
 
+- **AI report and dashboard builder** — staged in `supabase/pending/ai_view_builder.sql` (switches `ai_report_builder`, `ai_dashboard_builder` plus table `ai_dashboard_panels`), off. Needs owner approval to apply the SQL, move it into Drizzle history and switch the services on. [Details](archive/ai-view-builder.md)
 - **AI architecture assistants** — applied (`0154`) and all six on (2026-11-26); they use the existing AI budget and daily limit.
 - **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron (and the five other job crons wired 2026-11-26) is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 

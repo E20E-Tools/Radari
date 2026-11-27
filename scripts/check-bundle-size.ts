@@ -10,7 +10,10 @@ import { gzipSync } from "node:zlib";
 const DIR = process.argv[2] ?? ".output/public/assets";
 const KB = 1024;
 const BUDGET = {
-  totalJs: 1450 * KB, // all JS chunks together (most load only on the page that needs them)
+  // All JS chunks together (most load only on the page that needs them). Raised from 1450 KB on
+  // 27 Nov 2026 for the AI report/dashboard builder (~11 KB, all in lazy chunks: builder, panels,
+  // spec/hand-off, chart view); main was already within a few KB of the old limit.
+  totalJs: 1480 * KB,
   largestChunk: 175 * KB, // any single JS chunk
   totalCss: 50 * KB,
 };
