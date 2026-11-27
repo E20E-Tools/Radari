@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — Fewer JavaScript files on first load
+
+- The browser bundle had 355 JS files (164 under 2 KB, one per icon) and the home page preloaded 108 of them. `vite.config.ts` now groups start-up code (`$initial`) by library into `start-react`, `start-tanstack`, `start-vendor` and `start-app`, and lazily loaded `lucide-react` icons into one `icons` chunk. Result: 148 JS files, 8 modulepreloads on `/` and `/auth`.
+- The groups split by library, never by `maxSize`: a `maxSize` split produced chunks that imported each other in a cycle and the app failed at start-up ("t is not a function"). TanStack Start's own client packages and entry import the app's router, so they stay out of the library groups (otherwise one group captures the whole start-up graph). Start-up chunks now import one way only (app → vendor/tanstack → react).
+- Bundle budget unchanged and passing (largest chunk `start-vendor` 173 KB of 175 KB; all JS 1370 KB). Start-up JS is about the same in bytes (~443 KB gzip vs ~418 KB for the 109 production preloads); the gain is ~100 fewer requests. Not the cause of the slow dashboard in one Chrome profile (requests queued in the browser, site loads in under a second elsewhere).
+
 ## 2026-11-27 — Extra table privileges for browser roles revoked (owner approved, 0161)
 
 - Found while verifying 0160: the migration role's default privileges still give `anon` and `authenticated` TRUNCATE, REFERENCES and TRIGGER on new tables (0148 removed only MAINTAIN). Hosted: `authenticated` holds them on 6 tables (the four `admin_*` tables from 0146 and both AI panel tables), `anon` on the four `admin_*` tables, where it also holds SELECT/INSERT/UPDATE/DELETE that RLS already blocks.

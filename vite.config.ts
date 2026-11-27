@@ -27,6 +27,10 @@ const JOB_CRONS = [
 ];
 const vercelCrons = process.env["CRON_SECRET"] ? JOB_CRONS : [];
 
+/** TanStack Start's client entry and runtime packages, which import the app's own modules. */
+const isStartRuntime = (id: string) =>
+  /default-entry|tanstack-start|@tanstack[\\/](react-start|start-)/.test(id);
+
 // Opaque per-build identifier for the new-version notice (src/lib/build-id.ts); not sensitive.
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -49,6 +53,55 @@ export default defineConfig(({ command }) => ({
       : []),
     viteReact(),
   ],
+  // Browser bundle only: fold what every page needs at start-up into a few chunks, and lazily loaded
+  // icons into one, instead of ~350 files (164 under 2 KB) with ~108 modulepreloads on first load.
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                // Start-up code is split by library, never by maxSize: maxSize cut it into parts
+                // that imported each other in a cycle and the app failed at start-up ("t is not a
+                // function"). Libraries never import app code, so these groups cannot cycle; each
+                // stays under the per-chunk budget (scripts/check-bundle-size.ts) and keeps its
+                // cache across deploys when only app code changes.
+                {
+                  name: "start-react",
+                  tags: ["$initial"],
+                  test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                  priority: 6,
+                },
+                // TanStack Start's own client packages (and its entry) import the app's router and
+                // routes; a group that captured them would pull in (includeDependenciesRecursively)
+                // the whole start-up graph. They stay with the app code.
+                {
+                  name: "start-tanstack",
+                  tags: ["$initial"],
+                  test: (id) => /node_modules[\\/]@tanstack[\\/]/.test(id) && !isStartRuntime(id),
+                  priority: 5,
+                },
+                {
+                  name: "start-vendor",
+                  tags: ["$initial"],
+                  test: (id) => /node_modules[\\/]/.test(id) && !isStartRuntime(id),
+                  priority: 4,
+                },
+                {
+                  name: "start-app",
+                  tags: ["$initial"],
+                  test: (id) => /[\\/]src[\\/]/.test(id) && !/node_modules/.test(id),
+                  priority: 2,
+                },
+                { name: "icons", test: /node_modules[\\/]lucide-react[\\/]/, priority: 1 },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   css: { transformer: "lightningcss" },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
