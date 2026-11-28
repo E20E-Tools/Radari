@@ -387,7 +387,7 @@ async def main():
         await row.get_by_role('button', name=EDIT_BTN).click()
         dialog = page.get_by_role('dialog')
         await dialog.get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 persisted edit')
-        await dialog.get_by_role('button', name='Save', exact=True).click()
+        await dialog.get_by_role('button', name='Save', exact=True).click(timeout=COLD_LOAD_MS)
         await closed_after_save(dialog, 'edit after reload')
         assert sql(f"select data->'description' from public.radar_items where id={literal(created['id'])}", True) == 'U12 persisted edit'
         await published('U12 Browser item', description='U12 persisted edit')
