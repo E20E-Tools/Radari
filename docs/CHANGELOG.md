@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-28 — Reduce repeated CI runs
+
+- New pull request updates cancel superseded checks. Isolated suites run after quality passes and skip README-only or documentation Markdown updates. Manual runs and version tags retain full coverage.
+
 ## 2026-11-28 — Markdown loads only with home text blocks; CI test clean-up
 
 - The markdown stack (react-markdown, micromark, unified) was in every page's start-up code because the home text block imported it. It is now `src/components/home/HomeRichText.tsx`, loaded lazily inside a Suspense boundary: the server waits for it, so the first HTML still holds the formatted text (`home-rich-text.test.tsx`). `start-vendor` 177 → 142 KB gzip; budget passing.
