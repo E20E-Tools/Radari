@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Admin display components (21st.dev patterns, rebuilt on app tokens)
+
+- New `src/components/ui/admin-display.tsx`: metrics bar, change badge, status badge, partition bar, filter chip, empty state and timeline. Patterns come from MIT-licensed 21st.dev components and are rebuilt on the app's own tokens, with no code copied. Meaning never rests on colour alone, and the partition bar has a text alternative.
+- Settings › Overview: ring counts are a metrics bar with "moved in · 90 days" badges (`lib/overview-stats.ts`), there are partition bars by quadrant, and recent updates are a timeline.
+- Settings › Technologies: active filters are removable chips, "no results" is an empty state with Clear filters / Add technology, and row indicators are toned status badges.
+- Notification bell: notices are grouped by day (Today / Yesterday / date) with filters for the kinds present (Radar, Requests, Committee, Other) (`notificationGroup`, `groupByDay`).
+
 ## 2026-11-28 — Reduce repeated CI runs
 
 - New pull request updates cancel superseded checks. Isolated suites run after quality passes and skip README-only or documentation Markdown updates. Manual runs and version tags retain full coverage.

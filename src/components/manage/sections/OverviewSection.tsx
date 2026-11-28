@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ADMIN_MFA_ANCHOR } from "@/lib/sign-in-cards";
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleDashed } from "lucide-react";
-import { useRadarStore } from "@/lib/radar-store";
+import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useFeatures } from "@/lib/feature-provider";
@@ -15,6 +15,8 @@ import { OverdueRequestsKpi } from "@/components/requests/OverdueRequestsKpi";
 import { GovAttentionKpi } from "@/components/gov/GovRules";
 import { ReviewsAttentionKpi } from "@/components/ReviewsAttentionKpi";
 import { QualityOverview } from "@/components/QualityOverview";
+import { DeltaBadge, PartitionBar, StatBar, Timeline } from "@/components/ui/admin-display";
+import { MOVE_WINDOW_DAYS, ringMovesIn, ringsByQuadrant } from "@/lib/overview-stats";
 
 const ATTENTION: { kinds: IndicatorKind[]; ind: IndicatorKind; title: string }[] = [
   { kinds: ["review-overdue"], ind: "review-overdue", title: "Review overdue" },
@@ -32,7 +34,8 @@ type Check = {
 };
 
 export default function OverviewSection() {
-  const { items, settings } = useRadarStore();
+  const { items, settings, categories } = useRadarStore();
+  const catLabel = useCategoryLabel();
   const { t, tx, tl } = useI18n();
   const { isAdmin } = useAuth();
   const features = useFeatures();
@@ -40,6 +43,15 @@ export default function OverviewSection() {
     const today = new Date();
     return countIndicators(items.map((i) => computeIndicators(i, today)));
   }, [items]);
+  const moves = useMemo(() => ringMovesIn(items), [items]);
+  const byQuadrant = useMemo(
+    () =>
+      ringsByQuadrant(
+        items,
+        categories.map((c) => c.id),
+      ),
+    [items, categories],
+  );
   const depsOn = isAdmin && features.allowed("dependency_monitoring");
   const deps = useDependencyStatus(depsOn);
 
@@ -82,27 +94,42 @@ export default function OverviewSection() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="ov-rings" className="rounded-xl border border-border bg-card p-5">
+      <section aria-labelledby="ov-rings" className="space-y-3">
         <h3 id="ov-rings" className="font-display text-base font-semibold">
           {tx("{length} technologies by ring", { length: items.length })}
         </h3>
-        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {RINGS.map((r) => (
-            <li key={r} className="rounded-lg border border-border p-3">
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span
-                  className="size-2.5 rounded-full"
-                  style={{ backgroundColor: RING_COLOR_VAR[r] }}
-                  aria-hidden="true"
-                />
-                {t(`ring.${r}` as never)}
-              </span>
-              <span className="mt-1 block font-display text-2xl font-semibold">
-                {items.filter((i) => i.ring === r).length}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <StatBar
+          label={tx("Technologies by ring")}
+          stats={RINGS.map((r) => ({
+            label: t(`ring.${r}` as never),
+            marker: RING_COLOR_VAR[r],
+            value: items.filter((i) => i.ring === r).length,
+            extra: moves[r] ? (
+              <DeltaBadge
+                value={moves[r]}
+                label={tx("moved in · {days} days", { days: MOVE_WINDOW_DAYS })}
+              />
+            ) : undefined,
+          }))}
+        />
+        {byQuadrant.some((q) => q.total > 0) && (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+            <h4 className="text-sm font-semibold">{tx("Rings by quadrant")}</h4>
+            {byQuadrant.map((q) => (
+              <PartitionBar
+                key={q.quadrant}
+                title={tl(catLabel(q.quadrant))}
+                summary={tx("{n} technologies", { n: q.total })}
+                parts={RINGS.map((r) => ({
+                  key: r,
+                  label: t(`ring.${r}` as never),
+                  value: q.rings[r],
+                  color: RING_COLOR_VAR[r],
+                }))}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {isAdmin && features.allowed("unmet_searches") && <UnmetSearchesKpi />}
@@ -191,21 +218,26 @@ export default function OverviewSection() {
             {tx("No ring changes recorded yet.")}
           </p>
         ) : (
-          <ul className="mt-2 divide-y divide-border">
-            {recent.map(({ it, h }, i) => (
-              <li key={`${it.id}-${i}`} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-                <span className="w-24 shrink-0 text-xs text-muted-foreground">{h.date}</span>
-                <Link
-                  to="/tech/$itemId"
-                  params={{ itemId: it.id }}
-                  className="min-w-0 flex-1 truncate text-foreground hover:underline"
-                >
-                  {it.name} · {t(`ring.${h.ring}` as never)} —{" "}
-                  <span className="text-muted-foreground">{tl(h.note)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-3">
+            <Timeline
+              label={tx("Recent updates")}
+              events={recent.map(({ it, h }, i) => ({
+                key: `${it.id}-${i}`,
+                color: RING_COLOR_VAR[h.ring],
+                when: h.date,
+                title: (
+                  <Link
+                    to="/tech/$itemId"
+                    params={{ itemId: it.id }}
+                    className="text-foreground hover:underline"
+                  >
+                    {it.name} · {t(`ring.${h.ring}` as never)}
+                  </Link>
+                ),
+                detail: tl(h.note),
+              }))}
+            />
+          </div>
         )}
       </section>
     </div>

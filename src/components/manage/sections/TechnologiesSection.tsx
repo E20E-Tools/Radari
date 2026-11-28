@@ -2,7 +2,7 @@ import { riyadhDate } from "@/lib/evaluation-reminder";
 import { HISTORY_LIMIT } from "@/lib/item-field-rules";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Search, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsCard } from "../settings-ui";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,17 @@ import {
   indicatorKinds,
   type IndicatorKind,
 } from "@/lib/radar-indicators";
+import { EmptyState, FilterChip, StatusBadge, type Tone } from "@/components/ui/admin-display";
 import type { SectionProps } from "../section-props";
+
+/** Row indicator tone: blocked or overdue first, then due soon or pending, licence as info. */
+const INDICATOR_TONE: Partial<Record<IndicatorKind, Tone>> = {
+  "review-overdue": "danger",
+  "security-blocked": "danger",
+  "review-soon": "warning",
+  "security-pending": "warning",
+  "licence-review": "info",
+};
 
 const field =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -125,6 +135,16 @@ function TechnologyList({
   const allVisibleSelected =
     visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
   const filtered = !!(q || quadrant || ring || indicator);
+  const clearFilters = () => {
+    setQ("");
+    setQuadrant("");
+    setRing("");
+    setIndicator("");
+  };
+  const startAdd = () => {
+    setDraft({ ...applyDefaults(emptyItem(), settings.itemDefaults), id: newTechnologyId() });
+    setIsNew(true);
+  };
 
   // Sequential upserts with one shared reason; each write keeps its own server checks.
   const bulkMove = async () => {
@@ -280,36 +300,47 @@ function TechnologyList({
           </select>
         </label>
         {filtered && (
-          <Button
-            variant="ghost"
-            size="sm"
-            type="button"
-            onClick={() => {
-              setQ("");
-              setQuadrant("");
-              setRing("");
-              setIndicator("");
-            }}
-          >
+          <Button variant="ghost" size="sm" type="button" onClick={clearFilters}>
             {tx("Clear filters")}
           </Button>
         )}
         {canEdit && (
-          <Button
-            type="button"
-            className="ms-auto"
-            onClick={() => {
-              setDraft({
-                ...applyDefaults(emptyItem(), settings.itemDefaults),
-                id: newTechnologyId(),
-              });
-              setIsNew(true);
-            }}
-          >
+          <Button type="button" className="ms-auto" onClick={startAdd}>
             <Plus className="size-4" /> {t("addItem")}
           </Button>
         )}
       </div>
+
+      {filtered && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          aria-label={tx("Active filters")}
+          role="group"
+        >
+          {q && <FilterChip name={tx("Search")} value={q} onRemove={() => setQ("")} />}
+          {quadrant && (
+            <FilterChip
+              name={tx("Quadrant")}
+              value={tl(catLabel(quadrant))}
+              onRemove={() => setQuadrant("")}
+            />
+          )}
+          {ring && (
+            <FilterChip
+              name={tx("Ring")}
+              value={t(`ring.${ring}` as never)}
+              onRemove={() => setRing("")}
+            />
+          )}
+          {indicator && (
+            <FilterChip
+              name={tx("Indicator")}
+              value={tl(INDICATOR_KINDS.find((k) => k.kind === indicator)?.label ?? indicator)}
+              onRemove={() => setIndicator("")}
+            />
+          )}
+        </div>
+      )}
 
       {canEdit && (
         <div className="sticky top-16 z-20 flex min-h-12 flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
@@ -395,9 +426,28 @@ function TechnologyList({
       )}
 
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-          {tx("No technologies match these filters.")}
-        </p>
+        <EmptyState
+          icon={<SearchX className="size-5" />}
+          title={filtered ? tx("No technologies match these filters.") : tx("No technologies yet.")}
+          actions={
+            <>
+              {filtered && (
+                <Button variant="outline" type="button" onClick={clearFilters}>
+                  {tx("Clear filters")}
+                </Button>
+              )}
+              {canEdit && (
+                <Button type="button" onClick={startAdd}>
+                  <Plus className="size-4" /> {t("addItem")}
+                </Button>
+              )}
+            </>
+          }
+        >
+          {filtered
+            ? tx("Try removing a filter, or add the technology if it is not on the radar yet.")
+            : undefined}
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
           {rows.map(({ item, kinds }) => (
@@ -428,11 +478,10 @@ function TechnologyList({
                   {kinds
                     .filter((k) => k !== "new" && k !== "moved-in" && k !== "moved-out")
                     .map((k) => (
-                      <li
-                        key={k}
-                        className="rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                      >
-                        {INDICATOR_KINDS.find((x) => x.kind === k)?.label}
+                      <li key={k}>
+                        <StatusBadge tone={INDICATOR_TONE[k] ?? "neutral"}>
+                          {INDICATOR_KINDS.find((x) => x.kind === k)?.label}
+                        </StatusBadge>
                       </li>
                     ))}
                 </ul>

@@ -102,3 +102,56 @@ export function mergeIncoming(
 export function notificationTitle(en: string | null): string {
   return en ?? "";
 }
+
+/** Bell filter groups, in display order. */
+export const NOTIFICATION_GROUPS = ["radar", "requests", "committee", "other"] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+export const NOTIFICATION_GROUP_LABEL: Record<NotificationGroup, string> = {
+  radar: "Radar",
+  requests: "Requests",
+  committee: "Committee",
+  other: "Other",
+};
+const RADAR_KINDS = new Set<string>([...NOTIFY_KINDS, "discussion", "team_hold"]);
+
+/** Which bell filter a notice belongs to (request link first, then its kind). */
+export function notificationGroup(
+  r: Pick<NotificationRow, "kind" | "request_id">,
+): NotificationGroup {
+  if (r.request_id || r.kind === "request_stage") return "requests";
+  if (r.kind === "committee" || r.kind === "board") return "committee";
+  if (RADAR_KINDS.has(r.kind) || r.kind.startsWith("evaluation") || r.kind.startsWith("feedback"))
+    return "radar";
+  return "other";
+}
+
+const localDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Notices grouped by the viewer's local day, newest day first, keeping the given order inside a
+ * day. `when` is "today", "yesterday" or the local date (YYYY-MM-DD) for the screen to format.
+ */
+export function groupByDay<T extends Pick<NotificationRow, "created_at">>(
+  rows: T[],
+  now = new Date(),
+): { day: string; when: "today" | "yesterday" | "date"; rows: T[] }[] {
+  const today = localDay(now);
+  const yesterday = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const groups = new Map<string, T[]>();
+  for (const r of rows) {
+    const d = new Date(r.created_at);
+    const key = Number.isNaN(d.getTime()) ? "unknown" : localDay(d);
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return (
+    [...groups.entries()]
+      // Newest day first; a notice with an unreadable date goes last.
+      .sort((a, b) => (a[0] === "unknown" ? 1 : b[0] === "unknown" ? -1 : b[0].localeCompare(a[0])))
+      .map(([day, list]) => ({
+        day,
+        when: day === today ? "today" : day === yesterday ? "yesterday" : "date",
+        rows: list,
+      }))
+  );
+}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import {
   DEFAULT_PREFS,
+  groupByDay,
+  notificationGroup,
   buildDigest,
   emailState,
   mergeIncoming,
@@ -60,5 +62,46 @@ describe("notifications", () => {
       ["__edition", 1],
     ]);
     expect(buildDigest(rows, "weekly", now).length).toBe(2);
+  });
+});
+
+describe("bell grouping", () => {
+  const row = (id: number, kind: string, created_at: string, request_id: string | null = null) => ({
+    id,
+    kind,
+    created_at,
+    request_id,
+  });
+
+  it("groups by request link first, then kind", () => {
+    expect(notificationGroup(row(1, "ring", "x"))).toBe("radar");
+    expect(notificationGroup(row(2, "updated", "x", "req-1"))).toBe("requests");
+    expect(notificationGroup(row(3, "request_stage", "x"))).toBe("requests");
+    expect(notificationGroup(row(4, "committee", "x"))).toBe("committee");
+    expect(notificationGroup(row(5, "board", "x"))).toBe("committee");
+    expect(notificationGroup(row(6, "evaluation_digest", "x"))).toBe("radar");
+    expect(notificationGroup(row(7, "ops_alert", "x"))).toBe("other");
+    expect(notificationGroup(row(8, "account_security", "x"))).toBe("other");
+  });
+
+  it("splits by local day, newest first, order kept inside a day", () => {
+    const now = new Date(2026, 10, 28, 15, 0);
+    const iso = (d: number, h: number) => new Date(2026, 10, d, h, 0).toISOString();
+    const groups = groupByDay(
+      [
+        row(1, "ring", iso(28, 14)),
+        row(2, "ring", iso(27, 9)),
+        row(3, "ring", iso(28, 8)),
+        row(4, "ring", iso(20, 9)),
+        row(5, "ring", "not a date"),
+      ],
+      now,
+    );
+    expect(groups.map((g) => [g.when, g.rows.map((r) => r.id)])).toEqual([
+      ["today", [1, 3]],
+      ["yesterday", [2]],
+      ["date", [4]],
+      ["date", [5]],
+    ]);
   });
 });
