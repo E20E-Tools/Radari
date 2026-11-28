@@ -529,6 +529,32 @@ export const SETTING_INDEX: SettingEntry[] = [
     anchor: "look-pages",
     keywords: ["layout", "design", "govcom", "committee", "technology page"],
   },
+  {
+    label: "Requests page layout (queue, filters, timeline, steps, decision log)",
+    section: "appearance",
+    anchor: "look-pages",
+    keywords: [
+      "requests",
+      "review queue",
+      "inbox",
+      "board",
+      "kanban",
+      "filter menu",
+      "activity tabs",
+    ],
+  },
+  {
+    label: "GovCom parts (meeting steps, attendance, team, execution, targets)",
+    section: "appearance",
+    anchor: "look-pages",
+    keywords: ["committee", "member cards", "timeline", "gantt", "rings", "decisions by quarter"],
+  },
+  {
+    label: "Reports views (figures, daily activity, quadrant mix, quarters)",
+    section: "appearance",
+    anchor: "look-pages",
+    keywords: ["reports", "heatmap", "sparkline", "trend", "waffle", "compare quarters"],
+  },
   { label: "Motion and animation", section: "appearance", anchor: "look-motion" },
   {
     label: "Settings style (colour design of this page)",

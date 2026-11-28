@@ -121,7 +121,9 @@ async def main():
             rep.record("ui", "cyber approver sees the clearance form", await visible(note))
             await note.fill("Pen test and data protection review passed.")
             await cyber.get_by_role("button", name="Clear for Adopt").click()
-            rep.record("ui", "clearance is recorded", await visible(cyber.get_by_text("Cleared for Adopt by cybersecurity")))
+            # The confirmation can take longer than 15 s on a busy runner (the following steps showed
+            # the clearance was saved), so this one waits longer.
+            rep.record("ui", "clearance is recorded", await visible(cyber.get_by_text("Cleared for Adopt by cybersecurity"), 45000))
             await cyber.screenshot(path=str(OUT / "2-cyber-cleared.png"))
 
             # 3) Admin approves, then applies to the radar.

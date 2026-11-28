@@ -142,8 +142,10 @@ async def main():
         browser = await p.chromium.launch(headless=True)
         context = await browser.new_context(viewport={'width': 1280, 'height': 1800})
         visitor = await browser.new_context(viewport={'width': 1280, 'height': 1800})
-        context.set_default_timeout(10000)
-        visitor.set_default_timeout(10000)
+        # Every step on the dev server can be slow on a busy runner (cold compile, slow render);
+        # 10 s made a different step fail each time, so the editor pages use the cold-load allowance.
+        context.set_default_timeout(COLD_LOAD_MS)
+        visitor.set_default_timeout(COLD_LOAD_MS)
         # Deny websockets (realtime/integrations), not merely their event handlers.
         await context.route_web_socket('**/*', lambda ws: ws.close())
         await visitor.route_web_socket('**/*', lambda ws: ws.close())
@@ -402,7 +404,7 @@ async def main():
         # intentionally predates perm_*; legacy scope compatibility is exercised through local SQL,
         # not a fabricated replacement UI. Current group/matrix controls have their own rehearsals.
         admin_context = await browser.new_context(viewport={'width': 1280, 'height': 1800})
-        admin_context.set_default_timeout(10000)
+        admin_context.set_default_timeout(COLD_LOAD_MS)
         await admin_context.route_web_socket('**/*', lambda ws: ws.close())
         await admin_context.route('**/*', lambda route: intercept(route, actor=ADMIN))
         admin_page = await admin_context.new_page()

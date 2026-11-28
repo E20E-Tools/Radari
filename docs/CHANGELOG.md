@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — Layout option render tests, test flakes, Settings search
+
+- `layout-views-render.test.tsx` server-renders every new Appearance option (requests inbox/board/filter menu, GovCom track/faces/timeline/rings/quarters, reports heatmap/waffle/paired bars/sparkline) and checks names, roles and text alternatives. The CI browser suites cover the default views.
+- Flakes: U12 editor pages use the cold-load allowance for every step (10 s failed at a different step each run). The Adopt flow gives the clearance confirmation 45 s. The search timing guard is 8 s for 20,000 items (2.4–3.7 s measured on slow machines; a quadratic slowdown is still caught).
+- Settings search finds the requests page, GovCom parts and reports views (for example "heatmap", "review queue", "member cards").
+
 ## 2026-11-28 — Reports view options (Settings › Appearance)
 
 - Admins choose how report figures and charts are drawn in Settings › Appearance › Page layouts › Reports. Preview links (`/manage?section=reports&rview=part:value`, not saved) open the matching tab. The default is today's reports. Stored as `settings.reportsViews` (`lib/reports-views.ts`, safe defaults); only signed-in admins open reports, so there is no projection change.

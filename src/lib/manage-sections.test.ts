@@ -197,4 +197,12 @@ describe("Settings groups and setting search", () => {
     expect(searchSettings(visibleSections(viewer), "logo")).toEqual([]);
     expect(searchSettings(visibleSections(viewer), "settings style")).toEqual([]);
   });
+
+  test("page layout choices are findable by what they show", () => {
+    for (const q of ["heatmap", "review queue", "member cards"])
+      expect(searchSettings(visibleSections(admin), q)[0]).toMatchObject({
+        section: "appearance",
+        anchor: "look-pages",
+      });
+  });
 });

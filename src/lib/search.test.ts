@@ -61,7 +61,9 @@ describe("search", () => {
     const t0 = performance.now();
     const r = searchItems(many, { q: "tech" });
     expect(r.length).toBe(20_000);
-    expect(performance.now() - t0).toBeLessThan(2000);
+    // A guard against quadratic slowdowns, not a benchmark: shared runners and slow laptops took
+    // 2.4–3.7 s for 20,000 items, so the bound leaves room while still catching a real regression.
+    expect(performance.now() - t0).toBeLessThan(8000);
     const p = paginate(r, 999, 50);
     expect(p.pages).toBe(400);
     expect(p.page).toBe(400);
