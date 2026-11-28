@@ -15,7 +15,12 @@ import {
   type BuiltView,
 } from "@/lib/ai-view-builder.functions";
 import { LIMITS, viewReportTables, type ViewKind } from "@/lib/ai-view-spec";
-import { VIEW_HANDOFF_EVENT, takeViewHandoff } from "@/lib/ai-view-handoff";
+import {
+  VIEW_HANDOFF_EVENT,
+  putViewHandoff,
+  takeViewHandoff,
+  type ViewHandoff,
+} from "@/lib/ai-view-handoff";
 import { INCOMPLETE_VIEW_TEXT } from "@/lib/ai-view-rows";
 import type { TextReportFormat } from "@/lib/report-serialization";
 import { ViewBlocks, ViewErrorBoundary } from "./ViewBlocks";
@@ -68,9 +73,14 @@ export function AiViewBuilder({ kind, onPinned }: { kind: ViewKind; onPinned?: (
   useEffect(() => {
     if (!userId) return;
     let live = true;
+    // The hand-off being re-run. If this effect is cleaned up before the run answers (the account
+    // id briefly changes while the session refreshes, or the screen remounts), it is put back so
+    // the next run of the effect opens it instead of dropping the view.
+    let pending: ViewHandoff | null = null;
     const consume = () => {
       const h = takeViewHandoff(userId, kind);
       if (!h) return;
+      pending = h;
       build.reset();
       setView(null);
       setHandoffError("");
@@ -78,16 +88,22 @@ export function AiViewBuilder({ kind, onPinned }: { kind: ViewKind; onPinned?: (
       void rerun({ data: { spec: h.spec } })
         .then((r) => {
           if (!live) return;
+          pending = null;
           if (r.ok) setView(r.value);
           else setHandoffError(r.error);
         })
-        .catch(() => live && setHandoffError("The view from Archy could not be opened."));
+        .catch(() => {
+          if (!live) return;
+          pending = null;
+          setHandoffError("The view from Archy could not be opened.");
+        });
     };
     consume();
     window.addEventListener(VIEW_HANDOFF_EVENT, consume);
     return () => {
       live = false;
       window.removeEventListener(VIEW_HANDOFF_EVENT, consume);
+      if (pending) putViewHandoff(userId, pending);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per account and screen
   }, [userId, kind]);

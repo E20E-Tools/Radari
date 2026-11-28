@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / 'e2e/security'))
 from fixtures import FakeBackend, USERS, seed_users, sql, APP
 from playwright.async_api import async_playwright, expect
 OUT = Path('/tmp/browser/ai-view-builder'); OUT.mkdir(parents=True, exist_ok=True)
+DIAG: list = []
 
 ITEMS = [
   ('av-k8s', 'Kubernetes', 'adopt', ''),
@@ -37,11 +38,28 @@ async def page_for(browser, backend, user, width, stash=None):
     c = await browser.new_context(viewport={'width': width, 'height': 1600 if width == 1280 else 812},
                                   reduced_motion='reduce', accept_downloads=True)
     await c.route('**/*', backend.handle)
-    p = await c.new_page(); await p.goto(APP + '/auth', wait_until='domcontentloaded')
+    p = await c.new_page()
+    # Diagnostics, printed only if a step fails: page errors and server-function replies.
+    p.on('console', lambda m: m.type == 'error' and DIAG.append(f'console: {m.text[:300]}'))
+    p.on('pageerror', lambda e: DIAG.append(f'pageerror: {str(e)[:300]}'))
+    async def on_response(r):
+      if '/_serverFn/' in r.url:
+        try: body = (await r.text())[:300]
+        except Exception as e: body = f'<{e}>'
+        DIAG.append(f'serverFn {r.request.method} {r.status}: {body}')
+    p.on('response', on_response)
+    p.on('requestfailed', lambda r: DIAG.append(f'requestfailed {r.url[:120]}: {r.failure}'))
+    await p.goto(APP + '/auth', wait_until='domcontentloaded')
     await p.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))', backend.issue(USERS[user]))
     await p.evaluate('()=>localStorage.setItem("e20e-radar-tour-v1","done")')
     if stash: await p.evaluate('h=>sessionStorage.setItem(h.k,h.v)', stash)
     return c, p
+
+async def close(c):
+    # Drop routes still in flight first: a callback that finishes after the context closes
+    # otherwise surfaces as "Request context disposed" on the next context's route().
+    await c.unroute_all(behavior='ignoreErrors')
+    await c.close()
 
 def panels(user):
     return sql(f"select count(*) from public.ai_dashboard_panels where owner_id='{USERS[user].id}'")
@@ -69,7 +87,7 @@ async def main():
           builder = p.get_by_role('region', name='Ask AI for a dashboard view')
           await builder.wait_for(timeout=60000)
           await expect(builder.get_by_role('heading', name='Rings overview')).to_be_visible(timeout=30000)
-          await expect(builder.get_by_text('Per ring', exact=True)).to_be_visible()
+          await expect(builder.locator('span', has_text='Per ring').first).to_be_visible()
           await expect(builder.get_by_role('cell', name='hold')).to_have_count(1)  # screen-reader table
           await expect(builder.get_by_text('Share with everyone who has a role')).to_have_count(0)
           await p.screenshot(path=str(OUT / f'dashboard-preview-{width}.png'))
@@ -91,7 +109,7 @@ async def main():
           await expect(p.get_by_text('“Rings overview” was deleted.')).to_be_visible(timeout=20000)
           assert panels('editor') == 0, 'panel not deleted'
           # Another person never sees an editor's private panel.
-          await c.close()
+          await close(c)
 
           # 2. A tampered or another account's hand-off is ignored; nothing renders or saves.
           c, p = await page_for(browser, backend, 'viewer', width, handoff('viewer', 'dashboard', BAD))
@@ -102,7 +120,7 @@ async def main():
           await expect(p.get_by_role('button', name='Pin to my dashboard')).to_have_count(0)
           assert panels('viewer') == 0
           await no_overflow(p, f'dashboard empty {width}')
-          await c.close()
+          await close(c)
 
           # 3. Reports (admin): Archy hand-off opens Ask AI with the report; CSV export.
           c, p = await page_for(browser, backend, 'admin', width, handoff('admin', 'report', REPORT))
@@ -126,7 +144,7 @@ async def main():
           await region.get_by_label('Describe the report you need').fill('Hold technologies by quadrant')
           await region.get_by_role('button', name='Build').click()
           await expect(region.get_by_role('alert')).to_be_visible(timeout=60000)
-          await c.close()
+          await close(c)
 
         # 4. Switch off: the dashboard section disappears and direct writes are refused.
         sql("update public.feature_flags set enabled=false where key='ai_dashboard_builder'")
@@ -134,9 +152,12 @@ async def main():
         await p.goto(APP + '/dashboard', wait_until='domcontentloaded')
         await p.get_by_role('heading', name='Team dashboard').wait_for(timeout=60000)
         await expect(p.get_by_role('heading', name='Your AI panels')).to_have_count(0)
-        await c.close()
+        await close(c)
         await browser.close()
         print('ai view builder browser passed: hand-off, preview, pin/unpin/delete, tamper refusal, report export, switch off; desktop/phone')
+    except BaseException:
+      print('--- diagnostics ---', *DIAG[-60:], *[f'backend {e}' for e in backend.log[-40:]], sep='\n', flush=True)
+      raise
     finally:
       srv.shutdown(); srv.server_close()
 

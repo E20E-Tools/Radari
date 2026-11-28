@@ -37,8 +37,9 @@ jobs:
   permissions:
     name: "Isolated tests (${{ matrix.suite }})"
     runs-on: ubuntu-24.04
-    # Permission shards hold the long browser acceptance runs (home visual/font allows 25 minutes).
-    timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 30 || 15 }}
+    # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
+    # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
+    timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 40 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,7 +102,7 @@ jobs:
           tail -60 /tmp/u12-dev.log
           exit 1
       - name: Run isolated suite (no skipped tests)
-        timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 26 || 12 }}
+        timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 37 || 12 }}
         env:
           SUITE: ${{ matrix.suite }}
         run: |

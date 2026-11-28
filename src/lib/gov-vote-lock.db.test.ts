@@ -19,8 +19,9 @@ const M1 = "0a7e0000-0000-4000-8000-0000000000a1";
 const M2 = "0a7e0000-0000-4000-8000-0000000000a2";
 const M3 = "0a7e0000-0000-4000-8000-0000000000a3";
 
-async function psql(sql: string) {
+async function psql(sql: string, appName = "lock-test") {
   const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
+    env: { ...process.env, PGAPPNAME: appName },
     stdin: "pipe",
     stdout: "pipe",
     stderr: "pipe",
@@ -52,10 +53,26 @@ INSERT INTO public.gov_items(id, title, status, due_at)
 INSERT INTO public.gov_circulations(item_id, closes_at) VALUES ('${ITEM}', now() + interval '1 day');
 SET session_replication_role = origin;`;
 
-/** Holds the item row FOR UPDATE (as gov_decide does), waits, then records the decision. */
+/** Advisory lock the decider holds while it holds the item row; the voter's start signal. */
+const HOLDING = 4_158_001;
+
+/**
+ * Waits until the voter session is connected (a cold psql start can take longer than the hold, and
+ * the vote then lands after the decision instead of during it), then holds the item row FOR UPDATE
+ * (as gov_decide does) plus a transaction advisory lock that signals it, waits, and records the
+ * decision. pg_locks is the signal because matching the decider's query text in pg_stat_activity
+ * never matched on CI.
+ */
 const decider = String.raw`
+DO $r$ BEGIN
+  FOR i IN 1..200 LOOP
+    EXIT WHEN EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = 'lock-voter');
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+END $r$;
 BEGIN;
 SELECT 1 FROM public.gov_items WHERE id = '${ITEM}' FOR UPDATE;
+SELECT pg_advisory_xact_lock(${HOLDING});
 SELECT pg_sleep(2) AS decider_holding_lock;
 SET LOCAL session_replication_role = replica;
 UPDATE public.gov_items SET status = 'decided', decided_at = now() WHERE id = '${ITEM}';
@@ -65,8 +82,8 @@ COMMIT;`;
 const lateVote = (member: string) => String.raw`
 DO $w$ BEGIN
   FOR i IN 1..100 LOOP
-    EXIT WHEN EXISTS (SELECT 1 FROM pg_stat_activity
-      WHERE state = 'active' AND query LIKE '%decider_holding_lock%' AND pid <> pg_backend_pid());
+    EXIT WHEN EXISTS (SELECT 1 FROM pg_locks
+      WHERE locktype = 'advisory' AND objid = ${HOLDING} AND granted AND pid <> pg_backend_pid());
     PERFORM pg_sleep(0.05);
   END LOOP;
 END $w$;
@@ -75,7 +92,7 @@ SELECT 'vote=' || CASE WHEN (SELECT true FROM (SELECT public.gov_vote_write('${I
 async function raceOnce() {
   const fx = await psql(reset);
   if (fx.code !== 0) throw new Error(`fixture failed: ${fx.err}`);
-  const [decide, vote] = await Promise.all([psql(decider), psql(lateVote(M1))]);
+  const [decide, vote] = await Promise.all([psql(decider), psql(lateVote(M1), "lock-voter")]);
   const after = await psql(
     `SELECT 'status=' || status FROM public.gov_items WHERE id = '${ITEM}';
      SELECT 'votes=' || count(*) FROM public.gov_votes WHERE item_id = '${ITEM}';`,
