@@ -1,3 +1,5 @@
+import { TargetRing } from "./PartViews";
+import { useGovcomParts } from "./use-govcom-parts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -123,6 +125,7 @@ function TargetRow({
   owner: string;
 }) {
   const info = METRIC_INFO[t.metric];
+  const rings = useGovcomParts().targets === "rings";
   const { run, busy } = useGovMutate();
   const [editing, setEditing] = useState(false);
   const show = (v: number | null) =>
@@ -167,7 +170,11 @@ function TargetRow({
         </div>
       </div>
       <div className="mt-2">
-        <Progress value={pct} label={`Progress towards ${t.title}`} />
+        {rings ? (
+          <TargetRing value={pct} label={`Progress towards ${t.title}`} />
+        ) : (
+          <Progress value={pct} label={`Progress towards ${t.title}`} />
+        )}
       </div>
       {editing && (
         <TargetForm board={board} period={t.period} target={t} onDone={() => setEditing(false)} />

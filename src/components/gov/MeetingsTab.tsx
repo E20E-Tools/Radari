@@ -1,3 +1,5 @@
+import { AttendanceFaces, MeetingTrack } from "./PartViews";
+import { useGovcomParts } from "./use-govcom-parts";
 import { CommitteeCalendar } from "./CommitteeCalendar";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -256,6 +258,7 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
     queryFn: () => load({ data: { id: meeting.id, items: agenda.map((i) => i.id) } }),
   });
   const step = stepIndex(meeting.stage);
+  const parts = useGovcomParts();
   const current = MEETING_STEPS[step];
   const meetingDecisions = board.decisions.filter((d) => d.meeting_id === meeting.id);
   const voters = board.members.filter(
@@ -328,26 +331,30 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
         </div>
       </div>
 
-      <ol aria-label="Meeting steps" className="grid grid-cols-5 gap-1 print:hidden">
-        {MEETING_STEPS.map((s, i) => (
-          <li
-            key={s.stage}
-            aria-current={i === step ? "step" : undefined}
-            className={`rounded-lg border p-2 text-center text-xs ${
-              i < step
-                ? "border-success/35 bg-success/10"
-                : i === step
-                  ? "border-primary bg-primary/10 font-semibold"
-                  : "border-border text-muted-foreground"
-            }`}
-          >
-            <span className="flex items-center justify-center gap-1">
-              {i < step && <Check className="size-3" aria-hidden="true" />}
-              {i + 1}. {s.label}
-            </span>
-          </li>
-        ))}
-      </ol>
+      {parts.meetingSteps === "track" ? (
+        <MeetingTrack steps={MEETING_STEPS} step={step} />
+      ) : (
+        <ol aria-label="Meeting steps" className="grid grid-cols-5 gap-1 print:hidden">
+          {MEETING_STEPS.map((s, i) => (
+            <li
+              key={s.stage}
+              aria-current={i === step ? "step" : undefined}
+              className={`rounded-lg border p-2 text-center text-xs ${
+                i < step
+                  ? "border-success/35 bg-success/10"
+                  : i === step
+                    ? "border-primary bg-primary/10 font-semibold"
+                    : "border-border text-muted-foreground"
+              }`}
+            >
+              <span className="flex items-center justify-center gap-1">
+                {i < step && <Check className="size-3" aria-hidden="true" />}
+                {i + 1}. {s.label}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
 
       {current && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3 print:hidden">
@@ -468,6 +475,12 @@ function MeetingView({ board, meeting }: { board: GovBoard; meeting: GovMeeting 
               ? ` · quorum at opening: ${meeting.quorum_required}`
               : ""}
           </p>
+          {parts.attendance === "faces" && (
+            <AttendanceFaces
+              members={board.members.filter((m) => m.active)}
+              attendance={detail.data?.attendance ?? []}
+            />
+          )}
           <ul className="space-y-2">
             {board.members
               .filter((m) => m.active)

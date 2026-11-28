@@ -1,3 +1,5 @@
+import { DecisionQuarters } from "./PartViews";
+import { useGovcomParts } from "./use-govcom-parts";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { CheckCircle2, Clock, Plus } from "lucide-react";
@@ -42,8 +44,10 @@ export function DecisionsTab({ board }: { board: GovBoard }) {
         `GOV-${i?.ref} ${i?.title} ${d.decision}`.toLowerCase().includes(q.trim().toLowerCase()))
     );
   });
+  const quarters = useGovcomParts().decisionQuarters;
   return (
     <div className="space-y-4">
+      {quarters && <DecisionQuarters board={board} />}
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Search">
           <input

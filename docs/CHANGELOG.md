@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — GovCom part views (Settings › Appearance)
+
+- Admins choose how each committee screen shows its records in Settings › Appearance › Page layouts › GovCom parts. Every choice has a Preview link (`/manage/committee?tab=…&view=part:value`, not saved). The default is today's GovCom. Stored as `settings.govcomParts` (`lib/govcom-parts.ts`, safe defaults); signed-in committee users read full settings, so there is no projection change.
+- Meeting steps: step boxes or a progress track. Attendance: list, or list plus a row of member initials ringed by status. Team: table or member cards. Execution: list, or a timeline above it (bars to due dates, progress, today line). Targets: bars or rings. Optional decisions-by-quarter columns above the decision record.
+- Presentation only: votes, attendance, actions and decisions still use the same controls and committee checks. Patterns come from MIT 21st.dev components (Milestone Chart, Avatar group, Team Section, Gantt Chart, Radial Progress, Quarterly Roadmap Columns), rebuilt on app tokens without motion. Left out: a second calendar (GovCom has one), the countdown (Mission Control already has one), and a rich-text minutes editor (new dependency plus HTML sanitising; its own change).
+
 ## 2026-11-28 — Requests page layout options (Settings › Appearance)
 
 - Admins choose each part of the requests page in Settings › Appearance › Page layouts › Requests page; every option has a Preview link (`/requests?queue=…&filters=…&activity=…&wizardSteps=…`, not saved). The default is today's layout. Stored as `settings.requestsLayout` (`lib/requests-layout.ts`, parsed with safe defaults). Signed-in users read full settings, so there is no projection change.

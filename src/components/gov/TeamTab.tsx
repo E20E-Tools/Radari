@@ -1,3 +1,5 @@
+import { initials } from "@/lib/govcom-parts";
+import { useGovcomParts } from "./use-govcom-parts";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -47,6 +49,7 @@ export function TeamTab({ board }: { board: GovBoard }) {
     : s?.quorum_mode === "fixed" && s.quorum_fixed > 0
       ? Math.min(s.quorum_fixed, voters.length)
       : Math.floor(voters.length / 2) + 1;
+  const cards = useGovcomParts().team === "cards";
   const activity = new Map((metrics.data?.members ?? []).map((m) => [m.id, m]));
   const hasChair = voters.some((m) => m.role === "chair");
   return (
@@ -82,7 +85,84 @@ export function TeamTab({ board }: { board: GovBoard }) {
           )
         }
       >
-        {board.members.length ? (
+        {board.members.length && cards ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {board.members.map((m) => {
+              const a = activity.get(m.id);
+              return (
+                <li
+                  key={m.id}
+                  className={`flex gap-3 rounded-xl border border-border bg-card p-3 ${m.active ? "" : "text-muted-foreground"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                  >
+                    {initials(m.name)}
+                  </span>
+                  <div className="min-w-0 flex-1 space-y-1 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold [overflow-wrap:anywhere]">{m.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {ROLE_LABEL[m.role]}
+                          {m.title && ` · ${m.title}`}
+                        </p>
+                      </div>
+                      {board.access.manager && (
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label={`Edit ${m.name}`}
+                          onClick={() => setEdit(m)}
+                        >
+                          <Pencil className="size-4" aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                    <p className="flex flex-wrap gap-1">
+                      {m.is_manager && <Pill tone="info">Manager</Pill>}
+                      {m.user_id ? (
+                        <Pill tone="good" icon={Link2}>
+                          Account linked
+                        </Pill>
+                      ) : (
+                        <Pill>No account</Pill>
+                      )}
+                      {!m.active && <Pill>Inactive</Pill>}
+                      {m.active && !inTerm(m) && <Pill tone="warn">Outside term</Pill>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Term:{" "}
+                      {m.term_start || m.term_end
+                        ? `${fmt(m.term_start)} – ${fmt(m.term_end)}`
+                        : "Open-ended"}
+                    </p>
+                    <dl className="grid grid-cols-3 gap-1 border-t border-border pt-2 text-xs">
+                      <div>
+                        <dt className="text-muted-foreground">Attendance</dt>
+                        <dd className="m-0 font-medium tabular-nums">
+                          {a?.meetings ? `${a.present}/${a.meetings}` : "—"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Votes</dt>
+                        <dd className="m-0 font-medium tabular-nums">{a?.votes ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground">Open actions</dt>
+                        <dd className="m-0 font-medium tabular-nums">
+                          {a?.open_actions ?? 0}
+                          {a?.overdue_actions ? ` (${a.overdue_actions} overdue)` : ""}
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : board.members.length ? (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">

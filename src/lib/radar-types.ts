@@ -34,6 +34,8 @@ export interface RadarSettings {
   techPageLayout?: import("@/lib/page-layouts").TechPageLayout | undefined;
   /** Requests page arrangement (Settings › Appearance); presentation only. */
   requestsLayout?: import("@/lib/requests-layout").RequestsLayout | undefined;
+  /** GovCom part views (Settings › Appearance); presentation only. */
+  govcomParts?: import("@/lib/govcom-parts").GovcomParts | undefined;
   /** GovCom overview layout (Settings › Appearance); presentation only. */
   govcomLayout?: import("@/lib/page-layouts").GovcomLayout | undefined;
   /** Shared Settings-only visual style; never a personal browser override. */

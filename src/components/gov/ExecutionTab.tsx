@@ -1,3 +1,5 @@
+import { ExecutionTimeline } from "./PartViews";
+import { useGovcomParts } from "./use-govcom-parts";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ export function ExecutionTab({ board }: { board: GovBoard }) {
   const [filter, setFilter] = useState<"open" | "late" | "done" | "all">("open");
   const [owner, setOwner] = useState("");
   const [adding, setAdding] = useState(false);
+  const parts = useGovcomParts();
   const live = board.actions.filter((a) => a.status !== "cancelled");
   const late = live.filter((a) => actionState(a, today) === "late");
   const done = live.filter((a) => a.status === "done");
@@ -74,6 +77,11 @@ export function ExecutionTab({ board }: { board: GovBoard }) {
           value={new Set(live.map((a) => a.owner_member).filter(Boolean)).size}
         />
       </div>
+      {parts.execution === "timeline" && list.length > 0 && (
+        <Card title="Timeline">
+          <ExecutionTimeline actions={list} today={today} ownerName={names.member} />
+        </Card>
+      )}
       <Card
         title="Actions"
         action={

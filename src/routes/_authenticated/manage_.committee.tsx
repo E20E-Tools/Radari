@@ -13,6 +13,12 @@ const search = z.object({
   meeting: z.string().uuid().optional().catch(undefined),
   /** Layout preview from Settings › Appearance › Page layouts (this tab only). */
   layout: z.enum(GOVCOM_LAYOUTS).optional().catch(undefined),
+  /** Part view preview from Settings › Appearance ("team:cards"); validated again when read. */
+  view: z
+    .string()
+    .regex(/^[a-zA-Z]{2,20}:[a-z]{2,20}$/)
+    .optional()
+    .catch(undefined),
 });
 
 // Open to admins, committee managers and members; every server and database call re-checks access.

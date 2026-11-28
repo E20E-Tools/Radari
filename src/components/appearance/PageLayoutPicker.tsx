@@ -17,6 +17,14 @@ import {
   type RequestsLayout,
   type WizardSteps,
 } from "@/lib/requests-layout";
+import {
+  ATTENDANCE_INFO,
+  EXECUTION_INFO,
+  MEETING_STEP_INFO,
+  TARGET_INFO,
+  TEAM_INFO,
+  type GovcomParts,
+} from "@/lib/govcom-parts";
 import type { SiteLookApi } from "./use-site-look";
 
 const dark = "bg-[oklch(0.25_0.04_160)]";
@@ -363,6 +371,140 @@ function RequestsLayoutPicker({ site }: { site: SiteLookApi }) {
   );
 }
 
+/** One generic mock for GovCom parts: the chosen idea in a few shapes. */
+function PartMock({ id }: { id: string }) {
+  return (
+    <div
+      className="flex h-24 items-center justify-center gap-1.5 bg-muted/40 p-3"
+      aria-hidden="true"
+    >
+      {id === "track" ? (
+        <div className="relative h-1 w-full rounded-full bg-muted-foreground/30">
+          <div className="h-full w-1/2 rounded-full bg-primary" />
+          {[0, 25, 50, 75, 100].map((l) => (
+            <span
+              key={l}
+              className={`absolute -top-1.5 size-4 -translate-x-1/2 rounded-full border-2 bg-card ${l <= 50 ? "border-primary" : "border-border"}`}
+              style={{ left: `${l}%` }}
+            />
+          ))}
+        </div>
+      ) : id === "faces" || id === "cards" ? (
+        [0, 1, 2, 3].map((i) => (
+          <div
+            key={i}
+            className={`grid size-8 place-items-center rounded-full border-2 ${i < 2 ? "border-success" : "border-border"} bg-card`}
+          >
+            <div className="h-1.5 w-3 rounded-sm bg-foreground/50" />
+          </div>
+        ))
+      ) : id === "timeline" ? (
+        <div className="w-full space-y-1.5">
+          {[
+            [0, 50],
+            [25, 60],
+            [40, 45],
+          ].map(([l, w], i) => (
+            <div key={i} className="relative h-3 rounded-sm bg-muted">
+              <div
+                className="absolute inset-y-0 rounded-sm bg-primary/40"
+                style={{ left: `${l}%`, width: `${w}%` }}
+              />
+            </div>
+          ))}
+        </div>
+      ) : id === "rings" ? (
+        [70, 40, 100].map((v) => (
+          <div
+            key={v}
+            className="size-10 rounded-full border-4 border-primary/60"
+            style={{ borderRightColor: v < 100 ? "var(--muted)" : undefined }}
+          />
+        ))
+      ) : (
+        <div className="w-full space-y-1.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className={`h-3 ${box}`} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Settings › Appearance › Page layouts › GovCom parts: one choice per tab, previewable. */
+function GovcomPartsPicker({ site }: { site: SiteLookApi }) {
+  const value = site.draft.govcomParts;
+  const set = (patch: Partial<GovcomParts>) => site.set("govcomParts", { ...value, ...patch });
+  const preview = (tab: string, part: keyof GovcomParts, id: string) =>
+    `/manage/committee?tab=${tab}&view=${part}:${id}`;
+  return (
+    <div className="space-y-4 rounded-xl border border-border p-4">
+      <div>
+        <h3 className="text-sm font-semibold">GovCom parts</h3>
+        <p className="text-xs text-muted-foreground">
+          Choose how each committee screen shows its records. Votes, attendance and decisions are
+          still made with the same controls and checks.
+        </p>
+      </div>
+      <Cards
+        legend="Meeting steps"
+        info={MEETING_STEP_INFO}
+        value={value.meetingSteps}
+        onChange={(v) => set({ meetingSteps: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("meetings", "meetingSteps", id)}
+      />
+      <Cards
+        legend="Meeting attendance"
+        info={ATTENDANCE_INFO}
+        value={value.attendance}
+        onChange={(v) => set({ attendance: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("meetings", "attendance", id)}
+      />
+      <Cards
+        legend="Team"
+        info={TEAM_INFO}
+        value={value.team}
+        onChange={(v) => set({ team: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("team", "team", id)}
+      />
+      <Cards
+        legend="Execution"
+        info={EXECUTION_INFO}
+        value={value.execution}
+        onChange={(v) => set({ execution: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("execution", "execution", id)}
+      />
+      <Cards
+        legend="Targets"
+        info={TARGET_INFO}
+        value={value.targets}
+        onChange={(v) => set({ targets: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("targets", "targets", id)}
+      />
+      <label className="flex min-h-11 items-start gap-3 rounded-lg border border-border p-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
+          checked={value.decisionQuarters}
+          onChange={(e) => set({ decisionQuarters: e.target.checked })}
+        />
+        <span>
+          <span className="font-medium">Decisions by quarter</span>
+          <span className="block text-xs text-muted-foreground">
+            Columns of the last four quarters&apos; decisions above the decision record.
+          </span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
 /** Settings › Appearance › Page layouts: technology page and GovCom (site-wide, saved with Save). */
 export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
   const firstItem = useRadarStore().items[0]?.id;
@@ -386,6 +528,7 @@ export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
         Mock={GovMock}
         previewHref={(id) => `/manage/committee?layout=${id}`}
       />
+      <GovcomPartsPicker site={site} />
       <RequestsLayoutPicker site={site} />
       <p className="text-xs text-muted-foreground">
         Layouts change only how pages are arranged. Content, actions and permissions stay the same.
