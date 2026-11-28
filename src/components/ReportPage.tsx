@@ -1,3 +1,4 @@
+import { useReportViewPreview } from "@/components/use-reports-views";
 import { useI18n } from "@/lib/i18n";
 import { ExitPlansSection } from "@/components/ExitPlansSection";
 import { DecisionTimeSection } from "@/components/report/DecisionTimeSection";
@@ -72,7 +73,15 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
   const needsActivity = parts.includes("activity");
   const aiReports = features.allowed("ai_report_builder");
   // Archy hands a built report to this screen; open the Ask AI tab so it is shown at once.
-  const [tab, setTab] = useState("ready");
+  // A Settings › Appearance preview opens the tab that shows the chosen view.
+  const previewPart = useReportViewPreview()?.[0];
+  const [tab, setTab] = useState(
+    previewPart === "figures" || previewPart === "daily"
+      ? "visitors"
+      : previewPart === "mix" || previewPart === "quarterCompare"
+        ? "analytics"
+        : "ready",
+  );
   useEffect(() => {
     const uid = user?.id;
     if (!aiReports || !uid) return;

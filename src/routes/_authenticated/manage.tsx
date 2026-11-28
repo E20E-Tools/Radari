@@ -8,7 +8,7 @@ import { MfaVerifiedContext } from "@/lib/mfa-verified";
 import { useAuth } from "@/lib/auth";
 import { useRadarStore } from "@/lib/radar-store";
 
-type ManageSearch = { section?: string; tab?: string; ind?: string; add?: string };
+type ManageSearch = { section?: string; tab?: string; ind?: string; add?: string; rview?: string };
 const str = (v: unknown) => (typeof v === "string" && v.length <= 60 ? v : undefined);
 
 export const Route = createFileRoute("/_authenticated/manage")({
@@ -24,6 +24,12 @@ export const Route = createFileRoute("/_authenticated/manage")({
     // Prefilled name for "Add technology" from the unmet-search report (text only, capped).
     const add = typeof s["add"] === "string" ? s["add"].trim().slice(0, 120) : "";
     if (add) out.add = add;
+    // Report view preview from Settings › Appearance (`?rview=daily:heatmap`); validated again when read.
+    const view =
+      typeof s["rview"] === "string" && /^[a-zA-Z]{2,20}:[a-z]{2,20}$/.test(s["rview"])
+        ? s["rview"]
+        : "";
+    if (view) out.rview = view;
     return out;
   },
   head: () => ({

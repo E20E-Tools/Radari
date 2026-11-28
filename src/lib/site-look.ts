@@ -10,6 +10,7 @@ import {
   type RequestsLayout,
 } from "./requests-layout";
 import { DEFAULT_GOVCOM_PARTS, parseGovcomParts, type GovcomParts } from "./govcom-parts";
+import { DEFAULT_REPORTS_VIEWS, parseReportsViews, type ReportsViews } from "./reports-views";
 import { FOOTER_DEFAULTS, safeFooterUrl } from "@/lib/footer-links";
 import { aboutInfo, validateAbout, withAbout, type AboutInfo } from "@/lib/about-app";
 import { withAppearance, withRadarLook } from "@/lib/radar-settings-patch";
@@ -118,6 +119,7 @@ export interface SiteLook {
   govcomLayout: GovcomLayout;
   requestsLayout: RequestsLayout;
   govcomParts: GovcomParts;
+  reportsViews: ReportsViews;
   indicators: IndicatorSettings;
 }
 
@@ -152,6 +154,7 @@ export function siteLookFrom(s: RadarSettings): SiteLook {
     govcomLayout: parseGovcomLayout(s.govcomLayout),
     requestsLayout: parseRequestsLayout(s.requestsLayout),
     govcomParts: parseGovcomParts(s.govcomParts),
+    reportsViews: parseReportsViews(s.reportsViews),
     indicators: parseIndicatorSettings(s.radarIndicators),
   };
 }
@@ -203,6 +206,7 @@ export function applySiteLook(settings: RadarSettings, look: SiteLook): RadarSet
     govcomLayout: l.govcomLayout,
     requestsLayout: parseRequestsLayout(l.requestsLayout),
     govcomParts: parseGovcomParts(l.govcomParts),
+    reportsViews: parseReportsViews(l.reportsViews),
   };
   return withRadarLook(
     withAppearance(withAbout(base, l.about), { colorTheme: l.colorTheme, fontTheme: l.fontTheme }),
@@ -226,6 +230,7 @@ export function withDefaultSiteStyle(l: SiteLook): SiteLook {
     govcomLayout: "classic",
     requestsLayout: { ...DEFAULT_REQUESTS_LAYOUT },
     govcomParts: { ...DEFAULT_GOVCOM_PARTS },
+    reportsViews: { ...DEFAULT_REPORTS_VIEWS },
     indicators: { ...DEFAULT_INDICATORS },
   };
 }

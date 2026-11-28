@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — Reports view options (Settings › Appearance)
+
+- Admins choose how report figures and charts are drawn in Settings › Appearance › Page layouts › Reports. Preview links (`/manage?section=reports&rview=part:value`, not saved) open the matching tab. The default is today's reports. Stored as `settings.reportsViews` (`lib/reports-views.ts`, safe defaults); only signed-in admins open reports, so there is no projection change.
+- Visitor figures: number cards or cards with a trend line. Daily activity: bars or a calendar heatmap with a legend. Technologies per quadrant: stacked bars or a waffle (one square per technology). Optional paired bars of ring moves this quarter against last quarter.
+- Presentation only: the same data, filters, permissions and exports. Patterns come from MIT 21st.dev components (Stat Card, Activity/Heat Calendar, Waffle Unit Chart, Paired Bars), rebuilt on app tokens with text alternatives and no motion. Left out: a date-range calendar (Visitors already has 7/30/90/custom), components without a stated licence, and a PDF viewer (heavy dependency; exports download directly).
+
 ## 2026-11-28 — GovCom part views (Settings › Appearance)
 
 - Admins choose how each committee screen shows its records in Settings › Appearance › Page layouts › GovCom parts. Every choice has a Preview link (`/manage/committee?tab=…&view=part:value`, not saved). The default is today's GovCom. Stored as `settings.govcomParts` (`lib/govcom-parts.ts`, safe defaults); signed-in committee users read full settings, so there is no projection change.

@@ -1,3 +1,10 @@
+import {
+  DailyHeatmap,
+  QuadrantWaffle,
+  QuarterPairedBars,
+  Sparkline,
+} from "@/components/ReportViews";
+import { useReportsViews } from "@/components/use-reports-views";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { downloadFullCsv } from "@/lib/reports.functions";
@@ -53,6 +60,8 @@ export function ReportsSection({
   const items = reportItems ?? storeItems;
   const catLabel = useCategoryLabel();
   const { t, tx, tl } = useI18n();
+  const views = useReportsViews();
+  const quadrantNames = categories.map((c) => ({ id: c.id, name: tl(catLabel(c.id)) }));
 
   const dates = useMemo(
     () => [...new Set(items.flatMap((i) => i.history.map((h) => h.date)))].sort(),
@@ -103,40 +112,63 @@ export function ReportsSection({
       <h3 className="mt-4 text-sm font-semibold text-muted-foreground">
         {tx("Technologies per quadrant")}
       </h3>
-      <div className="mt-2 space-y-2">
-        {categories.map((c) => {
-          const inQ = items.filter((i) => i.quadrant === c.id);
-          return (
-            <div key={c.id} className="flex items-center gap-3 text-sm">
-              <span className="w-48 shrink-0 truncate text-foreground">{tl(catLabel(c.id))}</span>
-              <div
-                className="flex h-4 flex-1 overflow-hidden rounded bg-muted"
-                style={{ maxWidth: `${(inQ.length / max) * 100}%` }}
-              >
-                {RINGS.map((r) => {
-                  const n = inQ.filter((i) => i.ring === r).length;
-                  return n ? (
-                    <div
-                      key={r}
-                      title={`${t(`ring.${r}` as never)}: ${n}`}
-                      style={{ flex: n, backgroundColor: RING_COLOR_VAR[r] }}
-                    />
-                  ) : null;
-                })}
-              </div>
-              <span className="w-8 text-end font-semibold text-foreground">{inQ.length}</span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
-        {RINGS.map((r) => (
-          <span key={r} className="inline-flex items-center gap-1">
-            <span className="size-2 rounded-full" style={{ backgroundColor: RING_COLOR_VAR[r] }} />{" "}
-            {t(`ring.${r}` as never)}
-          </span>
-        ))}
-      </div>
+      {views.mix === "waffle" ? (
+        <QuadrantWaffle
+          items={items}
+          quadrants={quadrantNames}
+          label={tx("Technologies per quadrant")}
+        />
+      ) : (
+        <>
+          <div className="mt-2 space-y-2">
+            {categories.map((c) => {
+              const inQ = items.filter((i) => i.quadrant === c.id);
+              return (
+                <div key={c.id} className="flex items-center gap-3 text-sm">
+                  <span className="w-48 shrink-0 truncate text-foreground">
+                    {tl(catLabel(c.id))}
+                  </span>
+                  <div
+                    className="flex h-4 flex-1 overflow-hidden rounded bg-muted"
+                    style={{ maxWidth: `${(inQ.length / max) * 100}%` }}
+                  >
+                    {RINGS.map((r) => {
+                      const n = inQ.filter((i) => i.ring === r).length;
+                      return n ? (
+                        <div
+                          key={r}
+                          title={`${t(`ring.${r}` as never)}: ${n}`}
+                          style={{ flex: n, backgroundColor: RING_COLOR_VAR[r] }}
+                        />
+                      ) : null;
+                    })}
+                  </div>
+                  <span className="w-8 text-end font-semibold text-foreground">{inQ.length}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
+            {RINGS.map((r) => (
+              <span key={r} className="inline-flex items-center gap-1">
+                <span
+                  className="size-2 rounded-full"
+                  style={{ backgroundColor: RING_COLOR_VAR[r] }}
+                />{" "}
+                {t(`ring.${r}` as never)}
+              </span>
+            ))}
+          </div>
+        </>
+      )}
+      {views.quarterCompare && (
+        <>
+          <h3 className="mt-6 text-sm font-semibold text-muted-foreground">
+            {tx("Ring moves: this quarter and last quarter")}
+          </h3>
+          <QuarterPairedBars items={items} quadrants={quadrantNames} />
+        </>
+      )}
 
       <h3 className="mt-6 text-sm font-semibold text-muted-foreground">
         {tx("Changes over time (by quadrant)")}
@@ -320,6 +352,15 @@ export function VisitorsSection() {
   };
 
   const card = "rounded-lg border border-border bg-background p-3";
+  const views = useReportsViews();
+  // Daily series behind the three figures that have one (for "Cards with trend").
+  const trend: Record<string, number[]> = m
+    ? {
+        "Radar opens (page views)": m.series.map((s) => s.views),
+        "Technology page views": m.series.map((s) => s.tech_views),
+        Searches: m.series.map((s) => s.searches),
+      }
+    : {};
   const cards: [string, number | string, string][] = m
     ? [
         ["Radar opens (page views)", m.hourly.views, "once per visitor per 30 min"],
@@ -414,10 +455,18 @@ export function VisitorsSection() {
             <div className="text-2xl font-semibold text-foreground">{n}</div>
             <div className="text-xs text-muted-foreground">{label}</div>
             {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+            {views.figures === "trend" && trend[label] && <Sparkline values={trend[label]} />}
           </div>
         ))}
       </div>
-      {m && <Bars series={m.series} />}
+      {m &&
+        (views.daily === "heatmap" ? (
+          <DailyHeatmap
+            days={m.series.map((s) => ({ day: s.day, total: s.views + s.searches + s.tech_views }))}
+          />
+        ) : (
+          <Bars series={m.series} />
+        ))}
 
       <h3 className="mt-5 text-sm font-semibold text-muted-foreground">{tx("Technology trend")}</h3>
       <select

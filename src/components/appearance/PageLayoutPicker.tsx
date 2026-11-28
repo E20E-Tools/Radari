@@ -25,6 +25,7 @@ import {
   TEAM_INFO,
   type GovcomParts,
 } from "@/lib/govcom-parts";
+import { DAILY_INFO, FIGURE_INFO, MIX_INFO, type ReportsViews } from "@/lib/reports-views";
 import type { SiteLookApi } from "./use-site-look";
 
 const dark = "bg-[oklch(0.25_0.04_160)]";
@@ -432,6 +433,117 @@ function PartMock({ id }: { id: string }) {
   );
 }
 
+/** Small drawings for the reports choices (tokens only). */
+function ReportMock({ id }: { id: string }) {
+  return (
+    <div className="flex h-24 items-end justify-center gap-1 bg-muted/40 p-3" aria-hidden="true">
+      {id === "heatmap" ? (
+        <div className="grid grid-flow-col grid-rows-4 gap-0.5">
+          {Array.from({ length: 36 }, (_, i) => (
+            <span
+              key={i}
+              className={`size-2.5 rounded-[2px] ${["bg-muted", "bg-primary/25", "bg-primary/50", "bg-primary"][(i * 7) % 4]}`}
+            />
+          ))}
+        </div>
+      ) : id === "waffle" ? (
+        <div className="grid grid-cols-8 gap-0.5">
+          {Array.from({ length: 24 }, (_, i) => (
+            <span
+              key={i}
+              className="size-3 rounded-[2px]"
+              style={{
+                backgroundColor: [
+                  "var(--ring-adopt)",
+                  "var(--ring-trial)",
+                  "var(--ring-assess)",
+                  "var(--ring-hold)",
+                ][Math.floor(i / 6)],
+              }}
+            />
+          ))}
+        </div>
+      ) : id === "trend" || id === "cards" ? (
+        [0, 1, 2].map((i) => (
+          <div key={i} className={`flex h-16 w-16 flex-col justify-between p-1.5 ${box}`}>
+            <div className="h-3 w-8 rounded-sm bg-foreground/60" />
+            {id === "trend" && (
+              <svg viewBox="0 0 40 12" className="h-3 w-full text-primary">
+                <polyline
+                  points="0,10 10,6 20,8 30,2 40,4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            )}
+          </div>
+        ))
+      ) : (
+        [40, 70, 30, 90, 55, 65, 20].map((h, i) => (
+          <div key={i} className="w-3 rounded-t-sm bg-primary/60" style={{ height: `${h}%` }} />
+        ))
+      )}
+    </div>
+  );
+}
+
+/** Settings › Appearance › Page layouts › Reports: figures and charts, previewable. */
+function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
+  const value = site.draft.reportsViews;
+  const set = (patch: Partial<ReportsViews>) => site.set("reportsViews", { ...value, ...patch });
+  const preview = (part: keyof ReportsViews, id: string) =>
+    `/manage?section=reports&rview=${part}:${id}`;
+  return (
+    <div className="space-y-4 rounded-xl border border-border p-4">
+      <div>
+        <h3 className="text-sm font-semibold">Reports</h3>
+        <p className="text-xs text-muted-foreground">
+          Choose how figures and charts are drawn. Report data, filters and exports stay the same.
+        </p>
+      </div>
+      <Cards
+        legend="Visitor figures"
+        info={FIGURE_INFO}
+        value={value.figures}
+        onChange={(v) => set({ figures: v })}
+        Mock={ReportMock}
+        previewHref={(id) => preview("figures", id)}
+      />
+      <Cards
+        legend="Daily activity"
+        info={DAILY_INFO}
+        value={value.daily}
+        onChange={(v) => set({ daily: v })}
+        Mock={ReportMock}
+        previewHref={(id) => preview("daily", id)}
+      />
+      <Cards
+        legend="Technologies per quadrant"
+        info={MIX_INFO}
+        value={value.mix}
+        onChange={(v) => set({ mix: v })}
+        Mock={ReportMock}
+        previewHref={(id) => preview("mix", id)}
+      />
+      <label className="flex min-h-11 items-start gap-3 rounded-lg border border-border p-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
+          checked={value.quarterCompare}
+          onChange={(e) => set({ quarterCompare: e.target.checked })}
+        />
+        <span>
+          <span className="font-medium">Compare quarters</span>
+          <span className="block text-xs text-muted-foreground">
+            Paired bars of ring moves this quarter and last quarter, per quadrant (Radar analysis).
+          </span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
 /** Settings › Appearance › Page layouts › GovCom parts: one choice per tab, previewable. */
 function GovcomPartsPicker({ site }: { site: SiteLookApi }) {
   const value = site.draft.govcomParts;
@@ -529,6 +641,7 @@ export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
         previewHref={(id) => `/manage/committee?layout=${id}`}
       />
       <GovcomPartsPicker site={site} />
+      <ReportsViewsPicker site={site} />
       <RequestsLayoutPicker site={site} />
       <p className="text-xs text-muted-foreground">
         Layouts change only how pages are arranged. Content, actions and permissions stay the same.
