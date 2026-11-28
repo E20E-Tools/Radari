@@ -45,18 +45,33 @@ PAGES = [
 ]
 
 # Every alternative layout of the technology page and GovCom (Settings › Appearance › Page layouts).
+QA_MEETING = "0a7e0000-0000-4000-8000-000000000a01"
+
 LAYOUTS = [
     ("techPageLayout", "brief", "/tech/qa-argo"),
     ("techPageLayout", "dossier", "/tech/qa-argo"),
     ("techPageLayout", "board", "/tech/qa-argo"),
     ("govcomLayout", "mission", "/manage/committee"),
     ("govcomLayout", "boardroom", "/manage/committee"),
+    # Requests page, GovCom parts and reports views (objects; the last one set stays in force).
+    ("requestsLayout", {"queue": "inbox"}, "/requests?tab=review"),
+    ("requestsLayout", {"queue": "board", "filters": "menu", "activity": "tabs"}, "/requests?tab=review"),
+    ("requestsLayout", {"wizardSteps": "described"}, "/requests?tab=new"),
+    ("govcomParts", {"team": "cards"}, "/manage/committee?tab=team"),
+    ("govcomParts", {"targets": "rings"}, "/manage/committee?tab=targets"),
+    ("govcomParts", {"execution": "timeline", "decisionQuarters": True}, "/manage/committee?tab=execution"),
+    ("govcomParts", {"meetingSteps": "track", "attendance": "faces", "minutes": "formatted"},
+     f"/manage/committee?tab=meetings&meeting={QA_MEETING}"),
+    ("reportsViews", {"mix": "waffle", "quarterCompare": True}, "/manage?section=reports&rview=mix:waffle"),
+    ("reportsViews", {"figures": "trend", "daily": "heatmap"}, "/manage?section=reports&rview=daily:heatmap"),
 ]
 
 
 def set_layout(key, value):
+    # Fixed test values only (no user input). Objects are stored as JSON, strings as strings.
+    val = f"'{json.dumps(value)}'::jsonb" if isinstance(value, dict) else f"to_jsonb('{value}'::text)"
     sql("update public.radar_config set value = value || "
-        f"jsonb_build_object('{key}', '{value}') where key = 'settings'")
+        f"jsonb_build_object('{key}', {val}) where key = 'settings'")
 
 
 CHECK = """async () => {
@@ -96,6 +111,23 @@ def seed():
                 "description": f"{name} is used for UI quality checks.", "tags": ["qa"]}
         sql("insert into public.radar_items(id, data) values ("
             f"'{item_id}', '{json.dumps(data)}'::jsonb) on conflict (id) do update set data = excluded.data")
+    # Rows the layout options draw: a waiting request, committee members, a target and a meeting.
+    viewer = USERS["viewer"].id
+    sql("SET session_replication_role = replica; "
+        "insert into public.technology_requests(id, user_id, kind, payload) values "
+        f"('0a7e0000-0000-4000-8000-00000000a001', '{viewer}', 'add', "
+        "'{\"name\":\"QA Kafka\",\"requesterName\":\"QA Viewer\",\"reason\":\"UI quality\"}'::jsonb) "
+        "on conflict (id) do nothing; "
+        "insert into public.gov_members(id, name, role) values "
+        "('0a7e0000-0000-4000-8000-00000000b001', 'QA Chair', 'chair'), "
+        "('0a7e0000-0000-4000-8000-00000000b002', 'QA Member', 'member') on conflict (id) do nothing; "
+        "insert into public.gov_targets(id, period, title, metric, target, manual_value) values "
+        "('0a7e0000-0000-4000-8000-00000000c001', "
+        "extract(year from now())::int || '-Q' || extract(quarter from now())::int, "
+        "'QA decide quickly', 'manual', 100, 60) on conflict (id) do nothing; "
+        "insert into public.gov_meetings(id, title, scheduled_at, stage) values "
+        f"('{QA_MEETING}', 'QA board', now(), 'minutes') on conflict (id) do nothing; "
+        "SET session_replication_role = origin;")
 
 
 async def main():
