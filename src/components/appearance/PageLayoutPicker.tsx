@@ -21,6 +21,7 @@ import {
   ATTENDANCE_INFO,
   EXECUTION_INFO,
   MEETING_STEP_INFO,
+  MINUTES_INFO,
   TARGET_INFO,
   TEAM_INFO,
   type GovcomParts,
@@ -598,6 +599,14 @@ function GovcomPartsPicker({ site }: { site: SiteLookApi }) {
         onChange={(v) => set({ targets: v })}
         Mock={PartMock}
         previewHref={(id) => preview("targets", "targets", id)}
+      />
+      <Cards
+        legend="Meeting minutes"
+        info={MINUTES_INFO}
+        value={value.minutes}
+        onChange={(v) => set({ minutes: v })}
+        Mock={PartMock}
+        previewHref={(id) => preview("meetings", "minutes", id)}
       />
       <label className="flex min-h-11 items-start gap-3 rounded-lg border border-border p-3 text-sm">
         <input

@@ -1,7 +1,20 @@
 import { AttendanceFaces, MeetingTrack } from "./PartViews";
 import { useGovcomParts } from "./use-govcom-parts";
 import { CommitteeCalendar } from "./CommitteeCalendar";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { applyFormat, type MinutesFormat } from "@/lib/minutes-format";
+
+const MinutesMarkdown = lazy(() => import("./MinutesMarkdown"));
+
+const FORMAT_BUTTONS: { kind: MinutesFormat; label: string; text: string }[] = [
+  { kind: "heading", label: "Heading", text: "H" },
+  { kind: "bold", label: "Bold", text: "B" },
+  { kind: "italic", label: "Italic", text: "I" },
+  { kind: "bullets", label: "Bulleted list", text: "• List" },
+  { kind: "numbers", label: "Numbered list", text: "1. List" },
+  { kind: "quote", label: "Quote", text: "“ Quote" },
+  { kind: "link", label: "Link", text: "Link" },
+];
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -688,6 +701,27 @@ function MinutesPanel({
   const { run, busy } = useGovMutate();
   const [body, setBody] = useState(minutes?.body ?? "");
   const [drafting, setDrafting] = useState(false);
+  const formatted = useGovcomParts().minutes === "formatted";
+  const [previewing, setPreviewing] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const format = (kind: MinutesFormat) => {
+    const el = area.current;
+    if (!el) return;
+    const next = applyFormat(body, el.selectionStart, el.selectionEnd, kind);
+    setBody(next.text);
+    requestAnimationFrame(() => {
+      el.focus();
+      el.setSelectionRange(next.start, next.end);
+    });
+  };
+  const shown = (text: string) =>
+    formatted ? (
+      <Suspense fallback={<p className="whitespace-pre-wrap text-sm">{text}</p>}>
+        <MinutesMarkdown text={text} />
+      </Suspense>
+    ) : (
+      <p className="whitespace-pre-wrap text-sm">{text}</p>
+    );
   useEffect(() => setBody(minutes?.body ?? ""), [minutes?.body]);
   const locked = minutes?.status === "approved" || meeting.stage === "closed";
   const canWrite = board.access.canRun && !locked;
@@ -729,14 +763,65 @@ function MinutesPanel({
     >
       {canWrite ? (
         <>
-          <textarea
-            aria-label="Minutes"
-            className={fieldClass}
-            rows={12}
-            maxLength={50000}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+          {formatted && (
+            <div className="mb-2 flex flex-wrap items-center gap-1 print:hidden">
+              <div role="toolbar" aria-label="Format minutes" className="flex flex-wrap gap-1">
+                {FORMAT_BUTTONS.map((b) => (
+                  <Button
+                    key={b.kind}
+                    size="sm"
+                    variant="outline"
+                    type="button"
+                    aria-label={b.label}
+                    title={b.label}
+                    disabled={previewing}
+                    onClick={() => format(b.kind)}
+                  >
+                    <span aria-hidden="true">{b.text}</span>
+                  </Button>
+                ))}
+              </div>
+              <div role="group" aria-label="Minutes view" className="ms-auto flex gap-1">
+                <Button
+                  size="sm"
+                  variant={previewing ? "outline" : "default"}
+                  type="button"
+                  aria-pressed={!previewing}
+                  onClick={() => setPreviewing(false)}
+                >
+                  Write
+                </Button>
+                <Button
+                  size="sm"
+                  variant={previewing ? "default" : "outline"}
+                  type="button"
+                  aria-pressed={previewing}
+                  onClick={() => setPreviewing(true)}
+                >
+                  Preview
+                </Button>
+              </div>
+            </div>
+          )}
+          {formatted && previewing ? (
+            <div className="min-h-48 rounded-md border border-border p-3">
+              {body.trim() ? (
+                shown(body)
+              ) : (
+                <p className="text-sm text-muted-foreground">Nothing to preview yet.</p>
+              )}
+            </div>
+          ) : (
+            <textarea
+              ref={area}
+              aria-label="Minutes"
+              className={fieldClass}
+              rows={12}
+              maxLength={50000}
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+            />
+          )}
           <p className="mt-1 text-xs text-muted-foreground">
             AI drafts use only the agenda, attendance and recorded decisions. Check before saving.
           </p>
@@ -777,7 +862,7 @@ function MinutesPanel({
           </div>
         </>
       ) : body ? (
-        <p className="whitespace-pre-wrap text-sm">{body}</p>
+        shown(body)
       ) : (
         <p className="text-sm text-muted-foreground">No minutes yet.</p>
       )}

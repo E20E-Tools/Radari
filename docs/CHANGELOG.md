@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 — Formatted committee minutes (GovCom option)
+
+- New GovCom parts choice, Meeting minutes: Plain text (today) or Formatted. Formatted adds a toolbar (heading, bold, italic, bulleted and numbered lists, quote, link) and a Write/Preview switch, and shows the minutes formatted.
+- Minutes stay text in the same field (a small markdown subset), so plain minutes, AI drafts, vote-result inserts, approval and exports are unchanged; there is no DB change and no stored HTML. Rendering is lazy (`gov/MinutesMarkdown.tsx`) with a fixed element list, single line breaks kept, and https/mailto links only (`lib/minutes-format.ts`, tested). This replaces the rich-text editor idea, which needed a new dependency and HTML sanitising.
+
 ## 2026-11-28 — Layout option render tests, test flakes, Settings search
 
 - `layout-views-render.test.tsx` server-renders every new Appearance option (requests inbox/board/filter menu, GovCom track/faces/timeline/rings/quarters, reports heatmap/waffle/paired bars/sparkline) and checks names, roles and text alternatives. The CI browser suites cover the default views.

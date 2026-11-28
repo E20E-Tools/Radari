@@ -21,6 +21,7 @@ test("missing or invalid values fall back to today's views; valid ones are kept"
       team: "cards",
       execution: "timeline",
       targets: "rings",
+      minutes: "formatted",
       decisionQuarters: true,
     }),
   ).toEqual({
@@ -29,6 +30,7 @@ test("missing or invalid values fall back to today's views; valid ones are kept"
     team: "cards",
     execution: "timeline",
     targets: "rings",
+    minutes: "formatted",
     decisionQuarters: true,
   });
 });

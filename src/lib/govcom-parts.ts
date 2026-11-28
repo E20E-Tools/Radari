@@ -11,6 +11,7 @@ export const ATTENDANCE_VIEWS = ["list", "faces"] as const;
 export const TEAM_VIEWS = ["table", "cards"] as const;
 export const EXECUTION_VIEWS = ["list", "timeline"] as const;
 export const TARGET_VIEWS = ["bars", "rings"] as const;
+export const MINUTES_VIEWS = ["plain", "formatted"] as const;
 
 export interface GovcomParts {
   meetingSteps: (typeof MEETING_STEP_VIEWS)[number];
@@ -18,6 +19,8 @@ export interface GovcomParts {
   team: (typeof TEAM_VIEWS)[number];
   execution: (typeof EXECUTION_VIEWS)[number];
   targets: (typeof TARGET_VIEWS)[number];
+  /** Minutes: plain text, or a formatting toolbar with preview (markdown subset, same field). */
+  minutes: (typeof MINUTES_VIEWS)[number];
   /** Decisions tab: a quarter-by-quarter summary above the decision record. */
   decisionQuarters: boolean;
 }
@@ -28,6 +31,7 @@ export const DEFAULT_GOVCOM_PARTS: GovcomParts = {
   team: "table",
   execution: "list",
   targets: "bars",
+  minutes: "plain",
   decisionQuarters: false,
 };
 
@@ -70,6 +74,15 @@ export const TARGET_INFO: Info<GovcomParts["targets"]> = [
   { id: "rings", name: "Progress rings", description: "A ring with the percentage per target." },
 ];
 
+export const MINUTES_INFO: Info<GovcomParts["minutes"]> = [
+  { id: "plain", name: "Plain text", description: "A text box; minutes show as written." },
+  {
+    id: "formatted",
+    name: "Formatted",
+    description: "Toolbar for headings, bold, lists and links, with a preview; shown formatted.",
+  },
+];
+
 const pick = <T extends string>(list: readonly T[], v: unknown, fallback: T): T =>
   typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : fallback;
 
@@ -83,6 +96,7 @@ export function parseGovcomParts(v: unknown): GovcomParts {
     team: pick(TEAM_VIEWS, o["team"], d.team),
     execution: pick(EXECUTION_VIEWS, o["execution"], d.execution),
     targets: pick(TARGET_VIEWS, o["targets"], d.targets),
+    minutes: pick(MINUTES_VIEWS, o["minutes"], d.minutes),
     decisionQuarters: o["decisionQuarters"] === true,
   };
 }
