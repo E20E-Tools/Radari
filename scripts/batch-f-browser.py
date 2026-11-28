@@ -85,7 +85,7 @@ async def main():
             await p.get_by_test_id('request-tracker').wait_for(timeout=60000)
             assert await p.locator('[data-testid="request-tracker"] li[aria-current="step"]').count() == 0
             await p.screenshot(path=str(OUT / f'tracker-applied-{lang}-{width}.png'))
-            await c.close()
+            await c.unroute_all(behavior='ignoreErrors'); await c.close()
             # Admin: Settings → Requests targets, landing overdue line, Integrations Teams setup.
             c, p = await page_for(browser, backend, 'admin', lang, width)
             await p.goto(APP + '/manage?section=requests-review', wait_until='domcontentloaded')
@@ -119,7 +119,7 @@ async def main():
             await expect(row.locator('[data-test-status="ok"]')).to_contain_text(t['passed'])
             await p.screenshot(path=str(OUT / f'teams-{lang}-{width}.png'))
             await no_overflow(p, f'integrations {lang} {width}')
-            await c.close()
+            await c.unroute_all(behavior='ignoreErrors'); await c.close()
         await browser.close()
       assert len(received) == 1, f'expected one stub delivery, got {len(received)}'
       card = received[0]['attachments'][0]['content']

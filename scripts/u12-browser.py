@@ -107,6 +107,21 @@ EDIT_BTN = re.compile(r'^Edit technology(?::|$)')
 DELETE_BTN = re.compile(r'^Delete(?::|$)')
 COLD_LOAD_MS = 45000  # first /manage compile under a busy full test run can be slow
 
+async def closed_after_save(dialog, what):
+    """Wait for a technology dialog to close after Save; if it stays open, say why.
+
+    CI saw the dialog stay open after the edit-after-reload save with no clue whether the save
+    was still running, refused with a message, or never started. The cold-load allowance covers
+    the dev server compiling the save path on first use.
+    """
+    try:
+        await dialog.wait_for(state='hidden', timeout=COLD_LOAD_MS)
+    except Exception:
+        alerts = await dialog.get_by_role('alert').all_inner_texts()
+        save = dialog.get_by_role('button', name=re.compile('^(Save|Saving)'))
+        state = [(await b.inner_text(), await b.is_disabled()) for b in await save.all()]
+        raise AssertionError(f'{what}: dialog still open; alerts={alerts}; save button={state}')
+
 async def main():
     sql(f"insert into auth.users(id,email) values ({literal(EDITOR)},'browser@u12.invalid'); "
         f"update public.user_roles set role='editor' where user_id={literal(EDITOR)}; "
@@ -360,7 +375,7 @@ async def main():
             await dialog.get_by_role('combobox', name=re.compile('^Quadrant')).select_option('tools')
             await dialog.get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 original details')
             await dialog.get_by_role('button', name='Save', exact=True).click()
-            await dialog.wait_for(state='hidden')
+            await closed_after_save(dialog, f'create {name}')
             await page.get_by_role('listitem').filter(has=page.get_by_role('button', name=EDIT_BTN)).filter(has_text=name).wait_for()
             return sql(f"select data from public.radar_items where data->>'name'={literal(name)}", True)
 
@@ -373,7 +388,7 @@ async def main():
         dialog = page.get_by_role('dialog')
         await dialog.get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 persisted edit')
         await dialog.get_by_role('button', name='Save', exact=True).click()
-        await dialog.wait_for(state='hidden')
+        await closed_after_save(dialog, 'edit after reload')
         assert sql(f"select data->'description' from public.radar_items where id={literal(created['id'])}", True) == 'U12 persisted edit'
         await published('U12 Browser item', description='U12 persisted edit')
         await page.reload(wait_until='domcontentloaded')

@@ -1,6 +1,8 @@
 import {
   cloneElement,
   isValidElement,
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useState,
@@ -8,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { Link } from "@tanstack/react-router";
-import ReactMarkdown from "react-markdown";
 import { useRadarStore } from "@/lib/radar-store";
 import { useI18n } from "@/lib/i18n";
 import { RINGS } from "@/lib/radar-types";
@@ -24,6 +25,8 @@ import { HomePreviewContext, useHomeLayout, blockStyle } from "./home-layout-con
 import { LoginFrame } from "@/components/LoginFrame";
 import { HomeFonts } from "./HomeFonts";
 import { MENU_PAGES } from "@/lib/nav-menu";
+
+const HomeRichText = lazy(() => import("./HomeRichText"));
 
 export function HomeLink({
   href,
@@ -57,23 +60,12 @@ export function CustomHomeBlock({ block, style }: { block: HomeBlock; style?: CS
   const title = p.title;
   const text = p.text;
   const label = p.label;
+  // Server-rendered text stays in place until the markdown chunk loads; on client-side
+  // navigation the plain text shows for that moment.
   const rich = (
-    <ReactMarkdown
-      allowedElements={["p", "strong", "em", "a", "br"]}
-      unwrapDisallowed
-      components={{
-        a: ({ href, children }) =>
-          href && (safeHomeHttps(href) || MENU_PAGES.some((page) => page.to === href)) ? (
-            <a href={href} rel="noopener noreferrer" className="underline">
-              {children}
-            </a>
-          ) : (
-            <span>{children}</span>
-          ),
-      }}
-    >
-      {text ?? ""}
-    </ReactMarkdown>
+    <Suspense fallback={<p className="whitespace-pre-line">{text ?? ""}</p>}>
+      <HomeRichText text={text ?? ""} />
+    </Suspense>
   );
   switch (block.type) {
     case "heading": {

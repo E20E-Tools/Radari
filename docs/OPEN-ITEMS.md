@@ -4,7 +4,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Release
 
-- **GitHub Actions is not running** — since at least 21 Nov 2026 every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
+- **GitHub Actions is not running** — refused from at least 21 Nov 2026, ran again 27–28 Nov after the owner fixed billing, and refused again from 28 Nov 06:35 UTC; every CI job is refused: "recent account payments have failed or your spending limit needs to be increased" (GitHub → Settings → Billing & plans, owner of e20etools). Until fixed, no CI check (including the new bundle budget and flow tests) runs on push; checks are run locally before each push.
 - **Publish the English-only release (B1–B4)** — owner decision. Publishing changes server-function IDs, so publish at a quiet time; open tabs now show a "new version" notice with Reload.
 
 ## Security and identity
@@ -28,7 +28,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## AI
 
-- **AI report and dashboard builder** — applied on hosted (0156), switched on (0157) and deployed (PRs #18–#20 merged), owner approved 2026-11-27. Remaining: run the Linux browser acceptance (`ai-view-builder-browser.db.test.ts`). [Details](archive/ai-view-builder.md)
+- **AI report and dashboard builder** — applied on hosted (0156), switched on (0157) and deployed (PRs #18–#20 merged), owner approved 2026-11-27. Its Linux browser acceptance passes on CI since #29 (2026-11-28); nothing remains. [Details](archive/ai-view-builder.md)
 - **AI architecture assistants** — applied (`0154`) and all six on (2026-11-26); they use the existing AI budget and daily limit.
 - **Weekly AI trends schedule** — approved and switched on (service and weekly admission) on 2026-11-23. Add `CRON_SECRET` in Vercel (Production) and redeploy; the Monday 05:17 UTC Vercel Cron (and the five other job crons wired 2026-11-26) is added only when that secret exists. Then check the first report on /trends. [Activation](AI-TRENDS-ACTIVATION.md)
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-28 — Markdown loads only with home text blocks; CI test clean-up
+
+- The markdown stack (react-markdown, micromark, unified) was in every page's start-up code because the home text block imported it. It is now `src/components/home/HomeRichText.tsx`, loaded lazily inside a Suspense boundary: the server waits for it, so the first HTML still holds the formatted text (`home-rich-text.test.tsx`). `start-vendor` 177 → 142 KB gzip; budget passing.
+- `permissions-3` (failing on every branch run, passing on `main`): `batch-f-browser.py` now drops in-flight routes before closing each context (same "Request context disposed" pattern fixed in the builder check), and U12 reports why the technology dialog stays open after Save (alert text, Save button state) with the cold-load allowance instead of failing on a bare 10 s timeout. Not yet run on CI (Actions billing blocked again on 28 Nov).
+- Old DB rehearsals left as they are: the open-items rule moves or retires each when its feature is next touched, and several guard staged R01/R03/R04 changes.
+
+## 2026-11-28 — AI builder keeps Archy hand-offs; CI flakes (#29)
+
+- The AI dashboard/report builder dropped a hand-off from Archy if its effect restarted (account id refresh, remount) before the re-run answered; the pending hand-off is now put back for the next run. Its Linux browser acceptance now passes on CI (first green run since #20).
+- Vote-lock race test waits on a `pg_locks` signal instead of query text; home visual/font acceptance allowed 35 minutes (pixel and glyph thresholds unchanged); builder browser check drops in-flight routes before closing contexts and prints diagnostics on failure.
+
 ## 2026-11-28 — Fewer JavaScript files on first load
 
 - The browser bundle had 355 JS files (164 under 2 KB, one per icon) and the home page preloaded 108 of them. `vite.config.ts` now groups start-up code (`$initial`) by library into `start-react`, `start-tanstack`, `start-vendor` and `start-app`, and lazily loaded `lucide-react` icons into one `icons` chunk. Result: 148 JS files, 8 modulepreloads on `/` and `/auth`.
