@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Code2, Info, LifeBuoy, MessageCircleQuestion, Play } from "lucide-react";
+import {
+  BookOpen,
+  Code2,
+  Info,
+  LifeBuoy,
+  MessageCircleQuestion,
+  Play,
+  Sparkles,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
@@ -7,6 +15,8 @@ import { useI18n } from "@/lib/i18n";
 type ItemProps = {
   icon: typeof Play;
   children: string;
+  /** Short marker after the label (for example "New"). */
+  badge?: string | undefined;
   onSelect?: () => void;
   href?: string;
   to?: string;
@@ -15,11 +25,16 @@ type ItemProps = {
 };
 
 /** One Help entry: a menu item in the header Help menu, a plain link/button in the mobile sheet. */
-function Item({ icon: Icon, children, onSelect, href, to, inMenu, closeMobile }: ItemProps) {
+function Item({ icon: Icon, children, badge, onSelect, href, to, inMenu, closeMobile }: ItemProps) {
   const body = (
     <>
       <Icon className="size-4" aria-hidden />
       {children}
+      {badge && (
+        <span className="ms-auto rounded-full bg-primary px-1.5 text-xs text-primary-foreground">
+          {badge}
+        </span>
+      )}
     </>
   );
   const cls = "flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-sm lg:min-h-9";
@@ -54,6 +69,8 @@ export function HeaderHelpItems({
   inMenu,
   closeMobile,
   onAbout,
+  onWhatsNew,
+  whatsNewUnseen,
   tour,
   onTour,
   video,
@@ -65,6 +82,9 @@ export function HeaderHelpItems({
   inMenu: boolean;
   closeMobile: () => void;
   onAbout: () => void;
+  onWhatsNew: () => void;
+  /** The newest entry has not been opened in this browser. */
+  whatsNewUnseen: boolean;
   tour: boolean;
   onTour: () => void;
   video: boolean;
@@ -79,6 +99,14 @@ export function HeaderHelpItems({
     <>
       <Item {...shared} icon={Info} onSelect={onAbout}>
         {tx("About")}
+      </Item>
+      <Item
+        {...shared}
+        icon={Sparkles}
+        onSelect={onWhatsNew}
+        badge={whatsNewUnseen ? tx("New") : undefined}
+      >
+        {tx("What's new")}
       </Item>
       {tour && (
         <Item {...shared} icon={Play} onSelect={onTour}>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMyServiceLevels } from "@/lib/perm-services";
 import { isPathDenied } from "@/lib/perm-matrix";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
@@ -41,6 +41,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { isGuestEntryEnabled } from "@/lib/guest-access";
 import { IntroVideo } from "@/components/IntroVideo";
 import { AboutAppDialog } from "@/components/AboutAppDialog";
+import { WhatsNewDialog } from "@/components/WhatsNewDialog";
+import { WHATS_NEW_SEEN_KEY, hasUnseen, visibleEntries } from "@/lib/whats-new";
 import { roleOf, visibleMenu, type MenuEntry } from "@/lib/nav-menu";
 import { navMeta, initialsOf } from "@/lib/nav-meta";
 import { manageLink } from "@/lib/manage-navigation";
@@ -64,6 +66,16 @@ export function SiteHeader() {
   const { t, tx, tl } = useI18n();
   const [videoOpen, setVideoOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  // Per-browser "seen" marker (convenience only); read after mount so server and client agree.
+  const [seenWhatsNew, setSeenWhatsNew] = useState<string | null>("pending");
+  useEffect(() => {
+    try {
+      setSeenWhatsNew(localStorage.getItem(WHATS_NEW_SEEN_KEY));
+    } catch {
+      setSeenWhatsNew(null);
+    }
+  }, []);
   const [finderOpen, setFinderOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { settings } = useRadarStore();
@@ -293,6 +305,18 @@ export function SiteHeader() {
     <HeaderHelpItems
       inMenu={inMenu}
       closeMobile={() => setMobileOpen(false)}
+      onWhatsNew={() => {
+        setMobileOpen(false);
+        setWhatsNewOpen(true);
+        const latest = visibleEntries(isAdmin)[0]?.id ?? null;
+        setSeenWhatsNew(latest);
+        try {
+          if (latest) localStorage.setItem(WHATS_NEW_SEEN_KEY, latest);
+        } catch {
+          /* optional marker */
+        }
+      }}
+      whatsNewUnseen={seenWhatsNew !== "pending" && hasUnseen(seenWhatsNew, isAdmin)}
       onAbout={() => {
         aboutReturnFocus.current = document.querySelector<HTMLElement>(
           inMenu ? "button[data-help-trigger]" : "button[data-nav-trigger]",
@@ -425,6 +449,11 @@ export function SiteHeader() {
           returnFocus={() => aboutReturnFocus.current?.focus()}
         />
         {video && <IntroVideo open={videoOpen} onOpenChange={setVideoOpen} />}
+        <WhatsNewDialog
+          open={whatsNewOpen}
+          onOpenChange={setWhatsNewOpen}
+          entries={visibleEntries(isAdmin)}
+        />
         <div
           className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 transition-[height] duration-200 sm:flex sm:px-5 ${
             scrolled ? "h-16 sm:h-[58px]" : "h-16 sm:h-[74px]"

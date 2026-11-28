@@ -1,3 +1,5 @@
+import { DeltaBadge, EmptyState as SharedEmptyState } from "@/components/ui/admin-display";
+import { Sparkline } from "@/components/ReportViews";
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RotateCcw, Search, X } from "lucide-react";
@@ -125,11 +127,17 @@ export function Kpi({
   value,
   hint,
   tone,
+  delta,
+  trend,
 }: {
   label: string;
   value: ReactNode;
   hint?: string;
   tone?: RingId;
+  /** Change against an earlier period, shown as an arrow badge with text. */
+  delta?: { value: number; label: string; good?: boolean };
+  /** Values over time (oldest first), drawn as a small decorative line. */
+  trend?: number[];
 }) {
   return (
     <div role="listitem" className="rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -147,6 +155,16 @@ export function Kpi({
         {value}
       </p>
       {hint && <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>}
+      {delta && (
+        <p className="mt-1.5">
+          <DeltaBadge
+            value={delta.value}
+            label={delta.label}
+            {...(delta.good !== undefined ? { good: delta.good } : {})}
+          />
+        </p>
+      )}
+      {trend && <Sparkline values={trend} />}
     </div>
   );
 }
@@ -306,13 +324,11 @@ export function EmptyState({
   action?: ReactNode;
   icon?: typeof Inbox;
 }) {
+  // Same empty state as Settings (ui/admin-display), so every list says "nothing here" one way.
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-10 text-center">
-      <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
-      <p className="font-medium text-foreground">{title}</p>
-      {body && <p className="max-w-md text-sm text-muted-foreground">{body}</p>}
-      {action && <div className="mt-2">{action}</div>}
-    </div>
+    <SharedEmptyState icon={<Icon className="size-5" />} title={title} actions={action}>
+      {body}
+    </SharedEmptyState>
   );
 }
 

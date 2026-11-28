@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — Analysis tiles, What's new, layouts in use
+
+- Analysis pages: `Kpi` (AnalyzePage) takes an optional change badge and trend line, and its empty state now uses the shared Settings empty state. Trends' Moves tile shows the change against the 12 months before and a monthly trend (`lib/move-trend.ts`, tested).
+- Help › What's new: a dialog of recent changes in plain language, marked New until opened in this browser; admin-only notes are shown to admins only (`lib/whats-new.ts`, tested; the seen marker is a per-browser convenience).
+- Settings › Overview: "Page layouts in use" lists every layout choice in force, marks the ones changed from the defaults, and links to Appearance (`lib/layout-summary.ts`, tested).
+
 ## 2026-11-28 — Export, import and reset page layout choices
 
 - Settings › Appearance › Page layouts: Export choices downloads every layout choice (technology page, GovCom layout, requests page, GovCom parts, reports views) as one JSON file, and Import choices loads one into the draft; nothing is saved until Save. Each area also has a Reset to default button.

@@ -1,3 +1,4 @@
+import { movesPerMonth, movesYearOverYear } from "@/lib/move-trend";
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
@@ -157,6 +158,11 @@ function Trends() {
             label={tx("Moves")}
             value={recentMoves}
             hint={tx("Last 12 months · {n} all time", { n: result.moves.length })}
+            delta={{
+              value: movesYearOverYear(result.moves).change,
+              label: tx("vs the 12 months before"),
+            }}
+            trend={movesPerMonth(result.moves)}
           />
           <Kpi
             label={`${t("ring.adopt")} / ${t("ring.trial")}`}

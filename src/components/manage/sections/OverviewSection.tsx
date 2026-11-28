@@ -17,6 +17,7 @@ import { ReviewsAttentionKpi } from "@/components/ReviewsAttentionKpi";
 import { QualityOverview } from "@/components/QualityOverview";
 import { DeltaBadge, PartitionBar, StatBar, Timeline } from "@/components/ui/admin-display";
 import { MOVE_WINDOW_DAYS, ringMovesIn, ringsByQuadrant } from "@/lib/overview-stats";
+import { changedCount, layoutSummary } from "@/lib/layout-summary";
 
 const ATTENTION: { kinds: IndicatorKind[]; ind: IndicatorKind; title: string }[] = [
   { kinds: ["review-overdue"], ind: "review-overdue", title: "Review overdue" },
@@ -209,6 +210,8 @@ export default function OverviewSection() {
         </ul>
       </section>
 
+      {isAdmin && <LayoutsInUse />}
+
       <section aria-labelledby="ov-recent" className="rounded-xl border border-border bg-card p-5">
         <h3 id="ov-recent" className="font-display text-base font-semibold">
           {tx("Recent updates")}
@@ -241,5 +244,60 @@ export default function OverviewSection() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Page layout choices in force, grouped by area, with a link to change them. */
+function LayoutsInUse() {
+  const { settings } = useRadarStore();
+  const { tx, tl } = useI18n();
+  const groups = layoutSummary(settings);
+  const changed = changedCount(groups);
+  return (
+    <section aria-labelledby="ov-layouts" className="rounded-xl border border-border bg-card p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="ov-layouts" className="font-display text-base font-semibold">
+          {tx("Page layouts in use")}
+        </h3>
+        <Link
+          to="/manage"
+          search={{ section: "appearance" }}
+          hash="look-pages"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
+        >
+          {tx("Change layouts")} <ArrowRight className="size-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {changed
+          ? tx("{n} choices differ from the defaults (marked).", { n: changed })
+          : tx("Every page uses its default layout.")}
+      </p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2">
+        {groups.map((g) => (
+          <div key={g.area} className="space-y-1 text-sm">
+            <p className="text-xs font-semibold text-muted-foreground uppercase">{tl(g.area)}</p>
+            <dl aria-label={tl(g.area)} className="space-y-1">
+              {g.rows.map((r) => (
+                <div key={r.label} className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">{tl(r.label)}</dt>
+                  <dd
+                    className={`m-0 text-end ${r.changed ? "font-semibold text-foreground" : ""}`}
+                  >
+                    {tl(r.value)}
+                    {r.changed && <span className="sr-only"> {tx("(changed)")}</span>}
+                    {r.changed && (
+                      <span aria-hidden="true" className="ms-1 text-primary">
+                        •
+                      </span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
