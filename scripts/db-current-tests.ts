@@ -57,6 +57,8 @@ export const CURRENT_TESTS = [
   "src/lib/ai-view-builder-browser.db.test.ts",
   // Committee vote lock (0158, review M2; the snapshot predates it): two real sessions.
   "src/lib/gov-vote-lock.db.test.ts",
+  // Staged trends-late notice (supabase/pending/trends_late_notice_once.sql), rolled back.
+  "src/lib/trends-late-notice.db.test.ts",
   // Held licence-notice queue (0159, review M3), applied on top of the snapshot.
   "src/lib/lifecycle-licence-queue.db.test.ts",
   // Per-person pins for shared AI panels (0160, review L5), applied on top of 0156.

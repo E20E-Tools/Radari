@@ -95,8 +95,27 @@ export function ReportsActivitySection() {
     <FeatureGate feature="reports_activity">
       <AdminMfaRequired>
         <div className="space-y-6">
-          <QuarterlyReportCard showSchedule />
-          <ReportPage embedded />
+          {/* Jump links: the report views sit below the long quarterly report cards. */}
+          <nav aria-label="On this page" className="flex flex-wrap gap-2 text-sm">
+            <a
+              href="#report-views"
+              className="inline-flex min-h-9 items-center rounded-full border border-border px-3 font-medium hover:border-primary"
+            >
+              Reports and charts
+            </a>
+            <a
+              href="#quarterly-report"
+              className="inline-flex min-h-9 items-center rounded-full border border-border px-3 font-medium hover:border-primary"
+            >
+              Quarterly report
+            </a>
+          </nav>
+          <div id="quarterly-report" className="scroll-mt-24">
+            <QuarterlyReportCard showSchedule />
+          </div>
+          <div id="report-views" className="scroll-mt-24">
+            <ReportPage embedded />
+          </div>
         </div>
       </AdminMfaRequired>
     </FeatureGate>

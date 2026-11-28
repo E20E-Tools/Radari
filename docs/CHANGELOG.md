@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-28 — Reports jump links; staged trends-late notice change
+
+- Settings › Reports: "On this page" links jump to Reports and charts or the Quarterly report (the report views sat below the long quarterly cards).
+- Staged (owner approved; not applied): `supabase/pending/trends_late_notice_once.sql` sends the "weekly AI trends report is late" admin notice once per late period instead of every week. Rehearsal `src/lib/trends-late-notice.db.test.ts` runs in the current suite; apply to the hosted database only after it passes on CI.
+- Phone-width check of the new layout options on production (requests inbox and board, GovCom cards, timeline, rings and track, reports waffle, Appearance): no sideways scroll, small controls or clipped elements.
+
 ## 2026-11-28 — Review fixes (today's layout work)
 
 - Review queue: the Open filter now also shows requests approved but not yet applied (`readyToApply`), so the tab count matches the list, "Approved — ready to apply" shows by default and the board's Ready to apply column fills. Tested.
