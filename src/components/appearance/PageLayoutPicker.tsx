@@ -6,6 +6,17 @@ import {
   type GovcomLayout,
   type TechPageLayout,
 } from "@/lib/page-layouts";
+import {
+  ACTIVITY_VIEW_INFO,
+  FILTER_STYLE_INFO,
+  QUEUE_VIEW_INFO,
+  WIZARD_STEPS_INFO,
+  type ActivityView,
+  type FilterStyle,
+  type QueueView,
+  type RequestsLayout,
+  type WizardSteps,
+} from "@/lib/requests-layout";
 import type { SiteLookApi } from "./use-site-look";
 
 const dark = "bg-[oklch(0.25_0.04_160)]";
@@ -180,6 +191,178 @@ function Cards<T extends string>({
   );
 }
 
+function QueueMock({ id }: { id: QueueView }) {
+  return (
+    <div className="h-24 overflow-hidden bg-muted/40 p-2" aria-hidden="true">
+      {id === "list" && (
+        <div className="space-y-1">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className={`flex h-4 items-center gap-1 px-1 ${box}`}>
+              <div className="size-2 rounded-sm bg-primary/40" />
+              <div className={`h-1.5 w-1/2 ${bar}`} />
+            </div>
+          ))}
+        </div>
+      )}
+      {id === "inbox" && (
+        <div className="space-y-1.5">
+          {[0, 1].map((g) => (
+            <div key={g} className={box}>
+              <div className="h-3 rounded-t-sm bg-muted" />
+              {[0, 1].map((i) => (
+                <div key={i} className="flex h-3.5 items-center justify-between px-1">
+                  <div className={`h-1.5 w-1/3 ${bar}`} />
+                  <div className="h-2 w-5 rounded-sm border border-primary/60" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {id === "board" && (
+        <div className="grid h-full grid-cols-4 gap-1">
+          {[3, 2, 1, 2].map((n, c) => (
+            <div key={c} className="space-y-1 rounded-sm bg-muted p-0.5">
+              {Array.from({ length: n }, (_, i) => (
+                <div key={i} className={`h-4 ${box}`} />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FilterMock({ id }: { id: FilterStyle }) {
+  return (
+    <div className="flex h-24 flex-col gap-2 bg-muted/40 p-3" aria-hidden="true">
+      {id === "pills" ? (
+        <div className="flex flex-wrap gap-1">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div
+              key={i}
+              className={`h-3 w-9 rounded-full border ${i === 0 ? "border-primary bg-primary/15" : "border-border bg-card"}`}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex gap-1">
+          <div className="h-4 w-12 rounded-sm border border-border bg-card" />
+          <div className="h-4 w-10 rounded-sm border border-dashed border-border" />
+          <div className="h-4 w-10 rounded-sm border border-dashed border-border" />
+        </div>
+      )}
+      <div className={`h-4 ${box}`} />
+      <div className={`h-4 ${box}`} />
+    </div>
+  );
+}
+
+function ActivityMock({ id }: { id: ActivityView }) {
+  return (
+    <div className="h-24 space-y-1.5 bg-muted/40 p-3" aria-hidden="true">
+      {id === "tabs" && (
+        <div className="flex gap-1">
+          <div className="h-3 w-10 rounded-sm bg-card shadow-sm" />
+          <div className={`h-3 w-10 ${bar}`} />
+          <div className={`h-3 w-10 ${bar}`} />
+        </div>
+      )}
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex items-center gap-1.5">
+          <div className="size-2.5 rounded-full border border-primary" />
+          <div className={`h-2 flex-1 ${bar}`} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StepsMock({ id }: { id: WizardSteps }) {
+  return (
+    <div className="flex h-24 items-start gap-2 bg-muted/40 p-3" aria-hidden="true">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex flex-1 items-start gap-1">
+          <div
+            className={`size-4 shrink-0 rounded-full border ${i === 0 ? "border-primary bg-primary" : "border-border bg-card"}`}
+          />
+          <div className="flex-1 space-y-1">
+            <div className="h-2 w-3/4 rounded-sm bg-foreground/50" />
+            {id === "described" && <div className={`h-1.5 ${bar}`} />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Settings › Appearance › Page layouts › Requests: each part chosen separately, previewable. */
+function RequestsLayoutPicker({ site }: { site: SiteLookApi }) {
+  const value = site.draft.requestsLayout;
+  const set = (patch: Partial<RequestsLayout>) =>
+    site.set("requestsLayout", { ...value, ...patch });
+  const preview = (tab: string, key: string, id: string) =>
+    `/requests?tab=${tab}&${key}=${encodeURIComponent(id)}`;
+  return (
+    <div className="space-y-4 rounded-xl border border-border p-4">
+      <div>
+        <h3 className="text-sm font-semibold">Requests page</h3>
+        <p className="text-xs text-muted-foreground">
+          Choose each part separately. Reviewing still opens the same review panel, so every
+          decision keeps its required reason and checks.
+        </p>
+      </div>
+      <Cards
+        legend="Review queue"
+        info={QUEUE_VIEW_INFO}
+        value={value.queue}
+        onChange={(v) => set({ queue: v })}
+        Mock={QueueMock}
+        previewHref={(id) => preview("review", "queue", id)}
+      />
+      <Cards
+        legend="Review queue filters"
+        info={FILTER_STYLE_INFO}
+        value={value.filters}
+        onChange={(v) => set({ filters: v })}
+        Mock={FilterMock}
+        previewHref={(id) => preview("review", "filters", id)}
+      />
+      <Cards
+        legend="Request timeline"
+        info={ACTIVITY_VIEW_INFO}
+        value={value.activity}
+        onChange={(v) => set({ activity: v })}
+        Mock={ActivityMock}
+        previewHref={(id) => preview("review", "activity", id)}
+      />
+      <Cards
+        legend="New request steps"
+        info={WIZARD_STEPS_INFO}
+        value={value.wizardSteps}
+        onChange={(v) => set({ wizardSteps: v })}
+        Mock={StepsMock}
+        previewHref={(id) => preview("new", "wizardSteps", id)}
+      />
+      <label className="flex min-h-11 items-start gap-3 rounded-lg border border-border p-3 text-sm">
+        <input
+          type="checkbox"
+          className="mt-0.5 size-4 accent-primary"
+          checked={value.decisionLog}
+          onChange={(e) => set({ decisionLog: e.target.checked })}
+        />
+        <span>
+          <span className="font-medium">Decision log for admins</span>
+          <span className="block text-xs text-muted-foreground">
+            A table of reviewer decisions under each request&apos;s timeline (admins only).
+          </span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
 /** Settings › Appearance › Page layouts: technology page and GovCom (site-wide, saved with Save). */
 export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
   const firstItem = useRadarStore().items[0]?.id;
@@ -203,6 +386,7 @@ export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
         Mock={GovMock}
         previewHref={(id) => `/manage/committee?layout=${id}`}
       />
+      <RequestsLayoutPicker site={site} />
       <p className="text-xs text-muted-foreground">
         Layouts change only how pages are arranged. Content, actions and permissions stay the same.
         The quick details panel has its own styles in Technology details panel. Preview opens the

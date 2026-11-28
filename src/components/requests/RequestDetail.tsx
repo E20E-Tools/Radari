@@ -72,6 +72,9 @@ import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
 import { useI18n } from "@/lib/i18n";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ACTIVITY_TABS, decisionLog, eventsForTab } from "@/lib/request-activity";
+import { useRequestsLayout } from "./use-requests-layout";
 import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
 import { AdviceFill } from "@/components/ai-tools/AdviceFill";
 import { GOV_STATUS_LABEL, OUTCOME_LABEL } from "@/lib/gov";
@@ -192,7 +195,7 @@ export function RequestDetail({
         <h3 id={`tl-${r.id}`} className="font-semibold">
           {tx("Timeline & conversation")}
         </h3>
-        <Timeline events={buildTimeline(r)} own={own} />
+        <Activity request={r} own={own} isAdmin={isAdmin} />
         {(own || isAdmin) && status !== "withdrawn" && <Composer request={r} own={own} />}
       </section>
 
@@ -224,6 +227,97 @@ export function RequestDetail({
         </DialogContent>
       </Dialog>
     </article>
+  );
+}
+
+/** Timeline in the chosen layout (one list or tabs), plus the admin decision log when switched on. */
+function Activity({
+  request: r,
+  own,
+  isAdmin,
+}: {
+  request: TechnologyRequest;
+  own: boolean;
+  isAdmin: boolean;
+}) {
+  const layout = useRequestsLayout();
+  const { tx, tl, fmtDate } = useI18n();
+  const events = buildTimeline(r);
+  const log = isAdmin && layout.decisionLog ? decisionLog(events) : [];
+  return (
+    <>
+      {layout.activity === "tabs" ? (
+        <Tabs defaultValue="all">
+          <TabsList>
+            {ACTIVITY_TABS.map((t) => (
+              <TabsTrigger key={t.id} value={t.id}>
+                {tl(t.title)}{" "}
+                <span className="ms-1 text-xs text-muted-foreground tabular-nums">
+                  {eventsForTab(events, t.id).length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {ACTIVITY_TABS.map((t) => {
+            const list = eventsForTab(events, t.id);
+            return (
+              <TabsContent key={t.id} value={t.id} className="pt-3">
+                {list.length ? (
+                  <Timeline events={list} own={own} />
+                ) : (
+                  <p className="text-sm text-muted-foreground">{tx("Nothing here yet.")}</p>
+                )}
+              </TabsContent>
+            );
+          })}
+        </Tabs>
+      ) : (
+        <Timeline events={events} own={own} />
+      )}
+      {isAdmin && layout.decisionLog && (
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full min-w-[32rem] text-sm">
+            <caption className="px-3 pt-3 text-start text-sm font-semibold">
+              {tx("Decision log")}
+            </caption>
+            <thead>
+              <tr className="text-start text-xs text-muted-foreground">
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {tx("When")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {tx("Action")}
+                </th>
+                <th scope="col" className="px-3 py-2 text-start font-medium">
+                  {tx("Note")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {log.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="px-3 py-3 text-muted-foreground">
+                    {tx("No reviewer decisions yet.")}
+                  </td>
+                </tr>
+              ) : (
+                log.map((e, i) => (
+                  <tr key={`${e.date}-${i}`} className="border-t border-border align-top">
+                    <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
+                      {fmtDate(e.date, { dateStyle: "medium", timeStyle: "short" })}
+                    </td>
+                    <td className="px-3 py-2 font-medium">{tl(e.title)}</td>
+                    <td className="px-3 py-2 [overflow-wrap:anywhere] text-muted-foreground">
+                      {e.body ? (e.body.length > 160 ? `${e.body.slice(0, 160)}…` : e.body) : "—"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

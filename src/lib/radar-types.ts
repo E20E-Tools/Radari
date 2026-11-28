@@ -32,6 +32,8 @@ export interface RadarSettings {
   siteMode?: "auto" | "light" | "dark" | undefined;
   /** Technology page layout (Settings › Appearance); presentation only. */
   techPageLayout?: import("@/lib/page-layouts").TechPageLayout | undefined;
+  /** Requests page arrangement (Settings › Appearance); presentation only. */
+  requestsLayout?: import("@/lib/requests-layout").RequestsLayout | undefined;
   /** GovCom overview layout (Settings › Appearance); presentation only. */
   govcomLayout?: import("@/lib/page-layouts").GovcomLayout | undefined;
   /** Shared Settings-only visual style; never a personal browser override. */

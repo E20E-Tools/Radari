@@ -5,6 +5,8 @@ import { RequestsCenter, type RequestsTab } from "@/components/requests/Requests
 import { ErrorState } from "@/components/analyze/AnalyzePage";
 import { getRequestWorkspaceAccess } from "@/lib/request-workspace.functions";
 import { useI18n } from "@/lib/i18n";
+import type { RequestsLayout } from "@/lib/requests-layout";
+import { RequestsLayoutProvider } from "@/components/requests/requests-layout-context";
 
 export type { RequestsTab };
 
@@ -13,10 +15,13 @@ export function TechnologyRequests({
   initialItem = "",
   initialName = "",
   initialTab,
+  layoutPreview,
 }: {
   initialItem?: string;
   initialName?: string;
   initialTab?: RequestsTab | undefined;
+  /** Appearance preview overrides (not saved). */
+  layoutPreview?: Partial<RequestsLayout> | undefined;
 }) {
   const loadWorkspaceAccess = useServerFn(getRequestWorkspaceAccess);
   const { tx } = useI18n();
@@ -44,6 +49,8 @@ export function TechnologyRequests({
       </div>
     );
   return (
-    <RequestsCenter initialItem={initialItem} initialName={initialName} initialTab={initialTab} />
+    <RequestsLayoutProvider preview={layoutPreview}>
+      <RequestsCenter initialItem={initialItem} initialName={initialName} initialTab={initialTab} />
+    </RequestsLayoutProvider>
   );
 }

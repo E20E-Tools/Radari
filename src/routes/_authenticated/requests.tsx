@@ -2,9 +2,35 @@ import { guardFeatureRoute } from "@/lib/feature-provider";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { TechnologyRequests, type RequestsTab } from "@/components/TechnologyRequests";
+import {
+  ACTIVITY_VIEWS,
+  FILTER_STYLES,
+  QUEUE_VIEWS,
+  WIZARD_STEP_STYLES,
+  type RequestsLayout,
+} from "@/lib/requests-layout";
+
+type LayoutPreview = Partial<Omit<RequestsLayout, "decisionLog">>;
+const one = <T extends string>(list: readonly T[], v: unknown): T | undefined =>
+  typeof v === "string" && (list as readonly string[]).includes(v) ? (v as T) : undefined;
+
+function layoutParams(search: Record<string, unknown>): LayoutPreview {
+  const out: LayoutPreview = {};
+  const queue = one(QUEUE_VIEWS, search["queue"]);
+  const filters = one(FILTER_STYLES, search["filters"]);
+  const activity = one(ACTIVITY_VIEWS, search["activity"]);
+  const wizardSteps = one(WIZARD_STEP_STYLES, search["wizardSteps"]);
+  if (queue) out.queue = queue;
+  if (filters) out.filters = filters;
+  if (activity) out.activity = activity;
+  if (wizardSteps) out.wizardSteps = wizardSteps;
+  return out;
+}
 
 function RequestsPage() {
-  const { item, name, tab } = Route.useSearch();
+  const { item, name, tab, queue, filters, activity, wizardSteps } = Route.useSearch();
+  const params = { queue, filters, activity, wizardSteps };
+  const preview = Object.values(params).some(Boolean) ? layoutParams(params) : undefined;
   return (
     <Suspense
       fallback={
@@ -13,7 +39,12 @@ function RequestsPage() {
         </p>
       }
     >
-      <TechnologyRequests initialItem={item} initialName={name ?? ""} initialTab={tab} />
+      <TechnologyRequests
+        initialItem={item}
+        initialName={name ?? ""}
+        initialTab={tab}
+        layoutPreview={preview}
+      />
     </Suspense>
   );
 }
@@ -22,7 +53,7 @@ export const Route = createFileRoute("/_authenticated/requests")({
   beforeLoad: () => guardFeatureRoute("requests"),
   validateSearch: (
     search: Record<string, unknown>,
-  ): { item: string; name?: string; tab?: RequestsTab } => ({
+  ): { item: string; name?: string; tab?: RequestsTab } & LayoutPreview => ({
     item: typeof search["item"] === "string" ? search["item"] : "",
     ...(typeof search["name"] === "string" ? { name: search["name"].slice(0, 120) } : {}),
     ...(search["tab"] === "new" ||
@@ -31,6 +62,8 @@ export const Route = createFileRoute("/_authenticated/requests")({
     search["tab"] === "overview"
       ? { tab: search["tab"] }
       : {}),
+    // Appearance "Preview" links: show one layout without saving it.
+    ...layoutParams(search),
   }),
   head: () => ({
     meta: [

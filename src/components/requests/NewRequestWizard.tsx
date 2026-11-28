@@ -51,6 +51,14 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { FieldError } from "./RequestBits";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { useI18n, type UiText } from "@/lib/i18n";
+import { useRequestsLayout } from "./use-requests-layout";
+
+/** Shown under each step name when Settings › Appearance chooses described steps. */
+const STEP_HINT: Record<(typeof WIZARD_STEPS)[number], string> = {
+  Type: "What kind of change",
+  Details: "The technology and your reasons",
+  Review: "Check and send",
+};
 import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
 
 const RING_MEANING: Record<RingId, UiText> = {
@@ -79,6 +87,7 @@ export function NewRequestWizard({
 }) {
   const { user } = useAuth();
   const { t, tx, tl, fmtDate } = useI18n();
+  const described = useRequestsLayout().wizardSteps === "described";
   const { items, categories } = useRadarStore();
   const qLabel = useCategoryLabel();
   const qc = useQueryClient();
@@ -265,7 +274,10 @@ export function NewRequestWizard({
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <ol className="flex items-center gap-2" aria-label={tx("Steps")}>
+      <ol
+        className={`flex gap-2 ${described ? "items-start" : "items-center"}`}
+        aria-label={tx("Steps")}
+      >
         {WIZARD_STEPS.map((label, i) => (
           <li
             key={label}
@@ -285,6 +297,11 @@ export function NewRequestWizard({
             </span>
             <span className={`text-sm ${step === i ? "font-semibold" : "text-muted-foreground"}`}>
               {tx(label)}
+              {described && (
+                <span className="block text-xs font-normal text-muted-foreground">
+                  {tx(STEP_HINT[label])}
+                </span>
+              )}
             </span>
             {i < WIZARD_STEPS.length - 1 && (
               <span className="h-px flex-1 bg-border" aria-hidden="true" />

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Requests page layout options (Settings › Appearance)
+
+- Admins choose each part of the requests page in Settings › Appearance › Page layouts › Requests page; every option has a Preview link (`/requests?queue=…&filters=…&activity=…&wizardSteps=…`, not saved). The default is today's layout. Stored as `settings.requestsLayout` (`lib/requests-layout.ts`, parsed with safe defaults). Signed-in users read full settings, so there is no projection change.
+- Review queue: List (today), Inbox (grouped by technology, wait time, Review button) or Board (columns by stage, view only). Filters: status pills (today) or a Filters menu with removable chips.
+- Request page: one timeline (today) or Activity tabs (All / Messages / Status changes), and an optional admin Decision log table. New request: compact or described steps.
+- Presentation only: every option opens the same review panel, so decisions keep their required reason, gates and server checks. Patterns come from MIT 21st.dev components (Approval/Access Request Inbox, Kanban, Filter Menu, Activity Tabs, Audit Log, Stepper) and are rebuilt on app tokens. Left out: nested comment threads with mentions and resolve (would need new request data), Linear-style filter tokens (duplicate the Filters menu), and upload state cards (the licences were not stated).
+
 ## 2026-11-28 — Admin display components (21st.dev patterns, rebuilt on app tokens)
 
 - New `src/components/ui/admin-display.tsx`: metrics bar, change badge, status badge, partition bar, filter chip, empty state and timeline. Patterns come from MIT-licensed 21st.dev components and are rebuilt on the app's own tokens, with no code copied. Meaning never rests on colour alone, and the partition bar has a text alternative.

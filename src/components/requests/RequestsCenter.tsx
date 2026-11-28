@@ -43,6 +43,8 @@ import { KIND_ICON, fieldClass } from "./request-ui";
 import { NewRequestWizard, SubmittedConfirmation } from "./NewRequestWizard";
 import { RequestDetail } from "./RequestDetail";
 import { RequestsOverview } from "./RequestsOverview";
+import { FilterMenu, QueueBoard, QueueInbox } from "./QueueViews";
+import { useRequestsLayout } from "./use-requests-layout";
 import { useI18n } from "@/lib/i18n";
 
 export type RequestsTab = "overview" | "new" | "mine" | "review";
@@ -280,7 +282,16 @@ function CountChips({
   );
 }
 
-function Toolbar({ f, setF }: { f: ListFilter; setF: (f: ListFilter) => void }) {
+function Toolbar({
+  f,
+  setF,
+  hideKind = false,
+}: {
+  f: ListFilter;
+  setF: (f: ListFilter) => void;
+  /** The filter menu already offers the type. */
+  hideKind?: boolean;
+}) {
   const { tx, tl } = useI18n();
   return (
     <div className="flex flex-wrap items-end gap-2">
@@ -297,21 +308,23 @@ function Toolbar({ f, setF }: { f: ListFilter; setF: (f: ListFilter) => void }) 
           onChange={(e) => setF({ ...f, q: e.target.value })}
         />
       </label>
-      <label className="text-sm">
-        <span className="sr-only">{tx("Type")}</span>
-        <select
-          className={`${fieldClass} mt-0 w-auto`}
-          value={f.kind}
-          onChange={(e) => setF({ ...f, kind: e.target.value as ListFilter["kind"] })}
-        >
-          <option value="all">{tx("All types")}</option>
-          {REQUEST_KINDS.map((k) => (
-            <option key={k.id} value={k.id}>
-              {tl(k.title)}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!hideKind && (
+        <label className="text-sm">
+          <span className="sr-only">{tx("Type")}</span>
+          <select
+            className={`${fieldClass} mt-0 w-auto`}
+            value={f.kind}
+            onChange={(e) => setF({ ...f, kind: e.target.value as ListFilter["kind"] })}
+          >
+            <option value="all">{tx("All types")}</option>
+            {REQUEST_KINDS.map((k) => (
+              <option key={k.id} value={k.id}>
+                {tl(k.title)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="text-sm">
         <span className="sr-only">{tx("Sort")}</span>
         <select
@@ -532,14 +545,19 @@ function ReviewQueue({
     f.sort === "oldest" && source === rows ? rows.filter((r) => filtered.includes(r)) : filtered;
   const current = all.find((r) => r.id === openId);
   const counts = statusCounts(all);
+  const layout = useRequestsLayout();
   return (
     <div className="space-y-4">
-      <CountChips
-        counts={counts}
-        value={f.status}
-        onPick={(status) => setF({ ...f, status: status === "all" ? "open" : status })}
-      />
-      <Toolbar f={f} setF={setF} />
+      {layout.filters === "menu" ? (
+        <FilterMenu f={f} setF={setF} counts={counts} defaultStatus={initialStatus} />
+      ) : (
+        <CountChips
+          counts={counts}
+          value={f.status}
+          onPick={(status) => setF({ ...f, status: status === "all" ? "open" : status })}
+        />
+      )}
+      <Toolbar f={f} setF={setF} hideKind={layout.filters === "menu"} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{tx("Saved filters:")}</span>
         {saved.map((s) => (
@@ -575,6 +593,10 @@ function ReviewQueue({
           title={tx("The queue is clear")}
           body={tx("New requests appear here, oldest and overdue first.")}
         />
+      ) : layout.queue === "inbox" ? (
+        <QueueInbox rows={list} onOpen={setOpenId} />
+      ) : layout.queue === "board" ? (
+        <QueueBoard rows={list} onOpen={setOpenId} />
       ) : (
         <ul className="space-y-2">
           {list.map((r) => (

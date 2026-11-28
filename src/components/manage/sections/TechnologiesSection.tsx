@@ -430,22 +430,18 @@ function TechnologyList({
           icon={<SearchX className="size-5" />}
           title={filtered ? tx("No technologies match these filters.") : tx("No technologies yet.")}
           actions={
-            <>
-              {filtered && (
-                <Button variant="outline" type="button" onClick={clearFilters}>
-                  {tx("Clear filters")}
-                </Button>
-              )}
-              {canEdit && (
-                <Button type="button" onClick={startAdd}>
-                  <Plus className="size-4" /> {t("addItem")}
-                </Button>
-              )}
-            </>
+            filtered ? (
+              // Adding stays in the toolbar above: one "Add technology" button per page.
+              <Button variant="outline" type="button" onClick={clearFilters}>
+                {tx("Clear filters")}
+              </Button>
+            ) : undefined
           }
         >
           {filtered
-            ? tx("Try removing a filter, or add the technology if it is not on the radar yet.")
+            ? tx(
+                "Try removing a filter, or use Add technology above if it is not on the radar yet.",
+              )
             : undefined}
         </EmptyState>
       ) : (

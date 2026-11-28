@@ -384,7 +384,7 @@ async def main():
         await published('U12 Browser item', description='U12 original details')
         await page.reload(wait_until='domcontentloaded')
         row = page.get_by_role('listitem').filter(has=page.get_by_role('button', name=EDIT_BTN)).filter(has_text='U12 Browser item')
-        await row.get_by_role('button', name=EDIT_BTN).click()
+        await row.get_by_role('button', name=EDIT_BTN).click(timeout=COLD_LOAD_MS)
         dialog = page.get_by_role('dialog')
         await dialog.get_by_role('textbox', name='Overview (English)', exact=True).fill('U12 persisted edit')
         await dialog.get_by_role('button', name='Save', exact=True).click(timeout=COLD_LOAD_MS)
@@ -392,7 +392,8 @@ async def main():
         assert sql(f"select data->'description' from public.radar_items where id={literal(created['id'])}", True) == 'U12 persisted edit'
         await published('U12 Browser item', description='U12 persisted edit')
         await page.reload(wait_until='domcontentloaded')
-        await row.get_by_role('button', name=EDIT_BTN).click()
+        # After a reload the dev server may still be compiling the list (cold load).
+        await row.get_by_role('button', name=EDIT_BTN).click(timeout=COLD_LOAD_MS)
         assert await page.get_by_role('dialog').get_by_role('textbox', name='Overview (English)', exact=True).input_value() == 'U12 persisted edit'
         await shot(page, path=str(OUT / '2_saved_readback.png'))
         await page.get_by_role('dialog').get_by_role('button', name='Cancel', exact=True).click()
