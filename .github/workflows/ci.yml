@@ -126,6 +126,11 @@ jobs:
           path: /tmp/browser/e2e-security/
           retention-days: 7
           if-no-files-found: ignore
+      - name: Show local browser app log (failed permission shards)
+        if: failure() && startsWith(matrix.suite, 'permissions')
+        # Dev-server reloads ("optimized dependencies changed") and compile errors explain
+        # browser steps that time out; the log has no secrets (synthetic local-only data).
+        run: tail -200 /tmp/u12-dev.log || true
       - name: Stop local browser app
         if: always() && startsWith(matrix.suite, 'permissions')
         run: |

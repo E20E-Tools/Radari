@@ -121,6 +121,10 @@ export default defineConfig(({ command }) => ({
       "react-dom/client",
       "react/jsx-runtime",
       "react/jsx-dev-runtime",
+      // Reached only through a lazy import (home text blocks). Listed so the dev server bundles
+      // it at start-up instead of discovering it mid-session and reloading open pages, which the
+      // dev-server browser acceptance runs (U12, home builder) cannot tolerate.
+      "react-markdown",
     ],
   },
   server: { host: "localhost", port: 8080 },
