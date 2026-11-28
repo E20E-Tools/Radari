@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 — Export, import and reset page layout choices
+
+- Settings › Appearance › Page layouts: Export choices downloads every layout choice (technology page, GovCom layout, requests page, GovCom parts, reports views) as one JSON file, and Import choices loads one into the draft; nothing is saved until Save. Each area also has a Reset to default button.
+- Imports are capped at 20 KB, must be this app's file kind and version, and every value goes through the same parsers as saved settings (unknown values fall back to defaults; areas missing from the file keep the current draft). `lib/page-layout-bundle.ts`, tested.
+
 ## 2026-11-28 — Formatted committee minutes (GovCom option)
 
 - New GovCom parts choice, Meeting minutes: Plain text (today) or Formatted. Formatted adds a toolbar (heading, bold, italic, bulleted and numbered lists, quote, link) and a Write/Preview switch, and shows the minutes formatted.

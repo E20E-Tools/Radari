@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { useRadarStore } from "@/lib/radar-store";
 import {
@@ -27,6 +28,14 @@ import {
   type GovcomParts,
 } from "@/lib/govcom-parts";
 import { DAILY_INFO, FIGURE_INFO, MIX_INFO, type ReportsViews } from "@/lib/reports-views";
+import {
+  defaultsFor,
+  exportLayouts,
+  importLayouts,
+  type LayoutArea,
+  type LayoutChoices,
+} from "@/lib/page-layout-bundle";
+import { downloadText } from "@/lib/analyze";
 import type { SiteLookApi } from "./use-site-look";
 
 const dark = "bg-[oklch(0.25_0.04_160)]";
@@ -317,7 +326,10 @@ function RequestsLayoutPicker({ site }: { site: SiteLookApi }) {
   return (
     <div className="space-y-4 rounded-xl border border-border p-4">
       <div>
-        <h3 className="text-sm font-semibold">Requests page</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Requests page</h3>
+          <ResetButton site={site} area="requests" label="requests page" />
+        </div>
         <p className="text-xs text-muted-foreground">
           Choose each part separately. Reviewing still opens the same review panel, so every
           decision keeps its required reason and checks.
@@ -434,6 +446,80 @@ function PartMock({ id }: { id: string }) {
   );
 }
 
+/** Puts imported or default choices into the draft (saved only with Save). */
+function applyChoices(site: SiteLookApi, c: Partial<LayoutChoices>) {
+  for (const k of Object.keys(c) as (keyof LayoutChoices)[]) {
+    const v = c[k];
+    if (v !== undefined) site.set(k, v as never);
+  }
+}
+
+function ResetButton({
+  site,
+  area,
+  label,
+}: {
+  site: SiteLookApi;
+  area: LayoutArea;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="min-h-8 rounded-md px-2 text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      onClick={() => applyChoices(site, defaultsFor(area))}
+    >
+      Reset {label} to default
+    </button>
+  );
+}
+
+/** Export and import of every page layout choice as one JSON file. */
+function LayoutFileBar({ site }: { site: SiteLookApi }) {
+  const [status, setStatus] = useState("");
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const r = importLayouts(await file.text());
+    if (r.ok) {
+      applyChoices(site, r.choices);
+      setStatus("Imported into the draft. Review the choices below, then press Save to keep them.");
+    } else setStatus(r.error);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border p-3">
+      <button
+        type="button"
+        className="inline-flex min-h-9 items-center rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent"
+        onClick={() => {
+          downloadText(
+            exportLayouts(site.draft),
+            `page-layouts-${new Date().toISOString().slice(0, 10)}.json`,
+            "application/json;charset=utf-8",
+          );
+          setStatus("Exported the choices shown below (including unsaved ones).");
+        }}
+      >
+        Export choices
+      </button>
+      <label className="inline-flex min-h-9 cursor-pointer items-center rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring">
+        Import choices
+        <input
+          type="file"
+          accept="application/json,.json"
+          className="sr-only"
+          onChange={(e) => {
+            void onFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+      </label>
+      <p role="status" className="text-xs text-muted-foreground">
+        {status || "Save a copy of these layout choices, or load one; nothing is saved until Save."}
+      </p>
+    </div>
+  );
+}
+
 /** Small drawings for the reports choices (tokens only). */
 function ReportMock({ id }: { id: string }) {
   return (
@@ -498,7 +584,10 @@ function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
   return (
     <div className="space-y-4 rounded-xl border border-border p-4">
       <div>
-        <h3 className="text-sm font-semibold">Reports</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Reports</h3>
+          <ResetButton site={site} area="reports" label="reports" />
+        </div>
         <p className="text-xs text-muted-foreground">
           Choose how figures and charts are drawn. Report data, filters and exports stay the same.
         </p>
@@ -554,7 +643,10 @@ function GovcomPartsPicker({ site }: { site: SiteLookApi }) {
   return (
     <div className="space-y-4 rounded-xl border border-border p-4">
       <div>
-        <h3 className="text-sm font-semibold">GovCom parts</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">GovCom parts</h3>
+          <ResetButton site={site} area="govcom" label="GovCom parts" />
+        </div>
         <p className="text-xs text-muted-foreground">
           Choose how each committee screen shows its records. Votes, attendance and decisions are
           still made with the same controls and checks.
@@ -631,6 +723,10 @@ export function PageLayoutPicker({ site }: { site: SiteLookApi }) {
   const firstItem = useRadarStore().items[0]?.id;
   return (
     <div className="space-y-6">
+      <LayoutFileBar site={site} />
+      <div className="flex justify-end">
+        <ResetButton site={site} area="pages" label="technology page and GovCom layouts" />
+      </div>
       <Cards
         legend="Technology page"
         info={TECH_PAGE_LAYOUT_INFO}
