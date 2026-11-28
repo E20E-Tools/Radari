@@ -92,6 +92,9 @@ export function displayStatus(r: Row): DisplayStatus {
     return r.committee === "decided" ? "committee_decided" : "with_committee";
   return lastAdmin ? "in_review" : "submitted";
 }
+/** Approved by a reviewer but not yet applied to the radar. */
+export const readyToApply = (r: Pick<TechnologyRequest, "status" | "published_at">) =>
+  r.status === "approved" && !r.published_at;
 export const isOpen = (r: Row) =>
   [
     "submitted",
@@ -461,7 +464,12 @@ export function filterList(rows: TechnologyRequest[], f: ListFilter) {
   const q = f.q.trim().toLowerCase();
   const out = rows.filter((r) => {
     const s = displayStatus(r);
-    if (f.status === "open" ? !isOpen(r) : f.status !== "all" && s !== f.status) return false;
+    // "Open" is the reviewer's to-do list: still being decided, or approved and waiting to be
+    // applied to the radar (queueOrder keeps those too).
+    if (
+      f.status === "open" ? !(isOpen(r) || readyToApply(r)) : f.status !== "all" && s !== f.status
+    )
+      return false;
     if (f.kind !== "all" && r.kind !== f.kind) return false;
     if (
       q &&

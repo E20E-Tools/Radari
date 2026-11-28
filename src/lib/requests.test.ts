@@ -231,6 +231,21 @@ test("my list puts requests waiting for the owner first", () => {
   expect(filterList([a, b], EMPTY_LIST_FILTER)[0]).toBe(b);
 });
 
+test("the Open queue filter keeps approved requests that are not applied yet", () => {
+  const pending = row({});
+  const ready = row({ status: "approved", published_at: null });
+  const applied = row({ status: "approved", published_at: "2026-11-02T00:00:00Z" });
+  const rejected = row({ status: "rejected" });
+  const open = filterList([pending, ready, applied, rejected], {
+    ...EMPTY_LIST_FILTER,
+    status: "open",
+  });
+  expect(open).toContain(pending);
+  expect(open).toContain(ready);
+  expect(open).not.toContain(applied);
+  expect(open).not.toContain(rejected);
+});
+
 test("review queue: overdue first, then oldest; needs-info last; decided excluded", () => {
   const now = new Date("2026-11-10T00:00:00Z");
   const old = row({ created_at: "2026-11-01T00:00:00Z" });

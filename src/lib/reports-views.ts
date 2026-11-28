@@ -11,7 +11,7 @@ export interface ReportsViews {
   figures: (typeof FIGURE_VIEWS)[number];
   daily: (typeof DAILY_VIEWS)[number];
   mix: (typeof MIX_VIEWS)[number];
-  /** Paired bars: ring moves this quarter against last quarter, per quadrant. */
+  /** Paired bars: ring entries (additions and moves) this quarter against last, per current quadrant. */
   quarterCompare: boolean;
 }
 

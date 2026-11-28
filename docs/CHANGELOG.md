@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-28 — Review fixes (today's layout work)
+
+- Review queue: the Open filter now also shows requests approved but not yet applied (`readyToApply`), so the tab count matches the list, "Approved — ready to apply" shows by default and the board's Ready to apply column fills. Tested.
+- Reports: the Visitor figures and Daily activity previews are hidden when visitor analytics is off, and a preview link no longer opens an empty tab.
+- Appearance › Reset site style says it also resets page layouts.
+- Wording: Overview "entered · 90 days" and the quarter comparison say "entered a ring" (additions count, by the quadrant a technology is in now) instead of "moved in".
+
 ## 2026-11-28 — Analysis tiles, What's new, layouts in use
 
 - Analysis pages: `Kpi` (AnalyzePage) takes an optional change badge and trend line, and its empty state now uses the shared Settings empty state. Trends' Moves tile shows the change against the 12 months before and a monthly trend (`lib/move-trend.ts`, tested).

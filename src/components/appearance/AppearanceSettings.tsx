@@ -87,7 +87,7 @@ function AdminLook() {
             if (
               await confirm(
                 tx(
-                  "Reset the site colours, font, radar, details and markers for everyone? Branding stays unchanged. Nothing changes until Save.",
+                  "Reset the site colours, font, radar, details, markers and page layouts (technology page, GovCom, requests and reports) for everyone? Branding stays unchanged. Nothing changes until Save.",
                 ),
                 { title: tx("Reset site style"), confirmLabel: tx("Reset"), reversible: true },
               )

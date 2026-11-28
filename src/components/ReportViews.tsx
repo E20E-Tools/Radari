@@ -127,7 +127,10 @@ export function QuadrantWaffle({
   );
 }
 
-/** Ring moves this quarter against last quarter, per quadrant, as paired bars with numbers. */
+/**
+ * Technologies that entered a ring (added or moved) this quarter against last quarter, per
+ * quadrant they are in now, as paired bars with numbers.
+ */
 export function QuarterPairedBars({
   items,
   quadrants,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, ExternalLink } from "lucide-react";
 import { useRadarStore } from "@/lib/radar-store";
+import { useFeatures } from "@/lib/feature-provider";
 import {
   GOVCOM_LAYOUT_INFO,
   TECH_PAGE_LAYOUT_INFO,
@@ -578,6 +579,8 @@ function ReportMock({ id }: { id: string }) {
 /** Settings › Appearance › Page layouts › Reports: figures and charts, previewable. */
 function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
   const value = site.draft.reportsViews;
+  // Visitor figures and the daily chart live on the Visitors tab, which needs visitor analytics.
+  const visitors = useFeatures().allowed("visitor_analytics");
   const set = (patch: Partial<ReportsViews>) => site.set("reportsViews", { ...value, ...patch });
   const preview = (part: keyof ReportsViews, id: string) =>
     `/manage?section=reports&rview=${part}:${id}`;
@@ -598,7 +601,7 @@ function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
         value={value.figures}
         onChange={(v) => set({ figures: v })}
         Mock={ReportMock}
-        previewHref={(id) => preview("figures", id)}
+        previewHref={(id) => (visitors ? preview("figures", id) : null)}
       />
       <Cards
         legend="Daily activity"
@@ -606,7 +609,7 @@ function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
         value={value.daily}
         onChange={(v) => set({ daily: v })}
         Mock={ReportMock}
-        previewHref={(id) => preview("daily", id)}
+        previewHref={(id) => (visitors ? preview("daily", id) : null)}
       />
       <Cards
         legend="Technologies per quadrant"
@@ -626,7 +629,8 @@ function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
         <span>
           <span className="font-medium">Compare quarters</span>
           <span className="block text-xs text-muted-foreground">
-            Paired bars of ring moves this quarter and last quarter, per quadrant (Radar analysis).
+            Paired bars of technologies that entered a ring (added or moved) this quarter and last,
+            by the quadrant they are in now (Radar analysis).
           </span>
         </span>
       </label>

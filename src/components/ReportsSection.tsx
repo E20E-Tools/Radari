@@ -164,7 +164,7 @@ export function ReportsSection({
       {views.quarterCompare && (
         <>
           <h3 className="mt-6 text-sm font-semibold text-muted-foreground">
-            {tx("Ring moves: this quarter and last quarter")}
+            {tx("Entered a ring: this quarter and last quarter")}
           </h3>
           <QuarterPairedBars items={items} quadrants={quadrantNames} />
         </>

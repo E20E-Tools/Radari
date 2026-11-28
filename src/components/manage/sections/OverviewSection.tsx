@@ -108,7 +108,7 @@ export default function OverviewSection() {
             extra: moves[r] ? (
               <DeltaBadge
                 value={moves[r]}
-                label={tx("moved in · {days} days", { days: MOVE_WINDOW_DAYS })}
+                label={tx("entered · {days} days", { days: MOVE_WINDOW_DAYS })}
               />
             ) : undefined,
           }))}

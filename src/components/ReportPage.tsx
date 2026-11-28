@@ -76,7 +76,7 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
   // A Settings › Appearance preview opens the tab that shows the chosen view.
   const previewPart = useReportViewPreview()?.[0];
   const [tab, setTab] = useState(
-    previewPart === "figures" || previewPart === "daily"
+    (previewPart === "figures" || previewPart === "daily") && features.allowed("visitor_analytics")
       ? "visitors"
       : previewPart === "mix" || previewPart === "quarterCompare"
         ? "analytics"
