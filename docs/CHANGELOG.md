@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-28 — Threaded request comments (0163) and trends-late notice (0162), applied
+
+- Applied 2026-11-28 without the CI rehearsal (owner instruction; GitHub Actions billing blocked), after a rolled-back dry run with behaviour checks on production: `0162_trends_late_notice_once` (late notice once per late period) and `0163_request_comments`. 0163 adds `request_comments`, read-only to the requester, admins and editors through RLS, with writes only through `request_comment_add` (thread or one-level reply, mentions limited to people who can read the request, in-app notice linking to the request), `request_comment_resolve` (author or admin) and `request_comment_people`. Behind the new `request_comments` switch, which is checked in the database too. Rehearsal: `src/lib/request-comments.db.test.ts` (rolled back).
+- Request page: a Comments section (start a thread, reply, mention, resolve or reopen). It renders and queries nothing until the switch is installed and on. Thread rules live in `lib/request-comments.ts` (tested).
+
 ## 2026-11-28 — Reports jump links; staged trends-late notice change
 
 - Settings › Reports: "On this page" links jump to Reports and charts or the Quarterly report (the report views sat below the long quarterly cards).

@@ -466,6 +466,13 @@ export const FEATURES: readonly FeatureDefinition[] = [
     dependsOn: ["tech_feedback", "follows"],
     jobs: ["/api/public/jobs/evaluation-reminder"],
   }),
+  // Threaded request comments (Nov 2026): drizzle/migrations/0163_request_comments.sql, applied and
+  // switched on 2026-11-28 (owner approved). Database functions check this switch too.
+  feature("request_comments", "governance", "Request comments", [], {
+    descEn: "Threaded comments with mentions and resolve on each request",
+    dependsOn: ["requests"],
+    defaultOn: false,
+  }),
   feature("request_sla", "governance", "Request response-time targets", [], {
     dependsOn: ["requests"],
     serverFns: [

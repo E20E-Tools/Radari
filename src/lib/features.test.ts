@@ -39,9 +39,10 @@ describe("service switch rules", () => {
   test("existing services remain on; AI trends and AI Suggest email default off", () => {
     // 67 + five switches added 24 Nov 2026 (all on by default) + 14 staged switches, all off:
     // ticketing and chat bot, three governance health, usage discovery, two lifecycle and six
-    // architecture assistants; plus the two staged AI report/dashboard builder switches.
-    expect(FEATURES).toHaveLength(88);
-    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(88);
+    // architecture assistants; plus the two staged AI report/dashboard builder switches and
+    // request comments (0163; registry default off, switched on by its migration).
+    expect(FEATURES).toHaveLength(89);
+    expect(new Set(FEATURES.map((f) => f.key)).size).toBe(89);
     const offByDefault = new Set([
       "ai_trends",
       "ai_suggest_email",
@@ -69,6 +70,8 @@ describe("service switch rules", () => {
       // AI report/dashboard builder: staged in supabase/pending, off until the owner approves.
       "ai_report_builder",
       "ai_dashboard_builder",
+      // Request comments: default off in the registry; 0163 turns it on for signed-in people.
+      "request_comments",
     ]);
     expect(FEATURES.filter((f) => !offByDefault.has(f.key)).every((f) => f.defaultOn)).toBe(true);
     expect(FEATURES.find((f) => f.key === "ai_trends")?.defaultOn).toBe(false);

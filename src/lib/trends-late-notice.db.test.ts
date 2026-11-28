@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-// Staged supabase/pending/trends_late_notice_once.sql, rehearsed on the throwaway database only:
+// drizzle/migrations/0162_trends_late_notice_once.sql (applied 2026-11-28), rehearsed on the throwaway database:
 //   bun run test:db:current src/lib/trends-late-notice.db.test.ts
 // Everything runs in one transaction that is rolled back.
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 const staged = readFileSync(
-  new URL("../../supabase/pending/trends_late_notice_once.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0162_trends_late_notice_once.sql", import.meta.url),
   "utf8",
 );
 
@@ -35,7 +35,7 @@ UPDATE public.ai_trends_state SET updated_at = ${when}, lease_token = NULL, week
 const count = (k: string) =>
   `SELECT '${k}=' || count(*) FROM public.notification_outbox WHERE event_key LIKE 'ops:trends-late:%';`;
 
-describe.skipIf(!isolated)("trends late notice once per late period (staged)", () => {
+describe.skipIf(!isolated)("trends late notice once per late period (0162)", () => {
   test("repeat checks in a late period send one notice; a new late period sends another", async () => {
     const r = await psql(String.raw`
 BEGIN;

@@ -75,6 +75,7 @@ import { useI18n } from "@/lib/i18n";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ACTIVITY_TABS, decisionLog, eventsForTab } from "@/lib/request-activity";
 import { useRequestsLayout } from "./use-requests-layout";
+import { RequestComments } from "./RequestComments";
 import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
 import { AdviceFill } from "@/components/ai-tools/AdviceFill";
 import { GOV_STATUS_LABEL, OUTCOME_LABEL } from "@/lib/gov";
@@ -198,6 +199,8 @@ export function RequestDetail({
         <Activity request={r} own={own} isAdmin={isAdmin} />
         {(own || isAdmin) && status !== "withdrawn" && <Composer request={r} own={own} />}
       </section>
+
+      <RequestComments requestId={r.id} />
 
       <section aria-labelledby={`files-${r.id}`} className="space-y-2">
         <h3 id={`files-${r.id}`} className="font-semibold">
