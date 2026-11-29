@@ -5,6 +5,7 @@
 - Analyze pages (History, Compare, Inspector, Timeline, Dependencies, Trends, AI Suggest) now default to `AnalyzePage bare`: no breadcrumb, icon, visible title or description. The title stays as a screen-reader h1; status lines (`meta`, such as last run or "Approximate snapshot") sit on the left and page actions on the right.
 - Dashboard, Reviews, Monitoring, Security audit and Dependency monitoring: visible title and intro paragraph removed; the title stays as a screen-reader h1. The retention sentences on Monitoring and Security audit went with their intros (retention itself is unchanged).
 - Technologies: the count line is now a summary chip ("12 / 40 technologies · Following 3") aligned with the ring tiles.
+- Follow-up after the production review: on Analyze pages the page navigation pills now come first, then the status line and actions (they had moved above the navigation).
 - Requests top spacing measured on production: the tabs start at the standard 24 px page padding, so no change was needed.
 
 ## 2026-11-30 — Cleaner page tops

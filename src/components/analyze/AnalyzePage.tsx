@@ -51,6 +51,8 @@ export function AnalyzePage({
       {bare ? (
         <>
           <h1 className="sr-only">{title}</h1>
+          {/* Page navigation first, then this page's status line and actions. */}
+          {subnav && <AnalyzeSubnav />}
           {(meta || actions) && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               {meta ? <div className="text-xs text-muted-foreground">{meta}</div> : <span />}
@@ -96,7 +98,7 @@ export function AnalyzePage({
           </header>
         </>
       )}
-      {subnav && <AnalyzeSubnav />}
+      {!bare && subnav && <AnalyzeSubnav />}
       {kpis && (
         <div
           className="grid grid-cols-2 gap-3 lg:grid-cols-4"
