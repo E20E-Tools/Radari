@@ -49,6 +49,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeading } from "@/components/PageHeading";
+import { InfoTip } from "@/components/analyze/parts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
 import { useAuth } from "@/lib/auth";
@@ -817,59 +818,56 @@ export function ManageShell({
                 />
               ) : (
                 <>
-                  <header className="mb-6 print:hidden">
-                    <nav aria-label={tx("Breadcrumb")} className="text-xs text-muted-foreground">
-                      <ol className="flex flex-wrap items-center gap-1">
-                        <li>
-                          <Link
-                            to="/manage"
-                            className="-my-1 inline-flex min-h-6 items-center hover:text-foreground hover:underline"
-                          >
-                            {tx("Settings")}
-                          </Link>
-                        </li>
-                        {group && (
-                          <>
-                            <li aria-hidden="true">›</li>
-                            <li>{tl(group.title)}</li>
-                          </>
-                        )}
-                        <li aria-hidden="true">›</li>
-                        <li aria-current="page" className="text-foreground">
-                          {tl(section.title)}
-                        </li>
-                      </ol>
-                    </nav>
-                    <div className="mt-1 flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <PageHeading>{tl(section.title)}</PageHeading>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                          {tl(section.description)}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-pressed={favoriteIds.includes(section.id)}
-                          onClick={() => onToggleFavorite(section.id)}
+                  {/* One slim row (owner choice, 30 Nov 2026): the trail ends in the section's h1, the
+                      description sits behind an info tip, and pinning stays on the right. */}
+                  <header className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3 print:hidden">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                      <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted-foreground">
+                        <ol className="flex flex-wrap items-center gap-1.5">
+                          <li>
+                            <Link
+                              to="/manage"
+                              className="-my-1 inline-flex min-h-6 items-center hover:text-foreground hover:underline"
+                            >
+                              {tx("Settings")}
+                            </Link>
+                          </li>
+                          {group && (
+                            <>
+                              <li aria-hidden="true">›</li>
+                              <li>{tl(group.title)}</li>
+                            </>
+                          )}
+                          <li aria-hidden="true">›</li>
+                        </ol>
+                      </nav>
+                      <h1 className="font-display text-base font-semibold text-foreground [overflow-wrap:anywhere]">
+                        {tl(section.title)}
+                      </h1>
+                      <InfoTip text={tl(section.description)} />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-pressed={favoriteIds.includes(section.id)}
+                        onClick={() => onToggleFavorite(section.id)}
+                      >
+                        <Star
+                          className={`size-4 ${favoriteIds.includes(section.id) ? "fill-current" : ""}`}
+                          aria-hidden="true"
+                        />
+                        {tx(favoriteIds.includes(section.id) ? "Unpin section" : "Pin section")}
+                      </Button>
+                      {controls.dirty && (
+                        <span
+                          role="status"
+                          className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground"
                         >
-                          <Star
-                            className={`size-4 ${favoriteIds.includes(section.id) ? "fill-current" : ""}`}
-                            aria-hidden="true"
-                          />
-                          {tx(favoriteIds.includes(section.id) ? "Unpin section" : "Pin section")}
-                        </Button>
-                        {controls.dirty && (
-                          <span
-                            role="status"
-                            className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground"
-                          >
-                            {tx("Unsaved changes")}
-                          </span>
-                        )}
-                      </div>
+                          {tx("Unsaved changes")}
+                        </span>
+                      )}
                     </div>
                   </header>
                   <div id="manage-section" role="region" aria-label={tl(section.title)}>

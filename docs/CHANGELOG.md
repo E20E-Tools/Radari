@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Settings: slim section header (option A)
+
+- Each Settings section opens with one slim row: the trail (Settings › group ›) ends in the section's h1, the section description moved behind an info tip, and "Pin section" is a quiet button on the right ("Unsaved changes" stays beside it). Search, sidebar and the landing page are unchanged.
+
 ## 2026-11-30 — Clean tops on the remaining pages
 
 - Visible title hidden (screen-reader h1 kept) on Notifications, Committee decisions, Architecture assistants, Technology workbench, Radar comparison and Questions & answers. Intro paragraphs removed on Decisions, Radar comparison and Q&A. Kept on purpose: the AI-use notice on Architecture assistants (suggestions only, counts toward the daily AI limit) and the live "Showing n of m" line on the workbench.
