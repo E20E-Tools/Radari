@@ -734,7 +734,7 @@ function ReviewQueue({
       ) : layout.queue === "inbox" ? (
         <QueueInbox rows={list} onOpen={setOpenId} />
       ) : layout.queue === "board" ? (
-        <QueueBoard rows={list} onOpen={setOpenId} />
+        <QueueBoard rows={list} onOpen={setOpenId} status={f.status} />
       ) : (
         <ul className="space-y-3">
           {list.map((r, i) => (

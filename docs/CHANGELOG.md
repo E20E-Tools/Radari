@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-29 — Requests polish and reply notice
+
+- Applied `0164_request_comment_reply_notice` (owner approved without CI): a reply on a request comment sends the thread starter an in-app notice, unless they wrote it, were @mentioned in it, or can no longer read the request. Verified on production: the function carries the change, `anon` cannot run it, `authenticated` can. Its rehearsal case has not run yet (CI refused for billing).
+- Overview tiles: "Approved" shows its share of decisions, "Rejected" shows its own share instead of the approval rate.
+- Board queue view: picking one status (for example Rejected) shows only that status's column at full width, instead of empty stage columns with the result scrolled off-screen.
+- `/requests` starts its first reads (workspace access and the requester's list) while the session is verified (`staticData.warm`; the server functions authorise each call as before), and the list is not fetched a second time on mount.
+- UI quality gate checks the requests regressions: unknown `?tab=`, tabs on screen at phone width, and a closed request's outcome wording.
+- Dark mode reviewed on the overview and queue: no text below WCAG AA contrast.
+
 ## 2026-11-29 — Start-up preload for pages without SSR
 
 - The reported ~4 s pause on every full load did not reproduce. Measured on the live site: cold Playwright loads at 1× and 4× CPU, plus signed-in loads in the built-in browser. Server TTFB was 0.3–0.5 s, no long task exceeded 140 ms, and no gap followed the first wave. The longer stalls seen came before the document request (cold DNS/TLS in a fresh browser) or from a hidden browser pane.

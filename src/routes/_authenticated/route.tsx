@@ -6,7 +6,7 @@ import { clearFeatureGuards, startFeatureGuards } from "@/lib/feature-route-guar
 export const Route = createFileRoute("/_authenticated")({
   staticData: { sitemap: "exclude-subtree" },
   ssr: false,
-  beforeLoad: async ({ matches }) => {
+  beforeLoad: async ({ matches, context }) => {
     // Child feature guards normally start only after this session check returns. When a session
     // is stored, start their reads now so both checks run together; the child guard still decides.
     const { data: stored } = await supabase.auth.getSession();
@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated")({
       startFeatureGuards(
         matches.flatMap((m) => (m.staticData.feature ? [m.staticData.feature] : [])),
       );
+      // Pages may also start their first data read now; the server authorises it as usual.
+      for (const m of matches) m.staticData.warm?.(context.queryClient);
     } else clearFeatureGuards();
     const { data, error } = await supabase.auth.getUser();
     if (!data.user) {

@@ -37,6 +37,21 @@ test("board puts each request in its stage column and hides an empty closed colu
   expect(withClosed.at(-1)).toMatchObject({ id: "closed", rows: [{ id: "f" }] });
 });
 
+test("one picked status shows only its own column; all and open keep the stages", () => {
+  const rows = [req("f", "Old", "rejected")];
+  expect(boardColumns(rows, "rejected").map((c) => c.id)).toEqual(["closed"]);
+  expect(boardColumns([], "rejected").map((c) => c.id)).toEqual(["closed"]);
+  expect(boardColumns([], "in_review").map((c) => c.id)).toEqual(["in_review"]);
+  expect(boardColumns([], "open").map((c) => c.id)).toEqual([
+    "submitted",
+    "in_review",
+    "needs_info",
+    "committee",
+    "ready",
+  ]);
+  expect(boardColumns(rows, "all").at(-1)?.id).toBe("closed");
+});
+
 test("inbox groups the same technology together in queue order", () => {
   const groups = inboxGroups([
     req("1", "Kafka", "submitted"),

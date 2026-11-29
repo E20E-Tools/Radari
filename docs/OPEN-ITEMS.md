@@ -16,7 +16,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Notifications and delivery (live-notification hold still applies)
 
-- **Reply notice on request comments** — staged 2026-11-29 in `supabase/pending/request_comment_reply_notice.sql` (in-app notice to the thread starter when someone replies). Needs owner approval and a passing rehearsal (`request-comments.db.test.ts`, Linux CI) before it is applied.
+- **Reply notice on request comments** — applied 2026-11-29 as `0164_request_comment_reply_notice` (owner approved without CI). Its rehearsal (`request-comments.db.test.ts`) has not run yet; run it once GitHub Actions works again.
 
 - **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on; its quarterly cron is wired (2026-11-26) and starts once `CRON_SECRET` exists.
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)

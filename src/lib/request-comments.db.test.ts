@@ -11,9 +11,9 @@ const staged = readFileSync(
   new URL("../../drizzle/migrations/0163_request_comments.sql", import.meta.url),
   "utf8",
 );
-// Staged on top: replies also notify the thread starter (supabase/pending, awaiting approval).
+// Applied on top (0164, 2026-11-29): replies also notify the thread starter.
 const replyNotice = readFileSync(
-  new URL("../../supabase/pending/request_comment_reply_notice.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0164_request_comment_reply_notice.sql", import.meta.url),
   "utf8",
 );
 

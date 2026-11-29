@@ -113,17 +113,22 @@ export function QueueInbox({
 export function QueueBoard({
   rows,
   onOpen,
+  status = "all",
 }: {
   rows: TechnologyRequest[];
   onOpen: (id: string) => void;
+  /** The queue's status filter; one status shows only its own column. */
+  status?: ListFilter["status"];
 }) {
   const { tx, tl } = useI18n();
-  const cols = boardColumns(rows);
+  const cols = boardColumns(rows, status);
+  // One or two columns fill the width instead of keeping the wide scrolling board.
+  const narrow = cols.length <= 2;
   // Each column takes the hue of its lead status, so stages read apart at a glance.
   const lead = Object.fromEntries(BOARD_COLUMNS.map((c) => [c.id, c.statuses[0]]));
   return (
     <div className="overflow-x-auto pb-2">
-      <div className="grid min-w-[56rem] auto-cols-fr grid-flow-col gap-3">
+      <div className={`grid auto-cols-fr grid-flow-col gap-3 ${narrow ? "" : "min-w-[56rem]"}`}>
         {cols.map((c, ci) => {
           const status = lead[c.id] ?? "submitted";
           const Icon = STATUS_ICON[status];

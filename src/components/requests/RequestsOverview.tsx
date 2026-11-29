@@ -83,7 +83,11 @@ export function RequestsOverview({
     {
       label: tx("Approved"),
       value: stats.approved,
-      hint: tx("{n} applied to the radar", { n: stats.applied }),
+      // The approval rate belongs to the approved tile; the rejected tile states its own share.
+      hint:
+        stats.approvalRate === null
+          ? tx("{n} applied to the radar", { n: stats.applied })
+          : tx("{n} applied · {r}% of decisions", { n: stats.applied, r: stats.approvalRate }),
       icon: CheckCircle2,
       tone: "approved",
       filter: "approved",
@@ -94,7 +98,7 @@ export function RequestsOverview({
       hint:
         stats.approvalRate === null
           ? tx("No decisions yet")
-          : tx("{n}% approval rate", { n: stats.approvalRate }),
+          : tx("{n}% of decisions", { n: 100 - stats.approvalRate }),
       icon: XCircle,
       tone: "rejected",
       filter: "rejected",

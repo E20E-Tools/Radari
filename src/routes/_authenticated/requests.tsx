@@ -2,6 +2,8 @@ import { guardFeatureRoute } from "@/lib/feature-provider";
 import { createFileRoute } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { TechnologyRequests, type RequestsTab } from "@/components/TechnologyRequests";
+import { requestWorkspaceAccessQuery } from "@/lib/request-workspace-query";
+import { requestsQueryOptions } from "@/lib/requests-query";
 import {
   ACTIVITY_VIEWS,
   FILTER_STYLES,
@@ -49,7 +51,15 @@ function RequestsPage() {
   );
 }
 export const Route = createFileRoute("/_authenticated/requests")({
-  staticData: { sitemap: false, feature: "requests" },
+  staticData: {
+    sitemap: false,
+    feature: "requests",
+    // Both reads are server functions that check the caller themselves.
+    warm: (qc) => {
+      void qc.prefetchQuery(requestWorkspaceAccessQuery);
+      void qc.prefetchQuery(requestsQueryOptions(false));
+    },
+  },
   beforeLoad: () => guardFeatureRoute("requests"),
   validateSearch: (
     search: Record<string, unknown>,

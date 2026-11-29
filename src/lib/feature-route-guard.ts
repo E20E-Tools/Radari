@@ -6,6 +6,10 @@ declare module "@tanstack/react-router" {
     /** The key this route's beforeLoad passes to guardFeatureRoute, so /_authenticated can start
      * the check alongside its session check (feature-route-guard.test.ts keeps the two equal). */
     feature?: string;
+    /** Starts this page's first data read while /_authenticated verifies a stored session. Only
+     * for reads the server authorises on its own (server functions, RLS): an early start shows
+     * nothing the caller could not already load, it only saves the wait. */
+    warm?: (queryClient: import("@tanstack/react-query").QueryClient) => void;
   }
 }
 

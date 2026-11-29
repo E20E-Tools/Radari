@@ -6,6 +6,7 @@ Runs against the isolated app and the throwaway database only (see the .db.test.
 """
 import asyncio
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -127,7 +128,52 @@ def seed():
         "'QA decide quickly', 'manual', 100, 60) on conflict (id) do nothing; "
         "insert into public.gov_meetings(id, title, scheduled_at, stage) values "
         f"('{QA_MEETING}', 'QA board', now(), 'minutes') on conflict (id) do nothing; "
+        # A closed (rejected) request for the requests regression checks below.
+        "insert into public.technology_requests(id, user_id, kind, status, decided_at, payload) values "
+        f"('{QA_REJECTED}', '{viewer}', 'add', 'rejected', now() - interval '2 days', "
+        "'{\"name\":\"QA Pulsar\",\"requesterName\":\"QA Viewer\",\"reason\":\"UI quality\"}'::jsonb) "
+        "on conflict (id) do nothing; "
         "SET session_replication_role = origin;")
+
+
+QA_REJECTED = "0a7e0000-0000-4000-8000-00000000a002"
+
+REQUEST_STATE = """() => {
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  const vw = document.documentElement.clientWidth;
+  const panel = document.querySelector('[role=tabpanel]');
+  return {
+    selected: tabs.filter((t) => t.getAttribute('aria-selected') === 'true').map((t) => t.textContent.trim()),
+    offscreen: tabs.filter((t) => { const b = t.getBoundingClientRect(); return b.right > vw + 1 || b.left < -1; })
+      .map((t) => t.textContent.trim()),
+    panel: panel ? panel.innerText.length : 0,
+    text: document.querySelector('main') ? document.querySelector('main').innerText : '',
+  };
+}"""
+
+
+async def request_checks(page, variant):
+    """Regressions found on the live Requests pages (29 Nov 2026)."""
+    issues = []
+    # An unknown ?tab= (old links used tab=queue) must open a real tab, not a blank panel.
+    await go(page, "/requests?tab=queue")
+    await page.wait_for_timeout(1000)
+    s = await page.evaluate(REQUEST_STATE)
+    if len(s["selected"]) != 1 or s["panel"] < 20:
+        issues.append(f"/requests?tab=queue: selected {s['selected']}, panel text {s['panel']} chars")
+    # Every tab stays on screen (the tab bar wraps; nothing hidden behind a sideways scroll).
+    if s["offscreen"]:
+        issues.append(f"/requests tabs off screen: {s['offscreen']}")
+    # A closed request states its outcome, not a percentage or a wait.
+    await go(page, f"/requests/{QA_REJECTED}")
+    await page.wait_for_timeout(1000)
+    s = await page.evaluate(REQUEST_STATE)
+    if "Closed: rejected" not in s["text"]:
+        issues.append(f"/requests/{QA_REJECTED}: no 'Closed: rejected'")
+    if "of the way" in s["text"] or re.search(r"Waiting \d+ days?", s["text"]):
+        issues.append(f"/requests/{QA_REJECTED}: closed request shows progress or waiting time")
+    print(f"{variant:14} {'requests regressions':52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+    return [f"{variant} {i}" for i in issues]
 
 
 async def main():
@@ -178,6 +224,10 @@ async def main():
                 print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
                 if layout:
                     set_layout(layout[0], "classic")
+            if variant != "desktop-dark":
+                errors.clear()
+                problems += await request_checks(page, variant)
+                problems += [f"{variant} requests regressions: page error: {e}" for e in errors]
             await ctx.close()
         await browser.close()
     if problems:

@@ -4,6 +4,7 @@ import { RequestWorkspace } from "@/components/requests/RequestWorkspace";
 import { RequestsCenter, type RequestsTab } from "@/components/requests/RequestsCenter";
 import { ErrorState } from "@/components/analyze/AnalyzePage";
 import { getRequestWorkspaceAccess } from "@/lib/request-workspace.functions";
+import { requestWorkspaceAccessQuery } from "@/lib/request-workspace-query";
 import { useI18n } from "@/lib/i18n";
 import type { RequestsLayout } from "@/lib/requests-layout";
 import { RequestsLayoutProvider } from "@/components/requests/requests-layout-context";
@@ -26,9 +27,8 @@ export function TechnologyRequests({
   const loadWorkspaceAccess = useServerFn(getRequestWorkspaceAccess);
   const { tx } = useI18n();
   const workspaceAccess = useQuery({
-    queryKey: ["request-workspace-access"],
+    ...requestWorkspaceAccessQuery,
     queryFn: () => loadWorkspaceAccess(),
-    retry: false,
   });
   if (workspaceAccess.data?.installed)
     return (

@@ -57,7 +57,8 @@ export const CURRENT_TESTS = [
   "src/lib/ai-view-builder-browser.db.test.ts",
   // Committee vote lock (0158, review M2; the snapshot predates it): two real sessions.
   "src/lib/gov-vote-lock.db.test.ts",
-  // Request comments (0163, applied 2026-11-28; the snapshot predates it), rolled back.
+  // Request comments (0163, applied 2026-11-28) and reply notice (0164, applied 2026-11-29);
+  // the snapshot predates both, rolled back.
   "src/lib/request-comments.db.test.ts",
   // Trends-late notice once per late period (0162, applied 2026-11-28), rolled back.
   "src/lib/trends-late-notice.db.test.ts",
