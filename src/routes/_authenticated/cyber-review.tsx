@@ -4,7 +4,7 @@ import { guardFeatureRoute } from "@/lib/feature-provider";
 
 // Cybersecurity approvers and admins; the database (cyber_worklist) re-checks access on every read.
 export const Route = createFileRoute("/_authenticated/cyber-review")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "requests" },
   beforeLoad: () => guardFeatureRoute("requests"),
   head: () => ({
     meta: [

@@ -40,7 +40,7 @@ function RequestsPage() {
       }
     >
       <TechnologyRequests
-        initialItem={item}
+        initialItem={item ?? ""}
         initialName={name ?? ""}
         initialTab={tab}
         layoutPreview={preview}
@@ -49,12 +49,14 @@ function RequestsPage() {
   );
 }
 export const Route = createFileRoute("/_authenticated/requests")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "requests" },
   beforeLoad: () => guardFeatureRoute("requests"),
   validateSearch: (
     search: Record<string, unknown>,
-  ): { item: string; name?: string; tab?: RequestsTab } & LayoutPreview => ({
-    item: typeof search["item"] === "string" ? search["item"] : "",
+  ): { item?: string; name?: string; tab?: RequestsTab } & LayoutPreview => ({
+    // Optional, never defaulted to "": a default made the server answer every plain /requests load
+    // with a redirect to /requests?item= (one more round trip before the page could start).
+    ...(typeof search["item"] === "string" && search["item"] ? { item: search["item"] } : {}),
     ...(typeof search["name"] === "string" ? { name: search["name"].slice(0, 120) } : {}),
     ...(search["tab"] === "new" ||
     search["tab"] === "mine" ||

@@ -21,7 +21,7 @@ import {
 import { fetchComparisonRadar } from "@/lib/radar-comparison.functions";
 
 export const Route = createFileRoute("/_authenticated/radar-comparison")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "radar_comparison" },
   beforeLoad: () => guardFeatureRoute("radar_comparison"),
   head: () => ({
     meta: [

@@ -20,7 +20,7 @@ function RequestPage() {
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <Link
         to="/requests"
-        search={{ item: "" }}
+        search={{}}
         className="inline-flex min-h-9 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> {tx("All requests")}
@@ -42,7 +42,7 @@ function RequestPage() {
 }
 
 export const Route = createFileRoute("/_authenticated/requests_/$requestId")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "requests" },
   beforeLoad: () => guardFeatureRoute("requests"),
   head: () => ({
     meta: [

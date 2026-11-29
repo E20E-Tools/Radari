@@ -84,7 +84,7 @@ export function RequestsReviewSection() {
           )}
         >
           <Button asChild variant="outline">
-            <Link to="/requests" search={{ item: "", tab: "overview" }}>
+            <Link to="/requests" search={{ tab: "overview" }}>
               <Gavel className="size-4" aria-hidden="true" /> {tx("Open requests")}{" "}
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>

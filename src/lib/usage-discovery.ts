@@ -138,7 +138,7 @@ export function suggestedName(m: Pick<UsageMissing, "ecosystem" | "package">): s
 
 /** Search parameters for the normal request flow, pre-filled with the package's name. */
 export function requestSearch(m: Pick<UsageMissing, "ecosystem" | "package">) {
-  return { item: "", tab: "new" as const, name: suggestedName(m) };
+  return { tab: "new" as const, name: suggestedName(m) };
 }
 
 /** Normalises user alias input the way the database stores it. */

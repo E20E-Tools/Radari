@@ -351,7 +351,7 @@ function InspectorPage() {
                         {verdict === "adopt" && tx("Meets the organisation's standards.")}
                         {verdict === "unknown" && (
                           <Button asChild size="sm" variant="outline">
-                            <Link to="/requests" search={{ item: "", name: dep.name }}>
+                            <Link to="/requests" search={{ name: dep.name }}>
                               {tx("Request technology")}
                             </Link>
                           </Button>

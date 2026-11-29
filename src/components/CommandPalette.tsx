@@ -66,7 +66,7 @@ export function CommandPalette({
           {
             id: "new-request",
             label: "Request a new technology",
-            go: () => void navigate({ to: "/requests", search: { item: "", tab: "new" } }),
+            go: () => void navigate({ to: "/requests", search: { tab: "new" } }),
           },
         ]
       : []),

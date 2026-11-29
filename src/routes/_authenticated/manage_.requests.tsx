@@ -4,7 +4,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 // Requests now live in one place; keep the old address working.
 export const Route = createFileRoute("/_authenticated/manage_/requests")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "requests" },
   head: () =>
     apiHead(
       "Request Review Redirect — E20E Tools",
@@ -12,6 +12,6 @@ export const Route = createFileRoute("/_authenticated/manage_/requests")({
     ),
   beforeLoad: async () => {
     await guardFeatureRoute("requests");
-    throw redirect({ to: "/requests", search: { item: "", tab: "review" } });
+    throw redirect({ to: "/requests", search: { tab: "review" } });
   },
 });

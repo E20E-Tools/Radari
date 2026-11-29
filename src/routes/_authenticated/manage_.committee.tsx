@@ -23,7 +23,7 @@ const search = z.object({
 
 // Open to admins, committee managers and members; every server and database call re-checks access.
 export const Route = createFileRoute("/_authenticated/manage_/committee")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "governance_committee" },
   validateSearch: (s) => search.parse(s),
   beforeLoad: () => guardFeatureRoute("governance_committee"),
   loader: ({ context }) => {

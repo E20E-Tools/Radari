@@ -42,13 +42,9 @@ export const checkFeatureAccess = createServerFn({ method: "GET" })
   .validator((data: unknown) => z.object({ key: z.string().max(80) }).parse(data))
   .handler(async ({ data }) => {
     const { getFeatureState, requestFeatureRole } = await import("./features.server");
-    return {
-      allowed: isFeatureAllowed(
-        data.key,
-        await getFeatureState(),
-        await requestFeatureRole(getRequest()),
-      ),
-    };
+    // Independent reads; run them together instead of one after the other.
+    const [flags, role] = await Promise.all([getFeatureState(), requestFeatureRole(getRequest())]);
+    return { allowed: isFeatureAllowed(data.key, flags, role) };
   });
 export const readFeatureAdministration = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

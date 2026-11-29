@@ -209,7 +209,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
       toast.error(tx("Could not prepare the request in this browser."));
       return;
     }
-    void navigate({ to: "/requests", search: { item: "", tab: "new" } });
+    void navigate({ to: "/requests", search: { tab: "new" } });
   };
 
   if (p.action === "none") return null;

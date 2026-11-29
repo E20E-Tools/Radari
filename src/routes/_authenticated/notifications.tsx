@@ -27,7 +27,7 @@ import {
 import { typedRpc } from "@/lib/typed-rpc";
 
 export const Route = createFileRoute("/_authenticated/notifications")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "follows" },
   beforeLoad: () => guardFeatureRoute("follows"),
   head: () => ({
     meta: [

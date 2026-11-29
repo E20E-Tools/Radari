@@ -53,7 +53,7 @@ export function PipelineTab({ board, itemId }: { board: GovBoard; itemId: string
           />
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/requests" search={{ item: "", tab: "review" }} className="text-sm underline">
+          <Link to="/requests" search={{ tab: "review" }} className="text-sm underline">
             Send a request from Requests
           </Link>
           {board.access.manager && (

@@ -63,7 +63,7 @@ import {
 } from "@/components/analyze/AnalyzePage";
 
 export const Route = createFileRoute("/_authenticated/ai-suggest")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "ai_analyst" },
   beforeLoad: () => guardFeatureRoute("ai_analyst"),
   loader: async ({ context }) => {
     // Identity only for cache isolation; the managed parent and server own authorization.

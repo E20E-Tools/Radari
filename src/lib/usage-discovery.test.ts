@@ -291,7 +291,6 @@ describe("usage drift and helpers", () => {
       "aspnet",
     );
     expect(requestSearch({ ecosystem: "pypi", package: "fastapi" })).toEqual({
-      item: "",
       tab: "new",
       name: "fastapi",
     });

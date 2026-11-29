@@ -32,7 +32,7 @@ import { GroupedMap } from "@/components/dependencies/GroupedMap";
 import { FocusView } from "@/components/dependencies/FocusView";
 import { RelationDialog, type NewRelation } from "@/components/dependencies/RelationDialog";
 export const Route = createFileRoute("/_authenticated/dependencies")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "dependencies" },
   beforeLoad: () => guardFeatureRoute("dependencies"),
   head: () => ({
     meta: [

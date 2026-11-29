@@ -13,7 +13,7 @@ export function ProposalsOverview() {
     <Link
       className="text-primary underline underline-offset-4"
       to="/requests"
-      search={{ item: "", tab: r.user_id === user?.id ? "mine" : "review" }}
+      search={{ tab: r.user_id === user?.id ? "mine" : "review" }}
       hash={`request-${r.id}`}
     >
       {r.payload.name}
@@ -43,7 +43,7 @@ export function ProposalsOverview() {
         </h2>
         <Link
           to="/requests"
-          search={{ item: "", tab: "review" }}
+          search={{ tab: "review" }}
           className="inline-flex min-h-6 items-center text-sm text-primary underline-offset-4 hover:underline"
         >
           {"Open requests"}

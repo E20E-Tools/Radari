@@ -9,7 +9,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 // Vercel Crons (UTC; Riyadh = UTC+3). Added only when CRON_SECRET exists in the build environment,
@@ -30,6 +30,40 @@ const vercelCrons = process.env["CRON_SECRET"] ? JOB_CRONS : [];
 /** TanStack Start's client entry and runtime packages, which import the app's own modules. */
 const isStartRuntime = (id: string) =>
   /default-entry|tanstack-start|@tanstack[\\/](react-start|start-)/.test(id);
+
+/**
+ * TanStack Start preloads the client entry and only its direct imports. The entry imports start-app,
+ * which imports start-vendor, so pages without SSR (everything under /_authenticated) fetched
+ * start-vendor (~145 KB) only after start-app had downloaded: one extra round trip before any data
+ * request. List every chunk the entry reaches by static import, so the start manifest preloads them
+ * all with the first wave. Metadata only: the emitted code and file names are unchanged.
+ */
+function preloadEntryStaticImports(): Plugin {
+  return {
+    name: "radar:preload-entry-static-imports",
+    applyToEnvironment: (environment) => environment.name === "client",
+    generateBundle(_options, bundle) {
+      for (const entry of Object.values(bundle)) {
+        if (entry.type !== "chunk" || !entry.isEntry) continue;
+        const reached = new Set<string>();
+        const visit = (fileName: string) => {
+          const chunk = bundle[fileName];
+          if (chunk?.type !== "chunk") return;
+          for (const imported of chunk.imports) {
+            if (reached.has(imported)) continue;
+            reached.add(imported);
+            visit(imported);
+          }
+        };
+        visit(entry.fileName);
+        entry.imports = [
+          ...entry.imports,
+          ...[...reached].filter((f) => !entry.imports.includes(f)),
+        ];
+      }
+    },
+  };
+}
 
 // Opaque per-build identifier for the new-version notice (src/lib/build-id.ts); not sensitive.
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -52,6 +86,7 @@ export default defineConfig(({ command }) => ({
       ? [nitro({ vercel: { config: { version: 3, crons: vercelCrons } } })]
       : []),
     viteReact(),
+    preloadEntryStaticImports(),
   ],
   // Browser bundle only: fold what every page needs at start-up into a few chunks, and lazily loaded
   // icons into one, instead of ~350 files (164 under 2 KB) with ~108 modulepreloads on first load.

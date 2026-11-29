@@ -4,7 +4,7 @@ import { SecurityAuditPage } from "@/components/SecurityAuditPage";
 
 // Open to active admins and named security viewers; every server/database call re-checks access.
 export const Route = createFileRoute("/_authenticated/security")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "security_audit" },
   beforeLoad: () => guardFeatureRoute("security_audit"),
   head: () => ({
     meta: [

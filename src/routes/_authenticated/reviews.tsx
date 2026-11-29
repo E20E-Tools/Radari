@@ -33,7 +33,7 @@ import {
 } from "@/lib/reviews";
 
 export const Route = createFileRoute("/_authenticated/reviews")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "reviews" },
   beforeLoad: () => guardFeatureRoute("reviews"),
   validateSearch: (s: Record<string, unknown>): { filter?: ReviewFilter } =>
     REVIEW_FILTERS.includes(s["filter"] as ReviewFilter)

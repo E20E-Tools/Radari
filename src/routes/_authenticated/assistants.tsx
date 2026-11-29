@@ -7,7 +7,7 @@ import { useFeatures } from "@/lib/feature-context";
 import { guardFeatureRoute } from "@/lib/feature-provider";
 
 export const Route = createFileRoute("/_authenticated/assistants")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "ai" },
   validateSearch: (s) =>
     z.object({ request: z.string().max(300).optional().catch(undefined) }).parse(s),
   beforeLoad: () => guardFeatureRoute("ai"),

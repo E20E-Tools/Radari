@@ -47,11 +47,7 @@ export function Kpi({
     );
   if (to)
     return (
-      <Link
-        to={to}
-        search={{ item: "", tab: "review" }}
-        className={`${base} ${interactive} border-border`}
-      >
+      <Link to={to} search={{ tab: "review" }} className={`${base} ${interactive} border-border`}>
         {body}
       </Link>
     );

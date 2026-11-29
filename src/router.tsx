@@ -27,5 +27,17 @@ export const getRouter = () => {
     ssr: nonce ? { nonce } : {},
   });
 
+  // The router fetches a page's code only after every beforeLoad guard has finished, so /requests
+  // waited for the session check and the feature check before its code even started downloading.
+  // Start the matched routes' code when navigation begins instead. Guards still decide whether the
+  // page renders; a failed download is retried (and reported) by the router's own load.
+  if (typeof window !== "undefined") {
+    router.subscribe("onBeforeLoad", ({ toLocation }) => {
+      for (const route of router.getMatchedRoutes(toLocation.pathname)[0]) {
+        void Promise.resolve(router.loadRouteChunk(route)).catch(() => undefined);
+      }
+    });
+  }
+
   return router;
 };

@@ -4,7 +4,7 @@ import { DependencyMonitoringPage } from "@/components/DependencyMonitoringPage"
 
 // Active admins only; the server function and database routine re-check access on every call.
 export const Route = createFileRoute("/_authenticated/dependency-monitoring")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "dependency_monitoring" },
   beforeLoad: () => guardFeatureRoute("dependency_monitoring"),
   head: () => ({
     meta: [

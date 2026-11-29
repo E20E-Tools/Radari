@@ -13,7 +13,7 @@ import { Empty, Field, OutcomeBadge } from "@/components/gov/ui";
 import { fieldClass, fmt } from "@/components/gov/ui-helpers";
 
 export const Route = createFileRoute("/_authenticated/decisions")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "governance_committee" },
   validateSearch: (s) =>
     z.object({ tech: z.string().max(200).optional().catch(undefined) }).parse(s),
   beforeLoad: () => guardFeatureRoute("governance_committee"),

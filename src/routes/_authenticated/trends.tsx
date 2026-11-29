@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button";
 import { AiTrendsPanel } from "@/components/AiTrendsPanel";
 import { FeatureGate } from "@/lib/feature-provider";
 export const Route = createFileRoute("/_authenticated/trends")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "trends" },
   beforeLoad: () => guardFeatureRoute("trends"),
   head: () => ({
     meta: [

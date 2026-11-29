@@ -40,7 +40,7 @@ export function OverdueRequestsKpi() {
       </div>
       <Link
         to="/requests"
-        search={{ item: "", tab: "review" }}
+        search={{ tab: "review" }}
         className="inline-flex items-center gap-1 text-xs font-medium text-primary"
       >
         {tx("Open review queue")} <ArrowRight className="size-3.5" />

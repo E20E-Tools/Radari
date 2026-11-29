@@ -4,7 +4,7 @@ import { MonitoringPage } from "@/components/MonitoringPage";
 
 // Open to active admins and security viewers; every server/database call re-checks access.
 export const Route = createFileRoute("/_authenticated/monitoring")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "ops_monitoring" },
   beforeLoad: () => guardFeatureRoute("ops_monitoring"),
   head: () => ({
     meta: [

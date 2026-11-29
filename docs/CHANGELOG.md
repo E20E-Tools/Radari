@@ -1,12 +1,34 @@
 # Changelog
 
+## 2026-11-29 — Start-up preload for pages without SSR
+
+- The reported ~4 s pause on every full load did not reproduce. Measured on the live site: cold Playwright loads at 1× and 4× CPU, plus signed-in loads in the built-in browser. Server TTFB was 0.3–0.5 s, no long task exceeded 140 ms, and no gap followed the first wave. The longer stalls seen came before the document request (cold DNS/TLS in a fresh browser) or from a hidden browser pane.
+- Real hop fixed: TanStack Start preloads the client entry plus only its direct imports, so pages without SSR (everything under `/_authenticated`, such as `/requests`) requested `start-vendor` (~145 KB) only after `start-app` had finished downloading. A small client-build plugin in `vite.config.ts` now lists every chunk the entry reaches by static import, and the root preloads `start-vendor` with the first wave. Emitted code and file names are unchanged. A/B on local production builds (150 ms RTT, 50 Mbps, 4× CPU, `/requests`): `start-vendor` ready at about 1.05–1.08 s instead of 1.15–1.79 s.
+- `/requests` load chain shortened:
+  - Plain `/requests` no longer redirects to `/requests?item=`. `item` is optional, and links stop passing `item: ""`.
+  - The feature guard reads the flags and the audience check together instead of one after the other.
+  - The router starts downloading the matched routes' code when navigation begins, instead of after every `beforeLoad` guard. Guards still decide what renders; signed-out visitors still land on `/auth`.
+  - A/B on local production builds, signed in, against a stub backend adding 300 ms per call (2 runs each): the page code loaded at 0.75–0.9 s instead of 4.7 s, and the requests data calls started at 3.0 s instead of 4.8–5.0 s.
+- Session check and feature check run in parallel:
+  - When a session is stored, `/_authenticated` starts each child page's feature-guard reads alongside its own `getUser()` check. Each guarded page carries `staticData.feature`, kept equal to its guard key by `feature-route-guard.test.ts`.
+  - The child guard consumes that result once, within 5 s. Anything left over is cleared when the next `/_authenticated` navigation starts or a session check fails, so a result read under one session is never reused under another. The guard still makes every decision.
+  - A/B signed in against the same stub (5 runs each): the guard calls started about 6 ms after the session check instead of about 340 ms after, and the requests data started at a median of 2.45 s instead of 2.80 s.
+  - Signed-out and revoked sessions still land on `/auth`. A revoked session now sends the two read-only guard calls before the redirect.
+- Server-side audience check faster:
+  - `checkFeatureAccess` reads the feature flags and the caller's role together.
+  - `requestFeatureRole` (also used by the feature request middleware) used to run Auth's `getUser`, then `user_roles`, then `is_active_admin`, one after another. It now reads the role row and the admin-activity check for the token's `sub` while Auth verifies the token, using the caller's own token so RLS still applies. Those reads count only when Auth confirms that same user; otherwise the caller is a guest, as before.
+  - Tokens without a readable `sub` keep the old order. Errors still surface as before. An early admin-check failure is ignored for non-admins, who never read it before.
+  - The logic lives in `feature-role-resolve.ts` with decision tests.
+  - A/B signed in against the stub (+300 ms per call, 5 runs each): the audience call took 0.6–0.8 s instead of 1.3–1.4 s, and requests data started a median of about 0.97 s after the session check instead of 1.45 s. Signed-out and revoked sessions still land on `/auth`.
+  - Cost: non-admins now also trigger one `is_active_admin` read per check.
+
 ## 2026-11-29 — Requests follow-ups
 
 - `/requests?tab=<unknown>` (for example an old `tab=queue` link) opened a blank panel with no tab selected, because the router keeps search keys it did not recognise; it now opens the default tab.
 - The Requests tab bar wraps instead of scrolling sideways, so "New request" and "Review queue" are no longer hidden off-screen on phones and narrow windows.
 - `closed-wording.test.tsx` also covers applied and withdrawn requests, and approved-but-not-applied requests (still in progress, still waiting).
 - Staged, not applied: replies on request comments also notify the thread starter (`supabase/pending/request_comment_reply_notice.sql`; rehearsal case in `request-comments.db.test.ts`).
-- Checked, no change: Settings opens in about 1 s on a phone-size window and sections switch in 0.25–0.4 s; the earlier ~20 s came from a hidden browser pane. Every full page load (home included) has a ~4 s pause before its second wave of requests; not investigated yet.
+- Checked, no change: Settings opens in about 1 s on a phone-size window and sections switch in 0.25–0.4 s; the earlier ~20 s came from a hidden browser pane. Every full page load (home included) has a ~4 s pause before its second wave of requests; see "Start-up preload for pages without SSR" above.
 
 ## 2026-11-29 — Requests: closed-request wording
 

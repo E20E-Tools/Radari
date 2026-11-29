@@ -8,6 +8,7 @@ import {
 } from "./features";
 import { createClient } from "@supabase/supabase-js";
 import { cachedFeatureState, serverFeatureCache } from "./feature-state-read";
+import { resolveFeatureRole } from "./feature-role-resolve";
 import { log } from "./logger";
 import { typedRpc } from "@/lib/typed-rpc";
 
@@ -81,23 +82,15 @@ export async function requestFeatureRole(request: Request): Promise<FeatureRole>
   const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (!token || token.startsWith("rk_")) return "guest";
   const db = featureClient(token);
-  const { data, error } = await db.auth.getUser(token);
-  if (error || !data.user) return "guest";
-  const { data: roleRow } = await db
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", data.user.id)
-    .maybeSingle();
-  if (roleRow?.role === "admin") {
-    // Only account activity here; ordinary protected operations retain their session-policy checks.
-    const { data: active } = await db.rpc("is_active_admin", { _user_id: data.user.id });
-    return active ? "admin" : "signed_in";
-  }
-  return roleRow?.role === "editor"
-    ? "editor"
-    : roleRow?.role === "viewer"
-      ? "viewer"
-      : "signed_in";
+  return resolveFeatureRole(token, {
+    verifiedUserId: async () => {
+      const { data, error } = await db.auth.getUser(token);
+      return error || !data.user ? null : data.user.id;
+    },
+    roleOf: async (userId) =>
+      (await db.from("user_roles").select("role").eq("user_id", userId).maybeSingle()).data?.role,
+    activeAdmin: async (userId) => (await db.rpc("is_active_admin", { _user_id: userId })).data,
+  });
 }
 export async function jobFeatureAllowed(key: string): Promise<boolean> {
   if (FEATURES.find((f) => f.key === key)?.core) return true;

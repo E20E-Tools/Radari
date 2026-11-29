@@ -1,15 +1,61 @@
 import { featureState, isFeatureAllowed, type FeatureFlags } from "./features";
 import { readFeatureFlags, checkFeatureAccess } from "./features.functions";
 
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /** The key this route's beforeLoad passes to guardFeatureRoute, so /_authenticated can start
+     * the check alongside its session check (feature-route-guard.test.ts keeps the two equal). */
+    feature?: string;
+  }
+}
+
+type GuardReads = [FeatureFlags, boolean];
+
+// Both reads are independent; run them together instead of one round trip after the other.
+function readGuard(key: string): Promise<GuardReads> {
+  return Promise.all([
+    readFeatureFlags(),
+    typeof window === "undefined"
+      ? true
+      : checkFeatureAccess({ data: { key } }).then((r) => r.allowed),
+  ]);
+}
+
+// Reads started early for the navigation in progress. One use each, a few seconds at most, and
+// cleared whenever a new /_authenticated navigation starts or its session check fails, so a
+// result read under one session is never reused under another.
+const early = new Map<string, { at: number; reads: Promise<GuardReads> }>();
+const EARLY_MS = 5000;
+
+/** Client only: start `key`'s guard reads now; that route's own guardFeatureRoute uses them. */
+export function startFeatureGuards(keys: string[]) {
+  early.clear();
+  if (typeof window === "undefined") return;
+  for (const key of new Set(keys)) {
+    const reads = readGuard(key);
+    reads.catch(() => undefined); // a failure is retried by the route's own guard
+    early.set(key, { at: Date.now(), reads });
+  }
+}
+
+export function clearFeatureGuards() {
+  early.clear();
+}
+
+function takeGuardReads(key: string): Promise<GuardReads> {
+  const started = early.get(key);
+  early.delete(key);
+  if (!started || Date.now() - started.at > EARLY_MS) return readGuard(key);
+  return started.reads.catch(() => readGuard(key));
+}
+
 // Public enabled-state guard works in SSR; interactive audience is checked again before rendering.
 export async function guardFeatureRoute(key: string) {
-  const flags = await readFeatureFlags();
+  const [flags, audienceAllowed] = await takeGuardReads(key);
   const state = featureState(key, flags);
   const neutral = Object.fromEntries(
     Object.entries(flags).map(([k, v]) => [k, { ...v, audience: "everyone" }]),
   ) as FeatureFlags;
-  const audienceAllowed =
-    typeof window === "undefined" || (await checkFeatureAccess({ data: { key } })).allowed;
   if (!state.enabled || !isFeatureAllowed(key, neutral, "admin") || !audienceAllowed) {
     const { redirect } = await import("@tanstack/react-router");
     // An expired or revoked stored session also fails these checks; send it to sign-in (guests keep /unavailable).

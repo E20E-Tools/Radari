@@ -32,7 +32,7 @@ const QuarterlyReportCard = lazy(() =>
 );
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "dashboard" },
   beforeLoad: () => guardFeatureRoute("dashboard"),
   head: () => ({
     meta: [

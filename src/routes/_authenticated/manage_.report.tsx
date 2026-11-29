@@ -2,7 +2,7 @@ import { guardFeatureRoute } from "@/lib/feature-provider";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/manage_/report")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "reports_activity" },
   beforeLoad: async () => {
     await guardFeatureRoute("reports_activity");
     throw redirect({ to: "/manage", search: { section: "reports" }, replace: true });

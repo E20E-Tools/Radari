@@ -4,7 +4,7 @@ import { UsageDiscoveryPage } from "@/components/UsageDiscoveryPage";
 
 // Editors and admins; the server functions and database routines re-check the role on every call.
 export const Route = createFileRoute("/_authenticated/usage")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "usage_discovery" },
   beforeLoad: () => guardFeatureRoute("usage_discovery"),
   head: () => ({
     meta: [

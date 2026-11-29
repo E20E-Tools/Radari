@@ -108,7 +108,7 @@ export function MyWeek() {
           >
             <Link
               to="/requests"
-              search={{ item: "", tab: "review" }}
+              search={{ tab: "review" }}
               className="text-primary underline-offset-4 hover:underline"
             >
               {toReview ? "Open the review queue" : "Open requests"}
@@ -124,7 +124,7 @@ export function MyWeek() {
             {asked.length ? (
               <Link
                 to="/requests"
-                search={{ item: "", tab: "mine" }}
+                search={{ tab: "mine" }}
                 className="text-primary underline-offset-4 hover:underline"
               >
                 {"Answer the questions"}

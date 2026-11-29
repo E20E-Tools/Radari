@@ -29,7 +29,7 @@ import {
 } from "@/lib/dashboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard_/technologies")({
-  staticData: { sitemap: false },
+  staticData: { sitemap: false, feature: "dashboard" },
   beforeLoad: () => guardFeatureRoute("dashboard"),
   validateSearch: (s: Record<string, unknown>): { overdue?: boolean; unassigned?: boolean } => {
     const on = (v: unknown) => v === true || v === "1" || v === "true";
