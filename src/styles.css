@@ -5,6 +5,7 @@
 @import "./styles/signature-themes.css";
 @import "./styles/home-layout.css";
 @import "./styles/settings-styles.css";
+@import "./styles/requests.css";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -3,7 +3,22 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { AlarmClock, CirclePlus, FileText, Inbox, Save, Search, Trash2 } from "lucide-react";
+import {
+  AlarmClock,
+  ChevronRight,
+  CirclePlus,
+  FileText,
+  Hourglass,
+  Inbox,
+  LayoutDashboard,
+  ListChecks,
+  PenLine,
+  Save,
+  Search,
+  Trash2,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -35,7 +50,8 @@ import {
 } from "@/lib/requests";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { RowStatus, StatusBadge } from "./RequestBits";
-import { SlaChip } from "./RequestTracker";
+import { STATUS_ICON, STATUS_TONE, type RqTone } from "./request-ui";
+import { JourneyRail, SlaChip } from "./RequestTracker";
 import { useRequestSla } from "./use-request-sla";
 import { RequestEmailPreference } from "./RequestEmailPreference";
 import { isSlaOverdue } from "@/lib/request-sla";
@@ -98,14 +114,20 @@ export function RequestsCenter({
     [allQ.data, sla],
   );
   const waitingOnMe = counts.needs_info;
-  const tabs: [RequestsTab, string, number | null][] = [
-    ...(isAdmin ? ([["overview", tx("Overview"), null]] as [RequestsTab, string, null][]) : []),
-    ["mine", tx("My requests"), mine.length],
-    ["new", tx("New request"), null],
+  type TabDef = [RequestsTab, string, number | null, LucideIcon];
+  const tabs: TabDef[] = [
+    ...(isAdmin ? ([["overview", tx("Overview"), null, LayoutDashboard]] as TabDef[]) : []),
+    ["mine", tx("My requests"), mine.length, UserRound],
+    ["new", tx("New request"), null, PenLine],
     ...(isAdmin
       ? ([
-          ["review", tx("Review queue"), queue.filter((r) => r.status !== "needs_info").length],
-        ] as [RequestsTab, string, number][])
+          [
+            "review",
+            tx("Review queue"),
+            queue.filter((r) => r.status !== "needs_info").length,
+            ListChecks,
+          ],
+        ] as TabDef[])
       : []),
   ];
   const go = (t: RequestsTab) => {
@@ -134,9 +156,9 @@ export function RequestsCenter({
       <div
         role="tablist"
         aria-label={tx("Request areas")}
-        className="flex w-full gap-1 overflow-x-auto rounded-lg border border-border bg-muted/40 p-1 sm:w-auto"
+        className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:w-fit"
       >
-        {tabs.map(([id, label, count]) => (
+        {tabs.map(([id, label, count, TabIcon]) => (
           <button
             key={id}
             type="button"
@@ -145,17 +167,34 @@ export function RequestsCenter({
             aria-selected={tab === id}
             aria-controls={`panel-${id}`}
             onClick={() => go(id)}
-            className={`flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-sm font-medium ${tab === id ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+            className={`flex min-h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+              tab === id
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/25"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
           >
+            <TabIcon className="size-4" aria-hidden="true" />
             {label}
             {count != null && (
-              <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums">{count}</span>
+              <span
+                className={`min-w-5 rounded-full px-1.5 text-center text-xs tabular-nums ${
+                  tab === id ? "bg-primary-foreground text-primary" : "bg-muted"
+                }`}
+              >
+                {count}
+              </span>
             )}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+      <div
+        role="tabpanel"
+        key={tab}
+        id={`panel-${tab}`}
+        aria-labelledby={`tab-${tab}`}
+        className="rq-rise"
+      >
         {tab === "new" &&
           (sentId ? (
             <SubmittedConfirmation
@@ -200,6 +239,7 @@ export function RequestsCenter({
             <RequestsOverview
               stats={stats}
               attention={queue.filter((r) => r.status === "pending").slice(0, 6)}
+              counts={statusCounts(allQ.data ?? [])}
               onFilter={(status) => {
                 setQueueView((v) => ({ status, open: null, n: v.n + 1 }));
                 go("review");
@@ -239,7 +279,7 @@ function ListSkeleton() {
   return (
     <div className="space-y-2" role="status" aria-label={tx("Loading requests")}>
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} className="h-20 w-full" />
+        <Skeleton key={i} className="h-24 w-full rounded-2xl" />
       ))}
     </div>
   );
@@ -256,28 +296,36 @@ function CountChips({
 }) {
   const keys = (Object.keys(STATUS_LABEL) as DisplayStatus[]).filter((k) => k !== "draft");
   const { t, tl, tx } = useI18n();
+  const pill =
+    "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary";
   return (
-    <div className="flex flex-wrap gap-2" aria-label={tx("Filter by status")}>
+    <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Filter by status")}>
       <button
         type="button"
         aria-pressed={value === "all"}
         onClick={() => onPick("all")}
-        className={`rounded-full border px-3 py-1 text-xs ${value === "all" ? "border-primary bg-primary/10" : "border-border"}`}
+        className={`${pill} ${value === "all" ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:bg-muted"}`}
       >
         {t("all")}
       </button>
-      {keys.map((k) => (
-        <button
-          key={k}
-          type="button"
-          aria-pressed={value === k}
-          onClick={() => onPick(value === k ? "all" : k)}
-          className={`rounded-full border px-3 py-1 text-xs ${value === k ? "border-primary bg-primary/10" : "border-border"}`}
-        >
-          {tl(STATUS_LABEL[k])}{" "}
-          <span className="tabular-nums text-muted-foreground">{counts[k]}</span>
-        </button>
-      ))}
+      {keys.map((k) => {
+        const Icon = STATUS_ICON[k];
+        const on = value === k;
+        return (
+          <button
+            key={k}
+            type="button"
+            data-rq={STATUS_TONE[k]}
+            aria-pressed={on}
+            onClick={() => onPick(on ? "all" : k)}
+            className={`${pill} ${on ? "rq-badge rq-ring" : "rq-hover border-border bg-card"}`}
+          >
+            <Icon className="rq-text size-3.5" aria-hidden="true" />
+            {tl(STATUS_LABEL[k])}
+            <span className="tabular-nums text-muted-foreground">{counts[k]}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -294,7 +342,7 @@ function Toolbar({
 }) {
   const { tx, tl } = useI18n();
   return (
-    <div className="flex flex-wrap items-end gap-2">
+    <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-border bg-muted/40 p-2">
       <label className="relative min-w-48 flex-1 text-sm">
         <span className="sr-only">{tx("Search requests")}</span>
         <Search
@@ -345,49 +393,123 @@ function RequestCard({
   r,
   onOpen,
   highlight,
+  index = 0,
 }: {
   r: TechnologyRequest;
   onOpen?: () => void;
   highlight?: string | undefined;
+  /** Position in the list, for the staggered entrance. */
+  index?: number;
 }) {
   const Icon = KIND_ICON[r.kind];
   const { tl, fmtDate } = useI18n();
   const sla = useRequestSla();
+  const status = displayStatus(r);
   const body = (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-        <Icon className="size-4" aria-hidden="true" />
+      <span className="rq-chip grid size-11 shrink-0 place-items-center rounded-xl">
+        <Icon className="size-5" aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 space-y-1.5">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold [overflow-wrap:anywhere]">{r.payload.name}</span>
-          <RowStatus r={r} />
-          {sla && <SlaChip r={r} sla={sla} />}
+          <span className="font-display text-base font-semibold [overflow-wrap:anywhere]">
+            {r.payload.name}
+          </span>
           {(r.kind === "add" || r.kind === "move") && r.payload.ring && (
             <RingPill ring={r.payload.ring} />
           )}
         </span>
-        <span className="mt-0.5 block text-xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground">
           {tl(kindTitle(r.kind))} · {r.payload.requesterName} · {fmtDate(r.created_at)}
         </span>
+        <JourneyRail r={r} />
         {highlight && (
-          <span className="mt-1 flex items-center gap-1 text-xs font-medium text-foreground">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <AlarmClock className="size-3.5 text-warning" aria-hidden="true" />
             {highlight}
           </span>
         )}
       </span>
+      <span className="flex shrink-0 flex-col items-end gap-1.5 self-stretch">
+        <RowStatus r={r} />
+        {sla && <SlaChip r={r} sla={sla} />}
+        <ChevronRight
+          className="mt-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+          aria-hidden="true"
+        />
+      </span>
     </>
   );
-  const cls = `flex w-full items-start gap-3 rounded-xl border bg-card p-3 text-start hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary ${highlight ? "border-warning/60" : "border-border"}`;
-  return onOpen ? (
-    <button type="button" className={cls} onClick={onOpen}>
-      {body}
-    </button>
-  ) : (
-    <Link to="/requests/$requestId" params={{ requestId: r.id }} className={cls}>
-      {body}
-    </Link>
+  const cls = `rq-edge rq-lift rq-hover group flex w-full items-start gap-3 rounded-2xl border bg-card p-4 ps-5 text-start shadow-sm focus-visible:outline-2 focus-visible:outline-primary ${highlight ? "border-[color-mix(in_oklab,var(--rq-info)_60%,var(--border))]" : "border-border"}`;
+  return (
+    <div data-rq={STATUS_TONE[status]} className="rq-rise" style={{ ["--i" as string]: index }}>
+      {onOpen ? (
+        <button type="button" className={cls} onClick={onOpen}>
+          {body}
+        </button>
+      ) : (
+        <Link to="/requests/$requestId" params={{ requestId: r.id }} className={cls}>
+          {body}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** Requester summary: what is moving, what waits on them, what is done. */
+function MySummary({ counts }: { counts: Record<DisplayStatus, number> }) {
+  const { tx } = useI18n();
+  const moving =
+    counts.submitted +
+    counts.in_review +
+    counts.with_committee +
+    counts.committee_decided +
+    counts.deferred;
+  const tiles: { label: string; n: number; tone: RqTone; icon: LucideIcon }[] = [
+    { label: tx("In progress"), n: moving, tone: "review", icon: Hourglass },
+    {
+      label: tx("Waiting for you"),
+      n: counts.needs_info,
+      tone: "info",
+      icon: STATUS_ICON.needs_info,
+    },
+    {
+      label: tx("Approved"),
+      n: counts.approved + counts.applied,
+      tone: "approved",
+      icon: STATUS_ICON.approved,
+    },
+    {
+      label: tx("Closed"),
+      n: counts.rejected + counts.withdrawn,
+      tone: "neutral",
+      icon: STATUS_ICON.withdrawn,
+    },
+  ];
+  return (
+    <ul
+      aria-label={tx("Your requests at a glance")}
+      className="rq-hero grid grid-cols-2 gap-2 rounded-2xl border border-border p-2 sm:grid-cols-4"
+    >
+      {tiles.map((t, i) => (
+        <li
+          key={t.label}
+          data-rq={t.tone}
+          className="rq-rise flex items-center gap-3 rounded-xl bg-card/85 p-3"
+          style={{ ["--i" as string]: i }}
+        >
+          <span className="rq-chip grid size-10 shrink-0 place-items-center rounded-xl">
+            <t.icon className="size-5" aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-display text-2xl font-semibold leading-none tabular-nums">
+              {t.n}
+            </span>
+            <span className="text-xs text-muted-foreground">{t.label}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -419,7 +541,12 @@ function MyRequests({
   return (
     <div className="space-y-4">
       {waiting > 0 && (
-        <p role="status" className="rounded-lg border border-warning/60 bg-warning/10 p-3 text-sm">
+        <p
+          role="status"
+          data-rq="info"
+          className="rq-badge flex items-center gap-2 rounded-xl p-3 text-sm font-medium"
+        >
+          <AlarmClock className="size-4 shrink-0" aria-hidden="true" />
           {waiting > 1
             ? tx("{n} requests are waiting for your answer — shown first below.", { n: waiting })
             : tx("1 request is waiting for your answer — shown first below.")}
@@ -429,13 +556,14 @@ function MyRequests({
         <button
           type="button"
           onClick={onNew}
-          className="flex w-full items-center gap-3 rounded-xl border border-dashed border-border p-3 text-start text-sm hover:border-primary/50"
+          className="rq-lift flex min-h-12 w-full items-center gap-3 rounded-xl border-2 border-dashed border-border bg-card p-3 text-start text-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary"
         >
-          <FileText className="size-4" aria-hidden="true" />
+          <FileText className="size-4 text-primary" aria-hidden="true" />
           <span className="flex-1">{tx("You have an unsent draft.")}</span>
           <StatusBadge status="draft" />
         </button>
       )}
+      {rows.length > 0 && <MySummary counts={counts} />}
       {rows.length > 0 && <RequestEmailPreference compact />}
       {rows.length === 0 ? (
         <EmptyState
@@ -468,11 +596,12 @@ function MyRequests({
               }
             />
           ) : (
-            <ul className="space-y-2">
-              {list.map((r) => (
+            <ul className="space-y-3">
+              {list.map((r, i) => (
                 <li key={r.id}>
                   <RequestCard
                     r={r}
+                    index={i}
                     highlight={
                       displayStatus(r) === "needs_info" ? tx("Waiting for your answer") : undefined
                     }
@@ -559,16 +688,21 @@ function ReviewQueue({
       )}
       <Toolbar f={f} setF={setF} hideKind={layout.filters === "menu"} />
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">{tx("Saved filters:")}</span>
+        <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          {tx("Saved filters")}
+        </span>
         {saved.map((s) => (
-          <span key={s.name} className="inline-flex items-center rounded-full border border-border">
-            <button type="button" className="px-3 py-1" onClick={() => setF(s.filter)}>
+          <span
+            key={s.name}
+            className="inline-flex items-center rounded-full border border-border bg-card"
+          >
+            <button type="button" className="min-h-8 px-3" onClick={() => setF(s.filter)}>
               {s.name}
             </button>
             <button
               type="button"
               aria-label={tx("Delete saved filter {name}", { name: s.name })}
-              className="px-2 py-1 text-muted-foreground"
+              className="grid min-h-8 min-w-8 place-items-center text-muted-foreground hover:text-destructive"
               onClick={() => write(saved.filter((x) => x.name !== s.name))}
             >
               <Trash2 className="size-3.5" />
@@ -598,11 +732,12 @@ function ReviewQueue({
       ) : layout.queue === "board" ? (
         <QueueBoard rows={list} onOpen={setOpenId} />
       ) : (
-        <ul className="space-y-2">
-          {list.map((r) => (
+        <ul className="space-y-3">
+          {list.map((r, i) => (
             <li key={r.id}>
               <RequestCard
                 r={r}
+                index={i}
                 onOpen={() => setOpenId(r.id)}
                 highlight={
                   requestOverdue(r) || (sla && isSlaOverdue(r, sla))

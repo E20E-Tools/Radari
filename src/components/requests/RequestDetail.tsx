@@ -2,8 +2,14 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
+  ArrowRight,
+  Building2,
+  CalendarDays,
   CheckCircle2,
+  FileText,
   FileUp,
+  Paperclip,
+  PenLine,
   Gavel,
   HelpCircle,
   MessageSquare,
@@ -12,6 +18,7 @@ import {
   Rocket,
   Send,
   Undo2,
+  UserRound,
   Users,
   XCircle,
 } from "lucide-react";
@@ -59,6 +66,7 @@ import {
 } from "@/lib/requests";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { AttachmentList, StatusBadge } from "./RequestBits";
+import { STATUS_TONE, type RqTone } from "./request-ui";
 import { RequestTracker } from "./RequestTracker";
 import { RequestImpact } from "./RequestImpact";
 import { RequestBeforeAfter } from "./RequestBeforeAfter";
@@ -108,109 +116,187 @@ export function RequestDetail({
   const refresh = () => qc.invalidateQueries({ queryKey: ["technology-requests"] });
   const sla = useRequestSla();
 
+  const tone = STATUS_TONE[status];
   return (
-    <article className="space-y-5" aria-labelledby={`req-${r.id}`}>
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-muted-foreground">{tl(kindTitle(r.kind))}</p>
-            <Title id={`req-${r.id}`} className="text-xl font-semibold [overflow-wrap:anywhere]">
-              {p.name}
-            </Title>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {tx("Sent {date} by {name}", { date: fmtDate(r.created_at), name: p.requesterName })}{" "}
-              · {p.department}
-            </p>
+    <article className="@container space-y-5" aria-labelledby={`req-${r.id}`}>
+      <header
+        data-rq={tone}
+        className="rq-wash rq-edge rq-rise relative rounded-3xl border border-border p-4 ps-5 shadow-sm sm:p-6 sm:ps-7"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+            <span className="rq-chip grid size-12 shrink-0 place-items-center rounded-2xl sm:size-14">
+              <Icon className="size-6 sm:size-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {tl(kindTitle(r.kind))}
+              </p>
+              <Title
+                id={`req-${r.id}`}
+                className="font-display text-2xl leading-tight font-semibold [overflow-wrap:anywhere] sm:text-3xl"
+              >
+                {p.name}
+              </Title>
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <UserRound className="size-3.5" aria-hidden="true" />
+                  {tx("Sent {date} by {name}", {
+                    date: fmtDate(r.created_at),
+                    name: p.requesterName,
+                  })}
+                </span>
+                {p.department && (
+                  <span className="inline-flex items-center gap-1">
+                    <Building2 className="size-3.5" aria-hidden="true" />
+                    {p.department}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <AskArchyMenu questions={requestQuestions(p.name, r.kind)} />
+            <StatusBadge status={status} size="lg" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <AskArchyMenu questions={requestQuestions(p.name, r.kind)} />
-          <StatusBadge status={status} />
-        </div>
+        {(r.kind === "add" || r.kind === "move") && p.ring && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/80 px-3 py-2 text-sm">
+            <span className="text-xs font-medium text-muted-foreground">{t("ring")}</span>
+            {p.fromRing && (
+              <>
+                <RingPill ring={p.fromRing as RingId} />
+                <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
+                <span className="sr-only">{tx("to")}</span>
+              </>
+            )}
+            <RingPill ring={p.ring} />
+            <span className="text-muted-foreground">· {qLabel(p.quadrant)}</span>
+          </div>
+        )}
       </header>
 
       <RequestTracker r={r} sla={sla} />
 
-      {r.item_id && r.kind !== "add" && <RequestImpact itemId={r.item_id} />}
-      {(r.kind === "add" || r.kind === "move") && r.payload.ring === "adopt" && open && (
-        <AdoptClearancePanel requestId={r.id} />
-      )}
+      <div className="grid items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-5">
+          {r.item_id && r.kind !== "add" && <RequestImpact itemId={r.item_id} />}
+          {(r.kind === "add" || r.kind === "move") && r.payload.ring === "adopt" && open && (
+            <AdoptClearancePanel requestId={r.id} />
+          )}
 
-      {status === "needs_info" && <ReturnedBanner request={r} own={own} />}
+          {status === "needs_info" && <ReturnedBanner request={r} own={own} />}
 
-      <section
-        aria-label={tx("Request summary")}
-        className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-[10rem_1fr]"
-      >
-        {(r.kind === "add" || r.kind === "move") && (
-          <>
-            <span className="text-muted-foreground">{t("ring")}</span>
-            <span className="flex flex-wrap items-center gap-2">
-              {p.fromRing && (
+          <section
+            aria-labelledby={`sum-${r.id}`}
+            className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+          >
+            <h3 id={`sum-${r.id}`} className="flex items-center gap-2 font-display font-semibold">
+              <FileText className="size-4 text-primary" aria-hidden="true" />
+              {tx("Request summary")}
+            </h3>
+            <dl className="grid gap-x-4 gap-y-3 text-sm @lg:grid-cols-[10rem_1fr]">
+              {(r.kind === "add" || r.kind === "move") && (
                 <>
-                  <RingPill ring={p.fromRing as RingId} /> →
+                  <dt className="text-xs font-medium text-muted-foreground @lg:text-sm">
+                    {tx("Description")}
+                  </dt>
+                  <dd className="whitespace-pre-wrap">{p.description}</dd>
+                  <dt className="text-xs font-medium text-muted-foreground @lg:text-sm">
+                    {tx("Use at the company")}
+                  </dt>
+                  <dd className="whitespace-pre-wrap">{p.opportunities}</dd>
                 </>
               )}
-              <RingPill ring={p.ring} /> · {qLabel(p.quadrant)}
-            </span>
-            <span className="text-muted-foreground">{tx("Description")}</span>
-            <span className="whitespace-pre-wrap">{p.description}</span>
-            <span className="text-muted-foreground">{tx("Use at the company")}</span>
-            <span className="whitespace-pre-wrap">{p.opportunities}</span>
-          </>
-        )}
-        {r.kind === "edit" &&
-          Object.entries(p.changes ?? {}).map(([k, v]) => (
-            <div key={k} className="contents">
-              <span className="text-muted-foreground">
-                {EDIT_FIELDS[k as EditField]
-                  ? tx("New: {field}", { field: tl(EDIT_FIELDS[k as EditField]) })
-                  : k}
-              </span>
-              <span className="whitespace-pre-wrap">{v}</span>
+              {r.kind === "edit" &&
+                Object.entries(p.changes ?? {}).map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="text-xs font-medium text-muted-foreground @lg:text-sm">
+                      {EDIT_FIELDS[k as EditField]
+                        ? tx("New: {field}", { field: tl(EDIT_FIELDS[k as EditField]) })
+                        : k}
+                    </dt>
+                    <dd className="whitespace-pre-wrap">{v}</dd>
+                  </div>
+                ))}
+              <dt className="text-xs font-medium text-muted-foreground @lg:text-sm">
+                {tx("Reason")}
+              </dt>
+              <dd className="whitespace-pre-wrap">{p.reason}</dd>
+            </dl>
+          </section>
+
+          {own && open && (
+            <div className="flex flex-wrap gap-2 rounded-2xl border border-dashed border-border bg-muted/30 p-3">
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                <Pencil className="size-4" /> {tx("Edit request")}
+              </Button>
+              <WithdrawButton request={r} onDone={refresh} />
             </div>
-          ))}
-        <span className="text-muted-foreground">{tx("Reason")}</span>
-        <span className="whitespace-pre-wrap">{p.reason}</span>
-      </section>
+          )}
 
-      {own && open && (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setEditing(true)}>
-            <Pencil className="size-4" /> {tx("Edit request")}
-          </Button>
-          <WithdrawButton request={r} onDone={refresh} />
+          {isAdmin && !r.published_at && <RequestBeforeAfter request={r} />}
+          {isAdmin && open && <RequestTriageCard id={r.id} />}
+          {isAdmin && <AdminDecisionPanel request={r} />}
+
+          <CommitteeStatus id={r.id} />
+
+          <section
+            aria-labelledby={`tl-${r.id}`}
+            className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+          >
+            <h3 id={`tl-${r.id}`} className="flex items-center gap-2 font-display font-semibold">
+              <MessageSquare className="size-4 text-primary" aria-hidden="true" />
+              {tx("Timeline & conversation")}
+            </h3>
+            <Activity request={r} own={own} isAdmin={isAdmin} />
+            {(own || isAdmin) && status !== "withdrawn" && <Composer request={r} own={own} />}
+          </section>
+
+          <RequestComments requestId={r.id} />
+
+          {(r.kind === "add" || r.kind === "move") && isAdmin && (
+            <RequestAiAdvice request={r} review />
+          )}
         </div>
-      )}
 
-      {isAdmin && !r.published_at && <RequestBeforeAfter request={r} />}
-      {isAdmin && open && <RequestTriageCard id={r.id} />}
-      {isAdmin && <AdminDecisionPanel request={r} />}
+        <aside
+          className="min-w-0 space-y-5 @5xl:sticky @5xl:top-20"
+          aria-label={tx("Request facts")}
+        >
+          <dl className="grid gap-3 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
+            <Fact icon={PenLine} label={tx("Type")} value={tl(kindTitle(r.kind))} />
+            <Fact icon={UserRound} label={tx("Requester")} value={p.requesterName} />
+            {p.department && (
+              <Fact icon={Building2} label={tx("Department")} value={p.department} />
+            )}
+            <Fact
+              icon={CalendarDays}
+              label={tx("Sent")}
+              value={fmtDate(r.created_at, { dateStyle: "medium" })}
+            />
+            {r.updated_at && (
+              <Fact
+                icon={CalendarDays}
+                label={tx("Last update")}
+                value={fmtDate(r.updated_at, { dateStyle: "medium" })}
+              />
+            )}
+          </dl>
 
-      <CommitteeStatus id={r.id} />
-
-      <section aria-labelledby={`tl-${r.id}`} className="space-y-3">
-        <h3 id={`tl-${r.id}`} className="font-semibold">
-          {tx("Timeline & conversation")}
-        </h3>
-        <Activity request={r} own={own} isAdmin={isAdmin} />
-        {(own || isAdmin) && status !== "withdrawn" && <Composer request={r} own={own} />}
-      </section>
-
-      <RequestComments requestId={r.id} />
-
-      <section aria-labelledby={`files-${r.id}`} className="space-y-2">
-        <h3 id={`files-${r.id}`} className="font-semibold">
-          {tx("Attachments")}
-        </h3>
-        <AttachmentList id={r.id} />
-        {(own || isAdmin) && status !== "withdrawn" && <AddFile id={r.id} />}
-      </section>
-
-      {(r.kind === "add" || r.kind === "move") && isAdmin && <RequestAiAdvice request={r} review />}
+          <section
+            aria-labelledby={`files-${r.id}`}
+            className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-sm"
+          >
+            <h3 id={`files-${r.id}`} className="flex items-center gap-2 font-display font-semibold">
+              <Paperclip className="size-4 text-primary" aria-hidden="true" />
+              {tx("Attachments")}
+            </h3>
+            <AttachmentList id={r.id} />
+            {(own || isAdmin) && status !== "withdrawn" && <AddFile id={r.id} />}
+          </section>
+        </aside>
+      </div>
 
       <Dialog open={editing} onOpenChange={setEditing}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
@@ -233,6 +319,20 @@ export function RequestDetail({
   );
 }
 
+function Fact({ icon: I, label, value }: { icon: typeof FileText; label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3">
+      <dt className="contents">
+        <span className="row-span-2 grid size-8 place-items-center rounded-lg bg-muted text-muted-foreground">
+          <I className="size-4" aria-hidden="true" />
+        </span>
+        <span className="text-xs text-muted-foreground">{label}</span>
+      </dt>
+      <dd className="col-start-2 font-medium [overflow-wrap:anywhere]">{value}</dd>
+    </div>
+  );
+}
+
 /** Timeline in the chosen layout (one list or tabs), plus the admin decision log when switched on. */
 function Activity({
   request: r,
@@ -251,7 +351,7 @@ function Activity({
     <>
       {layout.activity === "tabs" ? (
         <Tabs defaultValue="all">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap">
             {ACTIVITY_TABS.map((t) => (
               <TabsTrigger key={t.id} value={t.id}>
                 {tl(t.title)}{" "}
@@ -278,7 +378,12 @@ function Activity({
         <Timeline events={events} own={own} />
       )}
       {isAdmin && layout.decisionLog && (
-        <div className="overflow-x-auto rounded-xl border border-border">
+        <div
+          className="overflow-x-auto rounded-xl border border-border bg-background focus-visible:outline-2 focus-visible:outline-primary"
+          role="region"
+          aria-label={tx("Decision log")}
+          tabIndex={0}
+        >
           <table className="w-full min-w-[32rem] text-sm">
             <caption className="px-3 pt-3 text-start text-sm font-semibold">
               {tx("Decision log")}
@@ -324,6 +429,27 @@ function Activity({
   );
 }
 
+/** Hue per timeline entry: what happened, not who wrote it. */
+function eventTone(e: TimelineEvent): RqTone {
+  switch (e.kind) {
+    case "decision":
+      return e.tone === "good" ? "approved" : e.tone === "bad" ? "rejected" : "decided";
+    case "applied":
+      return "applied";
+    case "needs_info":
+      return "info";
+    case "committee":
+      return "committee";
+    case "submitted":
+    case "edited":
+      return "submitted";
+    case "reply":
+      return "review";
+    default:
+      return "neutral";
+  }
+}
+
 function Timeline({ events, own }: { events: TimelineEvent[]; own: boolean }) {
   const { tx, tl, fmtDate } = useI18n();
   const icon = (e: TimelineEvent) =>
@@ -341,45 +467,69 @@ function Timeline({ events, own }: { events: TimelineEvent[]; own: boolean }) {
               ? Undo2
               : e.kind === "attachment"
                 ? FileUp
-                : MessageSquare;
+                : e.kind === "submitted"
+                  ? Send
+                  : MessageSquare;
   return (
-    <ol className="space-y-3 border-s border-border ps-4">
+    <ol className="relative space-y-4">
       {events.map((e, i) => {
         const I = icon(e);
         const mine = (e.who === "requester") === own;
+        const milestone = e.kind !== "message" && e.kind !== "reply" && e.kind !== "attachment";
         return (
-          <li key={`${e.date}-${i}`} className="relative">
-            <span className="absolute -start-[1.6rem] top-0.5 grid size-6 place-items-center rounded-full border border-border bg-background">
-              <I
-                className={`size-3.5 ${e.tone === "good" ? "text-success" : e.tone === "bad" ? "text-destructive" : e.tone === "warn" ? "text-warning" : "text-muted-foreground"}`}
+          <li
+            key={`${e.date}-${i}`}
+            data-rq={eventTone(e)}
+            className="rq-rise relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-3"
+            style={{ ["--i" as string]: i }}
+          >
+            {i < events.length - 1 && (
+              <span
                 aria-hidden="true"
+                className="absolute start-[1.07rem] top-10 -bottom-4 w-0.5 bg-border"
               />
+            )}
+            <span
+              aria-hidden="true"
+              className={`relative z-10 grid size-9 place-items-center rounded-full ${
+                milestone ? "bg-[var(--rq)] text-[var(--rq-ink-on-solid)] shadow-sm" : "rq-chip"
+              }`}
+            >
+              <I className="size-4" />
             </span>
-            <p className="text-sm font-medium">
-              {tl(e.title)}
-              <span className="ms-2 text-xs font-normal text-muted-foreground">
-                {e.who === "reviewer" ? tx("Reviewer") : mine ? tx("You") : tx("Requester")} ·{" "}
-                {fmtDate(e.date, { dateStyle: "medium", timeStyle: "short" })}
-              </span>
-            </p>
-            {e.body && e.kind !== "submitted" && (
-              <p
-                className={`mt-1 whitespace-pre-wrap rounded-lg p-2 text-sm ${mine ? "bg-primary/5" : "bg-muted/50"}`}
-              >
-                {e.body}
+            <div className="min-w-0 pt-1">
+              <p className="flex flex-wrap items-baseline gap-x-2 text-sm font-semibold">
+                {tl(e.title)}
+                <span className="text-xs font-normal text-muted-foreground">
+                  {e.who === "reviewer" ? tx("Reviewer") : mine ? tx("You") : tx("Requester")} ·{" "}
+                  {fmtDate(e.date, { dateStyle: "medium", timeStyle: "short" })}
+                </span>
               </p>
-            )}
-            {e.missing && (
-              <ul className="mt-1.5 space-y-1 rounded-lg border border-warning/40 bg-warning/5 p-2 text-sm">
-                {e.missing.map((m) => (
-                  <li key={m} className="flex items-start gap-2">
-                    <HelpCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
-                    {tl(m)}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {e.changes && <ChangeList changes={e.changes} />}
+              {e.body && e.kind !== "submitted" && (
+                <p
+                  className={`mt-1.5 rounded-2xl border p-3 text-sm whitespace-pre-wrap [overflow-wrap:anywhere] ${
+                    milestone
+                      ? "rq-badge"
+                      : mine
+                        ? "rounded-tl-sm border-primary/25 bg-primary/5"
+                        : "rounded-tl-sm border-border bg-muted/50"
+                  }`}
+                >
+                  {e.body}
+                </p>
+              )}
+              {e.missing && (
+                <ul data-rq="info" className="rq-badge mt-1.5 space-y-1 rounded-xl p-3 text-sm">
+                  {e.missing.map((m) => (
+                    <li key={m} className="flex items-start gap-2">
+                      <HelpCircle className="rq-text mt-0.5 size-3.5 shrink-0" aria-hidden />
+                      {tl(m)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {e.changes && <ChangeList changes={e.changes} />}
+            </div>
           </li>
         );
       })}
@@ -421,7 +571,9 @@ function Composer({ request: r, own }: { request: TechnologyRequest; own: boolea
     }
   };
   return (
-    <div className="space-y-2">
+    <div
+      className={`space-y-2 rounded-2xl border p-3 ${answering ? "border-[color-mix(in_oklab,var(--rq-info)_60%,var(--border))] bg-[color-mix(in_oklab,var(--rq-info)_8%,var(--card))]" : "border-border bg-muted/30"}`}
+    >
       <label className="block text-sm font-medium">
         {answering ? tx("Your answer") : tx("Write a message")}
         <textarea
@@ -458,7 +610,7 @@ function AddFile({ id }: { id: string }) {
   const { tx, tl } = useI18n();
   return (
     <label
-      className={`inline-flex min-h-9 cursor-pointer items-center gap-2 text-sm font-medium text-primary ${busy ? "opacity-60" : ""}`}
+      className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border px-3 text-sm font-medium text-primary hover:border-primary/50 hover:bg-primary/5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${busy ? "opacity-60" : ""}`}
     >
       <FileUp className="size-4" aria-hidden="true" /> {busy ? tx("Uploading…") : tx("Add a file")}
       <input
@@ -582,10 +734,14 @@ function CommitteeStatus({ id }: { id: string }) {
   return (
     <section
       aria-label={tx("Governance committee")}
-      className="space-y-2 rounded-xl border border-border bg-card p-4"
+      data-rq="committee"
+      className="rq-edge rq-wash space-y-2 rounded-2xl border border-border p-4 ps-5 shadow-sm"
     >
-      <h3 className="flex items-center gap-2 font-semibold">
-        <Users className="size-4" aria-hidden="true" /> {tx("Governance committee")}
+      <h3 className="flex items-center gap-2 font-display font-semibold">
+        <span className="rq-chip grid size-8 place-items-center rounded-lg">
+          <Users className="size-4" aria-hidden="true" />
+        </span>
+        {tx("Governance committee")}
       </h3>
       <ul className="space-y-2 text-sm">
         {q.data.map((c) => (
@@ -657,12 +813,15 @@ const CHOICE_META: Record<
     tone: "good",
   },
 };
-const TONE_CLS = {
-  good: "text-success",
-  warn: "text-warning",
-  bad: "text-destructive",
-  neutral: "text-primary",
-} as const;
+/** Decision tiles each take their own hue, matching the status they lead to. */
+const CHOICE_TONE: Record<Choice, RqTone> = {
+  approve: "approved",
+  approve_changes: "decided",
+  needs_info: "info",
+  reject: "rejected",
+  committee: "committee",
+  publish: "applied",
+};
 
 function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   const qLabel = useCategoryLabel();
@@ -777,22 +936,36 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
   return (
     <section
       aria-labelledby={`decide-${r.id}`}
-      className="space-y-3 rounded-xl border border-border bg-card p-4"
+      className="rq-hero space-y-4 rounded-2xl border-2 border-primary/30 p-4 shadow-md sm:p-5"
     >
-      <h3 id={`decide-${r.id}`} className="flex items-center gap-2 font-semibold">
-        <Gavel className="size-4 text-primary" aria-hidden="true" /> {tx("Your decision")}
-      </h3>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div>
+        <h3
+          id={`decide-${r.id}`}
+          className="flex items-center gap-2 font-display text-lg font-semibold"
+        >
+          <span className="grid size-9 place-items-center rounded-xl bg-primary text-primary-foreground">
+            <Gavel className="size-4" aria-hidden="true" />
+          </span>
+          {tx("Your decision")}
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {tx("Every decision is recorded with its reason and the requester is told.")}
+        </p>
+      </div>
+      <div className="grid gap-2 @lg:grid-cols-2">
         {options.map((k) => {
           const m = CHOICE_META[k];
           return (
             <button
               key={k}
               type="button"
+              data-rq={CHOICE_TONE[k]}
               onClick={() => start(k)}
-              className="flex items-start gap-3 rounded-xl border border-border bg-background p-3 text-start transition-colors hover:border-primary/50 hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+              className="rq-lift rq-hover rq-wash flex min-h-16 items-start gap-3 rounded-xl border border-border p-3 text-start focus-visible:outline-2 focus-visible:outline-primary"
             >
-              <m.icon className={`mt-0.5 size-5 shrink-0 ${TONE_CLS[m.tone]}`} aria-hidden="true" />
+              <span className="rq-chip grid size-9 shrink-0 place-items-center rounded-lg">
+                <m.icon className="size-5" aria-hidden="true" />
+              </span>
               <span>
                 <span className="block text-sm font-semibold">{tl(m.label)}</span>
                 <span className="block text-xs text-muted-foreground">{tl(m.line)}</span>
@@ -805,7 +978,14 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              {meta && <meta.icon className={`size-5 ${TONE_CLS[meta.tone]}`} aria-hidden />}
+              {meta && choice && (
+                <span
+                  data-rq={CHOICE_TONE[choice]}
+                  className="rq-chip grid size-8 shrink-0 place-items-center rounded-lg"
+                >
+                  <meta.icon className="size-4" aria-hidden />
+                </span>
+              )}
               {meta && tl(meta.label)}: {r.payload.name}
             </DialogTitle>
             <DialogDescription>
@@ -1048,7 +1228,7 @@ function ChangeList({
   const show = (k: string, v: string | null | undefined) =>
     !v ? "—" : k === "ring" ? t(`ring.${v}` as never) : k === "quadrant" ? qLabel(v) : v;
   return (
-    <dl className="space-y-1.5 rounded-lg border border-border bg-muted/30 p-2 text-sm">
+    <dl className="mt-1.5 space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-sm">
       {Object.entries(changes).map(([k, v]) => (
         <div key={k} className="grid gap-1 sm:grid-cols-[7rem_1fr]">
           <dt className="text-muted-foreground">{tl(CHANGE_LABEL[k] ?? k)}</dt>
@@ -1070,10 +1250,11 @@ function ReturnedBanner({ request: r, own }: { request: TechnologyRequest; own: 
   return (
     <section
       role="status"
-      className="space-y-2 rounded-xl border border-warning/60 bg-warning/10 p-4 text-sm"
+      data-rq="info"
+      className="rq-badge rq-edge space-y-2 rounded-2xl p-4 ps-5 text-sm"
     >
-      <p className="flex items-center gap-2 font-semibold">
-        <Undo2 className="size-4 text-warning" aria-hidden />
+      <p className="flex flex-wrap items-center gap-2 font-semibold">
+        <Undo2 className="rq-text size-4" aria-hidden />
         {own
           ? tx("Returned to you for more information")
           : tx("Returned to the requester for more information")}
@@ -1085,7 +1266,7 @@ function ReturnedBanner({ request: r, own }: { request: TechnologyRequest; own: 
         <ul className="space-y-1">
           {ret.missing.map((m) => (
             <li key={m} className="flex items-start gap-2">
-              <HelpCircle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
+              <HelpCircle className="rq-text mt-0.5 size-3.5 shrink-0" aria-hidden />
               {tl(m)}
             </li>
           ))}

@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   AlarmClock,
+  ArrowRight,
   CheckCircle2,
   Clock3,
   Inbox,
@@ -16,26 +17,30 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { useI18n } from "@/lib/i18n";
 import { KIND_ICON } from "./request-ui";
 import { RowStatus } from "./RequestBits";
-
-type Tone = "neutral" | "info" | "warn" | "good" | "bad";
-const TONE: Record<Tone, string> = {
-  neutral: "text-primary bg-primary/10",
-  info: "text-[oklch(0.45_0.12_250)] bg-[oklch(0.6_0.12_250/0.12)] dark:text-[oklch(0.8_0.1_250)]",
-  warn: "text-[oklch(0.48_0.12_70)] bg-warning/15 dark:text-warning",
-  good: "text-[oklch(0.45_0.12_155)] bg-success/15 dark:text-success",
-  bad: "text-destructive bg-destructive/10",
-};
+import { STATUS_ICON, STATUS_TONE, type RqTone } from "./request-ui";
 
 export type OverviewFilter = DisplayStatus | "open" | "all";
+
+/** Pipeline stages, left to right; each count is exactly what its queue filter shows. */
+const PIPELINE: { label: string; statuses: DisplayStatus[]; filter: OverviewFilter }[] = [
+  { label: "Submitted", statuses: ["submitted"], filter: "submitted" },
+  { label: "In review", statuses: ["in_review"], filter: "in_review" },
+  { label: "Needs info", statuses: ["needs_info"], filter: "needs_info" },
+  { label: "With committee", statuses: ["with_committee"], filter: "with_committee" },
+  { label: "Ready to apply", statuses: ["approved"], filter: "approved" },
+  { label: "Applied", statuses: ["applied"], filter: "applied" },
+];
 
 /** Request figures at a glance; every tile opens the queue filtered to the matching requests. */
 export function RequestsOverview({
   stats,
+  counts,
   attention,
   onFilter,
   onOpen,
 }: {
   stats: RequestStats;
+  counts: Record<DisplayStatus, number>;
   attention: TechnologyRequest[];
   onFilter: (f: OverviewFilter) => void;
   onOpen: (id: string) => void;
@@ -46,7 +51,7 @@ export function RequestsOverview({
     value: string | number;
     hint: string;
     icon: LucideIcon;
-    tone: Tone;
+    tone: RqTone;
     filter?: OverviewFilter;
   }[] = [
     {
@@ -54,7 +59,7 @@ export function RequestsOverview({
       value: stats.total,
       hint: tx("{n} withdrawn", { n: stats.withdrawn }),
       icon: Layers,
-      tone: "neutral",
+      tone: "submitted",
       filter: "all",
     },
     {
@@ -64,7 +69,7 @@ export function RequestsOverview({
         ? tx("{n} past the review deadline", { n: stats.overdue })
         : tx("None overdue"),
       icon: Inbox,
-      tone: stats.overdue ? "warn" : "info",
+      tone: stats.overdue ? "rejected" : "review",
       filter: "open",
     },
     {
@@ -72,7 +77,7 @@ export function RequestsOverview({
       value: stats.returned,
       hint: tx("Waiting for missing information"),
       icon: Undo2,
-      tone: "warn",
+      tone: "info",
       filter: "needs_info",
     },
     {
@@ -80,7 +85,7 @@ export function RequestsOverview({
       value: stats.approved,
       hint: tx("{n} applied to the radar", { n: stats.applied }),
       icon: CheckCircle2,
-      tone: "good",
+      tone: "approved",
       filter: "approved",
     },
     {
@@ -91,7 +96,7 @@ export function RequestsOverview({
           ? tx("No decisions yet")
           : tx("{n}% approval rate", { n: stats.approvalRate }),
       icon: XCircle,
-      tone: "bad",
+      tone: "rejected",
       filter: "rejected",
     },
     {
@@ -99,21 +104,107 @@ export function RequestsOverview({
       value: stats.medianDays === null ? "—" : tx("{n} d", { n: stats.medianDays }),
       hint: tx("Median, submission to decision"),
       icon: Timer,
-      tone: "neutral",
+      tone: "decided",
     },
   ];
+  const stages = PIPELINE.map((p) => ({
+    ...p,
+    n: p.statuses.reduce((sum, s) => sum + (counts[s] ?? 0), 0),
+  }));
+  const stageMax = Math.max(1, ...stages.map((s) => s.n));
   const kindMax = Math.max(1, ...Object.values(stats.byKind));
   const monthMax = Math.max(1, ...stats.months.map((m) => m.count));
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
+      <section
+        aria-labelledby="rq-pipeline"
+        className="rq-hero space-y-4 rounded-3xl border border-border p-4 shadow-sm sm:p-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 id="rq-pipeline" className="font-display text-lg font-semibold">
+              {tx("Request pipeline")}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {tx("Where every request is right now. Pick a stage to open those requests.")}
+            </p>
+          </div>
+          {stats.overdue > 0 && (
+            <button
+              type="button"
+              data-rq="rejected"
+              onClick={() => onFilter("open")}
+              className="rq-badge inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <AlarmClock className="size-4" aria-hidden="true" />
+              {tx("{n} past the review deadline", { n: stats.overdue })}
+            </button>
+          )}
+        </div>
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
+          {stages.map((st, i) => {
+            const lead = st.statuses[0]!;
+            const Icon = STATUS_ICON[lead];
+            return (
+              <li
+                key={st.label}
+                data-rq={STATUS_TONE[lead]}
+                className="rq-rise relative"
+                style={{ ["--i" as string]: i }}
+              >
+                <button
+                  type="button"
+                  onClick={() => onFilter(st.filter)}
+                  aria-label={tx("{stage}: {n}. Show these requests", {
+                    stage: tl(st.label),
+                    n: st.n,
+                  })}
+                  className="rq-lift rq-hover flex h-full w-full flex-col gap-3 rounded-2xl border border-border bg-card/90 p-3 text-start focus-visible:outline-2 focus-visible:outline-primary"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="rq-chip grid size-9 place-items-center rounded-xl">
+                      <Icon className="size-4" aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                      {i + 1}/{stages.length}
+                    </span>
+                  </span>
+                  <span>
+                    <span className="block font-display text-3xl font-semibold leading-none tabular-nums">
+                      {st.n}
+                    </span>
+                    <span className="mt-1 block text-sm font-medium">{tl(st.label)}</span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="block h-1.5 overflow-hidden rounded-full bg-muted"
+                  >
+                    <span
+                      className="rq-dot rq-grow block h-full rounded-full"
+                      style={{ width: `${Math.max(st.n ? 8 : 0, (st.n / stageMax) * 100)}%` }}
+                    />
+                  </span>
+                </button>
+                {i < stages.length - 1 && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="absolute top-1/2 -right-3.5 z-10 hidden size-3 -translate-y-1/2 text-muted-foreground lg:block"
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {tiles.map((t) => {
+        {tiles.map((t, i) => {
           const body = (
             <>
-              <span className={`grid size-9 place-items-center rounded-lg ${TONE[t.tone]}`}>
-                <t.icon className="size-4" aria-hidden="true" />
+              <span className="rq-chip grid size-10 place-items-center rounded-xl">
+                <t.icon className="size-5" aria-hidden="true" />
               </span>
-              <span className="mt-3 block font-display text-2xl font-semibold tabular-nums text-foreground">
+              <span className="mt-3 block font-display text-3xl font-semibold tabular-nums text-foreground">
                 {t.value}
               </span>
               <span className="block text-sm font-medium text-foreground">{t.label}</span>
@@ -121,14 +212,19 @@ export function RequestsOverview({
             </>
           );
           const cls =
-            "block h-full w-full rounded-xl border border-border bg-card p-4 text-start shadow-sm";
+            "rq-edge rq-wash block h-full w-full rounded-2xl border border-border p-4 ps-5 text-start shadow-sm";
           return (
-            <li key={t.label}>
+            <li
+              key={t.label}
+              data-rq={t.tone}
+              className="rq-rise"
+              style={{ ["--i" as string]: i + 6 }}
+            >
               {t.filter ? (
                 <button
                   type="button"
                   onClick={() => onFilter(t.filter!)}
-                  className={`${cls} transition-colors hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary`}
+                  className={`${cls} rq-lift rq-hover focus-visible:outline-2 focus-visible:outline-primary`}
                   aria-label={`${t.label}: ${t.value}. ${tx("Show these requests")}`}
                 >
                   {body}
@@ -152,19 +248,23 @@ export function RequestsOverview({
               {tx("Nothing is waiting for a decision.")}
             </p>
           ) : (
-            <ul className="divide-y divide-border">
-              {attention.map((r) => {
+            <ul className="space-y-2">
+              {attention.map((r, i) => {
                 const Icon = KIND_ICON[r.kind];
                 return (
-                  <li key={r.id}>
+                  <li key={r.id} className="rq-rise" style={{ ["--i" as string]: i }}>
                     <button
                       type="button"
                       onClick={() => onOpen(r.id)}
-                      className="flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-start hover:bg-muted/50"
+                      className="rq-lift flex min-h-12 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-start hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary"
                     >
-                      <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+                        <Icon className="size-4" aria-hidden />
+                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">{r.payload.name}</span>
+                        <span className="block truncate text-sm font-semibold">
+                          {r.payload.name}
+                        </span>
                         <span className="block text-xs text-muted-foreground">
                           {r.payload.requesterName} · {fmtDate(r.created_at)}
                         </span>
@@ -180,7 +280,7 @@ export function RequestsOverview({
 
         <div className="grid gap-4">
           <Card title={tx("By request type")}>
-            <ul className="space-y-2.5">
+            <ul className="space-y-3">
               {REQUEST_KINDS.map((k) => {
                 const Icon = KIND_ICON[k.id];
                 const n = stats.byKind[k.id];
@@ -191,11 +291,11 @@ export function RequestsOverview({
                         <Icon className="size-3.5 text-muted-foreground" aria-hidden />
                         {tl(k.title)}
                       </span>
-                      <span className="tabular-nums text-muted-foreground">{n}</span>
+                      <span className="font-semibold tabular-nums">{n}</span>
                     </span>
                     <span className="block h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
                       <span
-                        className="block h-full rounded-full bg-primary"
+                        className="rq-grow block h-full rounded-full bg-gradient-to-r from-primary/60 to-primary"
                         style={{ width: `${(n / kindMax) * 100}%` }}
                       />
                     </span>
@@ -206,7 +306,7 @@ export function RequestsOverview({
           </Card>
           <Card title={tx("New requests per month")}>
             <div
-              className="flex h-28 items-end gap-2"
+              className="flex h-32 items-end gap-2"
               role="img"
               aria-label={stats.months.map((m) => `${m.key}: ${m.count}`).join(", ")}
             >
@@ -215,10 +315,12 @@ export function RequestsOverview({
                   key={m.key}
                   className="flex h-full flex-1 flex-col items-center justify-end gap-1"
                 >
-                  <span className="text-xs tabular-nums text-muted-foreground">{m.count}</span>
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {m.count}
+                  </span>
                   <span
-                    className="w-full max-w-8 rounded-t-md bg-primary/80"
-                    style={{ height: `${Math.max(4, (m.count / monthMax) * 72)}px` }}
+                    className="rq-grow w-full max-w-9 rounded-t-lg bg-gradient-to-t from-primary/55 to-primary"
+                    style={{ height: `${Math.max(4, (m.count / monthMax) * 80)}px` }}
                   />
                   <span className="text-xs text-muted-foreground">
                     {fmtDate(`${m.key}-15T00:00:00Z`, { month: "short" })}

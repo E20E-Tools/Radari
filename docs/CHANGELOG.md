@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Requests redesign (UI only)
+
+- Every requests screen redesigned: overview pipeline (counts per stage, each opens the matching queue filter), toned KPI tiles, My requests summary, cards with a journey rail ("Step 2 of 4 · In review"), stepper wizard with type tiles, request page hero, two-column layout (container queries, so the review sheet stays one column), tracker with stage nodes and target cards, toned timeline, decision tiles and comments.
+- Distinct status hues are request-scoped tokens in `styles/requests.css` (`--rq-*`, `data-rq`), independent of the site palette; every status also has a label and its own icon. Motion (`rq-rise`, `rq-lift`, breathing current step, flowing rail) runs only under `prefers-reduced-motion: no-preference`.
+- No data, permission, server-call or decision-rule changes; layout settings keys unchanged. Checked locally by server-rendering the screens with fixtures: axe WCAG 2.1 AA clean in light and dark, no sideways scroll or sub-24px controls at 390px. Bundle: CSS 46/50 KB.
+
 ## 2026-11-28 — Threaded request comments (0163) and trends-late notice (0162), applied
 
 - Applied 2026-11-28 without the CI rehearsal (owner instruction; GitHub Actions billing blocked), after a rolled-back dry run with behaviour checks on production: `0162_trends_late_notice_once` (late notice once per late period) and `0163_request_comments`. 0163 adds `request_comments`, read-only to the requester, admins and editors through RLS, with writes only through `request_comment_add` (thread or one-level reply, mentions limited to people who can read the request, in-app notice linking to the request), `request_comment_resolve` (author or admin) and `request_comment_people`. Behind the new `request_comments` switch, which is checked in the database too. Rehearsal: `src/lib/request-comments.db.test.ts` (rolled back).

@@ -4,28 +4,28 @@ import { supabase } from "@/integrations/supabase/client";
 import { STATUS_LABEL, displayStatus, type DisplayStatus } from "@/lib/requests";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { useI18n } from "@/lib/i18n";
-
-const TONE: Record<DisplayStatus, string> = {
-  draft: "border-border bg-muted text-muted-foreground",
-  submitted: "border-primary/40 bg-primary/10 text-foreground",
-  in_review: "border-ring-trial/50 bg-ring-trial/10 text-foreground",
-  needs_info: "border-warning/60 bg-warning/15 text-foreground",
-  with_committee: "border-ring-assess/50 bg-ring-assess/10 text-foreground",
-  committee_decided: "border-ring-adopt/50 bg-ring-adopt/10 text-foreground",
-  deferred: "border-warning/50 bg-warning/10 text-foreground",
-  approved: "border-success/50 bg-success/10 text-foreground",
-  applied: "border-success bg-success text-success-foreground",
-  rejected: "border-destructive/50 bg-destructive/10 text-foreground",
-  withdrawn: "border-border bg-muted text-muted-foreground line-through decoration-1",
-};
+import { STATUS_ICON, STATUS_TONE } from "./request-ui";
 
 /** One badge style per unified status, used on every requests screen. */
-export function StatusBadge({ status }: { status: DisplayStatus }) {
+export function StatusBadge({
+  status,
+  size = "sm",
+}: {
+  status: DisplayStatus;
+  size?: "sm" | "lg";
+}) {
   const { tl } = useI18n();
+  const Icon = STATUS_ICON[status];
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium ${TONE[status]}`}
+      data-rq={STATUS_TONE[status]}
+      data-status={status}
+      data-solid={status === "applied" ? "" : undefined}
+      className={`rq-badge inline-flex shrink-0 items-center gap-1.5 rounded-full font-medium whitespace-nowrap ${
+        size === "lg" ? "px-3 py-1 text-sm" : "px-2 py-0.5 text-xs"
+      } ${status === "withdrawn" ? "line-through decoration-1" : ""}`}
     >
+      <Icon className={size === "lg" ? "size-4" : "size-3.5"} aria-hidden="true" />
       {tl(STATUS_LABEL[status])}
     </span>
   );
@@ -53,17 +53,25 @@ export function AttachmentList({ id }: { id: string }) {
   if (!files.data?.length)
     return <p className="text-sm text-muted-foreground">{tx("No files attached.")}</p>;
   return (
-    <ul className="space-y-1">
+    <ul className="grid gap-2 @md:grid-cols-2">
       {files.data.map((f) => (
         <li key={f.name}>
           <button
             type="button"
             onClick={() => void open(f.name)}
-            className="inline-flex min-h-9 items-center gap-1.5 break-all text-start text-sm text-primary underline-offset-2 hover:underline"
+            className="rq-lift group flex min-h-11 w-full items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-start text-sm hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <Paperclip className="size-3.5 shrink-0" aria-hidden="true" />
-            {f.name.replace(/^[0-9a-f-]{36}-/, "")}
-            <Download className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="rq-chip grid size-8 shrink-0 place-items-center rounded-md">
+              <Paperclip className="size-4" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1 break-all font-medium">
+              {f.name.replace(/^[0-9a-f-]{36}-/, "")}
+            </span>
+            <Download
+              className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground"
+              aria-hidden="true"
+            />
+            <span className="sr-only">{tx("Download")}</span>
           </button>
         </li>
       ))}

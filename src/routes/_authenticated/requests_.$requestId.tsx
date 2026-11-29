@@ -17,7 +17,7 @@ function RequestPage() {
   const q = useQuery(requestsQueryOptions(isAdmin || canEdit));
   const r = q.data?.find((x) => x.id === requestId);
   return (
-    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-6 sm:px-6">
       <Link
         to="/requests"
         search={{ item: "" }}

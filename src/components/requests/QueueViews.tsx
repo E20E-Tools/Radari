@@ -11,9 +11,11 @@ import {
   type DisplayStatus,
   type ListFilter,
 } from "@/lib/requests";
-import { boardColumns, inboxGroups, waitingDays } from "@/lib/request-queue-views";
+import { BOARD_COLUMNS, boardColumns, inboxGroups, waitingDays } from "@/lib/request-queue-views";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { RowStatus } from "./RequestBits";
+import { STATUS_ICON, STATUS_TONE } from "./request-ui";
+import { displayStatus } from "@/lib/requests";
 import { KIND_ICON } from "./request-ui";
 
 /** "Waited N days" with a warning tone from a week on; the text carries the meaning. */
@@ -22,9 +24,10 @@ function Waited({ r }: { r: TechnologyRequest }) {
   const d = waitingDays(r);
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${d >= 7 ? "font-medium text-foreground" : "text-muted-foreground"}`}
+      data-rq={d >= 14 ? "rejected" : d >= 7 ? "info" : "neutral"}
+      className={`inline-flex items-center gap-1 text-xs ${d >= 7 ? "rq-badge rounded-full px-2 py-0.5 font-medium" : "text-muted-foreground"}`}
     >
-      <Clock className={`size-3.5 ${d >= 7 ? "text-warning" : ""}`} aria-hidden="true" />
+      <Clock className="size-3.5" aria-hidden="true" />
       {d === 0 ? tx("Today") : d === 1 ? tx("Waiting 1 day") : tx("Waiting {n} days", { n: d })}
     </span>
   );
@@ -48,10 +51,12 @@ export function QueueInbox({
         <section
           key={g.name}
           aria-label={g.name}
-          className="overflow-hidden rounded-xl border border-border bg-card"
+          className="rq-rise overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2">
-            <h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{g.name}</h3>
+          <div className="rq-hero flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
+            <h3 className="font-display text-sm font-semibold [overflow-wrap:anywhere]">
+              {g.name}
+            </h3>
             {g.rows.length > 1 && (
               <span className="text-xs text-muted-foreground">
                 {tx("{n} requests about this technology", { n: g.rows.length })}
@@ -62,8 +67,14 @@ export function QueueInbox({
             {g.rows.map((r) => {
               const Icon = KIND_ICON[r.kind];
               return (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-                  <Icon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+                <li
+                  key={r.id}
+                  data-rq={STATUS_TONE[displayStatus(r)]}
+                  className="rq-edge flex flex-wrap items-center gap-3 px-4 py-3 ps-5"
+                >
+                  <span className="rq-chip grid size-8 shrink-0 place-items-center rounded-lg">
+                    <Icon className="size-4" aria-hidden="true" />
+                  </span>
                   <span className="min-w-0 flex-1 text-sm">
                     <span className="font-medium">{tl(kindTitle(r.kind))}</span>
                     <span className="text-muted-foreground"> · {r.payload.requesterName}</span>
@@ -102,44 +113,61 @@ export function QueueBoard({
 }) {
   const { tx, tl } = useI18n();
   const cols = boardColumns(rows);
+  // Each column takes the hue of its lead status, so stages read apart at a glance.
+  const lead = Object.fromEntries(BOARD_COLUMNS.map((c) => [c.id, c.statuses[0]]));
   return (
     <div className="overflow-x-auto pb-2">
       <div className="grid min-w-[56rem] auto-cols-fr grid-flow-col gap-3">
-        {cols.map((c) => (
-          <section
-            key={c.id}
-            aria-label={`${tl(c.title)}, ${c.rows.length}`}
-            className="flex min-h-40 flex-col gap-2 rounded-xl bg-muted/50 p-2"
-          >
-            <h3 className="flex items-center justify-between px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {tl(c.title)}
-              <span className="rounded-full bg-card px-2 py-0.5 tabular-nums">{c.rows.length}</span>
-            </h3>
-            {c.rows.length === 0 ? (
-              <p className="px-1 text-xs text-muted-foreground">{tx("Nothing here")}</p>
-            ) : (
-              <ul className="space-y-2">
-                {c.rows.map((r) => (
-                  <li key={r.id}>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(r.id)}
-                      className="w-full space-y-1.5 rounded-lg border border-border bg-card p-2.5 text-start hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
-                    >
-                      <span className="block text-sm font-semibold [overflow-wrap:anywhere]">
-                        {r.payload.name}
-                      </span>
-                      <span className="block text-xs text-muted-foreground">
-                        {tl(kindTitle(r.kind))} · {r.payload.requesterName}
-                      </span>
-                      <Waited r={r} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
+        {cols.map((c, ci) => {
+          const status = lead[c.id] ?? "submitted";
+          const Icon = STATUS_ICON[status];
+          return (
+            <section
+              key={c.id}
+              data-rq={STATUS_TONE[status]}
+              aria-label={`${tl(c.title)}, ${c.rows.length}`}
+              className="rq-rise flex min-h-48 flex-col gap-2 rounded-2xl border border-border bg-muted/40 p-2"
+              style={{ ["--i" as string]: ci }}
+            >
+              <span aria-hidden="true" className="rq-dot h-1 rounded-full" />
+              <h3 className="flex items-center justify-between gap-2 px-1 pt-1 text-xs font-semibold tracking-wide text-foreground uppercase">
+                <span className="flex items-center gap-1.5">
+                  <Icon className="rq-text size-3.5" aria-hidden="true" />
+                  {tl(c.title)}
+                </span>
+                <span className="rq-badge rounded-full px-2 py-0.5 tabular-nums">
+                  {c.rows.length}
+                </span>
+              </h3>
+              {c.rows.length === 0 ? (
+                <p className="px-1 text-xs text-muted-foreground">{tx("Nothing here")}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {c.rows.map((r) => (
+                    <li key={r.id} data-rq={STATUS_TONE[displayStatus(r)]}>
+                      <button
+                        type="button"
+                        onClick={() => onOpen(r.id)}
+                        className="rq-edge rq-lift rq-hover w-full space-y-1.5 rounded-xl border border-border bg-card p-3 ps-4 text-start shadow-sm focus-visible:outline-2 focus-visible:outline-primary"
+                      >
+                        <span className="block text-sm font-semibold [overflow-wrap:anywhere]">
+                          {r.payload.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {tl(kindTitle(r.kind))} · {r.payload.requesterName}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <RowStatus r={r} />
+                          <Waited r={r} />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

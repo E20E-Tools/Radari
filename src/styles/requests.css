@@ -1,0 +1,233 @@
+/*
+ * Requests centre look (src/components/requests). Additive only: status hues are request-scoped
+ * tokens so they stay distinct whatever site palette is chosen (primary and ring colours change
+ * with the palette; status meaning must not). Text on tinted surfaces stays `foreground`; the hue
+ * marks borders, icons, rails and washes, and every status also carries its label and icon.
+ */
+:root {
+  --rq-neutral: oklch(0.6 0.02 260);
+  --rq-submitted: oklch(0.56 0.15 245);
+  --rq-review: oklch(0.55 0.2 295);
+  --rq-info: oklch(0.7 0.16 78);
+  --rq-committee: oklch(0.58 0.21 340);
+  --rq-decided: oklch(0.6 0.11 200);
+  --rq-deferred: oklch(0.64 0.17 45);
+  --rq-approved: oklch(0.6 0.16 150);
+  --rq-applied: oklch(0.48 0.13 152);
+  --rq-rejected: oklch(0.56 0.21 25);
+  --rq-ink-on-solid: oklch(0.99 0 0);
+}
+.dark {
+  --rq-neutral: oklch(0.68 0.02 260);
+  --rq-submitted: oklch(0.72 0.13 245);
+  --rq-review: oklch(0.72 0.16 295);
+  --rq-info: oklch(0.82 0.14 82);
+  --rq-committee: oklch(0.74 0.17 340);
+  --rq-decided: oklch(0.78 0.1 200);
+  --rq-deferred: oklch(0.76 0.14 50);
+  --rq-approved: oklch(0.78 0.16 150);
+  --rq-applied: oklch(0.7 0.15 152);
+  --rq-rejected: oklch(0.7 0.18 25);
+  --rq-ink-on-solid: oklch(0.17 0.02 165);
+}
+
+/* One tone per status family; components set data-rq on any element and read var(--rq). */
+[data-rq="neutral"] {
+  --rq: var(--rq-neutral);
+}
+[data-rq="submitted"] {
+  --rq: var(--rq-submitted);
+}
+[data-rq="review"] {
+  --rq: var(--rq-review);
+}
+[data-rq="info"] {
+  --rq: var(--rq-info);
+}
+[data-rq="committee"] {
+  --rq: var(--rq-committee);
+}
+[data-rq="decided"] {
+  --rq: var(--rq-decided);
+}
+[data-rq="deferred"] {
+  --rq: var(--rq-deferred);
+}
+[data-rq="approved"] {
+  --rq: var(--rq-approved);
+}
+[data-rq="applied"] {
+  --rq: var(--rq-applied);
+}
+[data-rq="rejected"] {
+  --rq: var(--rq-rejected);
+}
+
+/* Status badge: tinted pill, hue border, icon in the hue, label in foreground. */
+.rq-badge {
+  border: 1px solid color-mix(in oklab, var(--rq) 55%, transparent);
+  background: color-mix(in oklab, var(--rq) 14%, var(--card));
+  color: var(--foreground);
+}
+.rq-badge > svg {
+  color: var(--rq);
+}
+.rq-badge[data-solid] {
+  background: var(--rq);
+  border-color: var(--rq);
+  color: var(--rq-ink-on-solid);
+}
+.rq-badge[data-solid] > svg {
+  color: inherit;
+}
+
+/* Surfaces carrying a status: accent edge and a soft wash from the leading corner. */
+.rq-edge {
+  position: relative;
+  overflow: hidden;
+}
+.rq-edge::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background: var(--rq, var(--border));
+}
+.rq-wash {
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in oklab, var(--rq, var(--primary)) 16%, transparent) 0%,
+      transparent 55%
+    ),
+    var(--card);
+}
+.rq-chip {
+  background: color-mix(in oklab, var(--rq, var(--primary)) 16%, var(--card));
+  color: var(--rq, var(--primary));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rq, var(--primary)) 35%, transparent);
+}
+.rq-dot {
+  background: var(--rq);
+}
+.rq-text {
+  color: var(--rq);
+}
+.rq-ring {
+  box-shadow: 0 0 0 2px var(--rq);
+}
+.rq-hover:hover {
+  border-color: color-mix(in oklab, var(--rq, var(--primary)) 60%, var(--border));
+}
+
+/* Page hero band behind the requests areas. */
+.rq-hero {
+  background:
+    radial-gradient(
+      80% 160% at 100% 0%,
+      color-mix(in oklab, var(--rq-review) 14%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      70% 140% at 0% 100%,
+      color-mix(in oklab, var(--rq-submitted) 14%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(135deg, color-mix(in oklab, var(--primary) 10%, var(--card)), var(--card));
+}
+
+/* Journey rail segments (cards, tracker, pipeline). */
+.rq-seg {
+  background: color-mix(in oklab, var(--foreground) 12%, transparent);
+}
+.rq-seg[data-state="done"] {
+  background: var(--rq);
+}
+.rq-seg[data-state="current"] {
+  background: linear-gradient(
+    90deg,
+    var(--rq) 0 55%,
+    color-mix(in oklab, var(--rq) 35%, transparent) 55%
+  );
+}
+
+/* Tracker node for the current step: a ring that breathes (motion only when allowed). */
+.rq-node-now {
+  position: relative;
+}
+.rq-node-now::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in oklab, var(--rq) 45%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rq-rise {
+    animation: rq-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(min(var(--i, 0), 10) * 35ms);
+  }
+  .rq-lift {
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+  }
+  .rq-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -14px color-mix(in oklab, var(--rq, var(--primary)) 70%, transparent);
+  }
+  .rq-node-now::after {
+    animation: rq-breathe 2.2s ease-out 3;
+  }
+  .rq-grow {
+    transition:
+      width 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+      height 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .rq-pop {
+    animation: rq-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+}
+@keyframes rq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes rq-breathe {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@keyframes rq-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .rq-edge::before,
+  .rq-seg {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .rq-seg:not([data-state="done"], [data-state="current"]) {
+    background: GrayText;
+  }
+}

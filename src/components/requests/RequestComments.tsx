@@ -67,11 +67,14 @@ export function RequestComments({ requestId }: { requestId: string }) {
   const threads = buildThreads(q.data);
 
   return (
-    <section aria-labelledby={`cm-${requestId}`} className="space-y-3">
-      <h3 id={`cm-${requestId}`} className="flex items-center gap-2 font-semibold">
-        <MessageSquare className="size-4" aria-hidden="true" />
+    <section
+      aria-labelledby={`cm-${requestId}`}
+      className="space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+    >
+      <h3 id={`cm-${requestId}`} className="flex items-center gap-2 font-display font-semibold">
+        <MessageSquare className="size-4 text-primary" aria-hidden="true" />
         {tx("Comments")}
-        <span className="text-xs font-normal text-muted-foreground">
+        <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground">
           {tx("{n} threads", { n: threads.length })}
         </span>
       </h3>
@@ -139,27 +142,38 @@ function Thread({
     if (error) toast.error(error.message);
     else onChange();
   };
-  const one = (c: RequestComment) => (
-    <div className="space-y-1">
-      <p className="text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{name(c.author_id)}</span> ·{" "}
-        {fmt(c.created_at)}
-      </p>
-      <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{c.body}</p>
-      {c.mentions.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {tx("Mentioned: {names}", { names: c.mentions.map(name).join(", ") })}
-        </p>
-      )}
-    </div>
-  );
+  const one = (c: RequestComment) => {
+    const who = name(c.author_id);
+    return (
+      <div className="flex gap-2.5">
+        <span
+          aria-hidden="true"
+          className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-primary/25 to-primary/5 text-xs font-semibold text-foreground uppercase"
+        >
+          {who.trim().slice(0, 1) || "?"}
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold text-foreground">{who}</span> · {fmt(c.created_at)}
+          </p>
+          <p className="text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">{c.body}</p>
+          {c.mentions.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {tx("Mentioned: {names}", { names: c.mentions.map(name).join(", ") })}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  };
   return (
     <li
-      className={`rounded-xl border p-3 ${resolved ? "border-border bg-muted/40" : "border-border bg-card"}`}
+      data-rq={resolved ? "approved" : "neutral"}
+      className={`rq-edge rounded-xl border p-3 ps-4 ${resolved ? "border-border bg-muted/40" : "border-border bg-background"}`}
     >
       {one(t.root)}
       {t.replies.length > 0 && (
-        <ul className="mt-3 space-y-3 border-s-2 border-border ps-3">
+        <ul className="mt-3 ms-4 space-y-3 border-s-2 border-border ps-3">
           {t.replies.map((r) => (
             <li key={r.id}>{one(r)}</li>
           ))}
@@ -167,8 +181,11 @@ function Thread({
       )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {resolved && (
-          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-            <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+          <span
+            data-rq="approved"
+            className="rq-badge inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+          >
+            <CheckCircle2 className="size-3.5" aria-hidden="true" />
             {tx("Resolved by {who}", { who: name(t.root.resolved_by ?? "") })}
           </span>
         )}

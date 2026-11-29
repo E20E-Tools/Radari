@@ -10,8 +10,12 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   FileUp,
+  ListChecks,
+  PenLine,
   Send,
+  Sparkles,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -49,6 +53,7 @@ import {
 } from "@/lib/requests";
 import type { TechnologyRequest } from "@/lib/technology-requests";
 import { FieldError } from "./RequestBits";
+import { type RqTone } from "./request-ui";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { useI18n, type UiText } from "@/lib/i18n";
 import { useRequestsLayout } from "./use-requests-layout";
@@ -60,6 +65,15 @@ const STEP_HINT: Record<(typeof WIZARD_STEPS)[number], string> = {
   Review: "Check and send",
 };
 import { RequestDraftCheck } from "@/components/ai-tools/RequestDraftCheck";
+
+const STEP_ICON = { Type: ListChecks, Details: PenLine, Review: ClipboardCheck } as const;
+/** Accent per request type on the type tiles (hue only decorates; the title says it). */
+const KIND_TONE: Record<string, RqTone> = {
+  add: "approved",
+  move: "submitted",
+  edit: "review",
+  remove: "rejected",
+};
 
 const RING_MEANING: Record<RingId, UiText> = {
   adopt: "Proven here; recommended for broad use.",
@@ -274,44 +288,80 @@ export function NewRequestWizard({
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <ol
-        className={`flex gap-2 ${described ? "items-start" : "items-center"}`}
-        aria-label={tx("Steps")}
+      <nav
+        aria-label={tx("Request steps")}
+        className="rq-hero rounded-2xl border border-border p-3 shadow-sm sm:p-4"
       >
-        {WIZARD_STEPS.map((label, i) => (
-          <li
-            key={label}
-            className="flex flex-1 items-center gap-2"
-            aria-current={step === i ? "step" : undefined}
-          >
-            <span
-              className={`grid size-7 shrink-0 place-items-center rounded-full border text-xs font-semibold ${
-                step > i
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : step === i
-                    ? "border-primary text-primary"
-                    : "border-border text-muted-foreground"
-              }`}
-            >
-              {step > i ? <Check className="size-3.5" aria-hidden="true" /> : i + 1}
+        <div className="mb-3 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">
+            {tx("Step {n} of {total}", { n: step + 1, total: WIZARD_STEPS.length })}
+          </span>
+          {savedAt && !editing && (
+            <span aria-hidden="true">
+              {tx("Draft saved {time}", { time: fmtDate(savedAt, { timeStyle: "short" }) })}
             </span>
-            <span className={`text-sm ${step === i ? "font-semibold" : "text-muted-foreground"}`}>
-              {tx(label)}
-              {described && (
-                <span className="block text-xs font-normal text-muted-foreground">
-                  {tx(STEP_HINT[label])}
+          )}
+        </div>
+        <div aria-hidden="true" className="mb-3 h-1.5 overflow-hidden rounded-full bg-muted">
+          <span
+            className="rq-grow block h-full rounded-full bg-gradient-to-r from-primary/70 to-primary"
+            style={{ width: `${((step + 1) / WIZARD_STEPS.length) * 100}%` }}
+          />
+        </div>
+        <ol className={`grid grid-cols-3 gap-2 ${described ? "items-start" : "items-center"}`}>
+          {WIZARD_STEPS.map((label, i) => {
+            const SIcon = STEP_ICON[label];
+            const now = step === i;
+            const done = step > i;
+            return (
+              <li
+                key={label}
+                className="flex min-w-0 items-center gap-2"
+                aria-current={now ? "step" : undefined}
+              >
+                <span
+                  className={`grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-semibold transition-colors ${
+                    done
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : now
+                        ? "border-primary bg-card text-primary shadow-md shadow-primary/25"
+                        : "border-border bg-card text-muted-foreground"
+                  }`}
+                >
+                  {done ? (
+                    <Check className="size-4" aria-hidden="true" />
+                  ) : now ? (
+                    <SIcon className="size-4" aria-hidden="true" />
+                  ) : (
+                    i + 1
+                  )}
                 </span>
-              )}
-            </span>
-            {i < WIZARD_STEPS.length - 1 && (
-              <span className="h-px flex-1 bg-border" aria-hidden="true" />
-            )}
-          </li>
-        ))}
-      </ol>
+                <span
+                  className={`min-w-0 text-sm ${now ? "font-semibold text-foreground" : done ? "font-medium" : "text-muted-foreground"}`}
+                >
+                  {tx(label)}
+                  {described && (
+                    <span className="hidden text-xs font-normal text-muted-foreground sm:block">
+                      {tx(STEP_HINT[label])}
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {done ? tx("Completed") : now ? tx("Current step") : tx("Upcoming")}
+                  </span>
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+        {described && (
+          <p className="mt-2 text-xs text-muted-foreground sm:hidden">
+            {tx(STEP_HINT[WIZARD_STEPS[step] ?? "Type"])}
+          </p>
+        )}
+      </nav>
       {restored && step < 2 && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/30 bg-primary/5 px-3 py-2 text-sm"
           role="status"
         >
           {tx("We restored your unsent draft.")}
@@ -327,7 +377,7 @@ export function NewRequestWizard({
             id="w-h0"
             ref={headingRef}
             tabIndex={-1}
-            className="text-lg font-semibold outline-none"
+            className="font-display text-xl font-semibold outline-none"
           >
             {tx("What would you like to request?")}
           </h2>
@@ -336,7 +386,7 @@ export function NewRequestWizard({
             role="radiogroup"
             aria-label={tx("Request type")}
           >
-            {REQUEST_KINDS.map((k) => {
+            {REQUEST_KINDS.map((k, ki) => {
               const Icon = KIND_ICON[k.id];
               const on = d.kind === k.id;
               return (
@@ -344,28 +394,43 @@ export function NewRequestWizard({
                   key={k.id}
                   type="button"
                   role="radio"
+                  data-rq={KIND_TONE[k.id]}
+                  style={{ ["--i" as string]: ki }}
                   aria-checked={on}
                   onClick={() => {
                     setD((p) => ({ ...p, kind: k.id, changes: k.id === p.kind ? p.changes : {} }));
                     setStep(1);
                   }}
-                  className={`flex min-h-28 items-start gap-3 rounded-xl border p-4 text-start transition-colors hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary ${
-                    on ? "border-primary bg-primary/5" : "border-border bg-card"
+                  className={`rq-rise rq-lift rq-hover rq-wash group flex min-h-32 items-start gap-4 rounded-2xl border-2 p-5 text-start shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+                    on ? "rq-ring border-transparent" : "border-border"
                   }`}
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="size-5" aria-hidden="true" />
+                  <span className="rq-chip grid size-12 shrink-0 place-items-center rounded-2xl">
+                    <Icon className="size-6" aria-hidden="true" />
                   </span>
-                  <span>
-                    <span className="block font-semibold">{tl(k.title)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center justify-between gap-2 font-display text-base font-semibold">
+                      {tl(k.title)}
+                      {on ? (
+                        <Check className="rq-text size-4" aria-hidden="true" />
+                      ) : (
+                        <ArrowRight
+                          className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
                     <span className="mt-1 block text-sm text-muted-foreground">{tl(k.line)}</span>
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="pt-2">
-            <h3 className="text-sm font-semibold">{tx("Or start from a template")}</h3>
+          <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-4">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">
+              <Sparkles className="size-4 text-primary" aria-hidden="true" />
+              {tx("Or start from a template")}
+            </h3>
             <p className="text-xs text-muted-foreground">
               {tx("Templates fill in a starting text with [PLACEHOLDERS] for you to replace.")}
             </p>
@@ -387,7 +452,7 @@ export function NewRequestWizard({
                       }));
                       setStep(1);
                     }}
-                    className="flex w-full flex-col items-start rounded-lg border border-dashed border-border bg-card p-3 text-start text-sm hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
+                    className="rq-lift flex min-h-14 w-full flex-col items-start rounded-xl border border-border bg-card p-3 text-start text-sm hover:border-primary/60 focus-visible:outline-2 focus-visible:outline-primary"
                   >
                     <span className="font-medium">{tl(tpl.title)}</span>
                     <span className="text-xs text-muted-foreground">{tl(tpl.line)}</span>
@@ -402,7 +467,7 @@ export function NewRequestWizard({
       {step === 1 && d.kind && (
         <form
           aria-labelledby="w-h1"
-          className="space-y-4"
+          className="space-y-5 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6"
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
@@ -413,7 +478,7 @@ export function NewRequestWizard({
             id="w-h1"
             ref={headingRef}
             tabIndex={-1}
-            className="text-lg font-semibold outline-none"
+            className="font-display text-xl font-semibold outline-none"
           >
             {tl(kindTitle(d.kind))}
           </h2>
@@ -507,7 +572,7 @@ export function NewRequestWizard({
                 <div
                   id="f-ring"
                   tabIndex={-1}
-                  className="mt-2 grid gap-2 sm:grid-cols-4"
+                  className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4"
                   role="radiogroup"
                   aria-label={t("ring")}
                 >
@@ -522,7 +587,8 @@ export function NewRequestWizard({
                         disabled={disabled}
                         onClick={() => set("ring", r)}
                         title={tx(RING_MEANING[r])}
-                        className={`rounded-lg border p-2 text-start text-sm disabled:opacity-40 ${d.ring === r ? "border-primary bg-primary/5" : "border-border"}`}
+                        style={{ ["--rq" as string]: RING_COLOR_VAR[r] }}
+                        className={`rq-edge rq-wash min-h-16 rounded-xl border-2 p-3 ps-4 text-start text-sm transition-colors disabled:opacity-50 ${d.ring === r ? "rq-ring border-transparent" : "border-border hover:border-primary/50"}`}
                       >
                         <span className="flex items-center gap-2 font-semibold">
                           <span
@@ -684,7 +750,7 @@ export function NewRequestWizard({
               </ul>
             )}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex flex-wrap items-center justify-between gap-2 rounded-b-2xl border-t border-border bg-card/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:-mb-6 sm:px-6">
             {editing ? (
               <Button type="button" variant="ghost" onClick={() => onDone(null)}>
                 {tx("Cancel")}
@@ -712,11 +778,14 @@ export function NewRequestWizard({
             id="w-h2"
             ref={headingRef}
             tabIndex={-1}
-            className="text-lg font-semibold outline-none"
+            className="font-display text-xl font-semibold outline-none"
           >
             {tx("Check and send")}
           </h2>
-          <dl className="grid gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-[10rem_1fr]">
+          <dl
+            data-rq={KIND_TONE[d.kind]}
+            className="rq-edge rq-wash grid gap-3 rounded-2xl border border-border p-5 ps-6 text-sm shadow-sm sm:grid-cols-[10rem_1fr]"
+          >
             <dt className="text-muted-foreground">{tx("Type")}</dt>
             <dd>{tl(kindTitle(d.kind))}</dd>
             <dt className="text-muted-foreground">{tx("Technology")}</dt>
@@ -794,11 +863,11 @@ export function NewRequestWizard({
               {error}
             </p>
           )}
-          <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
+          <div className="sticky bottom-0 z-10 flex flex-wrap justify-between gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur">
             <Button variant="ghost" onClick={() => setStep(1)}>
               <ArrowLeft className="size-4" /> {tx("Edit")}
             </Button>
-            <Button onClick={() => void send()} disabled={busy}>
+            <Button size="lg" onClick={() => void send()} disabled={busy}>
               <Send className="size-4" />{" "}
               {busy ? tx("Sending…") : editing ? tx("Save changes") : tx("Send request")}
             </Button>
@@ -824,25 +893,45 @@ export function SubmittedConfirmation({
     ? Math.max(1, Math.ceil((new Date(request.stage_due_at).getTime() - Date.now()) / 86_400_000))
     : null;
   return (
-    <section className="mx-auto max-w-2xl space-y-4 rounded-xl border border-border bg-card p-6 text-center">
-      <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden="true" />
-      <h2 ref={ref} tabIndex={-1} className="text-xl font-semibold outline-none">
+    <section className="rq-hero rq-rise mx-auto max-w-2xl space-y-5 rounded-3xl border border-border p-6 text-center shadow-sm sm:p-8">
+      <span
+        data-rq="approved"
+        className="rq-chip rq-pop mx-auto grid size-16 place-items-center rounded-full"
+      >
+        <CheckCircle2 className="size-9" aria-hidden="true" />
+      </span>
+      <h2 ref={ref} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
         {tx("Your request was sent")}
       </h2>
-      <ol className="mx-auto max-w-md space-y-2 text-start text-sm">
-        <li>
-          1.{" "}
-          {days
+      <p className="text-sm text-muted-foreground">{tx("Here is what happens next.")}</p>
+      <ol className="mx-auto max-w-md space-y-0 text-start text-sm">
+        {[
+          days
             ? days > 1
               ? tx("An administrator reviews it — usually within {n} days.", { n: days })
               : tx("An administrator reviews it — usually within 1 day.")
-            : tx("An administrator reviews it.")}
-        </li>
-        <li>2. {tx("If something is missing they ask you here, and you get a notification.")}</li>
-        <li>3. {tx("They approve, reject, or send it to the governance committee.")}</li>
-        <li>
-          4. {tx("Approved changes are applied to the radar and the request shows “Applied”.")}
-        </li>
+            : tx("An administrator reviews it."),
+          tx("If something is missing they ask you here, and you get a notification."),
+          tx("They approve, reject, or send it to the governance committee."),
+          tx("Approved changes are applied to the radar and the request shows “Applied”."),
+        ].map((line, i, all) => (
+          <li
+            key={i}
+            className="rq-rise relative flex gap-3 pb-4 last:pb-0"
+            style={{ ["--i" as string]: i + 2 }}
+          >
+            {i < all.length - 1 && (
+              <span
+                aria-hidden="true"
+                className="absolute start-[0.9rem] top-8 bottom-0 w-0.5 bg-border"
+              />
+            )}
+            <span className="relative z-10 grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+              {i + 1}
+            </span>
+            <span className="pt-1">{line}</span>
+          </li>
+        ))}
       </ol>
       <div className="flex flex-wrap justify-center gap-2">
         {request && (
