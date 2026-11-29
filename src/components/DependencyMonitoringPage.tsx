@@ -53,14 +53,8 @@ export function DependencyMonitoringPage() {
   return (
     <AdminMfaRequired>
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        <div className="space-y-1">
-          <PageHeading>{tx("Dependency monitoring")}</PageHeading>
-          <p className="text-sm text-muted-foreground">
-            {tx(
-              "Results from the automated dependency scan. This page is read-only and visible to active administrators only.",
-            )}
-          </p>
-        </div>
+        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
+        <PageHeading className="sr-only">{tx("Dependency monitoring")}</PageHeading>
         {q.isLoading && <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>}
         {q.error && (
           <p role="alert" className="text-sm text-destructive">

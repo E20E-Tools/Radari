@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeading } from "@/components/PageHeading";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
-import { ERROR_RETENTION_DAYS } from "@/lib/error-monitoring";
 import { getMonitoringAccess } from "@/lib/monitoring.functions";
 import { Errors } from "./monitoring/Errors";
 import { Services } from "./monitoring/Services";
@@ -18,15 +17,8 @@ export function MonitoringPage() {
   return (
     <AdminMfaRequired>
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        <div className="space-y-1">
-          <PageHeading>{tx("Monitoring")}</PageHeading>
-          <p className="text-sm text-muted-foreground">
-            {tx(
-              "Application errors and the health of the services the radar depends on. Error records and check history are kept for {ERROR_RETENTION_DAYS} days. Sensitive values are removed before anything is stored.",
-              { ERROR_RETENTION_DAYS },
-            )}
-          </p>
-        </div>
+        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
+        <PageHeading className="sr-only">{tx("Monitoring")}</PageHeading>
         {access.isLoading && (
           <p className="text-sm text-muted-foreground">{tx("Checking access…")}</p>
         )}

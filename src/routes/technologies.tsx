@@ -132,14 +132,21 @@ function TechnologiesPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="grid min-w-0 gap-3 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="min-w-0">
+      <div className="grid min-w-0 gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
           <PageHeading className="sr-only">{tx("Technology tracking")}</PageHeading>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {filtered.length} / {items.length} · {tx("Following {n}", { n: followed.length })}
+          {/* Without a title above it, the count reads as a summary chip next to the follow report. */}
+          <p className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3 text-sm text-muted-foreground shadow-sm">
+            <span>
+              <span className="font-semibold tabular-nums text-foreground">{filtered.length}</span>
+              {" / "}
+              <span className="tabular-nums">{items.length}</span> {tx("technologies")}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{tx("Following {n}", { n: followed.length })}</span>
           </p>
-          <div className="mt-2">
+          <div>
             <FeatureGate feature="follows">
               <FollowReport />
             </FeatureGate>

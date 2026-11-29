@@ -27,7 +27,6 @@ import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { SecurityViewersSection } from "@/components/SecurityViewersSection";
 import {
   CATEGORY_LABELS,
-  RETENTION_DAYS,
   SECURITY_CATEGORIES,
   SECURITY_SEVERITIES,
   type SecurityCategory,
@@ -64,15 +63,8 @@ export function SecurityAuditPage() {
   return (
     <AdminMfaRequired>
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
-        <div className="space-y-1">
-          <PageHeading>{tx("Security audit")}</PageHeading>
-          <p className="text-sm text-muted-foreground">
-            {tx(
-              "Read-only view of security-relevant activity collected on the server. Events are kept for {RETENTION_DAYS} days; the admin activity log and radar change history are never deleted.",
-              { RETENTION_DAYS },
-            )}
-          </p>
-        </div>
+        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
+        <PageHeading className="sr-only">{tx("Security audit")}</PageHeading>
         {access.isLoading && (
           <p className="text-sm text-muted-foreground">{tx("Checking access…")}</p>
         )}

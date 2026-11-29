@@ -25,7 +25,7 @@ export function AnalyzePage({
   width = "max-w-7xl",
   section = "Analyze",
   subnav = true,
-  bare = false,
+  bare = true,
 }: {
   path: string;
   title: string;
@@ -38,7 +38,10 @@ export function AnalyzePage({
   /** Breadcrumb parent; null shows only the page title. */
   section?: string | null;
   subnav?: boolean;
-  /** No breadcrumb or visible header: the title stays as a screen-reader h1, actions are dropped. */
+  /**
+   * No breadcrumb or visible title block (owner request, 30 Nov 2026): the title stays as a
+   * screen-reader h1; page actions, if any, keep their own row.
+   */
   bare?: boolean;
 }) {
   const Icon = navMeta(path).icon;
@@ -46,7 +49,17 @@ export function AnalyzePage({
   return (
     <div className={`mx-auto ${width} space-y-5 px-4 py-6 sm:px-6`}>
       {bare ? (
-        <h1 className="sr-only">{title}</h1>
+        <>
+          <h1 className="sr-only">{title}</h1>
+          {(meta || actions) && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {meta ? <div className="text-xs text-muted-foreground">{meta}</div> : <span />}
+              {actions && (
+                <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <>
           <nav aria-label={tx("Breadcrumb")} className="text-xs text-muted-foreground print:hidden">

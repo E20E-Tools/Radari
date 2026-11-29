@@ -142,14 +142,8 @@ function ReviewsPage() {
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <TeamWorkTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <PageHeading>{tx("Review calendar & ownership")}</PageHeading>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {
-              "Expired reviews are only flagged — nothing is archived, deleted or moved automatically."
-            }
-          </p>
-        </div>
+        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
+        <PageHeading className="sr-only">{tx("Review calendar & ownership")}</PageHeading>
         {canEdit && (
           <Button variant="outline" size="sm" onClick={() => void notify()}>
             <BellRing className="me-1 size-4" />

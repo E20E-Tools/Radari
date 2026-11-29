@@ -113,12 +113,8 @@ function DashboardPage() {
     <div dir={"ltr"} className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <TeamWorkTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="space-y-1">
-          <PageHeading>{"Team dashboard"}</PageHeading>
-          <p className="text-sm text-muted-foreground">
-            {"What needs attention now. Filter, save views and bulk-update in the workbench."}
-          </p>
-        </div>
+        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
+        <PageHeading className="sr-only">{"Team dashboard"}</PageHeading>
         <div className="flex flex-wrap gap-2">
           <Link
             to="/dashboard/technologies"
