@@ -48,4 +48,30 @@ describe("closed requests", () => {
     const moving = renderToStaticMarkup(<RequestTracker r={row({})} sla={null} />);
     expect(moving).toContain("% of the way");
   });
+
+  const applied = row({ status: "approved", decided_at: day(3), published_at: day(1) });
+  const withdrawn = row({ status: "withdrawn", decided_at: day(2) });
+  const approvedNotApplied = row({ status: "approved", decided_at: day(2) });
+
+  test.each([
+    ["applied", applied, "Complete: applied to the radar"],
+    ["withdrawn", withdrawn, "Closed: withdrawn"],
+  ] as const)("%s requests show their outcome and no wait", (_name, r, outcome) => {
+    const tracker = renderToStaticMarkup(<RequestTracker r={r} sla={null} />);
+    expect(tracker).toContain(outcome);
+    expect(tracker).not.toContain("of the way");
+    const board = renderToStaticMarkup(<QueueBoard rows={[r]} onOpen={() => {}} />);
+    expect(board).not.toContain("Waiting");
+  });
+
+  test("approved but not yet applied is still in progress", () => {
+    const tracker = renderToStaticMarkup(<RequestTracker r={approvedNotApplied} sla={null} />);
+    expect(tracker).toContain("% of the way");
+    expect(tracker).not.toContain("Closed:");
+    expect(tracker).not.toContain("Complete:");
+    const board = renderToStaticMarkup(
+      <QueueBoard rows={[approvedNotApplied]} onOpen={() => {}} />,
+    );
+    expect(board).toContain("Waiting");
+  });
 });

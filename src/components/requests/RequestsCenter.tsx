@@ -64,6 +64,7 @@ import { useRequestsLayout } from "./use-requests-layout";
 import { useI18n } from "@/lib/i18n";
 
 export type RequestsTab = "overview" | "new" | "mine" | "review";
+const REQUESTS_TABS: readonly string[] = ["overview", "new", "mine", "review"];
 const SAVED_KEY = "requests:savedFilters";
 
 /** The /requests centre: My requests, New request and (admins) Review queue, with per-status counts. */
@@ -78,12 +79,15 @@ export function RequestsCenter({
 }) {
   const { user, isAdmin } = useAuth();
   const { tx } = useI18n();
+  // The router keeps search keys it did not recognise, so an old or mistyped ?tab= (for example
+  // "queue") can arrive here; anything else falls back to the default tab instead of a blank panel.
+  const asked = initialTab && REQUESTS_TABS.includes(initialTab) ? initialTab : undefined;
   const [tab, setTab] = useState<RequestsTab>(
     initialItem || initialName
       ? "new"
-      : (initialTab === "review" || initialTab === "overview") && !isAdmin
+      : (asked === "review" || asked === "overview") && !isAdmin
         ? "mine"
-        : (initialTab ?? (isAdmin ? "overview" : "mine")),
+        : (asked ?? (isAdmin ? "overview" : "mine")),
   );
   // Overview tiles and the attention list open the queue pre-filtered (or on one request).
   const [queueView, setQueueView] = useState<{
@@ -156,7 +160,7 @@ export function RequestsCenter({
       <div
         role="tablist"
         aria-label={tx("Request areas")}
-        className="flex w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:w-fit"
+        className="flex w-full flex-wrap gap-1 rounded-2xl border border-border bg-card p-1.5 shadow-sm sm:w-fit"
       >
         {tabs.map(([id, label, count, TabIcon]) => (
           <button

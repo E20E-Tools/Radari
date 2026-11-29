@@ -11,6 +11,11 @@ const staged = readFileSync(
   new URL("../../drizzle/migrations/0163_request_comments.sql", import.meta.url),
   "utf8",
 );
+// Staged on top: replies also notify the thread starter (supabase/pending, awaiting approval).
+const replyNotice = readFileSync(
+  new URL("../../supabase/pending/request_comment_reply_notice.sql", import.meta.url),
+  "utf8",
+);
 
 const OWNER = "0c0e0000-0000-4000-8000-0000000000a1";
 const ADMIN = "0c0e0000-0000-4000-8000-0000000000a2";
@@ -106,5 +111,28 @@ SELECT public.request_comment_resolve((SELECT id FROM t), true);
 ROLLBACK;`);
     expect(resolveOther.code).not.toBe(0);
     expect(resolveOther.err).toContain("Only the author or an admin can resolve a thread.");
+  }, 30_000);
+
+  test("a reply tells the thread starter once, not when they reply or are mentioned", async () => {
+    const r = await psql(String.raw`${setup}
+${replyNotice}
+${as(OWNER)}
+CREATE TEMP TABLE t AS SELECT public.request_comment_add('${REQ}', NULL, 'Pilot first?', '{}') AS id;
+GRANT SELECT ON t TO authenticated;
+SELECT public.request_comment_add('${REQ}', (SELECT id FROM t), 'Adding detail myself.', '{}');
+RESET ROLE; ${as(ADMIN)}
+SELECT public.request_comment_add('${REQ}', (SELECT id FROM t), 'Yes, two teams.', '{}');
+SELECT public.request_comment_add('${REQ}', (SELECT id FROM t), 'And @owner, see above.', ARRAY['${OWNER}'::uuid]);
+RESET ROLE;
+SELECT 'reply_notice=' || count(*) || ':' || bool_and(user_id = '${OWNER}' AND request_id = '${REQ}')
+  FROM public.notifications WHERE dedupe_key LIKE 'request-comment-reply:%';
+SELECT 'mention_notice=' || count(*) FROM public.notifications WHERE dedupe_key LIKE 'request-comment:%';
+ROLLBACK;`);
+    expect(r.err).toBe("");
+    expect(r.code).toBe(0);
+    // Owner's own reply: none. Admin's plain reply: one. Admin's reply that mentions the owner:
+    // the mention notice only, so the owner is told once.
+    expect(r.val("reply_notice")).toBe("1:true");
+    expect(r.val("mention_notice")).toBe("1");
   }, 30_000);
 });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-29 — Requests follow-ups
+
+- `/requests?tab=<unknown>` (for example an old `tab=queue` link) opened a blank panel with no tab selected, because the router keeps search keys it did not recognise; it now opens the default tab.
+- The Requests tab bar wraps instead of scrolling sideways, so "New request" and "Review queue" are no longer hidden off-screen on phones and narrow windows.
+- `closed-wording.test.tsx` also covers applied and withdrawn requests, and approved-but-not-applied requests (still in progress, still waiting).
+- Staged, not applied: replies on request comments also notify the thread starter (`supabase/pending/request_comment_reply_notice.sql`; rehearsal case in `request-comments.db.test.ts`).
+- Checked, no change: Settings opens in about 1 s on a phone-size window and sections switch in 0.25–0.4 s; the earlier ~20 s came from a hidden browser pane. Every full page load (home included) has a ~4 s pause before its second wave of requests; not investigated yet.
+
 ## 2026-11-29 — Requests: closed-request wording
 
 - Queue inbox and board no longer show "Waiting N days" on applied, rejected or withdrawn requests; the request tracker states how a closed request ended ("Closed: rejected", "Complete: applied to the radar") instead of a percentage. Found on the live page after the redesign; covered by `closed-wording.test.tsx`.
