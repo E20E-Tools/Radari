@@ -107,13 +107,8 @@ function ComparisonPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      <div className="space-y-1">
-        <PageHeading>Radar comparison</PageHeading>
-        <p className="text-sm text-muted-foreground">
-          Load another branch's or organisation's radar export to see where you agree, where rings
-          differ and what only one side has. Read-only: nothing is imported or merged.
-        </p>
-      </div>
+      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
+      <PageHeading className="sr-only">Radar comparison</PageHeading>
 
       <section
         aria-label="Load an export"

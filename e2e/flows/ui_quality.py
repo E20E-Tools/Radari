@@ -43,6 +43,17 @@ PAGES = [
     ("settings-users", "/manage?section=users"),
     ("settings-features", "/manage?section=features"),
     ("settings-appearance", "/manage?section=appearance"),
+    # Pages whose visible title was removed on 30 Nov 2026 (screen-reader h1 kept). Appended, so
+    # the desktop-dark pass (first 8) is unchanged. A switched-off feature shows /unavailable,
+    # which has its own single h1.
+    ("trends", "/trends"),
+    ("timeline", "/timeline"),
+    ("inspector", "/inspector"),
+    ("dependencies", "/dependencies"),
+    ("ai-suggest", "/ai-suggest"),
+    ("decisions", "/decisions"),
+    ("notifications", "/notifications"),
+    ("help", "/help"),
 ]
 
 # Every alternative layout of the technology page and GovCom (Settings › Appearance › Page layouts).

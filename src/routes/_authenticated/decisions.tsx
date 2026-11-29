@@ -56,12 +56,9 @@ function Decisions() {
   );
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <PageHeading>Committee decisions</PageHeading>
-      <p className="mt-1 text-sm text-muted-foreground">
-        What the technology governance committee decided and why. Votes and the names of members are
-        not shown.
-      </p>
-      <div className="mt-4 flex flex-wrap items-end gap-2">
+      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
+      <PageHeading className="sr-only">Committee decisions</PageHeading>
+      <div className="flex flex-wrap items-end gap-2">
         <Field label="Search">
           <input
             className={`${fieldClass} w-64`}

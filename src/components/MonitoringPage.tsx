@@ -4,6 +4,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeading } from "@/components/PageHeading";
+import { InfoTip } from "@/components/analyze/parts";
+import { ERROR_RETENTION_DAYS } from "@/lib/error-monitoring";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { getMonitoringAccess } from "@/lib/monitoring.functions";
 import { Errors } from "./monitoring/Errors";
@@ -19,6 +21,16 @@ export function MonitoringPage() {
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
         {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
         <PageHeading className="sr-only">{tx("Monitoring")}</PageHeading>
+        {/* Retention stays findable without the old intro paragraph. */}
+        <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+          {tx("Data retention")}
+          <InfoTip
+            text={tx(
+              "Error records and check history are kept for {ERROR_RETENTION_DAYS} days. Sensitive values are removed before anything is stored.",
+              { ERROR_RETENTION_DAYS },
+            )}
+          />
+        </p>
         {access.isLoading && (
           <p className="text-sm text-muted-foreground">{tx("Checking access…")}</p>
         )}

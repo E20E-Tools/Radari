@@ -22,11 +22,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeading } from "@/components/PageHeading";
+import { InfoTip } from "@/components/analyze/parts";
 import { useUserLabel } from "@/hooks/useUserEmails";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
 import { SecurityViewersSection } from "@/components/SecurityViewersSection";
 import {
   CATEGORY_LABELS,
+  RETENTION_DAYS,
   SECURITY_CATEGORIES,
   SECURITY_SEVERITIES,
   type SecurityCategory,
@@ -65,6 +67,16 @@ export function SecurityAuditPage() {
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
         {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
         <PageHeading className="sr-only">{tx("Security audit")}</PageHeading>
+        {/* Retention stays findable without the old intro paragraph. */}
+        <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+          {tx("Data retention")}
+          <InfoTip
+            text={tx(
+              "Read-only view of security-relevant activity collected on the server. Events are kept for {RETENTION_DAYS} days; the admin activity log and radar change history are never deleted.",
+              { RETENTION_DAYS },
+            )}
+          />
+        </p>
         {access.isLoading && (
           <p className="text-sm text-muted-foreground">{tx("Checking access…")}</p>
         )}
