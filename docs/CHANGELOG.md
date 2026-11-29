@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-29 — Requests: closed-request wording
+
+- Queue inbox and board no longer show "Waiting N days" on applied, rejected or withdrawn requests; the request tracker states how a closed request ended ("Closed: rejected", "Complete: applied to the radar") instead of a percentage. Found on the live page after the redesign; covered by `closed-wording.test.tsx`.
+
 ## 2026-11-29 — Requests redesign (UI only)
 
 - Every requests screen redesigned: overview pipeline (counts per stage, each opens the matching queue filter), toned KPI tiles, My requests summary, cards with a journey rail ("Step 2 of 4 · In review"), stepper wizard with type tiles, request page hero, two-column layout (container queries, so the review sheet stays one column), tracker with stage nodes and target cards, toned timeline, decision tiles and comments.

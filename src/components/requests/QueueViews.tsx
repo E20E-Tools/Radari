@@ -18,9 +18,15 @@ import { STATUS_ICON, STATUS_TONE } from "./request-ui";
 import { displayStatus } from "@/lib/requests";
 import { KIND_ICON } from "./request-ui";
 
-/** "Waited N days" with a warning tone from a week on; the text carries the meaning. */
+const CLOSED = new Set(["applied", "rejected", "withdrawn"]);
+
+/**
+ * "Waited N days" with a warning tone from a week on; the text carries the meaning. Closed
+ * requests (applied, rejected, withdrawn) wait on nobody, so they show nothing.
+ */
 function Waited({ r }: { r: TechnologyRequest }) {
   const { tx } = useI18n();
+  if (CLOSED.has(displayStatus(r))) return null;
   const d = waitingDays(r);
   return (
     <span

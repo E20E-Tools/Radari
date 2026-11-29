@@ -165,6 +165,16 @@ export function RequestTracker({ r, sla }: { r: TrackedRequest; sla: SlaTargets 
     100,
     Math.round(((doneCount + (current ? 0.5 : 0)) / Math.max(1, steps.length)) * 100),
   );
+  const status = displayStatus(r);
+  // Finished requests say how they ended; a percentage only describes work still moving.
+  const progressNote =
+    status === "applied"
+      ? tx("Complete: applied to the radar")
+      : status === "rejected"
+        ? tx("Closed: rejected")
+        : status === "withdrawn"
+          ? tx("Closed: withdrawn")
+          : tx("{n}% of the way", { n: pct });
   const daysLeft = s?.decisionDue
     ? Math.ceil((s.decisionDue.getTime() - Date.now()) / 86_400_000)
     : null;
@@ -185,7 +195,7 @@ export function RequestTracker({ r, sla }: { r: TrackedRequest; sla: SlaTargets 
             <h3 id="req-progress" className="font-display font-semibold leading-tight">
               {tx("Request progress")}
             </h3>
-            <p className="text-xs text-muted-foreground">{tx("{n}% of the way", { n: pct })}</p>
+            <p className="text-xs text-muted-foreground">{progressNote}</p>
           </div>
         </div>
         {sla && <SlaChip r={r} sla={sla} />}
