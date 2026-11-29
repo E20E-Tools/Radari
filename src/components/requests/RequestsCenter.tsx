@@ -149,13 +149,8 @@ export function RequestsCenter({
         "Propose radar changes, follow your requests and — for admins — decide on them.",
       )}
       width="max-w-7xl"
-      actions={
-        tab !== "new" && (
-          <Button onClick={() => go("new")}>
-            <CirclePlus className="size-4" /> {tx("New request")}
-          </Button>
-        )
-      }
+      // No visible header (owner request): the tabs below already offer "New request".
+      bare
     >
       <div
         role="tablist"

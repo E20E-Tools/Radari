@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Cleaner page tops
+
+- Requests: no visible breadcrumb, title, description or top "New request" button (owner request); the tab bar stays and already offers "New request". `AnalyzePage` gains `bare`, which keeps the title as a screen-reader h1.
+- Technologies: the "Technology tracking" title is hidden visually and kept for screen readers (one h1 per page).
+
 ## 2026-11-29 — Requests polish and reply notice
 
 - Applied `0164_request_comment_reply_notice` (owner approved without CI): a reply on a request comment sends the thread starter an in-app notice, unless they wrote it, were @mentioned in it, or can no longer read the request. Verified on production: the function carries the change, `anon` cannot run it, `authenticated` can. Its rehearsal case has not run yet (CI refused for billing).

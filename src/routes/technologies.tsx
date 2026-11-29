@@ -134,7 +134,8 @@ function TechnologiesPage() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <div className="grid min-w-0 gap-3 sm:flex sm:flex-wrap sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <PageHeading>{tx("Technology tracking")}</PageHeading>
+          {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
+          <PageHeading className="sr-only">{tx("Technology tracking")}</PageHeading>
           <p className="mt-1 text-sm text-muted-foreground">
             {filtered.length} / {items.length} · {tx("Following {n}", { n: followed.length })}
           </p>

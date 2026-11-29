@@ -25,6 +25,7 @@ export function AnalyzePage({
   width = "max-w-7xl",
   section = "Analyze",
   subnav = true,
+  bare = false,
 }: {
   path: string;
   title: string;
@@ -37,41 +38,51 @@ export function AnalyzePage({
   /** Breadcrumb parent; null shows only the page title. */
   section?: string | null;
   subnav?: boolean;
+  /** No breadcrumb or visible header: the title stays as a screen-reader h1, actions are dropped. */
+  bare?: boolean;
 }) {
   const Icon = navMeta(path).icon;
   const { tx, tl } = useI18n();
   return (
     <div className={`mx-auto ${width} space-y-5 px-4 py-6 sm:px-6`}>
-      <nav aria-label={tx("Breadcrumb")} className="text-xs text-muted-foreground print:hidden">
-        <ol className="flex items-center gap-1">
-          {section && (
-            <>
-              <li>{tl(section)}</li>
-              <li aria-hidden="true">
-                <ChevronRight className="size-3" />
+      {bare ? (
+        <h1 className="sr-only">{title}</h1>
+      ) : (
+        <>
+          <nav aria-label={tx("Breadcrumb")} className="text-xs text-muted-foreground print:hidden">
+            <ol className="flex items-center gap-1">
+              {section && (
+                <>
+                  <li>{tl(section)}</li>
+                  <li aria-hidden="true">
+                    <ChevronRight className="size-3" />
+                  </li>
+                </>
+              )}
+              <li aria-current="page" className="text-foreground">
+                {title}
               </li>
-            </>
-          )}
-          <li aria-current="page" className="text-foreground">
-            {title}
-          </li>
-        </ol>
-      </nav>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
-            <Icon className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold leading-tight text-foreground [overflow-wrap:anywhere]">
-              {title}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-            {meta && <div className="mt-1 text-xs text-muted-foreground">{meta}</div>}
-          </div>
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>}
-      </header>
+            </ol>
+          </nav>
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="font-display text-2xl font-semibold leading-tight text-foreground [overflow-wrap:anywhere]">
+                  {title}
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                {meta && <div className="mt-1 text-xs text-muted-foreground">{meta}</div>}
+              </div>
+            </div>
+            {actions && (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">{actions}</div>
+            )}
+          </header>
+        </>
+      )}
       {subnav && <AnalyzeSubnav />}
       {kpis && (
         <div
