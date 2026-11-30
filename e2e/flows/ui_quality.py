@@ -1,4 +1,4 @@
-"""UI quality gate: key pages in desktop light, desktop dark and phone, checked on every push.
+"""UI quality gate: key pages in desktop light, desktop dark, laptop (1024 px) and phone, checked on every push.
 
 Fails when a page has an axe WCAG 2.1 A/AA violation, scrolls sideways, has no single h1,
 throws a page error, has a control smaller than 24px, or has a control without a name.
@@ -197,6 +197,8 @@ async def main():
         for variant, size, theme, pages in [
             ("desktop-light", (1440, 900), "light", PAGES),
             ("desktop-dark", (1440, 900), "dark", PAGES[:8]),
+            # 1024 px is where the full top-bar menu first appears; it once overflowed there (30 Nov 2026).
+            ("laptop", (1024, 768), "light", PAGES[:8]),
             ("phone", (375, 812), "light", PAGES),
         ]:
             # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
@@ -212,7 +214,8 @@ async def main():
             page.on("pageerror", lambda e: errors.append(str(e)[:160]))
             await sign_in(page, USERS["admin"])
             runs = [(name, path, None) for name, path in pages]
-            if variant != "desktop-dark":
+            full = variant in ("desktop-light", "phone")
+            if full:
                 runs += [(f"{k}={v}", path, (k, v)) for k, v, path in LAYOUTS]
             for name, path, layout in runs:
                 errors.clear()
@@ -235,7 +238,7 @@ async def main():
                 print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
                 if layout:
                     set_layout(layout[0], "classic")
-            if variant != "desktop-dark":
+            if full:
                 errors.clear()
                 problems += await request_checks(page, variant)
                 problems += [f"{variant} requests regressions: page error: {e}" for e in errors]

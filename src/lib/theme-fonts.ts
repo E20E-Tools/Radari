@@ -62,6 +62,7 @@ export const cachedFamilies = (v: unknown): string[] =>
 
 /**
  * Head script: on a return visit, start loading last visit's theme fonts before the app hydrates
- * (the theme itself still comes from the saved settings). Only known family names are used.
+ * (the theme itself still comes from the saved settings). Only known family names are used, and a
+ * family already on the page is skipped: the head script can run more than once per page load.
  */
-export const FONT_BOOT_SCRIPT = `(function(){try{var m=${JSON.stringify(FONT_SLUGS)};var u=localStorage.getItem(${JSON.stringify(FONT_CACHE_KEY)});if(!u)return;u.split(",").forEach(function(f){if(!Object.prototype.hasOwnProperty.call(m,f))return;var l=document.createElement("link");l.rel="stylesheet";l.href="/fonts/"+m[f]+".css";l.setAttribute("data-theme-fonts","boot");l.setAttribute("data-font-family",f);document.head.appendChild(l);});}catch(e){}})();`;
+export const FONT_BOOT_SCRIPT = `(function(){try{var m=${JSON.stringify(FONT_SLUGS)};var u=localStorage.getItem(${JSON.stringify(FONT_CACHE_KEY)});if(!u)return;u.split(",").forEach(function(f){if(!Object.prototype.hasOwnProperty.call(m,f)||document.head.querySelector('link[data-font-family="'+f+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.href="/fonts/"+m[f]+".css";l.setAttribute("data-theme-fonts","boot");l.setAttribute("data-font-family",f);document.head.appendChild(l);});}catch(e){}})();`;

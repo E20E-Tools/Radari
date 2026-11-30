@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Phone/tablet/dark check, 1024 px gate, font stylesheet copies
+
+- Checked on production: Dashboard, Technologies, Requests, Settings, Reviews and Notifications at 375 px and 768 px show the small page label and do not scroll sideways (wide tables scroll inside their own box). Dark-mode contrast of the new label, the Settings title and its info tip: 9.4, 17 and 9.4 (light 7.2, 14, 7.2).
+- UI quality gate: new `laptop` pass at 1024×768 over the first 8 pages, where the full top-bar menu first appears.
+- The head font script ran up to three times per page load and added a copy of each theme font stylesheet every time; it now skips a family already on the page (test runs it twice).
+- Load timing on production: HTML ready at ~0.5 s; files come from the edge cache in ~90 ms each. The ~4 s to first paint measured in the app's built-in browser came from slow local delivery of small files, not the server. Font cache headers left unchanged (unversioned file names).
+
 ## 2026-11-30 — Top bar fits at 1024 px
 
 - Between `lg` and `xl` (1024–1279 px) the top bar was ~120 px wider than the screen, so every page scrolled sideways. In that range the menu links drop their icons, the brand block may shrink (title ellipsis, full title on hover), and the collapsed search box becomes the quick-finder button. Measured on production: 1022 px at 1024, unchanged layout from 1280 up.

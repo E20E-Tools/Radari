@@ -64,9 +64,15 @@ describe("font boot cache", () => {
           };
           return el;
         },
-        head: { appendChild: (el: (typeof added)[number]) => added.push(el) },
+        head: {
+          appendChild: (el: (typeof added)[number]) => added.push(el),
+          querySelector: (sel: string) =>
+            added.find((el) => sel === `link[data-font-family="${el.attr}"]`) ?? null,
+        },
       };
       const store = { getItem: (k: string) => (k === FONT_CACHE_KEY ? stored : null) };
+      new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
+      // The head script may run again in the same page load; it must not add a second copy.
       new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
       return added;
     };
