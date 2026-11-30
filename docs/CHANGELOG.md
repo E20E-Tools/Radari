@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Top bar fits at 1024 px
+
+- Between `lg` and `xl` (1024–1279 px) the top bar was ~120 px wider than the screen, so every page scrolled sideways. In that range the menu links drop their icons, the brand block may shrink (title ellipsis, full title on hover), and the collapsed search box becomes the quick-finder button. Measured on production: 1022 px at 1024, unchanged layout from 1280 up.
+
 ## 2026-11-30 — Quiet page titles
 
 - One shared `PageHeading quiet` replaces the hand-written `sr-only` titles on 12 pages and the bare `AnalyzePage` header. From `lg` up the title stays hidden, since the main menu highlights the current page there. Below `lg` the menu is folded away, so the title shows as a small muted label. Screen readers always get the h1. Covered by `PageHeading.test.tsx`.

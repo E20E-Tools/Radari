@@ -187,7 +187,7 @@ export function SiteHeader() {
         data-status={on ? "active" : undefined}
         className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium"
       >
-        <Icon className="size-4 shrink-0 opacity-80" aria-hidden />
+        <Icon className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
         {item.label}
         {badge(item.to)}
       </Link>
@@ -284,7 +284,7 @@ export function SiteHeader() {
             className="radar-nav-control site-nav-link flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-medium"
             data-status={groupActive ? "active" : undefined}
           >
-            <LayoutGrid className="size-4 shrink-0 opacity-80" aria-hidden />
+            <LayoutGrid className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
             {label(group)}
             {kids.some((c) => c.to === "/requests") && badge("/requests")}
             <ChevronDown className="size-3.5 opacity-70" aria-hidden />
@@ -567,7 +567,7 @@ export function SiteHeader() {
             </SheetContent>
           </Sheet>
 
-          <div className="min-w-0 shrink sm:max-w-[58%] sm:shrink-0 lg:max-w-[34%] xl:max-w-[38%]">
+          <div className="min-w-0 shrink sm:max-w-[58%] sm:shrink-0 lg:max-w-[34%] lg:shrink xl:max-w-[38%]">
             {brand()}
           </div>
 
@@ -605,11 +605,13 @@ export function SiteHeader() {
               </TooltipContent>
             </Tooltip>
             <FeatureGate feature="search_palette">
-              <div className="hidden min-w-0 shrink md:flex md:w-60">{searchField()}</div>
+              <div className="hidden min-w-0 shrink md:flex md:w-60 lg:hidden xl:flex">
+                {searchField()}
+              </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="rounded-full md:hidden"
+                className="rounded-full md:hidden lg:inline-flex xl:hidden"
                 aria-label={tx("Open quick finder")}
                 onClick={() => setFinderOpen(true)}
               >
