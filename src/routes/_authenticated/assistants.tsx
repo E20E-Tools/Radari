@@ -31,8 +31,7 @@ function AssistantsPage() {
   const any = ARCHITECTURE_ASSISTANTS.some((k) => allowed(k));
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-      <PageHeading className="sr-only">Architecture assistants</PageHeading>
+      <PageHeading quiet>Architecture assistants</PageHeading>
       <p className="max-w-3xl text-sm text-muted-foreground">
         AI helpers that draft and check architecture work. Every answer is a suggestion for you to
         review: nothing is saved or sent automatically, and each use counts toward your daily AI

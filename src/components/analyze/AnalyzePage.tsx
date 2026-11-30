@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AlertTriangle, ChevronRight, Inbox, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeading } from "@/components/PageHeading";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
 import { useFeatures } from "@/lib/feature-provider";
@@ -50,7 +51,7 @@ export function AnalyzePage({
     <div className={`mx-auto ${width} space-y-5 px-4 py-6 sm:px-6`}>
       {bare ? (
         <>
-          <h1 className="sr-only">{title}</h1>
+          <PageHeading quiet>{title}</PageHeading>
           {/* Page navigation first, then this page's status line and actions. */}
           {subnav && <AnalyzeSubnav />}
           {(meta || actions) && (

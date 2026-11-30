@@ -99,8 +99,7 @@ function NotificationsPage() {
 
   return (
     <div dir={"ltr"} className="mx-auto max-w-4xl space-y-6 px-4 py-8">
-      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-      <PageHeading className="sr-only">{tx("Notifications")}</PageHeading>
+      <PageHeading quiet>{tx("Notifications")}</PageHeading>
 
       <section className="space-y-3 rounded-lg border border-border bg-card p-4">
         <h2 className="font-semibold">{tx("Preferences")}</h2>

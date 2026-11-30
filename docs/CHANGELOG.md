@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Quiet page titles
+
+- One shared `PageHeading quiet` replaces the hand-written `sr-only` titles on 12 pages and the bare `AnalyzePage` header. From `lg` up the title stays hidden, since the main menu highlights the current page there. Below `lg` the menu is folded away, so the title shows as a small muted label. Screen readers always get the h1. Covered by `PageHeading.test.tsx`.
+- Checked on production: on desktop the current page's menu link is clearly highlighted (filled pill, `aria-current="page"`).
+- Settings landing page: same slim row as the section header ("Settings" plus an info tip for the intro).
+
 ## 2026-11-30 — Settings: slim section header (option A)
 
 - Each Settings section opens with one slim row: the trail (Settings › group ›) ends in the section's h1, the section description moved behind an info tip, and "Pin section" is a quiet button on the right ("Unsaved changes" stays beside it). Search, sidebar and the landing page are unchanged.

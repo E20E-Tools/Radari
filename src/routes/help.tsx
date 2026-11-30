@@ -100,8 +100,7 @@ export const Route = createFileRoute("/help")({
 function HelpFaq() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-      <PageHeading className="sr-only">Questions & answers</PageHeading>
+      <PageHeading quiet>Questions & answers</PageHeading>
       <div className="space-y-8">
         {FAQ.map((g) => (
           <section key={g.group} aria-labelledby={`faq-${g.group}`}>

@@ -229,8 +229,7 @@ function WorkbenchPage() {
     <div dir={"ltr"} className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <TeamWorkTabs />
       <div className="space-y-1">
-        {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-        <PageHeading className="sr-only">{"Technology workbench"}</PageHeading>
+        <PageHeading quiet>{"Technology workbench"}</PageHeading>
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {`Showing ${rows.length} of ${items.length} technologies · ${kpis.overdue} review overdue · ${kpis.needingReview} needing review`}
         </p>

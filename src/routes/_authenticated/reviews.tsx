@@ -142,8 +142,7 @@ function ReviewsPage() {
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
       <TeamWorkTabs />
       <div className="flex flex-wrap items-end justify-between gap-3">
-        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
-        <PageHeading className="sr-only">{tx("Review calendar & ownership")}</PageHeading>
+        <PageHeading quiet>{tx("Review calendar & ownership")}</PageHeading>
         {canEdit && (
           <Button variant="outline" size="sm" onClick={() => void notify()}>
             <BellRing className="me-1 size-4" />

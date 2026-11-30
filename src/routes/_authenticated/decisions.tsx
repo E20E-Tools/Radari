@@ -56,8 +56,7 @@ function Decisions() {
   );
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-      <PageHeading className="sr-only">Committee decisions</PageHeading>
+      <PageHeading quiet>Committee decisions</PageHeading>
       <div className="flex flex-wrap items-end gap-2">
         <Field label="Search">
           <input

@@ -48,7 +48,6 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PageHeading } from "@/components/PageHeading";
 import { InfoTip } from "@/components/analyze/parts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
@@ -319,12 +318,11 @@ function Landing({
 }) {
   const { tl, tx } = useI18n();
   return (
-    <div className="space-y-8">
-      <header>
-        <PageHeading>{tx("Settings")}</PageHeading>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {tx("Everything you can change, grouped. Pick a group or search above.")}
-        </p>
+    <div className="space-y-6">
+      {/* Same slim row as a section header: title, then the intro behind an info tip. */}
+      <header className="flex items-center gap-1.5 border-b border-border pb-3">
+        <h1 className="font-display text-base font-semibold text-foreground">{tx("Settings")}</h1>
+        <InfoTip text={tx("Everything you can change, grouped. Pick a group or search above.")} />
       </header>
       {/* Quick access: pinned and recently opened sections side by side, one compact strip. */}
       <div className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-ss-card md:grid-cols-2">

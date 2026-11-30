@@ -134,8 +134,7 @@ function TechnologiesPage() {
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <div className="grid min-w-0 gap-3 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-          <PageHeading className="sr-only">{tx("Technology tracking")}</PageHeading>
+          <PageHeading quiet>{tx("Technology tracking")}</PageHeading>
           {/* Without a title above it, the count reads as a summary chip next to the follow report. */}
           <p className="inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-card px-3 text-sm text-muted-foreground shadow-sm">
             <span>

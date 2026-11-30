@@ -65,8 +65,7 @@ export function SecurityAuditPage() {
   return (
     <AdminMfaRequired>
       <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6">
-        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
-        <PageHeading className="sr-only">{tx("Security audit")}</PageHeading>
+        <PageHeading quiet>{tx("Security audit")}</PageHeading>
         {/* Retention stays findable without the old intro paragraph. */}
         <p className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
           {tx("Data retention")}

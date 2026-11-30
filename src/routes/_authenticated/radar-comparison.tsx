@@ -107,8 +107,7 @@ function ComparisonPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-      {/* Visible title removed for a cleaner page (owner request); kept for screen readers. */}
-      <PageHeading className="sr-only">Radar comparison</PageHeading>
+      <PageHeading quiet>Radar comparison</PageHeading>
 
       <section
         aria-label="Load an export"

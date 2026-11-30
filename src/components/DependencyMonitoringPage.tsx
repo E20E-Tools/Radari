@@ -53,8 +53,7 @@ export function DependencyMonitoringPage() {
   return (
     <AdminMfaRequired>
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-        {/* Visible title and intro removed for a cleaner page (owner request); title kept for screen readers. */}
-        <PageHeading className="sr-only">{tx("Dependency monitoring")}</PageHeading>
+        <PageHeading quiet>{tx("Dependency monitoring")}</PageHeading>
         {q.isLoading && <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>}
         {q.error && (
           <p role="alert" className="text-sm text-destructive">
