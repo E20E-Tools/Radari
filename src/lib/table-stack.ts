@@ -29,6 +29,30 @@ export function headerLabels(table: HTMLTableElement): string[] {
 }
 
 /**
+ * Explicit table roles. The card layout sets `display: block` on the table and its parts, and some
+ * browsers (Safari with VoiceOver in particular) then stop exposing it as a table, so a screen
+ * reader would no longer name the column for each value. The roles match the elements' own.
+ */
+export function restoreTableRoles(table: HTMLTableElement): void {
+  const set = (el: Element, role: string) => {
+    if (el.getAttribute("role") !== role) el.setAttribute("role", role);
+  };
+  set(table, "table");
+  const groups = [table.tHead, ...Array.from(table.tBodies), table.tFoot];
+  for (const group of groups) {
+    if (!group) continue;
+    set(group, "rowgroup");
+    for (const row of Array.from(group.rows)) {
+      set(row, "row");
+      for (const cell of Array.from(row.cells)) {
+        if (cell.tagName !== "TH") set(cell, "cell");
+        else set(cell, group === table.tHead ? "columnheader" : "rowheader");
+      }
+    }
+  }
+}
+
+/**
  * Labels every single-column body cell. The first column with a visible header is the card's
  * title and gets no label; neither do cells spanning columns (empty-state rows) or columns whose
  * header is only for screen readers.
@@ -60,7 +84,10 @@ export function labelStackTable(table: HTMLTableElement): void {
 }
 
 export function labelStackTables(root: ParentNode = document): void {
-  root.querySelectorAll<HTMLTableElement>("table.table-stack").forEach(labelStackTable);
+  root.querySelectorAll<HTMLTableElement>("table.table-stack").forEach((table) => {
+    restoreTableRoles(table);
+    labelStackTable(table);
+  });
 }
 
 /** Same breakpoint as the `.table-stack` card layout in styles.css. */

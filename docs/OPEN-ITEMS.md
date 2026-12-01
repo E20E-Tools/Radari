@@ -9,7 +9,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Security and identity
 
-- **Database advisor fixes (staged)** — `supabase/pending/0165_advisor_indexes_and_admin_read_initplan.sql`: two missing foreign-key indexes (`request_comments.parent_id`, `usage_aliases.item_id`) and `active_admin_read` evaluating `auth.uid()` once per query. Same access rules; apply with owner approval. Advisor run 2026-12-01 otherwise found only known items (deliberate `feature_flags_public` view, public feature/radar functions, leaked-password protection).
 - **R01 global default EXECUTE** — owner approved 2026-11-24. Rechecked: still not applied (2 public-schema grants plus the implicit global grant), and the project's database role cannot act for `supabase_admin`, so only Supabase can run the two statements. Next: the owner opens a Supabase support request with the statements in the procedure. [Procedure](r01-authorized-default-privileges.md)
 - **R03 admin approval for account actions** — installed 2026-11-24 (migration 0146) with external account execution OFF. Now: demoting an admin needs a third admin's approval, and credential decisions are audited. Earlier note corrected: the approval screen exists; its browser test only needed its own local server (71/7/12 tests pass). V2 has one admin, so admin demotions cannot be approved until there are three. Turning execution ON stays separate: it needs hosted checks of suspension and email change with Auth, which need the email keys. [Status](r03-identity-rollout.md)
 - **R04 signup confirmation receipts** — owner approved 2026-11-24; not installed yet. Its prerequisite R05 is in place, and all 49 R04 tests pass on today's schema. V2 has no domain list and no signup mode, so after R04 only invited people would get a role automatically (today any new account gets Viewer); SSO first sign-ins would wait for an admin. Waiting for the owner to choose the signup rule. [Checklist](r04-installation-readiness.md)
@@ -41,6 +40,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Other
 
+- **Legacy font stylesheets** — since 2026-12-01 pages load `public/fonts/v/<slug>.<hash>.css`; the unversioned `public/fonts/<slug>.css` copies stay only for tabs opened from an older build. Remove them (and their copy step in `scripts/build-fonts.ts`) from 2026-12-15.
 - **Technology usage discovery** — applied (`0151`) and `usage_discovery` on (2026-11-26). Still needed: a read-only `USAGE_GITHUB_TOKEN` secret, an organization added by an admin, and `CRON_SECRET` for the weekly scan schedule (wired 2026-11-26).
 
 - **Email delivery** — add RESEND_API_KEY and COMMITTEE_FROM_EMAIL in Vercel, switch topics on in Settings → Email, then schedule `/api/public/jobs/notification-email` (cron secret). Keep the older request-update email job unscheduled to avoid duplicate request emails.

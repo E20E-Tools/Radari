@@ -2,8 +2,9 @@ import { useEffect } from "react";
 import { STACK_MEDIA, labelStackTables } from "@/lib/table-stack";
 
 /**
- * Fills in column names for phone table cards once per frame after the page changes. It works
- * only on phone widths, where the card layout shows the labels; wider screens skip it.
+ * Fills in column names (and explicit table roles) for phone table cards once per frame after
+ * the page changes. It works only on phone widths, where the card layout shows the labels;
+ * wider screens skip it.
  */
 export function TableStackLabels() {
   useEffect(() => {

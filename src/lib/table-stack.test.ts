@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { headerLabels, labelStackTable, visibleText } from "./table-stack";
+import { headerLabels, labelStackTable, restoreTableRoles, visibleText } from "./table-stack";
 
 type Fake = {
   nodeType: number;
@@ -66,5 +66,30 @@ describe("table-stack labels", () => {
     const renamed = [el(["Name"]), el(["Ring"]), el(["Steward"])];
     labelStackTable(table(renamed, [row]));
     expect(row[2]!.getAttribute("data-label")).toBe("Steward");
+  });
+
+  test("restores table roles that the card layout hides from some screen readers", () => {
+    const node = (tagName: string, extra: object = {}) => {
+      const attrs = new Map<string, string>();
+      return {
+        tagName,
+        getAttribute: (n: string) => attrs.get(n) ?? null,
+        setAttribute: (n: string, v: string) => void attrs.set(n, v),
+        ...extra,
+      };
+    };
+    const th = node("TH");
+    const rowTh = node("TH");
+    const td = node("TD");
+    const head = node("THEAD", { rows: [node("TR", { cells: [th] })] });
+    const body = node("TBODY", { rows: [node("TR", { cells: [rowTh, td] })] });
+    const table = node("TABLE", { tHead: head, tBodies: [body], tFoot: null });
+    restoreTableRoles(table as unknown as HTMLTableElement);
+    expect(table.getAttribute("role")).toBe("table");
+    expect(head.getAttribute("role")).toBe("rowgroup");
+    expect(body.getAttribute("role")).toBe("rowgroup");
+    expect(th.getAttribute("role")).toBe("columnheader");
+    expect(rowTh.getAttribute("role")).toBe("rowheader");
+    expect(td.getAttribute("role")).toBe("cell");
   });
 });

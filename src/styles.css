@@ -1961,6 +1961,8 @@ body:has(.archy-dock) #main-content {
     }
     .table-stack [data-label]::before {
       content: attr(data-label);
+      /* Visual only: the cell is announced with its column header (roles restored in table-stack.ts). */
+      content: attr(data-label) / "";
       flex-shrink: 0;
       max-width: 45%;
       text-align: start;

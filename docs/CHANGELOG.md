@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Advisor fixes applied (0165), table roles on phone cards
+
+- Applied `0165_advisor_indexes_and_admin_read_initplan` (owner approved, without CI): indexes on `request_comments.parent_id` and `usage_aliases.item_id`, and `active_admin_read` on `admin_account_action_requests` now calls `auth.uid()` once per query (same rule). Verified on production: the policy reads `is_active_admin((SELECT auth.uid()))`, both indexes exist, and the performance advisor no longer reports unindexed foreign keys or the RLS initplan. File moved byte-for-byte from `supabase/pending/` to `drizzle/migrations/`, journal updated.
+- Phone cards: `TableStackLabels` also sets explicit table roles (table, rowgroup, row, columnheader/rowheader, cell). Some browsers (Safari with VoiceOver) stop exposing a table once it is `display: block`. The visual column label has empty alt text, so it is not read twice. Not tested with VoiceOver here.
+- Open items: remove the unversioned font stylesheets from 2026-12-15.
+
 ## 2026-12-01 — Phone sorting, versioned font stylesheets, fewer preloads
 
 - Phones: the technologies table and the health score list hid their sort buttons with the header row. A "Sort by" picker with an ascending/descending button (`PhoneSort`) now shows above the cards below `sm`.
