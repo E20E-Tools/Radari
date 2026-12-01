@@ -30,7 +30,7 @@ import {
   type IndicatorGroup,
   type IndicatorKind,
 } from "@/lib/radar-indicators";
-import { RADAR_STYLE_RENDERERS } from "@/components/radar/styles";
+import { useRadarStyleRenderer } from "@/components/radar/styles/load";
 import { useRadarStyle, useSiteIndicators } from "@/components/radar/use-radar-style";
 import { BlipIndicatorMarks } from "@/components/radar/BlipIndicators";
 import { RadarLegend } from "@/components/radar/RadarLegend";
@@ -93,7 +93,7 @@ export function RadarChart({
   const uid = `rc${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const resolvedStyle = useRadarStyle();
   const activeStyle = styleId ?? resolvedStyle;
-  const S = RADAR_STYLE_RENDERERS[activeStyle];
+  const S = useRadarStyleRenderer(activeStyle);
   const siteIndicators = useSiteIndicators();
   const [shown, setShown] = useState(siteIndicators);
   const siteKey = JSON.stringify(siteIndicators);

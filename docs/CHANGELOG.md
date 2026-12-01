@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Radar styles load on demand
+
+- RadarChart takes its renderer from `radar/styles/load.ts`: Pulse (the default) stays in the start-up bundle and the other 15 styles load as small files when chosen. The saved style is known only after the settings load, so the server and the first client render already drew Pulse; the chart keeps the style on screen until the chosen one arrives (no empty frame). The Appearance picker, theme cards and the registry test keep the synchronous registry.
+- Start-up app chunk: 155 → 142 KB gzip (513 → 449 KB raw); `check:bundle` passes. Checked a production build locally with the public Supabase settings: guest home draws the Mission radar like production, the `mission` file loads once, no start-up error.
+- Not changed: zod (89 KB raw) and the Supabase client (~200 KB raw) stay in the start-up vendor chunk; moving them needs a separate look at which start-up modules use them.
+
 ## 2026-12-01 — Advisor fixes applied (0165), table roles on phone cards
 
 - Applied `0165_advisor_indexes_and_admin_read_initplan` (owner approved, without CI): indexes on `request_comments.parent_id` and `usage_aliases.item_id`, and `active_admin_read` on `admin_account_action_requests` now calls `auth.uid()` once per query (same rule). Verified on production: the policy reads `is_active_admin((SELECT auth.uid()))`, both indexes exist, and the performance advisor no longer reports unindexed foreign keys or the RLS initplan. File moved byte-for-byte from `supabase/pending/` to `drizzle/migrations/`, journal updated.
