@@ -117,6 +117,8 @@ export function PageSkeleton() {
       aria-label="Loading"
       className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6"
     >
+      {/* The page's own title arrives with it; until then screen readers still get one h1. */}
+      <h1 className="sr-only">Loading page</h1>
       <div className="h-4 w-28 animate-pulse rounded bg-muted motion-reduce:animate-none" />
       <div className="h-8 w-64 animate-pulse rounded-lg bg-muted motion-reduce:animate-none" />
       <div className="h-4 w-96 max-w-full animate-pulse rounded bg-muted motion-reduce:animate-none" />

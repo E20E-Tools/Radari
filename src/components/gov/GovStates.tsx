@@ -7,7 +7,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function GovLoading() {
   return (
     <div className="mx-auto max-w-7xl space-y-4 px-4 py-6 sm:px-6" aria-busy="true">
-      <span className="sr-only">Loading the governance committee…</span>
+      {/* Screen readers know which page this is before it loads (UI gate: one h1 per page). */}
+      <h1 className="sr-only">Governance committee</h1>
+      <p className="sr-only" role="status">
+        Loading the governance committee…
+      </p>
       <Skeleton className="h-8 w-64" />
       <Skeleton className="h-10 w-full" />
       <div className="grid gap-3 sm:grid-cols-4">

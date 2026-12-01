@@ -18,7 +18,7 @@ const STATUS: Record<AdrStatus, { en: string; cls: string }> = {
     en: "Proposed",
     cls: "border-ring/50 bg-accent text-accent-foreground",
   },
-  accepted: { en: "Accepted", cls: "border-primary/50 bg-primary/15 text-primary" },
+  accepted: { en: "Accepted", cls: "border-primary/50 bg-primary/15 text-primary-ink" },
   superseded: {
     en: "Superseded",
     cls: "border-destructive/50 bg-destructive/10 text-destructive",

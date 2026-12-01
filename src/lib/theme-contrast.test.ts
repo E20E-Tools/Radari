@@ -220,4 +220,39 @@ describe("theme contrast (WCAG AA)", () => {
   test("keyboard users can skip the header", () => {
     expect(css("src/routes/__root.tsx")).toContain('href="#main-content"');
   });
+
+  test("primary-ink stays readable on primary tints in every theme", () => {
+    // styles.css: --color-primary-ink = color-mix(in oklab, primary 75%, foreground), used as
+    // text on bg-primary/10 and /15. Mix in OKLab, blend the tint in sRGB like the browser.
+    const oklab = (v: string) => {
+      const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(v);
+      if (!m) return null;
+      const h = (Number(m[3]) * Math.PI) / 180;
+      return [Number(m[1]), Number(m[2]) * Math.cos(h), Number(m[2]) * Math.sin(h)];
+    };
+    const enc = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+    const dec = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    const lum = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let checked = 0;
+    const failures: string[] = [];
+    for (const f of FILES)
+      for (const b of tokenBlocks(css(f))) {
+        const [p, fg, card] = [b.tokens["--primary"], b.tokens["--foreground"], b.tokens["--card"]];
+        const [P, F] = [p && oklab(p), fg && oklab(fg)];
+        if (!P || !F || !card) continue;
+        const mix = P.map((v, i) => 0.75 * v + 0.25 * F[i]!);
+        const ink = `oklch(${mix[0]} ${Math.hypot(mix[1]!, mix[2]!)} ${(Math.atan2(mix[2]!, mix[1]!) * 180) / Math.PI})`;
+        const [inkRgb, pRgb, cRgb] = [parseColor(ink), parseColor(p), parseColor(card)];
+        if (!inkRgb || !pRgb || !cRgb) continue;
+        for (const a of [0.1, 0.15]) {
+          const tint = pRgb.map((v, i) => dec(a * enc(v) + (1 - a) * enc(cRgb[i]!)));
+          const [hi, lo] = [lum(inkRgb), lum(tint)].sort((x, y) => y - x) as [number, number];
+          const r = (hi + 0.05) / (lo + 0.05);
+          checked++;
+          if (r < 4.5) failures.push(`${f} ${b.selector.slice(0, 60)} @${a}: ${r.toFixed(2)}`);
+        }
+      }
+    expect(checked).toBeGreaterThan(10);
+    expect(failures).toEqual([]);
+  });
 });

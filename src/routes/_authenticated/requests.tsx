@@ -36,9 +36,13 @@ function RequestsPage() {
   return (
     <Suspense
       fallback={
-        <p role="status" className="p-6 text-muted-foreground">
-          …
-        </p>
+        <div className="p-6 text-muted-foreground">
+          <h1 className="sr-only">Requests</h1>
+          <p role="status">
+            <span aria-hidden="true">…</span>
+            <span className="sr-only">Loading requests</span>
+          </p>
+        </div>
       }
     >
       <TechnologyRequests

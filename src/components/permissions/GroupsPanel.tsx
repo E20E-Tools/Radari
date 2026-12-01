@@ -193,7 +193,7 @@ function GroupItem({
               </span>
             )}
             {group.grants_cyber_approval && (
-              <span className="ms-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary">
+              <span className="ms-2 rounded bg-primary/10 px-1.5 py-0.5 text-xs text-primary-ink">
                 {tx("Approves Adopt")}
               </span>
             )}

@@ -68,7 +68,7 @@ export function Chip({ children }: { children: ReactNode }) {
 export function SiteBadge({ m }: { m: ItemDetailModel }) {
   if (!m.badge) return null;
   return (
-    <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+    <span className="inline-flex items-center rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary-ink">
       {m.badge}
     </span>
   );
@@ -78,7 +78,7 @@ const TONE_CLASS: Record<IndicatorTone, string> = {
   danger: "border-destructive/50 bg-destructive/10 text-destructive",
   warn: "border-warning/60 bg-warning/15 text-foreground",
   licence: "border-attention/60 bg-attention/15 text-foreground",
-  info: "border-primary/40 bg-primary/10 text-primary",
+  info: "border-primary/40 bg-primary/10 text-primary-ink",
 };
 
 /** Phase 2 indicators as readable text badges. */

@@ -428,6 +428,9 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  /* Primary as text on a primary tint (bg-primary/10-15): plain primary is ~4.0-4.45:1 there in
+     light mode. A quarter of the foreground mixed in passes 4.5:1 in every colour theme. */
+  --color-primary-ink: color-mix(in oklab, var(--primary) 75%, var(--foreground));
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

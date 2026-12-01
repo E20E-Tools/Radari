@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Loading headings, readable tinted labels, unused-index recheck
+
+- Loading screens name the page for screen readers: the committee and general page placeholders and the Requests fallback have a hidden h1 and a status message.
+- New colour `primary-ink` (primary with a quarter of the foreground mixed in) for primary text on a primary tint. Plain primary measured 4.0–4.45:1 there in light mode; `primary-ink` is at least 5.97:1 in every colour theme, light and dark. Used on 16 labels: status badges, pills, the account initials and the committee initials.
+- Committee calendar entries are at least 24 px tall.
+- Unused-index recheck: 37 indexes (2 new from 0165, hours old), 424 KB in total, all on small tables. Drop none; recheck in March 2027 (open items).
+
 ## 2026-12-01 — 0166 applied; UI gate and home visual check fixes
 
 - `0166_merge_permissive_read_policies` applied to production with owner approval and verified: `radar_change_events` and `technology_requests` each have one permissive SELECT policy (the restrictive `feature_service_read` is unchanged); the multiple-permissive-policies advisor findings are gone. Moved byte-for-byte to `drizzle/migrations/`, journal entry 166; the rehearsal test reads it from there.

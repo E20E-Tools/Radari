@@ -36,7 +36,7 @@ export function OverviewTab({ board }: { board: GovBoard }) {
               search={{ tab: j.tab as never }}
               className="flex h-full items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-sm transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-foreground">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary-ink">
                 {i + 1}
               </span>
               <span>

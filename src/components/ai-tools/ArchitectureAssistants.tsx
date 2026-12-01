@@ -68,7 +68,7 @@ function Heading({ children }: { children: ReactNode }) {
 function Badge({ children, tone }: { children: ReactNode; tone: "good" | "warn" | "bad" }) {
   const cls =
     tone === "good"
-      ? "bg-primary/10 text-primary"
+      ? "bg-primary/10 text-primary-ink"
       : tone === "warn"
         ? "bg-warning/15 text-foreground"
         : "bg-destructive/10 text-destructive";

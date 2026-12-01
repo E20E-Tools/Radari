@@ -47,7 +47,7 @@ function Facts({ rows }: { rows: [string, string][] }) {
 }
 
 const OUTCOME: Record<CyberBrief["outcome"], { label: string; tone: string }> = {
-  looks_clear: { label: "Nothing major missing", tone: "bg-primary/10 text-primary" },
+  looks_clear: { label: "Nothing major missing", tone: "bg-primary/10 text-primary-ink" },
   need_info: { label: "Needs more information", tone: "bg-warning/15 text-foreground" },
   concern: { label: "Possible concern", tone: "bg-destructive/10 text-destructive" },
 };
@@ -336,7 +336,7 @@ export function RequestTriageCard({ id }: { id: string }) {
                     : tx("Normal priority")}
               </span>
               {v.needsCommittee && (
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary-ink">
                   {tx("Needs the committee")}
                 </span>
               )}

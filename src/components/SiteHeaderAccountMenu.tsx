@@ -38,7 +38,7 @@ export function HeaderAccountMenu({
         <button
           type="button"
           aria-label={tx("Account and preferences")}
-          className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-primary/10 text-xs font-semibold text-primary transition-colors hover:border-primary focus-visible:outline-2"
+          className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-primary/10 text-xs font-semibold text-primary-ink transition-colors hover:border-primary focus-visible:outline-2"
         >
           {user && initials ? initials : <UserRound className="size-4" aria-hidden />}
         </button>

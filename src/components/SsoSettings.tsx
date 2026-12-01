@@ -227,7 +227,7 @@ export function SsoSettings({ ssoAllowed = true }: { ssoAllowed?: boolean }) {
     mfa !== !!settings.requireAdminMfa;
   const statusTone =
     status === "verified"
-      ? "bg-primary/15 text-primary"
+      ? "bg-primary/15 text-primary-ink"
       : status === "not_verified"
         ? "bg-destructive/10 text-destructive"
         : "bg-muted text-muted-foreground";
