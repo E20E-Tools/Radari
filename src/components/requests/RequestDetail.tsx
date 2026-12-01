@@ -384,7 +384,7 @@ function Activity({
           aria-label={tx("Decision log")}
           tabIndex={0}
         >
-          <table className="w-full min-w-[32rem] text-sm">
+          <table className="table-stack w-full text-sm sm:min-w-[32rem]">
             <caption className="px-3 pt-3 text-start text-sm font-semibold">
               {tx("Decision log")}
             </caption>

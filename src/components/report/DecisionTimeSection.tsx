@@ -41,7 +41,7 @@ export function DecisionTimeSection() {
     label: string;
     name: (k: string) => string;
   }) => (
-    <table className="w-full text-sm">
+    <table className="table-stack w-full text-sm">
       <thead className="text-left text-xs text-muted-foreground">
         <tr>
           <th className="py-1 pr-3 font-medium">{label}</th>

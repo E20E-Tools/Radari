@@ -7,6 +7,7 @@ import {
 } from "@/lib/theme-fonts";
 import { useI18n } from "@/lib/i18n";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
+import { TableStackLabels } from "@/components/TableStackLabels";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RadarUpdatesStrip } from "@/components/RadarUpdatesStrip";
 import {
@@ -126,9 +127,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      // Default-theme fonts only, served by the site itself. Other theme families load on demand.
-      { rel: "stylesheet", href: "/fonts/space-grotesk.css", "data-font-family": "Space Grotesk" },
-      { rel: "stylesheet", href: "/fonts/dm-sans.css", "data-font-family": "DM Sans" },
+      // Fonts are added by FONT_BOOT_SCRIPT (saved theme, or the default theme on a first visit).
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
       { rel: "apple-touch-icon", type: "image/png", href: "/apple-touch-icon.png" },
@@ -243,6 +242,7 @@ function RootComponent() {
                   )}
 
                   {!embed && <DeferredFonts />}
+                  {!embed && <TableStackLabels />}
                   {!embed && <DesignBackground />}
                   <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
                     {!embed && <SkipLink />}

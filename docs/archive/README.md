@@ -51,6 +51,7 @@ Summaries live in [CHANGELOG](../CHANGELOG.md); still-open gates live in [OPEN-I
 - [Weekly digest rollout](weekly-digest-rollout.md) — closed: preference migration applied, `weekly-digest` schedule active.
 - [Bilingual confirmations/accessibility review](bilingual-confirmations-accessibility-review.md) and [editor permission coverage review](editor-permission-coverage-review.md) — completed reviews; remaining notes are test-coverage suggestions, not owner gates.
 - [AI report and dashboard builder](ai-view-builder.md) — staged 2026-11-27, off; activation steps are in [OPEN-ITEMS](../OPEN-ITEMS.md).
+- [Unused indexes review](2026-12-01-unused-indexes.md) — read-only, 2026-12-01; none dropped.
 
 ## Active readiness retained outside the archive
 

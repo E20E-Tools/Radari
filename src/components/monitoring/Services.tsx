@@ -86,7 +86,7 @@ export function Services({ admin }: { admin: boolean }) {
         {s.incidents.length === 0 ? (
           <p className="text-sm text-muted-foreground">{tx("No incidents in this range.")}</p>
         ) : (
-          <Table>
+          <Table className="table-stack">
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("Service")}</TableHead>

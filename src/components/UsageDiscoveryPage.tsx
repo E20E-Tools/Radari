@@ -279,7 +279,7 @@ function MissingTable({
   );
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <Table>
+      <Table className="table-stack">
         <TableHeader>
           <TableRow>
             <TableHead>{tx("Package")}</TableHead>
@@ -387,7 +387,7 @@ function TechTable({ rows }: { rows: UsageTechnology[] }) {
   const { tx } = useI18n();
   return (
     <div className="overflow-x-auto rounded-lg border border-border">
-      <Table>
+      <Table className="table-stack">
         <TableHeader>
           <TableRow>
             <TableHead>{tx("Technology")}</TableHead>
@@ -579,7 +579,7 @@ function AliasesSection({ report }: { report: UsageReport }) {
       </form>
       {report.aliases.length ? (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
+          <Table className="table-stack">
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("Package name")}</TableHead>
@@ -719,7 +719,7 @@ function OrgsSection({ orgs, isAdmin }: { orgs: UsageOrg[]; isAdmin: boolean }) 
       )}
       {orgs.length ? (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <Table>
+          <Table className="table-stack">
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("Organization")}</TableHead>

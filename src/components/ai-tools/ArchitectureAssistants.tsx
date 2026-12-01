@@ -695,7 +695,7 @@ export function OwnerSuggestionCard() {
           )}
           {f.candidates.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="table-stack w-full text-left text-xs">
                 <caption className="sr-only">Past activity of each candidate</caption>
                 <thead>
                   <tr className="text-muted-foreground">

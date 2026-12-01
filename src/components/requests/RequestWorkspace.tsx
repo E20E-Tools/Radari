@@ -219,7 +219,7 @@ export function RequestWorkspace({
                   Export requests
                 </Button>
                 <div className="overflow-x-auto pb-20 sm:pb-0">
-                  <table className="w-full text-start text-sm">
+                  <table className="table-stack w-full text-start text-sm">
                     <thead>
                       <tr>
                         {["Technology", "Status", "Department", "Created"].map((h) => (

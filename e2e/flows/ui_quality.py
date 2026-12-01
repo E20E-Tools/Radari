@@ -1,7 +1,8 @@
 """UI quality gate: key pages in desktop light, desktop dark, laptop (1024 px) and phone, checked on every push.
 
 Fails when a page has an axe WCAG 2.1 A/AA violation, scrolls sideways, has no single h1,
-throws a page error, has a control smaller than 24px, or has a control without a name.
+throws a page error, has a control smaller than 24px, has a control without a name, or (on
+the phone) shows a row table (.table-stack) as a table instead of cards with column names.
 Runs against the isolated app and the throwaway database only (see the .db.test.ts runner).
 """
 import asyncio
@@ -100,11 +101,16 @@ CHECK = """async () => {
   const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || e.textContent || (e.labels && e.labels.length) || e.getAttribute('placeholder') || '').toString().trim();
   const unnamed = [...document.querySelectorAll('main a[href], main button, main [role=button], main select, main input:not([type=hidden])')]
     .filter(shown).filter((e) => !name(e) && !e.querySelector('img[alt]:not([alt=""]), svg[aria-label]')).slice(0, 5).map((e) => e.outerHTML.slice(0, 90));
+  // Phones: every row table (.table-stack) is cards that fit the screen, with column names on cells.
+  const stacked = vw < 640 ? [...document.querySelectorAll('main table.table-stack')].filter(shown) : [];
+  const tables = stacked.filter((t) => getComputedStyle(t).display !== 'block' || t.getBoundingClientRect().right > vw + 1
+      || ((t.tBodies[0]?.rows[0]?.cells.length ?? 0) > 2 && !t.querySelector('tbody [data-label]')))
+    .slice(0, 3).map((t) => ((t.caption && t.caption.textContent) || (t.tHead && t.tHead.textContent) || 'table').trim().slice(0, 40));
   return {
     axe: r.violations.map((v) => v.id + ' (' + v.nodes.length + ') ' + v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')),
     hscroll: document.documentElement.scrollWidth > vw + 1,
     h1: document.querySelectorAll('h1').length,
-    small, unnamed,
+    small, unnamed, tables,
   };
 }"""
 
@@ -232,6 +238,7 @@ async def main():
                     issues.append(f"{res['h1']} h1 elements (expected 1)")
                 issues += [f"target under 24px: {s}" for s in res["small"]]
                 issues += [f"control without a name: {u}" for u in res["unnamed"]]
+                issues += [f"phone table not shown as cards: {t}" for t in res["tables"]]
                 issues += [f"page error: {e}" for e in errors]
                 where = f"{path} [{name}]" if layout else path
                 problems += [f"{variant} {where}: {i}" for i in issues]

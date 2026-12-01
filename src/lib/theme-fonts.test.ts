@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
@@ -9,6 +10,7 @@ import {
   fontHref,
   neededFonts,
 } from "./theme-fonts";
+import { FONT_PRELOAD_FILES } from "./font-files";
 
 test("reads the first family of a font stack", () => {
   expect(firstFamily(`"Alexandria", "Geist", ui-sans-serif`)).toBe("Alexandria");
@@ -45,43 +47,56 @@ describe("font boot cache", () => {
     expect(cachedFamilies('Sora"><script>')).toEqual([]);
     expect(cachedFamilies(null)).toEqual([]);
   });
-  test("head script adds the cached families' stylesheets and ignores anything else", () => {
+  test("head script loads the cached families (preloading their main file) or the defaults", () => {
+    type Link = { rel: string; href: string; attrs: Record<string, string> };
     const run = (stored: string | null) => {
-      const added: { rel: string; href: string; attr?: string }[] = [];
+      const added: Link[] = [];
       const doc = {
         createElement: () => {
-          const el: {
-            rel: string;
-            href: string;
-            attr?: string;
-            setAttribute: (k: string, v: string) => void;
-          } = {
+          const el: Link & { setAttribute: (k: string, v: string) => void } = {
             rel: "",
             href: "",
-            setAttribute(_k, v) {
-              el.attr = v;
+            attrs: {},
+            setAttribute(k, v) {
+              el.attrs[k] = v;
             },
           };
           return el;
         },
         head: {
-          appendChild: (el: (typeof added)[number]) => added.push(el),
+          appendChild: (el: Link) => added.push(el),
           querySelector: (sel: string) =>
-            added.find((el) => sel === `link[data-font-family="${el.attr}"]`) ?? null,
+            added.find((el) =>
+              Object.entries(el.attrs).some(([k, v]) => sel === `link[${k}="${v}"]`),
+            ) ?? null,
         },
       };
       const store = { getItem: (k: string) => (k === FONT_CACHE_KEY ? stored : null) };
       new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
       // The head script may run again in the same page load; it must not add a second copy.
       new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
-      return added;
+      return added.map((l) => `${l.rel} ${l.href}`);
     };
     expect(run("Space Grotesk,Sora")).toEqual([
-      expect.objectContaining({ rel: "stylesheet", href: "/fonts/space-grotesk.css" }),
-      expect.objectContaining({ rel: "stylesheet", href: "/fonts/sora.css" }),
+      `preload /fonts/files/${FONT_PRELOAD_FILES["Space Grotesk"]}`,
+      "stylesheet /fonts/space-grotesk.css",
+      `preload /fonts/files/${FONT_PRELOAD_FILES["Sora"]}`,
+      "stylesheet /fonts/sora.css",
     ]);
     expect(run("https://evil.example/x.css")).toEqual([]);
     expect(run("constructor,__proto__")).toEqual([]);
-    expect(run(null)).toEqual([]);
+    // First visit: the default theme's fonts, no preload.
+    expect(run(null)).toEqual([
+      "stylesheet /fonts/dm-sans.css",
+      "stylesheet /fonts/space-grotesk.css",
+    ]);
+  });
+
+  test("every family has a hashed main file to preload, and it exists", () => {
+    for (const family of ALL_THEME_FONTS) {
+      const file = FONT_PRELOAD_FILES[family];
+      expect(file).toMatch(/^[a-z0-9-]+-latin-[a-z0-9]+-normal\.[0-9a-f]{8}\.woff2$/);
+      expect(existsSync(join(import.meta.dir, "../../public/fonts/files", file!))).toBe(true);
+    }
   });
 });

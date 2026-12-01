@@ -248,7 +248,7 @@ export function Errors({ admin }: { admin: boolean }) {
         {list.error && <p className="text-sm text-destructive">{tx("Unable to load errors.")}</p>}
         {list.data && (
           <>
-            <Table>
+            <Table className="table-stack">
               <TableHeader>
                 <TableRow>
                   <TableHead>{tx("Last seen")}</TableHead>

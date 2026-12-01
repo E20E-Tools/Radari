@@ -490,7 +490,7 @@ function WorkbenchPage() {
             id="dash-table"
             className="scroll-mt-20 overflow-x-auto rounded-lg border border-border"
           >
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <caption className="sr-only">{`${rows.length} technologies`}</caption>
               <thead className="bg-muted text-start">
                 <tr>

@@ -296,7 +296,7 @@ function InspectorPage() {
               ))}
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[560px] text-sm">
+              <table className="table-stack w-full text-sm sm:min-w-[560px]">
                 <thead>
                   <tr className="border-b border-border text-start text-xs text-muted-foreground">
                     <th scope="col" className="p-2 text-start font-medium">

@@ -178,7 +178,7 @@ function ReportView({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead className="bg-muted/50 text-start">
               <tr>
                 {t.headers.map((h) => (

@@ -162,7 +162,7 @@ export function ActivitySection() {
           role="region"
           aria-label={tx("Admin activity log table")}
         >
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead className="text-start text-xs text-muted-foreground">
               <tr>
                 <th className="p-2 text-start">{tx("Time")}</th>

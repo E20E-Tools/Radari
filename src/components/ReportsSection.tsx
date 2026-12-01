@@ -177,7 +177,7 @@ export function ReportsSection({
         <p className="mt-2 text-sm text-muted-foreground">{tx("No change history yet.")}</p>
       ) : (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="py-1 text-start font-medium">{tx("Month")}</th>

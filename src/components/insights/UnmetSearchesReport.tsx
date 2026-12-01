@@ -189,7 +189,7 @@ export function UnmetSearchesReport() {
       ) : null}
       {report && report.rows.length > 0 ? (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[44rem] text-sm">
+          <table className="table-stack w-full text-sm sm:min-w-[44rem]">
             <caption className="sr-only">{tx("Searches with no results")}</caption>
             <thead className="bg-muted/50 text-start text-xs text-muted-foreground">
               <tr>

@@ -131,7 +131,7 @@ export function AiLimitsSection() {
               <p className="text-sm text-muted-foreground">{tx("No AI requests yet.")}</p>
             ) : (
               <div className="max-h-96 overflow-auto rounded-md border border-border">
-                <table className="w-full text-left text-xs">
+                <table className="table-stack w-full text-left text-xs">
                   <caption className="sr-only">{tx("Latest AI requests")}</caption>
                   <thead className="sticky top-0 bg-muted text-muted-foreground">
                     <tr>

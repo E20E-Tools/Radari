@@ -55,7 +55,7 @@ export function RateLimitSection() {
             />
           </SettingsToolbar>
           <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 text-start font-medium">{tx("Source")}</th>

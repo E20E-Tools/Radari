@@ -162,7 +162,7 @@ export function HealthScoreList({ items }: { items: readonly RadarItem[] }) {
         of support. Open a row to see how the score was reached.
       </p>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="table-stack w-full text-sm">
           <caption className="sr-only">Technology health scores</caption>
           <thead className="text-xs text-muted-foreground">
             <tr>

@@ -300,7 +300,7 @@ function Overview({
         {s.recentCritical.length === 0 ? (
           <p className="text-sm text-muted-foreground">{tx("None in this range.")}</p>
         ) : (
-          <Table>
+          <Table className="table-stack">
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("When")}</TableHead>
@@ -480,7 +480,7 @@ function Investigate({ initial }: { initial: { eventId?: string; resource?: stri
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {tx("{total} matching event{v}", { total, v: total === 1 ? "" : "s" })}
           </p>
-          <Table>
+          <Table className="table-stack">
             <TableHeader>
               <TableRow>
                 <TableHead>{tx("When")}</TableHead>

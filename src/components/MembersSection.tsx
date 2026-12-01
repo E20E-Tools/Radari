@@ -159,7 +159,7 @@ export function MembersSection() {
       {!rows && !error && <p className="mt-4 text-sm text-muted-foreground">…</p>}
       {rows && (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead className="text-xs text-muted-foreground">
               <tr>
                 <th className="p-2 text-start">{tx("Email")}</th>

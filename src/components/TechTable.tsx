@@ -88,7 +88,7 @@ export function TechTable({ items }: { items: RadarItem[] }) {
         )}
       </div>
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-sm">
+        <table className="table-stack w-full text-sm">
           <thead className="bg-muted/50">
             <tr>
               <th scope="col" className="w-10 px-3 py-2">

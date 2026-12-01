@@ -117,7 +117,7 @@ export function ReportsTab({ board }: { board: GovBoard }) {
           </Card>
           <Card title="Participation">
             {m.members.length ? (
-              <table className="w-full text-sm">
+              <table className="table-stack w-full text-sm">
                 <caption className="sr-only">Member participation in the period</caption>
                 <thead className="text-left text-xs text-muted-foreground">
                   <tr>

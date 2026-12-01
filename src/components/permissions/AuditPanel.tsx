@@ -135,7 +135,7 @@ export function AuditPanel() {
       )}
       {list.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-sm">
+          <table className="table-stack w-full text-sm sm:min-w-[40rem]">
             <thead>
               <tr className="border-b border-border text-muted-foreground">
                 {["When", "Who", "Action", "Applies to", "Target", "Change"].map((h) => (

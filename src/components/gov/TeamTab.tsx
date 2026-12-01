@@ -164,7 +164,7 @@ export function TeamTab({ board }: { board: GovBoard }) {
           </ul>
         ) : board.members.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <caption className="sr-only">
                 Committee members and their activity in {period}
               </caption>

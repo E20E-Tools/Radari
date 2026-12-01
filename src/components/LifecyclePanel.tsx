@@ -146,7 +146,7 @@ function EndOfSupport({ row, day }: { row: LifecycleRow | null; day: Day }) {
             </p>
           )}
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[28rem] text-left text-sm">
+            <table className="table-stack w-full text-left text-sm sm:min-w-[28rem]">
               <caption className="sr-only">
                 {tx("{name} versions and end of support", {
                   name: row.eol_label ?? row.eol_matched,

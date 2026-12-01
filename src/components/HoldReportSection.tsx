@@ -152,7 +152,7 @@ export function HoldReportSection() {
             </Button>
           </div>
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="table-stack w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
                   <th className="py-2 pr-3">{tx("Type")}</th>

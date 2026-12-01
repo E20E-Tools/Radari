@@ -146,7 +146,7 @@ export function DependencyMonitoringPage() {
                 <p className="text-sm text-muted-foreground">{tx("No findings to show.")}</p>
               ) : (
                 <div className="overflow-x-auto rounded-lg border border-border">
-                  <Table>
+                  <Table className="table-stack">
                     <TableHeader>
                       <TableRow>
                         <TableHead>{tx("Package")}</TableHead>
