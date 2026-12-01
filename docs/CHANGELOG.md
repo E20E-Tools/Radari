@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — 0166 applied; UI gate and home visual check fixes
+
+- `0166_merge_permissive_read_policies` applied to production with owner approval and verified: `radar_change_events` and `technology_requests` each have one permissive SELECT policy (the restrictive `feature_service_read` is unchanged); the multiple-permissive-policies advisor findings are gone. Moved byte-for-byte to `drizzle/migrations/`, journal entry 166; the rehearsal test reads it from there.
+- UI quality gate passed locally (94 page visits, four viewports) after fixes: Settings section placeholder has `role="status"`, committee initials use the foreground colour, committee choice buttons are at least 24 px tall.
+- Home visual/font check runs on Windows (shared disposable-database guard, slower startup, temp folder, longer local waits). Locally everything but the font part passes; the font part stops when Publish hits the app's own server deadline on a heavily loaded machine.
+
 ## 2026-12-01 — Staged: one read policy per table (0166); current DB tests run on PostgreSQL 16
 
 - Staged `supabase/pending/0166_merge_permissive_read_policies.sql` (advisor 0006, multiple permissive policies): `radar_change_events` and `technology_requests` each get one SELECT policy whose condition ORs the two originals word for word. Rehearsal `merge-read-policies.db.test.ts` (requester, other viewer, editor, admin, no role, visitors): identical rows before and after. Not applied.

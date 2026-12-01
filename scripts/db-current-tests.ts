@@ -68,6 +68,6 @@ export const CURRENT_TESTS = [
   "src/lib/ai-panel-pins.db.test.ts",
   // Least-privilege follow-up to 0148 (0161); the snapshot predates it.
   "src/lib/revoke-extra-table-privileges.db.test.ts",
-  // Staged merge of duplicate permissive read policies (supabase/pending/0166), rolled back.
+  // Merge of duplicate permissive read policies (0166, applied 2026-12-01); the snapshot predates it, rolled back.
   "src/lib/merge-read-policies.db.test.ts",
 ];

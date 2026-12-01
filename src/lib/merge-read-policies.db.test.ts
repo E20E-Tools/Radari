@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-// supabase/pending/0166_merge_permissive_read_policies.sql (staged), rehearsed on the throwaway
+// drizzle/migrations/0166_merge_permissive_read_policies.sql (applied 2026-12-01), rehearsed on the throwaway
 // database:  bun run test:db:current src/lib/merge-read-policies.db.test.ts
 // One transaction, rolled back: who can read which rows must be identical before and after.
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 const staged = readFileSync(
-  new URL("../../supabase/pending/0166_merge_permissive_read_policies.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0166_merge_permissive_read_policies.sql", import.meta.url),
   "utf8",
 );
 
