@@ -36,9 +36,8 @@ test("every theme font is served by the site itself", () => {
     const files = [...css.matchAll(/url\(\.\.\/(files\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) expect(existsSync(`public/fonts/${f}`)).toBe(true);
-    // The unversioned copy stays for tabs still running an older build.
-    const legacy = readFileSync(`public/fonts/${FONT_SLUGS[family]}.css`, "utf8");
-    expect(legacy.replaceAll("url(./files/", "url(../files/")).toBe(css);
+    // The unversioned copies for older builds are gone (removed 1 Dec 2026).
+    expect(existsSync(`public/fonts/${FONT_SLUGS[family]}.css`)).toBe(false);
   }
   // No stray files: every woff2 belongs to a stylesheet.
   const used = ALL_THEME_FONTS.map((f) => readFileSync(`public${fontHref(f)}`, "utf8")).join("");

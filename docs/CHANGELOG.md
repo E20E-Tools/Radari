@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01 — Remove legacy font stylesheets
+
+- The unversioned `public/fonts/<slug>.css` copies (kept for tabs opened before 1 Dec 2026) are removed early, with owner approval, with their copy step in `scripts/build-fonts.ts`. Pages load only `public/fonts/v/<slug>.<hash>.css`; regenerating gives the same versioned files. `theme-fonts.test.ts` checks the old copies stay gone.
+
 ## 2026-12-01 — Faster local test backend, live check output, more gate pages
 
 - Local test backend (`e2e/security/fixtures.py`) keeps a small pool of database connections through psycopg when it is installed, instead of starting psql per call: same results, 4 ms instead of 112 ms per call on this machine. Without psycopg (or with `E2E_SQL_PSQL=1`) it uses psql as before.

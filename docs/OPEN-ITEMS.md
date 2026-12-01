@@ -38,7 +38,6 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Other
 
-- **Legacy font stylesheets** — since 2026-12-01 pages load `public/fonts/v/<slug>.<hash>.css`; the unversioned `public/fonts/<slug>.css` copies stay only for tabs opened from an older build. Remove them (and their copy step in `scripts/build-fonts.ts`) from 2026-12-15.
 - **Unused indexes recheck (March 2027)** — 37 never-scanned indexes (424 KB) are kept; recheck with three months of statistics, and drop only one with zero scans, no foreign key and a table large enough to use it (owner approval). [Review](archive/2026-12-01-unused-indexes.md)
 - **Technology usage discovery** — applied (`0151`) and `usage_discovery` on (2026-11-26). Still needed: a read-only `USAGE_GITHUB_TOKEN` secret, an organization added by an admin, and `CRON_SECRET` for the weekly scan schedule (wired 2026-11-26).
 
