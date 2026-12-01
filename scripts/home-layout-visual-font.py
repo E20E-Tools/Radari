@@ -239,8 +239,8 @@ async def main():
      canvas_evidence=await prove_font(target,font)
      links=await page.locator('link[id^="home-fonts-"]').evaluate_all('(es)=>es.map(x=>x.href)')
      assert len(links)==(0 if font=='theme' else 1),links
-     # Fonts are served by the site (public/fonts/<slug>.css): one stylesheet per chosen family.
-     if font!='theme':assert re.fullmatch(r'.*/fonts/[a-z0-9-]+\.css',links[0]),links
+     # Fonts are served by the site (public/fonts/v/<slug>.<hash>.css): one stylesheet per chosen family.
+     if font!='theme':assert re.fullmatch(r'.*/fonts/v/[a-z0-9-]+\.[0-9a-f]{8}\.css',links[0]),links
      await page.get_by_role('button',name='Publish',exact=True).click();await page.get_by_role('button',name='Publish layout',exact=True).click();await page.get_by_text('Home layout published.',exact=True).last.wait_for()
      guestctx=await browser.new_context(viewport={'width':1280,'height':1800});await guestctx.route('**/*',handle);await guestctx.route_web_socket('**/*',ws)
      visitor=await guestctx.new_page();await visitor.goto(APP,wait_until='domcontentloaded')

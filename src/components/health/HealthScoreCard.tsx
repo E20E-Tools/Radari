@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, HeartPulse } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PhoneSort } from "@/components/PhoneSort";
 import { RingPill } from "@/components/analyze/AnalyzePage";
 import {
   sortHealthRows,
@@ -161,6 +162,15 @@ export function HealthScoreList({ items }: { items: readonly RadarItem[] }) {
         0–100 from review freshness, owner, security status, teams using it, documentation and end
         of support. Open a row to see how the score was reached.
       </p>
+      <PhoneSort
+        options={[
+          { value: "name", label: "Technology" },
+          { value: "score", label: "Score" },
+        ]}
+        col={sort.key}
+        asc={sort.dir === "asc"}
+        onChange={(key, asc) => setSort({ key, dir: asc ? "asc" : "desc" })}
+      />
       <div className="overflow-x-auto">
         <table className="table-stack w-full text-sm">
           <caption className="sr-only">Technology health scores</caption>

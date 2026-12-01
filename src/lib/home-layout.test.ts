@@ -29,10 +29,10 @@ describe("home layout security and defaults", () => {
     expect(homeScreenFonts(d, "entry")).toEqual(["Sora"]);
     block.removed = false;
     expect(homeScreenFonts(d, "entry")).toEqual(["Nunito", "Sora"]);
-    expect(homeFontStylesheets(["Sora", "Nunito"])).toEqual([
-      "/fonts/sora.css",
-      "/fonts/nunito.css",
-    ]);
+    const sheets = homeFontStylesheets(["Sora", "Nunito"]);
+    expect(sheets).toHaveLength(2);
+    expect(sheets[0]).toMatch(/^\/fonts\/v\/sora\.[0-9a-f]{8}\.css$/);
+    expect(sheets[1]).toMatch(/^\/fonts\/v\/nunito\.[0-9a-f]{8}\.css$/);
   });
   test("allowlist contains only verified portable fonts or theme inheritance", () => {
     expect(HOME_FONTS).not.toContain("Georgia");

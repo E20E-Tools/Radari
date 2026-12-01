@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
   ALL_THEME_FONTS,
+  FONT_SLUGS,
   FONT_BOOT_SCRIPT,
   FONT_CACHE_KEY,
   cachedFamilies,
@@ -26,15 +27,18 @@ test("keeps only web fonts the theme uses, plus the brand font", () => {
 });
 
 test("every theme font is served by the site itself", () => {
-  expect(fontHref("Alexandria")).toBe("/fonts/alexandria.css");
+  expect(fontHref("Alexandria")).toMatch(/^\/fonts\/v\/alexandria\.[0-9a-f]{8}\.css$/);
   expect(fontHref("Georgia")).toBeNull();
   for (const family of ALL_THEME_FONTS) {
     const css = readFileSync(`public${fontHref(family)}`, "utf8");
     expect(css).toContain(`font-family: '${family}'`);
     expect(css).not.toMatch(/https?:/);
-    const files = [...css.matchAll(/url\(\.\/(files\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
+    const files = [...css.matchAll(/url\(\.\.\/(files\/[^)]+\.woff2)\)/g)].map((m) => m[1]);
     expect(files.length).toBeGreaterThan(0);
     for (const f of files) expect(existsSync(`public/fonts/${f}`)).toBe(true);
+    // The unversioned copy stays for tabs still running an older build.
+    const legacy = readFileSync(`public/fonts/${FONT_SLUGS[family]}.css`, "utf8");
+    expect(legacy.replaceAll("url(./files/", "url(../files/")).toBe(css);
   }
   // No stray files: every woff2 belongs to a stylesheet.
   const used = ALL_THEME_FONTS.map((f) => readFileSync(`public${fontHref(f)}`, "utf8")).join("");
@@ -77,18 +81,20 @@ describe("font boot cache", () => {
       new Function("document", "localStorage", FONT_BOOT_SCRIPT)(doc, store);
       return added.map((l) => `${l.rel} ${l.href}`);
     };
-    expect(run("Space Grotesk,Sora")).toEqual([
+    expect(run("Space Grotesk,Sora,JetBrains Mono")).toEqual([
       `preload /fonts/files/${FONT_PRELOAD_FILES["Space Grotesk"]}`,
-      "stylesheet /fonts/space-grotesk.css",
+      `stylesheet ${fontHref("Space Grotesk")}`,
       `preload /fonts/files/${FONT_PRELOAD_FILES["Sora"]}`,
-      "stylesheet /fonts/sora.css",
+      `stylesheet ${fontHref("Sora")}`,
+      // Number font: stylesheet only, no preload.
+      `stylesheet ${fontHref("JetBrains Mono")}`,
     ]);
     expect(run("https://evil.example/x.css")).toEqual([]);
     expect(run("constructor,__proto__")).toEqual([]);
     // First visit: the default theme's fonts, no preload.
     expect(run(null)).toEqual([
-      "stylesheet /fonts/dm-sans.css",
-      "stylesheet /fonts/space-grotesk.css",
+      `stylesheet ${fontHref("DM Sans")}`,
+      `stylesheet ${fontHref("Space Grotesk")}`,
     ]);
   });
 

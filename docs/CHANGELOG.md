@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Phone sorting, versioned font stylesheets, fewer preloads
+
+- Phones: the technologies table and the health score list hid their sort buttons with the header row. A "Sort by" picker with an ascending/descending button (`PhoneSort`) now shows above the cards below `sm`.
+- Font stylesheets are also written as `public/fonts/v/<slug>.<hash>.css` and served with a one-year immutable cache (`vercel.json`), so a return visit makes no font requests. The unversioned copies stay for tabs open from an older build. Paths come from the generated `src/lib/font-files.ts`; the home font acceptance script expects the new path (thresholds unchanged).
+- The head script no longer preloads number fonts (JetBrains Mono, IBM Plex Mono); they load with their stylesheet when a page uses them.
+
 ## 2026-12-01 — Deferred fonts wait for the saved theme
 
 - Checked on production after #58: the head script loaded only the saved theme's fonts, but `DeferredFonts` then added DM Sans and Space Grotesk, because it ran while the default settings were still on the page. `RadarColorTheme` now sets `data-theme-ready` once the saved settings are loaded, and `DeferredFonts` (loading and caching) waits for it.

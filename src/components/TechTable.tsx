@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownUp, GitCompareArrows } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PhoneSort } from "@/components/PhoneSort";
 import { useCategoryLabel } from "@/lib/radar-store";
 import { RING_COLOR_VAR, RINGS, type RadarItem } from "@/lib/radar-types";
 import { useI18n } from "@/lib/i18n";
@@ -87,6 +88,19 @@ export function TechTable({ items }: { items: RadarItem[] }) {
           </Button>
         )}
       </div>
+      <PhoneSort
+        options={[
+          { value: "name", label: tx("Technology") },
+          { value: "section", label: tx("Section") },
+          { value: "ring", label: t("ring") },
+          { value: "status", label: tx("Change") },
+          { value: "owner", label: tx("Owner") },
+          { value: "review", label: tx("Next review") },
+        ]}
+        col={sort.col}
+        asc={sort.asc}
+        onChange={(col, asc) => setSort({ col, asc })}
+      />
       <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="table-stack w-full text-sm">
           <thead className="bg-muted/50">
