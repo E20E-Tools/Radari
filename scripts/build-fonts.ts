@@ -1,7 +1,9 @@
 // Copies the theme web fonts from the @fontsource packages into public/fonts/ so the site serves
 // them itself (no request to Google Fonts). One stylesheet per family: public/fonts/<slug>.css.
 // Only the latin and latin-ext subsets are kept (the interface is English-only).
+// Font files carry a content hash in their name, so they can be cached for a year (vercel.json).
 // Usage: bun scripts/build-fonts.ts   (re-run after updating a @fontsource package; commit the output)
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { FONT_SLUGS } from "../src/lib/theme-fonts";
@@ -40,12 +42,15 @@ for (const [family, slug] of Object.entries(FONT_SLUGS)) {
       if (!name || !subset || !SUBSETS.has(subset) || !block.includes("@font-face")) continue;
       const woff = block.match(/url\(\.\/files\/([^)]+\.woff2)\)/)?.[1];
       if (!woff) throw new Error(`no woff2 in ${src.pkg}/${file} ${name}`);
-      copyFileSync(join(dir, "files", woff), join(out, "files", woff));
+      const source = join(dir, "files", woff);
+      const hash = createHash("sha256").update(readFileSync(source)).digest("hex").slice(0, 8);
+      const named = woff.replace(/\.woff2$/, `.${hash}.woff2`);
+      copyFileSync(source, join(out, "files", named));
       faces.push(
         block
           .trim()
           .replace(/font-family: '[^']+'/, `font-family: '${family}'`)
-          .replace(/url\(\.\/files\//, "url(./files/")
+          .replace(`url(./files/${woff})`, `url(./files/${named})`)
           // Drop the woff fallback: every supported browser reads woff2.
           .replace(/, url\([^)]+\.woff\) format\('woff'\)/, ""),
       );

@@ -120,7 +120,7 @@ export function QualityOverview() {
           {tx("Least complete first. Numbers show how many technologies are missing each field.")}
         </p>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="table-stack w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
                 <th className="py-1 pr-3 font-medium">{tx("Section")}</th>
@@ -144,13 +144,30 @@ export function QualityOverview() {
                     </Link>
                     <span className="ml-1 text-xs text-muted-foreground">({sec.count})</span>
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums font-semibold">
+                  <td
+                    data-label={tx("Complete")}
+                    className="py-1.5 pr-3 text-right tabular-nums font-semibold"
+                  >
                     {sec.percent}%
                   </td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.owner}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.licence}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{sec.missing.review}</td>
-                  <td className="py-1.5 text-right tabular-nums">{sec.missing.security}</td>
+                  <td data-label={tx("No owner")} className="py-1.5 pr-3 text-right tabular-nums">
+                    {sec.missing.owner}
+                  </td>
+                  <td data-label={tx("No licence")} className="py-1.5 pr-3 text-right tabular-nums">
+                    {sec.missing.licence}
+                  </td>
+                  <td
+                    data-label={tx("No review date")}
+                    className="py-1.5 pr-3 text-right tabular-nums"
+                  >
+                    {sec.missing.review}
+                  </td>
+                  <td
+                    data-label={tx("No security status")}
+                    className="py-1.5 text-right tabular-nums"
+                  >
+                    {sec.missing.security}
+                  </td>
                 </tr>
               ))}
             </tbody>

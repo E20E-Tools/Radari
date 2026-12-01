@@ -37,7 +37,7 @@ export class ViewErrorBoundary extends Component<
 function DataTable({ block, srOnly }: { block: BlockResult; srOnly?: boolean }) {
   return (
     <div className={srOnly ? "sr-only" : "max-h-96 overflow-auto rounded-md border"}>
-      <table className="w-full text-left text-sm">
+      <table className="table-stack w-full text-left text-sm">
         <caption className={srOnly ? "" : "sr-only"}>{block.title}</caption>
         <thead className="sticky top-0 bg-muted text-xs">
           <tr>
@@ -52,7 +52,11 @@ function DataTable({ block, srOnly }: { block: BlockResult; srOnly?: boolean }) 
           {block.table.rows.map((r, i) => (
             <tr key={i} className="border-t">
               {r.map((c, j) => (
-                <td key={j} className="px-3 py-1.5 align-top tabular-nums">
+                <td
+                  key={j}
+                  data-label={j > 0 ? block.table.headers[j] : undefined}
+                  className="px-3 py-1.5 align-top tabular-nums"
+                >
                   {String(c)}
                 </td>
               ))}

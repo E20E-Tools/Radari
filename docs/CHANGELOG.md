@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 — Font caching, phone table cards, advisor review
+
+- Head scripts: the router re-inserts inline head scripts on later head renders, so they can run more than once per page load. All three are safe to repeat (polyfill checks first, pre-paint and font boot guard); noted in `__root.tsx`.
+- Font files are named with a content hash (`scripts/build-fonts.ts`, files regenerated, contents unchanged) and `vercel.json` serves `/fonts/files/*` with a one-year immutable cache. The font stylesheets keep revalidating.
+- Fonts in use: only families the page renders are downloaded (checked on production). DM Sans is fetched once before a saved non-default theme applies; with the long cache that is once per browser. No code change.
+- Phones (< 640 px): `.table-stack` shows each row as a card with "column: value" lines instead of a sideways-scrolling table. Used on AI view tables (dashboard), the review list and Settings › completeness by section.
+- Supabase advisors (read-only): fixes staged in `supabase/pending/0165_advisor_indexes_and_admin_read_initplan.sql` (two foreign-key indexes, one RLS policy calling `auth.uid()` once per query); see open items. Other findings already known or deliberate.
+
 ## 2026-11-30 — Phone/tablet/dark check, 1024 px gate, font stylesheet copies
 
 - Checked on production: Dashboard, Technologies, Requests, Settings, Reviews and Notifications at 375 px and 768 px show the small page label and do not scroll sideways (wide tables scroll inside their own box). Dark-mode contrast of the new label, the Settings title and its info tip: 9.4, 17 and 9.4 (light 7.2, 14, 7.2).

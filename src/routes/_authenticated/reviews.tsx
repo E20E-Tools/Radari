@@ -229,7 +229,7 @@ function ReviewsPage() {
       </section>
 
       <section className="overflow-x-auto rounded-xl border border-border">
-        <table className="w-full text-sm">
+        <table className="table-stack w-full text-sm">
           <thead className="bg-muted/40 text-xs text-muted-foreground">
             <tr>
               {["Technology", "Ring", "Owner", "Next review", "Plan", ""].map((h, i) => (
@@ -243,17 +243,17 @@ function ReviewsPage() {
             {list.map((r) => (
               <tr key={r.item.id} className="border-t border-border">
                 <td className="p-2 font-medium text-foreground">{name(r)}</td>
-                <td className={`p-2 ${RING_TEXT_CLASS[r.item.ring]}`}>
+                <td data-label={tl("Ring")} className={`p-2 ${RING_TEXT_CLASS[r.item.ring]}`}>
                   {t(`ring.${r.item.ring}` as never)}
                 </td>
-                <td className="p-2">
+                <td data-label={tl("Owner")} className="p-2">
                   {r.ownerless ? (
                     <span className="text-destructive">{tx("No owner")}</span>
                   ) : (
                     r.owner || tx("Assigned user")
                   )}
                 </td>
-                <td className="p-2">
+                <td data-label={tl("Next review")} className="p-2">
                   {r.due ? (
                     <span className={r.overdue ? "font-semibold text-destructive" : ""}>
                       {r.due}
@@ -263,7 +263,7 @@ function ReviewsPage() {
                     <span className="text-muted-foreground">{tx("Not scheduled")}</span>
                   )}
                 </td>
-                <td className="p-2 text-xs">
+                <td data-label={tl("Plan")} className="p-2 text-xs">
                   {r.plan === "deprecation"
                     ? `${tl("Deprecation")}${r.sunset ? ` → ${r.sunset}` : ""}`
                     : r.plan === "adoption"

@@ -1917,3 +1917,45 @@ body:has(.archy-dock) #main-content {
 .radar-mini svg text {
   display: none;
 }
+
+/* Phones: a `.table-stack` table shows each row as a small card, one "column name: value" line
+   per cell, instead of scrolling sideways. Cells name their column with `data-label`; the header
+   row stays for screen readers (visually hidden), and the table keeps its native semantics. */
+@media (width < 40rem) {
+  .table-stack thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .table-stack,
+  .table-stack tbody,
+  .table-stack tr,
+  .table-stack td {
+    display: block;
+    width: 100%;
+  }
+  .table-stack tr {
+    padding-block: 0.5rem;
+  }
+  .table-stack td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.125rem 0.5rem;
+    text-align: end;
+  }
+  .table-stack td:first-child {
+    text-align: start;
+  }
+  .table-stack td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    text-align: start;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+}

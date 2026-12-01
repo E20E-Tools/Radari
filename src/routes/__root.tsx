@@ -137,6 +137,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     // Streams polyfill must run before module scripts (older browsers crash
     // in the server-function transport without it); then the pre-paint theme.
+    // The router re-inserts these inline scripts on later head renders, so each must be safe to
+    // run more than once in a page load (polyfill checks first, pre-paint and font boot guard).
     scripts: [
       { children: STREAMS_POLYFILL_SCRIPT },
       { children: PRE_PAINT_SCRIPT },
