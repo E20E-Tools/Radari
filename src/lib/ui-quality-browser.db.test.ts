@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
+import { runStreaming } from "../../scripts/isolated-browser-run";
 
 if (!isDisposableDatabase(process.env))
   throw new Error("UI quality gate requires the disposable database runner");
@@ -57,18 +58,15 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
   try {
     // The first dev-server request compiles the app: ~230 s on a slow Windows machine (1 Dec 2026).
     expect(await waitForApp(`http://localhost:${PORT}/auth`, 300_000)).toBe(true);
-    const p = Bun.spawn(["python3", "e2e/flows/ui_quality.py"], {
-      env: appEnv,
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const code = await p.exited;
-    const output = (await new Response(p.stdout).text()) + (await new Response(p.stderr).text());
-    console.log(output);
+    // Progress prints page by page while the gate runs.
+    const { code, out: output } = await runStreaming(
+      ["python3", "e2e/flows/ui_quality.py"],
+      appEnv,
+    );
     expect(output).toContain("UI quality gate passed");
     expect(code).toBe(0);
   } finally {
     server.kill();
     await server.exited;
   }
-}, 3_600_000); // Four viewports over ~40 pages; a slow machine compiles each on first visit.
+}, 7_200_000); // Four viewports over ~60 pages; a slow machine compiles each on first visit.

@@ -6,7 +6,6 @@ describe.skipIf(!isIsolatedDb())("Settings isolated browser acceptance", () => {
     const { code, out } = await runIsolatedBrowser("scripts/settings-browser.py", {
       E2E_AAL: "aal2",
     });
-    console.log(out);
     expect(code).toBe(0);
     expect(out).toContain("settings browser acceptance");
   }, 900000);

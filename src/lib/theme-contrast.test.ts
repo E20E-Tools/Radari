@@ -255,4 +255,52 @@ describe("theme contrast (WCAG AA)", () => {
     expect(checked).toBeGreaterThan(10);
     expect(failures).toEqual([]);
   });
+
+  test("red and amber labels stay readable on their own tints", () => {
+    // Badges like bg-destructive/10 text-destructive. In light mode styles.css darkens red text
+    // (72% with black, in OKLCH) and caps amber text at lightness 0.47; dark mode uses the token.
+    const m = (v: string) => /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/.exec(v);
+    const enc = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+    const dec = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+    const lum = ([r, g, b]: number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const failures: string[] = [];
+    let checked = 0;
+    for (const f of FILES)
+      for (const b of tokenBlocks(css(f))) {
+        const card = b.tokens["--card"];
+        if (!card) continue;
+        const dark = /\.dark\b/.test(b.selector);
+        for (const [token, text] of [
+          [
+            "--destructive",
+            (l: number, c: number, h: number) => (dark ? [l, c, h] : [l * 0.72, c * 0.72, h]),
+          ],
+          [
+            "--warning",
+            (l: number, c: number, h: number) => (dark ? [l, c, h] : [Math.min(l, 0.47), c, h]),
+          ],
+        ] as const) {
+          const v = b.tokens[token];
+          const mm = v && m(v);
+          if (!mm) continue;
+          const [l, c, h] = text(Number(mm[1]), Number(mm[2]), Number(mm[3]));
+          const [t, base, cd] = [
+            parseColor(`oklch(${l} ${c} ${h})`),
+            parseColor(v),
+            parseColor(card),
+          ];
+          if (!t || !base || !cd) continue;
+          for (const a of [0.1, 0.15, 0.2]) {
+            const tint = base.map((x, i) => dec(a * enc(x) + (1 - a) * enc(cd[i]!)));
+            const [hi, lo] = [lum(t), lum(tint)].sort((x, y) => y - x) as [number, number];
+            const r = (hi + 0.05) / (lo + 0.05);
+            checked++;
+            if (r < 4.5)
+              failures.push(`${f} ${b.selector.slice(0, 60)} ${token} @${a}: ${r.toFixed(2)}`);
+          }
+        }
+      }
+    expect(checked).toBeGreaterThan(10);
+    expect(failures).toEqual([]);
+  });
 });

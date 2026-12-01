@@ -21,6 +21,38 @@ export const ISOLATED_APP_ENV = {
 // Same boundary as the permission runner, so the Windows temp folder is accepted too.
 export const isIsolatedDb = () => isDisposableDatabase(process.env);
 
+/**
+ * Runs a browser script and shows its output as it arrives (long runs show progress page by
+ * page), while also returning all of it for the test's assertions. Reading both pipes while the
+ * script runs also avoids a full pipe stalling it.
+ */
+export async function runStreaming(
+  cmd: string[],
+  env: Record<string, string | undefined>,
+): Promise<{ code: number; out: string }> {
+  const p = Bun.spawn(cmd, {
+    env: { ...env, PYTHONUNBUFFERED: "1" },
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const tee = async (stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream) => {
+    const decoder = new TextDecoder();
+    let text = "";
+    for await (const chunk of stream) {
+      const part = decoder.decode(chunk, { stream: true });
+      text += part;
+      sink.write(part);
+    }
+    return text + decoder.decode();
+  };
+  const [out, err, code] = await Promise.all([
+    tee(p.stdout, process.stdout),
+    tee(p.stderr, process.stderr),
+    p.exited,
+  ]);
+  return { code, out: out + err };
+}
+
 export async function runIsolatedBrowser(
   script: string,
   extra: Record<string, string> = {},
@@ -52,13 +84,7 @@ export async function runIsolatedBrowser(
       if (!ready) await Bun.sleep(1000);
     }
     if (!ready) return { code: 1, out: "local app did not start" };
-    const p = Bun.spawn(["python3", script], { env, stdout: "pipe", stderr: "pipe" });
-    const [out, err, code] = await Promise.all([
-      new Response(p.stdout).text(),
-      new Response(p.stderr).text(),
-      p.exited,
-    ]);
-    return { code, out: out + err };
+    return await runStreaming(["python3", script], env);
   } finally {
     server.kill();
     await server.exited;

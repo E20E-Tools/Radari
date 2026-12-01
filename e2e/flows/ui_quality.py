@@ -55,6 +55,27 @@ PAGES = [
     ("decisions", "/decisions"),
     ("notifications", "/notifications"),
     ("help", "/help"),
+    # Added 1 Dec 2026: committee tabs, AI and usage pages, more Settings sections, public pages.
+    ("committee", "/manage/committee"),
+    ("committee-pipeline", "/manage/committee?tab=pipeline"),
+    ("committee-decisions", "/manage/committee?tab=decisions"),
+    ("committee-reports", "/manage/committee?tab=reports"),
+    ("assistants", "/assistants"),
+    ("usage", "/usage"),
+    ("dependency-monitoring", "/dependency-monitoring"),
+    ("cyber-review", "/cyber-review"),
+    ("manage-report", "/manage/report"),
+    ("manage-requests", "/manage/requests"),
+    ("manage-integrations", "/manage/integrations"),
+    ("settings-branding", "/manage?section=branding"),
+    ("settings-structure", "/manage?section=structure"),
+    ("settings-teams", "/manage?section=teams"),
+    ("settings-permissions", "/manage?section=permissions"),
+    ("settings-ai-tools", "/manage?section=ai-tools"),
+    ("settings-system-status", "/manage?section=system-status"),
+    ("settings-change-log", "/manage?section=change-log"),
+    ("whats-new", "/whats-new"),
+    ("editions", "/editions"),
 ]
 
 # Every alternative layout of the technology page and GovCom (Settings › Appearance › Page layouts).

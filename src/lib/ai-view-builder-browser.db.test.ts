@@ -21,7 +21,6 @@ test("AI report and dashboard builder: hand-off, preview, pin, unpin, delete, ex
   const { code, out } = await runIsolatedBrowser("scripts/ai-view-builder-browser.py", {
     E2E_AAL: "aal2",
   });
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("ai view builder browser passed");
 }, 600000);

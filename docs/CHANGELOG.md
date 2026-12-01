@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Faster local test backend, live check output, more gate pages
+
+- Local test backend (`e2e/security/fixtures.py`) keeps a small pool of database connections through psycopg when it is installed, instead of starting psql per call: same results, 4 ms instead of 112 ms per call on this machine. Without psycopg (or with `E2E_SQL_PSQL=1`) it uses psql as before.
+- Browser acceptance runs show their output as it arrives (`runStreaming` in `scripts/isolated-browser-run.ts`, used by the UI gate and every isolated browser test), and no longer print it twice.
+- Red and amber labels on their own tints were measured in every theme (lowest 4.74:1); `theme-contrast.test.ts` now checks them. The one blue tinted label already uses its own darker text.
+- The UI gate covers 20 more pages: committee overview, pipeline, decisions and reports; assistants, usage, dependency monitoring, cyber review; manage report, requests and integrations; seven more Settings sections; What's new and Editions. Overall limit two hours.
+
 ## 2026-12-01 — Loading headings, readable tinted labels, unused-index recheck
 
 - Loading screens name the page for screen readers: the committee and general page placeholders and the Requests fallback have a hidden h1 and a status message.

@@ -37,7 +37,6 @@ test("isolated adoption tour and Settings preview", async () => {
   const { code, out } = await runIsolatedBrowser("scripts/adoption-browser.py", {
     E2E_AAL: "aal2",
   });
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("adoption browser passed");
 }, 300000);

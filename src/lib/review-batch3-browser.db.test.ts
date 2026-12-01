@@ -21,7 +21,6 @@ test("six sign-in designs isolated acceptance", async () => {
     E2E_AAL: "aal2",
     BATCH3_STYLES: process.env.BATCH3_STYLES ?? "",
   });
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("batch3 browser acceptance passed");
 }, 600000);

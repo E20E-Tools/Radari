@@ -18,7 +18,6 @@ test("shared design Save survives reload and reaches anonymous visitors", async 
   const projectionError = await new Response(projection.stderr).text();
   if (await projection.exited) throw new Error(projectionError);
   const { code, out } = await runIsolatedBrowser("scripts/design-theme-save-browser.py");
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("shared design Save and guest read-back passed");
 }, 600000);

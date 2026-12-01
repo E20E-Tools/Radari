@@ -10,7 +10,6 @@ test("isolated request tracker, targets and Teams channel setup (loopback stub o
     TEAMS_WEBHOOK_URL:
       "https://prod-12.westeurope.logic.azure.com:443/workflows/e2e/triggers/manual/paths/invoke?sig=e2e",
   });
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("batch F browser passed");
 }, 500000);

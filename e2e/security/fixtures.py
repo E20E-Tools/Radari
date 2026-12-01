@@ -53,11 +53,96 @@ class SqlError(RuntimeError):
     pass
 
 
+_FAST = os.environ.get("E2E_SQL_PSQL") != "1"
+# Idle kept connections, kept apart by whether calls set a role and JWT claims. Once a session
+# has run `set local request.jwt.claims`, the setting reads as an empty string (not NULL) after
+# commit, which code reading it as JSON rejects; a fresh psql session never had it set.
+_pools: dict[bool, list] = {False: [], True: []}
+_pool_lock = threading.Lock()
+_pool_state = {"ok": None}  # None = untried, False = psycopg unusable (use psql)
+
+
+def _acquire(with_claims: bool):
+    """A kept libpq connection (same PG* settings as psql), or None to use psql.
+
+    Starting psql for every call costs seconds on a loaded Windows machine, enough to miss the
+    app's own 15 s deadline; a kept connection answers in milliseconds. The HTTP server starts a
+    thread per request, so connections live in a small shared pool, not per thread. psycopg is
+    optional: without it, or if it cannot connect, every call uses psql exactly as before.
+    """
+    if not _FAST or _pool_state["ok"] is False:
+        return None
+    with _pool_lock:
+        if _pools[with_claims]:
+            return _pools[with_claims].pop()
+    try:
+        import psycopg  # noqa: PLC0415
+
+        c = psycopg.connect("", autocommit=True)
+        _pool_state["ok"] = True
+        return c
+    except Exception:
+        if _pool_state["ok"] is None:
+            _pool_state["ok"] = False
+        return None
+
+
+def _release(c, with_claims: bool, healthy: bool):
+    if healthy and not c.closed:
+        with _pool_lock:
+            _pools[with_claims].append(c)
+    else:
+        c.close()
+
+
+def _sql_fast(conn, body: str, prefix: str):
+    """psql -qAt semantics on a kept connection: the last result of `body`, rows by newline,
+    columns by |, NULL as empty; the transaction rolls back on error."""
+    pg = conn.pgconn
+    from psycopg import pq  # noqa: PLC0415
+
+    def run(q: str):
+        res = pg.exec_(q.encode())
+        if res.status == pq.ExecStatus.FATAL_ERROR:
+            msg = (res.error_field(pq.DiagnosticField.MESSAGE_PRIMARY) or b"").decode()
+            pg.exec_(b"rollback")
+            raise SqlError(msg or (res.error_message or b"").decode().strip())
+        return res
+
+    run("begin")
+    if prefix:
+        run(prefix)
+    res = run(body)
+    run("commit")
+    rows = [
+        "|".join((res.get_value(r, c) or b"").decode() for c in range(res.nfields))
+        for r in range(res.ntuples)
+    ]
+    return "\n".join(rows).strip()
+
+
 def sql(body: str, claims: dict | None = None, role: str | None = None):
     """Runs one statement in its own transaction; `role` is anon/authenticated with JWT claims."""
     prefix = ""
     if role:
         prefix = f"set local role {role}; set local request.jwt.claims = {literal(json.dumps(claims or {}))};"
+    conn = _acquire(bool(prefix))
+    if conn is not None:
+        healthy = False
+        try:
+            out = _sql_fast(conn, body, prefix)
+            healthy = True
+        except SqlError:
+            healthy = True  # rolled back; the connection is reusable
+            raise
+        finally:
+            _release(conn, bool(prefix), healthy)
+        if not out:
+            return None
+        try:
+            return json.loads(out)
+        except ValueError:
+            return out
     r = subprocess.run(
         ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", f"begin; {prefix} {body}; commit;"],
         capture_output=True, text=True, check=False,

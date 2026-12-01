@@ -14,7 +14,6 @@ test("isolated feedback widget and Searches & feedback reports", async () => {
   const { code, out } = await runIsolatedBrowser("scripts/insights-browser.py", {
     E2E_AAL: "aal2",
   });
-  console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("insights browser passed");
 }, 400000);
