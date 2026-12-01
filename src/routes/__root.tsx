@@ -172,6 +172,9 @@ function DeferredFonts() {
   useEffect(() => {
     const add = () => {
       const root = document.documentElement;
+      // Wait for the saved theme: before it applies, the tokens name the default theme's fonts,
+      // which the head script already loaded for a first visit and a return visit does not need.
+      if (root.dataset["themeReady"] === undefined) return;
       const css = getComputedStyle(root);
       const all = neededFonts(
         // The resolved tokens, so a theme without its own display font still loads the default one.
@@ -180,13 +183,10 @@ function DeferredFonts() {
           ? ["JetBrains Mono"]
           : [],
       );
-      // Only once the saved theme is on the page (not the pre-paint default).
-      if (root.dataset["fontTheme"]) {
-        try {
-          localStorage.setItem(FONT_CACHE_KEY, cachedFamilies(all.join(",")).join(","));
-        } catch {
-          // Storage blocked: fonts still load below, just not early next time.
-        }
+      try {
+        localStorage.setItem(FONT_CACHE_KEY, cachedFamilies(all.join(",")).join(","));
+      } catch {
+        // Storage blocked: fonts still load below, just not early next time.
       }
       // loadFonts skips families already linked (the head links and the boot script's).
       loadFonts(all);
@@ -199,7 +199,12 @@ function DeferredFonts() {
     const watch = new MutationObserver(() => add());
     watch.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-font-theme", "data-design-theme", "data-color-theme"],
+      attributeFilter: [
+        "data-theme-ready",
+        "data-font-theme",
+        "data-design-theme",
+        "data-color-theme",
+      ],
     });
     return () => {
       if (t) clearTimeout(t);

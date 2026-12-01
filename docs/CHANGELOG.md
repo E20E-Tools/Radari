@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01 — Deferred fonts wait for the saved theme
+
+- Checked on production after #58: the head script loaded only the saved theme's fonts, but `DeferredFonts` then added DM Sans and Space Grotesk, because it ran while the default settings were still on the page. `RadarColorTheme` now sets `data-theme-ready` once the saved settings are loaded, and `DeferredFonts` (loading and caching) waits for it.
+
 ## 2026-12-01 — Phone cards for row tables, saved-theme fonts only
 
 - Phones (< 640 px): 29 more row tables show as cards (technologies, workbench, requests, decision log, members, activity, audit, monitoring, security, dependencies, usage discovery, reports, governance, health, inspector, AI limits). Column names come from the header row (`TableStackLabels`, `lib/table-stack.ts`), so cells need no extra markup; a `data-label` in the markup still wins. Cross-tables (compare, permission matrix, committee calendar, radar comparison) keep scrolling inside their box.

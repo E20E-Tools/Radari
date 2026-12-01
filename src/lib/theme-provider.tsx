@@ -47,7 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 }
 
 export function RadarColorTheme() {
-  const { settings } = useRadarStore();
+  const { settings, loaded } = useRadarStore();
   const ctx = useContext(ThemeContext);
   const setDefault = useRef(ctx?.setDefault);
   setDefault.current = ctx?.setDefault;
@@ -58,6 +58,8 @@ export function RadarColorTheme() {
     setDefault.current?.(
       savedSiteMode(settings.colorTheme, settings.designTheme, settings.siteMode),
     );
-  }, [settings.colorTheme, settings.fontTheme, settings.designTheme, settings.siteMode]);
+    // The saved settings are on the page (not the defaults used while they load): fonts may follow.
+    if (loaded) document.documentElement.dataset["themeReady"] = "";
+  }, [settings.colorTheme, settings.fontTheme, settings.designTheme, settings.siteMode, loaded]);
   return null;
 }
