@@ -300,7 +300,7 @@ export function Segmented<T extends string>({
           disabled={disabled}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
+          className={`min-h-6 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default ${
             value === o.value
               ? PILL[o.tone]
               : "border-border text-muted-foreground hover:bg-accent disabled:hover:bg-transparent"

@@ -9,14 +9,13 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Security and identity
 
+- **Merge duplicate read policies (staged)** — `supabase/pending/0166_merge_permissive_read_policies.sql`: `radar_change_events` and `technology_requests` each have two permissive SELECT policies; one policy per table with both conditions ORed (advisor 0006). Rehearsal `merge-read-policies.db.test.ts` passes locally: every role reads the same rows before and after. Apply with owner approval.
 - **R01 global default EXECUTE** — owner approved 2026-11-24. Rechecked: still not applied (2 public-schema grants plus the implicit global grant), and the project's database role cannot act for `supabase_admin`, so only Supabase can run the two statements. Next: the owner opens a Supabase support request with the statements in the procedure. [Procedure](r01-authorized-default-privileges.md)
 - **R03 admin approval for account actions** — installed 2026-11-24 (migration 0146) with external account execution OFF. Now: demoting an admin needs a third admin's approval, and credential decisions are audited. Earlier note corrected: the approval screen exists; its browser test only needed its own local server (71/7/12 tests pass). V2 has one admin, so admin demotions cannot be approved until there are three. Turning execution ON stays separate: it needs hosted checks of suspension and email change with Auth, which need the email keys. [Status](r03-identity-rollout.md)
 - **R04 signup confirmation receipts** — owner approved 2026-11-24; not installed yet. Its prerequisite R05 is in place, and all 49 R04 tests pass on today's schema. V2 has no domain list and no signup mode, so after R04 only invited people would get a role automatically (today any new account gets Viewer); SSO first sign-ins would wait for an admin. Waiting for the owner to choose the signup rule. [Checklist](r04-installation-readiness.md)
 - **View-only services hide pages only** — "No access" on `technologies.view`, `history.view`, `compare.view`, `inspector.view`, `timeline.view`, `dependencies.view`, `reviews.view`, `notifications.view`, `dashboard.view` and `radar.view` hides navigation; the data stays readable under RLS (and on the public radar). Owner decision if these should also block reads.
 
 ## Notifications and delivery (live-notification hold still applies)
-
-- **Reply notice on request comments** — applied 2026-11-29 as `0164_request_comment_reply_notice` (owner approved without CI). Its rehearsal (`request-comments.db.test.ts`) has not run yet; run it once GitHub Actions works again.
 
 - **Quarterly report email schedule** — applied as `0153_quarterly_report_schedule` (2026-11-26); the schedule stays OFF until an admin adds recipients and switches it on; its quarterly cron is wired (2026-11-26) and starts once `CRON_SECRET` exists.
 - **Request status email** — supply a real test account email, then approve `email_delivery_released`, `request_update_email` and its schedule. [Batch F](archive/IMPROVEMENT-BATCH-F.md)

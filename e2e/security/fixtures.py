@@ -17,6 +17,7 @@ import os
 import re
 import secrets
 import subprocess
+import tempfile
 import time
 import threading
 from dataclasses import dataclass
@@ -24,7 +25,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 DB = os.environ.get("RADAR_DISPOSABLE_DB", "")
-if not DB.startswith("/tmp/radar-db-") or os.environ.get("PGHOST") != DB:
+
+
+def _disposable(marker: str) -> bool:
+    """Same rule as scripts/disposable-db.ts: a radar-db-* socket folder directly inside /tmp or,
+    on Windows (no /tmp), directly inside the system temp folder. Never a host name."""
+    if marker.startswith("/tmp/radar-db-"):
+        return True
+    if not os.path.isabs(marker) or not os.path.basename(marker).startswith("radar-db-"):
+        return False
+    parent = os.path.normcase(os.path.abspath(os.path.dirname(marker)))
+    return parent == os.path.normcase(os.path.abspath(tempfile.gettempdir()))
+
+
+if not DB or os.environ.get("PGHOST") != DB or not _disposable(DB):
     raise RuntimeError("Refusing E2E security run outside the disposable database")
 
 APP = os.environ.get("E2E_APP_URL", "http://localhost:8091")
@@ -165,7 +179,9 @@ class FakeBackend:
         origin = f"{u.scheme}://{u.netloc}"
         if origin == BROWSER_BACKEND:
             local = BACKEND + u.path + (("?" + u.query) if u.query else "")
-            resp = await route.fetch(url=local)
+            # Each stand-in request starts psql; on a loaded Windows machine that can pass the
+            # default 30 s, so allow two minutes before the browser request fails.
+            resp = await route.fetch(url=local, timeout=120000)
             return await route.fulfill(response=resp)
         if origin == APP:
             return await route.continue_()

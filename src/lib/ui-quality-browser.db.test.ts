@@ -55,7 +55,8 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
     { env: appEnv, stdout: "ignore", stderr: "ignore" },
   );
   try {
-    expect(await waitForApp(`http://localhost:${PORT}/auth`, 120_000)).toBe(true);
+    // The first dev-server request compiles the app: ~230 s on a slow Windows machine (1 Dec 2026).
+    expect(await waitForApp(`http://localhost:${PORT}/auth`, 300_000)).toBe(true);
     const p = Bun.spawn(["python3", "e2e/flows/ui_quality.py"], {
       env: appEnv,
       stdout: "pipe",
@@ -70,4 +71,4 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
     server.kill();
     await server.exited;
   }
-}, 900_000);
+}, 3_600_000); // Four viewports over ~40 pages; a slow machine compiles each on first visit.

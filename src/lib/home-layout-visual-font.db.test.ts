@@ -7,4 +7,4 @@ test("active Home pointer, pixel parity, contrast and actual font glyph coverage
   console.log(out);
   expect(code).toBe(0);
   expect(out).toContain("Home visual font acceptance passed");
-}, 2_100_000); // 35 minutes: ~20 on a good CI runner; slower ones ran past the old 25
+}, 5_400_000); // 90 minutes: ~20 on a good CI runner; a loaded local machine needs far longer

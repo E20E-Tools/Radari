@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "security"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from playwright.async_api import async_playwright  # noqa: E402
-from fixtures import USERS, FakeBackend, seed_users, sql  # noqa: E402
+from fixtures import APP, USERS, FakeBackend, seed_users, sql  # noqa: E402
 from adopt_flow import go, sign_in  # noqa: E402
 
 AXE = (Path(__file__).resolve().parents[2] / "node_modules/axe-core/axe.min.js").read_text()
@@ -169,27 +169,44 @@ REQUEST_STATE = """() => {
 }"""
 
 
+async def settle(page, selector):
+    """Wait up to 45 s for `selector` on a slow machine; a missing one is reported by the checks."""
+    try:
+        await page.wait_for_selector(selector, state="attached", timeout=45000)
+    except Exception:
+        pass
+    await page.wait_for_timeout(1000)
+
+
 async def request_checks(page, variant):
     """Regressions found on the live Requests pages (29 Nov 2026)."""
     issues = []
     # An unknown ?tab= (old links used tab=queue) must open a real tab, not a blank panel.
     await go(page, "/requests?tab=queue")
+    try:
+        await page.wait_for_function(
+            "() => (document.querySelector('[role=tabpanel]')?.innerText.length ?? 0) >= 20", timeout=45000)
+    except Exception:
+        pass
     await page.wait_for_timeout(1000)
     s = await page.evaluate(REQUEST_STATE)
     if len(s["selected"]) != 1 or s["panel"] < 20:
-        issues.append(f"/requests?tab=queue: selected {s['selected']}, panel text {s['panel']} chars")
+        issues.append(f"/requests?tab=queue: selected {s['selected']}, panel text {s['panel']} chars;"
+                      f" main: {s['text'][:160]!r}")
     # Every tab stays on screen (the tab bar wraps; nothing hidden behind a sideways scroll).
     if s["offscreen"]:
         issues.append(f"/requests tabs off screen: {s['offscreen']}")
     # A closed request states its outcome, not a percentage or a wait.
     await go(page, f"/requests/{QA_REJECTED}")
-    await page.wait_for_timeout(1000)
+    await settle(page, "text=Closed: rejected")
     s = await page.evaluate(REQUEST_STATE)
     if "Closed: rejected" not in s["text"]:
-        issues.append(f"/requests/{QA_REJECTED}: no 'Closed: rejected'")
+        issues.append(f"/requests/{QA_REJECTED}: no 'Closed: rejected'; main: {s['text'][:240]!r}")
     if "of the way" in s["text"] or re.search(r"Waiting \d+ days?", s["text"]):
         issues.append(f"/requests/{QA_REJECTED}: closed request shows progress or waiting time")
-    print(f"{variant:14} {'requests regressions':52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+    print(f"{variant:14} {'requests regressions':52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}", flush=True)
+    for i in issues:
+        print(f"{'':16}- {i}", flush=True)
     return [f"{variant} {i}" for i in issues]
 
 
@@ -210,7 +227,8 @@ async def main():
             # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
             ctx = await browser.new_context(bypass_csp=True, viewport={"width": size[0], "height": size[1]},
                                             reduced_motion="reduce")
-            ctx.set_default_timeout(20000)
+            # The dev server compiles each page on its first visit; slow machines need more than 20 s.
+            ctx.set_default_timeout(45000)
             await ctx.add_init_script(
                 f"try{{localStorage.setItem('radar-night-mode-v1','{theme}');"
                 "localStorage.setItem('e20e-radar-tour-v1','done')}catch(e){}")
@@ -219,6 +237,14 @@ async def main():
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)[:160]))
             await sign_in(page, USERS["admin"])
+            if variant == "desktop-light":
+                # Cold dev server: the first signed-in page compiles most of the app. Give it time
+                # once here so the per-page 45 s limits measure pages, not the first compile.
+                await page.goto(APP + "/", wait_until="domcontentloaded", timeout=300000)
+                try:
+                    await page.wait_for_selector("h1", state="attached", timeout=300000)
+                except Exception:
+                    pass
             runs = [(name, path, None) for name, path in pages]
             full = variant in ("desktop-light", "phone")
             if full:
@@ -228,7 +254,9 @@ async def main():
                 if layout:
                     set_layout(*layout)
                 await go(page, path)
-                await page.wait_for_timeout(1000)
+                # Lazily loaded pages render their heading after the first paint; on a loaded
+                # machine that can take seconds. Wait for it (the count is still checked below).
+                await settle(page, "h1")
                 await page.add_script_tag(content=AXE)
                 res = await page.evaluate(CHECK)
                 issues = [f"axe: {a}" for a in res["axe"]]
@@ -242,13 +270,17 @@ async def main():
                 issues += [f"page error: {e}" for e in errors]
                 where = f"{path} [{name}]" if layout else path
                 problems += [f"{variant} {where}: {i}" for i in issues]
-                print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}")
+                print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}", flush=True)
+                for i in issues:
+                    print(f"{'':16}- {i}", flush=True)
                 if layout:
                     set_layout(layout[0], "classic")
             if full:
                 errors.clear()
                 problems += await request_checks(page, variant)
                 problems += [f"{variant} requests regressions: page error: {e}" for e in errors]
+            # Requests still in flight when the window closes must not crash the run.
+            await ctx.unroute_all(behavior="ignoreErrors")
             await ctx.close()
         await browser.close()
     if problems:

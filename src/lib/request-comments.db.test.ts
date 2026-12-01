@@ -44,6 +44,8 @@ const as = (id: string) =>
   `SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','{"sub":"${id}","role":"authenticated"}',true);`;
 const setup = String.raw`
 BEGIN;
+-- The migration drops policies "IF EXISTS"; its NOTICE is not an error.
+SET client_min_messages = warning;
 ${staged}
 UPDATE public.feature_flags SET enabled = true, audience = 'signed_in' WHERE key IN ('requests','request_comments');
 INSERT INTO auth.users(id, email) VALUES ('${OWNER}','owner@rc.invalid'),('${ADMIN}','admin@rc.invalid'),('${OTHER}','other@rc.invalid');
@@ -66,7 +68,8 @@ SELECT 'reply=' || (public.request_comment_add('${REQ}', (SELECT id FROM t), 'Ye
 SELECT 'seen=' || count(*) FROM public.request_comments WHERE request_id = '${REQ}';
 SELECT public.request_comment_resolve((SELECT id FROM t), true);
 RESET ROLE;
-SELECT 'body=' || body, 'mentions=' || array_to_string(mentions, ',') FROM public.request_comments WHERE id = (SELECT id FROM t);
+SELECT 'body=' || body FROM public.request_comments WHERE id = (SELECT id FROM t);
+SELECT 'mentions=' || array_to_string(mentions, ',') FROM public.request_comments WHERE id = (SELECT id FROM t);
 SELECT 'resolved=' || (resolved_at IS NOT NULL) FROM public.request_comments WHERE id = (SELECT id FROM t);
 SELECT 'notice=' || count(*) || ':' || bool_and(request_id = '${REQ}') FROM public.notifications WHERE dedupe_key LIKE 'request-comment:%';
 ${as(OTHER)}

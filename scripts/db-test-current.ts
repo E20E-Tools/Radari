@@ -2,11 +2,12 @@
 // built from supabase/tests/schema-current.sql. The older suite (scripts/db-test.ts) keeps its own
 // snapshot and replays. Refresh: bun run test:db:current:snapshot (from a database with all migrations).
 // Usage: bun run test:db:current [files...]
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { localTestEnvironment } from "./test-environment";
 import { CURRENT_TESTS } from "./db-current-tests";
+import { portableSnapshot } from "./portable-snapshot";
 
 export { CURRENT_TESTS };
 
@@ -110,13 +111,18 @@ try {
     "-w",
     "start",
   ]);
+  // The snapshot is dumped by PostgreSQL 17; on 16 (the Windows setup, docs/agents/testing.md)
+  // load the same portable copy the older runner uses.
+  const major = Number(/(\d+)/.exec(sh(["psql", "-XAtc", "SHOW server_version_num"]))?.[1] ?? 0);
+  const schema = major >= 170000 ? snapshot : join(dir, "schema-current-portable.sql");
+  if (schema !== snapshot) writeFileSync(schema, portableSnapshot(readFileSync(snapshot, "utf8")));
   for (const f of [
-    "auth-stub.sql",
-    "schema-current.sql",
-    "reference-data.sql",
-    "auth-triggers.sql",
+    join(root, "supabase/tests/auth-stub.sql"),
+    schema,
+    join(root, "supabase/tests/reference-data.sql"),
+    join(root, "supabase/tests/auth-triggers.sql"),
   ])
-    sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, "supabase/tests", f)]);
+    sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", f]);
   // The staged security candidate R04 is loaded only for its own acceptance files,
   // so it can be checked against today's schema before it becomes a migration.
   const psqlFile = (f: string) => sh(["psql", "-v", "ON_ERROR_STOP=1", "-q", "-f", join(root, f)]);

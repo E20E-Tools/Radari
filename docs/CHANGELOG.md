@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 — Staged: one read policy per table (0166); current DB tests run on PostgreSQL 16
+
+- Staged `supabase/pending/0166_merge_permissive_read_policies.sql` (advisor 0006, multiple permissive policies): `radar_change_events` and `technology_requests` each get one SELECT policy whose condition ORs the two originals word for word. Rehearsal `merge-read-policies.db.test.ts` (requester, other viewer, editor, admin, no role, visitors): identical rows before and after. Not applied.
+- UI quality gate runs on Windows: the Python fixtures accept the Windows temp folder like `disposable-db.ts`, the gate waits up to 5 minutes for the dev server and 45 s per page, and prints each issue under its page. A local run on 1 Dec 2026 reached the pages but timed out on a heavily loaded machine; no verdict on the pages from it.
+- `test:db:current` loads the PostgreSQL 17 snapshot through `portable-snapshot.ts` when the local server is 16 (the Windows setup), like `test:db`.
+- `request-comments.db.test.ts` (0163/0164 rehearsal) now runs and passes: it treated a harmless NOTICE as an error and read two columns of one row as two lines. The applied functions were right.
+- zod stays in the start-up bundle: 19 start-up modules use it, including client-side checks (home layout, requests, governance, feedback), not only server-function validators. Moving it means restructuring those modules for ~25 KB gzip.
+
 ## 2026-12-01 — Radar styles load on demand
 
 - RadarChart takes its renderer from `radar/styles/load.ts`: Pulse (the default) stays in the start-up bundle and the other 15 styles load as small files when chosen. The saved style is known only after the settings load, so the server and the first client render already drew Pulse; the chart keeps the style on screen until the chosen one arrives (no empty frame). The Appearance picker, theme cards and the registry test keep the synchronous registry.

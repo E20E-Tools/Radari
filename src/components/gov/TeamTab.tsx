@@ -96,7 +96,7 @@ export function TeamTab({ board }: { board: GovBoard }) {
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-foreground"
                   >
                     {initials(m.name)}
                   </span>

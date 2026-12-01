@@ -2,6 +2,7 @@
  * Shared runner for isolated browser acceptance: starts a local app wired to the fake local
  * backend (all outbound traffic blocked) and runs one Playwright script against it.
  */
+import { isDisposableDatabase } from "./disposable-db";
 export const ISOLATED_APP_ENV = {
   VITE_SUPABASE_URL: "https://e2e-isolated-local.supabase.co",
   VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_e2e_local_only",
@@ -17,9 +18,8 @@ export const ISOLATED_APP_ENV = {
   CLIENT_IP_SOURCE: "cloudflare",
 };
 
-export const isIsolatedDb = () =>
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  !!process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+// Same boundary as the permission runner, so the Windows temp folder is accepted too.
+export const isIsolatedDb = () => isDisposableDatabase(process.env);
 
 export async function runIsolatedBrowser(
   script: string,
@@ -42,7 +42,8 @@ export async function runIsolatedBrowser(
   );
   try {
     let ready = false;
-    for (let i = 0; i < 90 && !ready; i++) {
+    // The first request compiles the app: ~230 s on a slow Windows machine (1 Dec 2026).
+    for (let i = 0; i < 300 && !ready; i++) {
       try {
         ready = (await fetch(`${env.E2E_APP_URL}/auth`, { signal: AbortSignal.timeout(3000) })).ok;
       } catch {

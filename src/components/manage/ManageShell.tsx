@@ -157,7 +157,7 @@ const ICONS: Record<string, typeof Blocks> = {
 function SectionSkeleton() {
   const { tx } = useI18n();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label={tx("Loading section")}>
+    <div role="status" className="space-y-4" aria-busy="true" aria-label={tx("Loading section")}>
       <Skeleton className="h-10 w-64" />
       <Skeleton className="h-40 w-full rounded-xl" />
       <Skeleton className="h-40 w-full rounded-xl" />

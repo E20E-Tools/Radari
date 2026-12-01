@@ -1,5 +1,5 @@
 """Home layout acceptance: disposable SQL backend, blocked hosted traffic, no real settings writes."""
-import asyncio,json,sys,re
+import asyncio,json,sys,re,tempfile
 import numpy as np
 from PIL import Image
 from pathlib import Path
@@ -7,7 +7,14 @@ from urllib.parse import urlparse
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'e2e/security'))
 from fixtures import FakeBackend,USERS,seed_users,sql,literal,APP,claims_for
 from playwright.async_api import async_playwright, expect
-OUT=Path('/tmp/browser/home-layout-visual-font');OUT.mkdir(parents=True,exist_ok=True)
+OUT=Path(tempfile.gettempdir())/'browser'/'home-layout-visual-font';OUT.mkdir(parents=True,exist_ok=True)
+# Waits on a loaded machine: each local backend call starts psql, so saves can take a minute.
+SLOW=int(__import__('os').environ.get('E2E_SLOW_MS','120000'))
+async def published(page,font):
+ try:await page.get_by_text('Home layout published.',exact=True).last.wait_for()
+ except Exception:
+  shown=await page.evaluate('()=>[...document.querySelectorAll("[role=alert],[role=status],[data-sonner-toast]")].map(e=>e.innerText.trim()).filter(Boolean)')
+  raise AssertionError(('publish not confirmed',font,shown))
 async def main():
  seed_users();backend=FakeBackend();srv=backend.serve();errors=[]
  original=backend.answer
@@ -38,7 +45,7 @@ async def main():
  try:
   async with async_playwright() as p:
    browser=await p.chromium.launch(headless=True,env={k:v for k,v in __import__('os').environ.items() if k not in ['HTTP_PROXY','HTTPS_PROXY','http_proxy','https_proxy']})
-   ctx=await browser.new_context(viewport={'width':1280,'height':1800},accept_downloads=True);await ctx.route('**/*',handle);await ctx.route_web_socket('**/*',ws)
+   ctx=await browser.new_context(viewport={'width':1280,'height':1800},accept_downloads=True);ctx.set_default_timeout(SLOW);await ctx.route('**/*',handle);await ctx.route_web_socket('**/*',ws)
    try:
     font_requests=[]
     ctx.on('response',lambda r:font_requests.append(r.url) if r.url.startswith(APP+'/fonts/files/') and r.url.endswith('.woff2') and r.status==200 else None)
@@ -241,8 +248,8 @@ async def main():
      assert len(links)==(0 if font=='theme' else 1),links
      # Fonts are served by the site (public/fonts/v/<slug>.<hash>.css): one stylesheet per chosen family.
      if font!='theme':assert re.fullmatch(r'.*/fonts/v/[a-z0-9-]+\.[0-9a-f]{8}\.css',links[0]),links
-     await page.get_by_role('button',name='Publish',exact=True).click();await page.get_by_role('button',name='Publish layout',exact=True).click();await page.get_by_text('Home layout published.',exact=True).last.wait_for()
-     guestctx=await browser.new_context(viewport={'width':1280,'height':1800});await guestctx.route('**/*',handle);await guestctx.route_web_socket('**/*',ws)
+     await page.get_by_role('button',name='Publish',exact=True).click();await page.get_by_role('button',name='Publish layout',exact=True).click();await published(page,font)
+     guestctx=await browser.new_context(viewport={'width':1280,'height':1800});guestctx.set_default_timeout(SLOW);await guestctx.route('**/*',handle);await guestctx.route_web_socket('**/*',ws)
      visitor=await guestctx.new_page();await visitor.goto(APP,wait_until='domcontentloaded')
      # Fresh anonymous visitor reaches ACTIVE Entry, not the signed-in bypass or retired Welcome.
      await visitor.evaluate('sessionStorage.removeItem("radar-welcomed")');await visitor.reload(wait_until='domcontentloaded')
@@ -254,7 +261,7 @@ async def main():
       old=page;page=visitor
       live=await prove_font(visitor.locator('[data-home-block="entry-title"] .crt-entry-title'),font)
       page=old
-     await visitor.screenshot(path=str(OUT/('font-live-'+font.replace(' ','-')+'.png')));await guestctx.unroute_all(behavior='wait');await guestctx.close()
+     await visitor.screenshot(path=str(OUT/('font-live-'+font.replace(' ','-')+'.png')));await guestctx.unroute_all(behavior='ignoreErrors');await guestctx.close()
      font_report.append({'canvas':canvas_evidence,'live':live})
     violations=await page.evaluate('window.__fontViolations');assert not violations,violations
     (OUT/'fonts.json').write_text(json.dumps(font_report,indent=2));print('all',len(fonts),'font options load and render in canvas + isolated published home',flush=True)
@@ -300,7 +307,7 @@ async def main():
     print('all 6 saved fontTheme options on technologies and Settings (12 page checks)',flush=True)
    finally:
     for context in list(browser.contexts):
-     await context.unroute_all(behavior="wait");await context.close()
+     await context.unroute_all(behavior="ignoreErrors");await context.close()
     await browser.close()
  finally:srv.shutdown();srv.server_close()
  assert not errors,errors
