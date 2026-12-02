@@ -806,13 +806,29 @@ export function searchSettings(
 ): SettingEntry[] {
   const q = normalizeSearch(query);
   if (!q) return [];
-  const open = new Set(list.map((s) => s.id));
+  const open = new Map(list.map((s) => [s.id, s]));
   const terms = q.split(" ");
   return SETTING_INDEX.filter((e) => {
-    if (!open.has(e.section)) return false;
+    const section = open.get(e.section);
+    if (!section) return false;
+    // A setting on a tab this person cannot open (e.g. a switched-off feature) is not offered.
+    if (e.tab && section.tabs && !section.tabs.some((t) => t.id === e.tab)) return false;
     const hay = haystack([e.label, ...(e.keywords ?? [])], translate);
     return terms.every((t) => hay.includes(t));
   });
+}
+
+/** Where a search result lives, e.g. "Site look › Top menu"; tabs only when a section has several. */
+export function settingPath(
+  list: ManageSectionDef[],
+  entry: Pick<SettingEntry, "section" | "tab">,
+  translate: Translate = (s) => s,
+): string | undefined {
+  const section = list.find((s) => s.id === entry.section);
+  if (!section) return undefined;
+  const tab =
+    section.tabs && section.tabs.length > 1 && section.tabs.find((t) => t.id === entry.tab);
+  return tab ? `${translate(section.title)} › ${translate(tab.title)}` : translate(section.title);
 }
 
 /** The feature switch behind the open tab, else behind the section (for the header status). */

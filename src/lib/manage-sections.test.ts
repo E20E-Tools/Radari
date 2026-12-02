@@ -5,6 +5,7 @@ import {
   MANAGE_GROUPS,
   SETTING_INDEX,
   searchSettings,
+  settingPath,
   MANAGE_SECTIONS,
   filterSections,
   resolveSection,
@@ -274,6 +275,23 @@ describe("Setting search", () => {
     });
     expect(searchSettings(visibleSections(viewer), "logo")).toEqual([]);
     expect(searchSettings(visibleSections(viewer), "settings style")).toEqual([]);
+  });
+
+  test("search results name the tab and skip tabs a person cannot open", () => {
+    const list = visibleSections(admin);
+    expect(settingPath(list, { section: "site-look", tab: "menu" })).toBe("Site look › Top menu");
+    expect(settingPath(list, { section: "technologies" })).toBe(
+      list.find((s) => s.id === "technologies")!.title,
+    );
+    const teams = SETTING_INDEX.filter((e) => e.tab === "teams");
+    expect(teams.length).toBeGreaterThan(0);
+    const noTeams: ManageAccess = { ...admin, allowed: (k) => k !== "team_usage" };
+    const hits = (who: ManageAccess) =>
+      teams
+        .flatMap((e) => searchSettings(visibleSections(who), e.label))
+        .filter((e) => e.tab === "teams");
+    expect(hits(admin).length).toBeGreaterThan(0);
+    expect(hits(noTeams)).toEqual([]);
   });
 
   test("page layout choices are findable by what they show", () => {

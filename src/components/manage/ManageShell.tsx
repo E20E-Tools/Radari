@@ -375,14 +375,16 @@ function Landing({
           )}
         </section>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {/* grid-cols-1 lets a card shrink to the phone width; a plain grid grows to fit its longest
+          truncated line and scrolled the page sideways (2 Dec 2026). */}
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {groupsWithSections(sections).map(({ group, sections: list }) => {
           const Icon = GROUP_ICONS[group.id];
           const attention = list.reduce((n, s) => n + (badges[s.id] ?? 0), 0);
           return (
             <li
               key={group.id}
-              className="flex flex-col rounded-xl border border-border bg-card p-4 text-card-foreground shadow-ss-card"
+              className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-4 text-card-foreground shadow-ss-card"
             >
               <div className="flex items-start gap-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">

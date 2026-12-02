@@ -7,6 +7,7 @@ Runs against the isolated app and the throwaway database only (see the .db.test.
 """
 import asyncio
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -136,7 +137,12 @@ CHECK = """async () => {
     .slice(0, 3).map((t) => ((t.caption && t.caption.textContent) || (t.tHead && t.tHead.textContent) || 'table').trim().slice(0, 40));
   return {
     axe: r.violations.map((v) => v.id + ' (' + v.nodes.length + ') ' + v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')),
-    hscroll: document.documentElement.scrollWidth > vw + 1,
+    // Names the innermost elements that stick out, so a sideways-scroll report says what to fix.
+    hscroll: document.documentElement.scrollWidth > vw + 1 && ([...document.querySelectorAll('body *')]
+      .filter((e) => shown(e) && e.getBoundingClientRect().right > vw + 1
+        && ![...e.children].some((c) => c.getBoundingClientRect().right > vw + 1))
+      .slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/ +/).slice(0, 4).join('.')
+        + ' ' + Math.round(e.getBoundingClientRect().right) + 'px').join(' | ') || 'yes'),
     h1: document.querySelectorAll('h1').length,
     small, unnamed, tables,
   };
@@ -238,78 +244,137 @@ async def request_checks(page, variant):
     return [f"{variant} {i}" for i in issues]
 
 
+VARIANTS = [
+    ("desktop-light", (1440, 900), "light", None),
+    ("desktop-dark", (1440, 900), "dark", 8),
+    # 1024 px is where the full top-bar menu first appears; it once overflowed there (30 Nov 2026).
+    ("laptop", (1024, 768), "light", 8),
+    ("phone", (375, 812), "light", None),
+]
+# Layout options and the Requests regressions change shared settings, so they run one view at a time.
+FULL = ("desktop-light", "phone")
+
+
+async def new_page(browser, backend, size, theme):
+    # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
+    ctx = await browser.new_context(bypass_csp=True, viewport={"width": size[0], "height": size[1]},
+                                    reduced_motion="reduce")
+    # The dev server compiles each page on its first visit; slow machines need more than 20 s.
+    ctx.set_default_timeout(45000)
+    await ctx.add_init_script(
+        f"try{{localStorage.setItem('radar-night-mode-v1','{theme}');"
+        "localStorage.setItem('e20e-radar-tour-v1','done')}catch(e){}")
+    await ctx.route("**/*", backend.handle)
+    page = await ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)[:160]))
+    await sign_in(page, USERS["admin"])
+    return ctx, page, errors
+
+
+async def close(ctx):
+    # Requests still in flight when the window closes must not crash the run.
+    await ctx.unroute_all(behavior="ignoreErrors")
+    await ctx.close()
+
+
+async def check_runs(page, errors, variant, runs):
+    problems = []
+    for name, path, layout in runs:
+        errors.clear()
+        if layout:
+            set_layout(*layout)
+        await go(page, path)
+        # Lazily loaded pages render their heading after the first paint; on a loaded
+        # machine that can take seconds. Wait for it (the count is still checked below).
+        await settle(page, "h1")
+        await page.add_script_tag(content=AXE)
+        res = await page.evaluate(CHECK)
+        if res["h1"] != 1:
+            # A loaded machine can be between a loading screen and the page; look once more
+            # before reporting (a page that really has no single h1 still fails).
+            try:
+                await page.wait_for_function("() => document.querySelectorAll('h1').length === 1",
+                                             timeout=30000)
+            except Exception:
+                pass
+            res = await page.evaluate(CHECK)
+        issues = [f"axe: {a}" for a in res["axe"]]
+        if res["hscroll"]:
+            issues.append(f"page scrolls sideways: {res['hscroll']}")
+        if res["h1"] != 1:
+            issues.append(f"{res['h1']} h1 elements (expected 1)")
+        issues += [f"target under 24px: {s}" for s in res["small"]]
+        issues += [f"control without a name: {u}" for u in res["unnamed"]]
+        issues += [f"phone table not shown as cards: {t}" for t in res["tables"]]
+        issues += [f"page error: {e}" for e in errors]
+        where = f"{path} [{name}]" if layout else path
+        problems += [f"{variant} {where}: {i}" for i in issues]
+        print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}", flush=True)
+        for i in issues:
+            print(f"{'':16}- {i}", flush=True)
+        if layout:
+            set_layout(layout[0], "classic")
+    return problems
+
+
 async def main():
+    # Local re-runs only (both default to everything):
+    #   UI_GATE_ONLY=/manage           pages whose URL contains this text ("=/manage": exactly)
+    #   UI_GATE_VARIANTS=phone,laptop  views to check
+    only = os.environ.get("UI_GATE_ONLY", "")
+    wanted = [v for v in os.environ.get("UI_GATE_VARIANTS", "").split(",") if v]
+    variants = [v for v in VARIANTS if not wanted or v[0] in wanted]
+    # A leading "=" asks for that exact address ("=/manage" is only the Settings home).
+    match = (lambda u: u == only[1:]) if only.startswith("=") else (lambda u: only in u)
+    pages = [pg for pg in PAGES if match(pg[1])]
+    layouts = [lt for lt in LAYOUTS if match(lt[2])]
+    print(f"Checking {len(pages)} pages, {len(layouts)} layout pages in: "
+          f"{', '.join(v[0] for v in variants)}", flush=True)
+    if not pages or not variants:
+        sys.exit(f"Nothing to check (UI_GATE_ONLY={only!r}, UI_GATE_VARIANTS={wanted!r})")
     seed()
     backend = FakeBackend()
     backend.serve()
     problems = []
     async with async_playwright() as p:
         browser = await p.chromium.launch()
-        for variant, size, theme, pages in [
-            ("desktop-light", (1440, 900), "light", PAGES),
-            ("desktop-dark", (1440, 900), "dark", PAGES[:8]),
-            # 1024 px is where the full top-bar menu first appears; it once overflowed there (30 Nov 2026).
-            ("laptop", (1024, 768), "light", PAGES[:8]),
-            ("phone", (375, 812), "light", PAGES),
-        ]:
-            # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
-            ctx = await browser.new_context(bypass_csp=True, viewport={"width": size[0], "height": size[1]},
-                                            reduced_motion="reduce")
-            # The dev server compiles each page on its first visit; slow machines need more than 20 s.
-            ctx.set_default_timeout(45000)
-            await ctx.add_init_script(
-                f"try{{localStorage.setItem('radar-night-mode-v1','{theme}');"
-                "localStorage.setItem('e20e-radar-tour-v1','done')}catch(e){}")
-            await ctx.route("**/*", backend.handle)
-            page = await ctx.new_page()
-            errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)[:160]))
-            await sign_in(page, USERS["admin"])
-            if variant == "desktop-light":
-                # Cold dev server: the first signed-in page compiles most of the app. Give it time
-                # once here so the per-page 45 s limits measure pages, not the first compile.
-                await page.goto(APP + "/", wait_until="domcontentloaded", timeout=300000)
-                try:
-                    await page.wait_for_selector("h1", state="attached", timeout=300000)
-                except Exception:
-                    pass
-            runs = [(name, path, None) for name, path in pages]
-            full = variant in ("desktop-light", "phone")
-            if full:
-                runs += [(f"{k}={v}", path, (k, v)) for k, v, path in LAYOUTS]
-            for name, path, layout in runs:
-                errors.clear()
-                if layout:
-                    set_layout(*layout)
-                await go(page, path)
-                # Lazily loaded pages render their heading after the first paint; on a loaded
-                # machine that can take seconds. Wait for it (the count is still checked below).
-                await settle(page, "h1")
-                await page.add_script_tag(content=AXE)
-                res = await page.evaluate(CHECK)
-                issues = [f"axe: {a}" for a in res["axe"]]
-                if res["hscroll"]:
-                    issues.append("page scrolls sideways")
-                if res["h1"] != 1:
-                    issues.append(f"{res['h1']} h1 elements (expected 1)")
-                issues += [f"target under 24px: {s}" for s in res["small"]]
-                issues += [f"control without a name: {u}" for u in res["unnamed"]]
-                issues += [f"phone table not shown as cards: {t}" for t in res["tables"]]
-                issues += [f"page error: {e}" for e in errors]
-                where = f"{path} [{name}]" if layout else path
-                problems += [f"{variant} {where}: {i}" for i in issues]
-                print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}", flush=True)
-                for i in issues:
-                    print(f"{'':16}- {i}", flush=True)
-                if layout:
-                    set_layout(layout[0], "classic")
-            if full:
-                errors.clear()
-                problems += await request_checks(page, variant)
-                problems += [f"{variant} requests regressions: page error: {e}" for e in errors]
-            # Requests still in flight when the window closes must not crash the run.
-            await ctx.unroute_all(behavior="ignoreErrors")
-            await ctx.close()
+        # Cold dev server: the first signed-in page compiles most of the app. Give it time once
+        # here so the per-page 45 s limits measure pages, not the first compile.
+        ctx, page, _ = await new_page(browser, backend, (1440, 900), "light")
+        await page.goto(APP + "/", wait_until="domcontentloaded", timeout=300000)
+        try:
+            await page.wait_for_selector("h1", state="attached", timeout=300000)
+        except Exception:
+            pass
+        await close(ctx)
+
+        # Plain pages: the views run side by side, each in its own window (1 Dec 2026: one
+        # after another took over two hours on a slow Windows machine).
+        async def plain(variant, size, theme, limit):
+            ctx, page, errors = await new_page(browser, backend, size, theme)
+            try:
+                runs = [(name, path, None) for name, path in pages[:limit]]
+                return await check_runs(page, errors, variant, runs)
+            finally:
+                await close(ctx)
+
+        for found in await asyncio.gather(*(plain(*v) for v in variants)):
+            problems += found
+
+        for variant, size, theme, _ in variants:
+            if variant not in FULL:
+                continue
+            ctx, page, errors = await new_page(browser, backend, size, theme)
+            try:
+                runs = [(f"{k}={v}", path, (k, v)) for k, v, path in layouts]
+                problems += await check_runs(page, errors, variant, runs)
+                if not only or match("/requests"):
+                    errors.clear()
+                    problems += await request_checks(page, variant)
+                    problems += [f"{variant} requests regressions: page error: {e}" for e in errors]
+            finally:
+                await close(ctx)
         await browser.close()
     if problems:
         print("\n".join(problems))

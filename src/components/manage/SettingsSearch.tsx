@@ -2,7 +2,12 @@ import { useI18n } from "@/lib/i18n";
 import { useEffect, useId, useRef, useState, type Ref } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { filterSections, searchSettings, type ManageSectionDef } from "@/lib/manage-sections";
+import {
+  filterSections,
+  searchSettings,
+  settingPath,
+  type ManageSectionDef,
+} from "@/lib/manage-sections";
 
 export function SettingsSearch({
   sections,
@@ -25,10 +30,7 @@ export function SettingsSearch({
   const entries = [
     ...searchSettings(sections, query, tl)
       .slice(0, 8)
-      .map((e) => {
-        const title = sections.find((s) => s.id === e.section)?.title;
-        return { ...e, description: title ? tl(title) : undefined };
-      }),
+      .map((e) => ({ ...e, description: settingPath(sections, e, tl) })),
     ...filterSections(sections, query, tl)
       .slice(0, 6)
       .map((s) => ({

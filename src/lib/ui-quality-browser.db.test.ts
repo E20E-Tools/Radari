@@ -41,6 +41,8 @@ async function waitForApp(url: string, ms: number) {
 }
 
 test("UI quality gate: key pages pass axe, layout, target-size and naming checks", async () => {
+  // A dev server left over from an earlier run would answer instead of this one (2 Dec 2026).
+  expect(await waitForApp(`http://localhost:${PORT}/auth`, 1_000)).toBe(false);
   const server = Bun.spawn(
     [
       "bun",
@@ -66,6 +68,12 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
     expect(output).toContain("UI quality gate passed");
     expect(code).toBe(0);
   } finally {
+    // On Windows killing bun leaves vite's node child holding the port for the next run (2 Dec 2026).
+    if (process.platform === "win32")
+      Bun.spawnSync(["taskkill", "/PID", String(server.pid), "/T", "/F"], {
+        stdout: "ignore",
+        stderr: "ignore",
+      });
     server.kill();
     await server.exited;
   }

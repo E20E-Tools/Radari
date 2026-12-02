@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-02 — Settings fits phones; faster, filterable UI gate
+
+- Settings home no longer scrolls sideways on phones (group cards shrink to the screen). Settings search results name their tab ("Site look › Top menu") and skip tabs the person cannot open.
+- The UI gate checks its four views side by side, can check a subset (`UI_GATE_ONLY`, `=` for one exact address; `UI_GATE_VARIANTS`), names the elements behind sideways scrolling, rechecks a late page heading, refuses to start when an old dev server holds its port, and stops vite's whole process tree on Windows.
+- Checked locally: Settings pages pass in phone, dark and laptop views. A full `test:db` run on Windows did not finish in two hours and showed unrelated Windows database-test failures; see the PR.
+
 ## 2026-12-02 — Settings rebuilt: five groups, fourteen sections
 
 - Settings went from 25 sections in 6 groups to 14 in 5: Site (Site look), Radar content (Technologies, Radar structure, Import & backup), People & access (Users & teams, Permissions, Sign-in & security), Workflow (Requests, Committee & compliance), and AI, integrations & system (AI, Integrations, Notifications & email, System health, Activity & reports).

@@ -20,6 +20,9 @@ export function localTestEnvironment(
     "R11_UNDO",
     "FEATURE_ARCHY_ONLY",
     "BATCH3_STYLES",
+    // UI quality gate page and view filters for local re-runs (no secrets).
+    "UI_GATE_ONLY",
+    "UI_GATE_VARIANTS",
   ]) {
     const value = source[key];
     if (value) clean[key] = value;
