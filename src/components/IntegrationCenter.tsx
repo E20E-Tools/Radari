@@ -54,12 +54,18 @@ const control =
   "w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
 
 /** Settings → Integration Center (the only place it lives). Tabs follow the URL. */
+const ALL_TABS = ["notify", "dev", "directory", "api", "refs"] as const;
+export type IntegrationTab = (typeof ALL_TABS)[number];
+
 export function IntegrationCenter({
-  tab = "notify",
+  tab,
   onTab,
+  only = [...ALL_TABS],
 }: {
   tab?: string | undefined;
   onTab?: ((tab: string) => void) | undefined;
+  /** Tabs this placement shows (Settings splits notifications from the other integrations). */
+  only?: IntegrationTab[];
 }) {
   const { isAdmin } = useAuth();
   const [rows, setRows] = useState<Record<string, Row>>({});
@@ -99,8 +105,9 @@ export function IntegrationCenter({
   return (
     <div className="space-y-6">
       <IntegrationCenterBody
-        tab={tab}
+        tab={only.includes(tab as IntegrationTab) ? (tab as string) : only[0]!}
         onTab={onTab}
+        only={only}
         rows={rows}
         secrets={secrets}
         refs={refs}
@@ -114,6 +121,7 @@ export function IntegrationCenter({
 function IntegrationCenterBody({
   tab,
   onTab,
+  only,
   rows,
   secrets,
   refs,
@@ -122,6 +130,7 @@ function IntegrationCenterBody({
 }: {
   tab: string;
   onTab?: ((tab: string) => void) | undefined;
+  only: IntegrationTab[];
   rows: Record<string, Row>;
   secrets: Record<string, boolean>;
   refs: Ref[];
@@ -151,13 +160,23 @@ function IntegrationCenterBody({
         }
       </p>
       <Tabs value={tab} onValueChange={(v) => onTab?.(v)}>
-        <TabsList aria-label={tx("Integration types")} className="flex h-auto flex-wrap">
-          <TabsTrigger value="notify">{tx("Notifications")}</TabsTrigger>
-          <TabsTrigger value="dev">{tx("Code & work tracking")}</TabsTrigger>
-          <TabsTrigger value="directory">{tx("Directory")}</TabsTrigger>
-          <TabsTrigger value="api">{tx("API & Git sync")}</TabsTrigger>
-          <TabsTrigger value="refs">{tx("External references")}</TabsTrigger>
-        </TabsList>
+        {only.length > 1 && (
+          <TabsList aria-label={tx("Integration types")} className="flex h-auto flex-wrap">
+            {only.includes("notify") && (
+              <TabsTrigger value="notify">{tx("Notifications")}</TabsTrigger>
+            )}
+            {only.includes("dev") && (
+              <TabsTrigger value="dev">{tx("Code & work tracking")}</TabsTrigger>
+            )}
+            {only.includes("directory") && (
+              <TabsTrigger value="directory">{tx("Directory")}</TabsTrigger>
+            )}
+            {only.includes("api") && <TabsTrigger value="api">{tx("API & Git sync")}</TabsTrigger>}
+            {only.includes("refs") && (
+              <TabsTrigger value="refs">{tx("External references")}</TabsTrigger>
+            )}
+          </TabsList>
+        )}
         <TabsContent value="directory" className="space-y-6">
           <div className="space-y-4">
             <GroupHeader

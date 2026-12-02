@@ -535,7 +535,7 @@ export function SiteHeader() {
                     <Button asChild variant="ghost" className="min-h-11 justify-start">
                       <Link
                         to="/manage"
-                        search={{ section: "appearance" }}
+                        search={{ section: "site-look", tab: "look" }}
                         onClick={() => setMobileOpen(false)}
                       >
                         <Palette /> {tx("Appearance")}

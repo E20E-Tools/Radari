@@ -7,7 +7,6 @@ import { TechnologyPermissionsSection } from "@/components/TechnologyPermissions
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GroupsPanel } from "@/components/permissions/GroupsPanel";
 import { MatrixPanel } from "@/components/permissions/MatrixPanel";
-import { AuditPanel } from "@/components/permissions/AuditPanel";
 import type { SectionProps } from "../section-props";
 import { PermissionMatrix } from "@/components/PermissionMatrix";
 import { SsoSettings } from "@/components/SsoSettings";
@@ -53,7 +52,6 @@ export function PermissionsSection({ tab, onTab }: SectionProps) {
         <TabsTrigger value="groups">{tx("Groups")}</TabsTrigger>
         <TabsTrigger value="matrix">{tx("Permission matrix")}</TabsTrigger>
         <TabsTrigger value="rules">{tx("Other rules")}</TabsTrigger>
-        <TabsTrigger value="audit">{tx("Change log")}</TabsTrigger>
       </TabsList>
       <TabsContent value="groups" className="min-w-0">
         <GroupsPanel />
@@ -72,9 +70,6 @@ export function PermissionsSection({ tab, onTab }: SectionProps) {
           </p>
           <PermissionMatrix />
         </AdvancedSettings>
-      </TabsContent>
-      <TabsContent value="audit">
-        <AuditPanel />
       </TabsContent>
     </Tabs>
   );

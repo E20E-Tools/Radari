@@ -1,5 +1,6 @@
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { FollowScopes } from "@/components/FollowScopes";
+import { PersonalEmailPreferences } from "@/components/PersonalEmailPreferences";
 import { FeatureGate } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -166,6 +167,9 @@ function NotificationsPage() {
           {prefs.unsubscribed_all ? tx("Resume all notifications") : tx("Unsubscribe from all")}
         </Button>
       </section>
+
+      {/* Weekly digest and request emails (moved here from Settings on 1 Dec 2026). */}
+      <PersonalEmailPreferences />
 
       <FeatureGate feature="follows">
         <FollowScopes />

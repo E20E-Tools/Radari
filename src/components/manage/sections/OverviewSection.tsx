@@ -261,7 +261,7 @@ function LayoutsInUse() {
         </h3>
         <Link
           to="/manage"
-          search={{ section: "appearance" }}
+          search={{ section: "site-look", tab: "look" }}
           hash="look-pages"
           className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
         >

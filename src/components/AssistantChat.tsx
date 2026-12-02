@@ -967,7 +967,11 @@ function BuildHandoffCard({ c }: { c: BuildCard }) {
       </p>
     );
   return c.kind === "report" ? (
-    <Link to="/manage" search={{ section: "reports" } as never} className={className}>
+    <Link
+      to="/manage"
+      search={{ section: "activity", tab: "reports" } as never}
+      className={className}
+    >
       <LayoutDashboard className="size-4" aria-hidden />
       {"Open in Reports"}
     </Link>

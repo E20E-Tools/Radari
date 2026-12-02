@@ -4,7 +4,7 @@
  * its own role, MFA, feature, server and database gates.
  */
 
-export type ManageGroupId = "site" | "content" | "people" | "workflow" | "ai" | "system";
+export type ManageGroupId = "site" | "content" | "people" | "workflow" | "platform";
 
 export interface ManageGroupDef {
   id: ManageGroupId;
@@ -13,12 +13,12 @@ export interface ManageGroupDef {
   description: string;
 }
 
-/** Six groups, ordered by how often admins need them. */
+/** Five groups, ordered by how often admins need them (rebuilt 1 Dec 2026: 25 sections → 14). */
 export const MANAGE_GROUPS: ManageGroupDef[] = [
   {
     id: "site",
-    title: "Site & appearance",
-    description: "Name, logo and About, home page, themes and styles, and the top menu.",
+    title: "Site",
+    description: "Name and logo, themes, colours and fonts, the home page and the top menu.",
   },
   {
     id: "content",
@@ -28,22 +28,17 @@ export const MANAGE_GROUPS: ManageGroupDef[] = [
   {
     id: "people",
     title: "People & access",
-    description: "Users and roles, permissions, teams, sign-in and MFA.",
+    description: "Users and teams, permissions, sign-in and MFA.",
   },
   {
     id: "workflow",
     title: "Workflow",
-    description: "Request rules, the governance committee, compliance and your notifications.",
+    description: "Request rules, the governance committee and compliance.",
   },
   {
-    id: "ai",
-    title: "AI & integrations",
-    description: "AI provider and limits, webhooks, code tracking, API keys and Git sync.",
-  },
-  {
-    id: "system",
-    title: "System",
-    description: "Feature switches, monitoring, reports, searches and feedback.",
+    id: "platform",
+    title: "AI, integrations & system",
+    description: "AI, integrations, notifications and email, system health, activity and reports.",
   },
 ];
 
@@ -55,13 +50,24 @@ export interface ManageAccess {
   allowed: (feature: string) => boolean;
 }
 
+export interface ManageTabDef {
+  id: string;
+  title: string;
+  /** Who sees this tab; omitted = everyone who can open the section. */
+  visible?: (a: ManageAccess) => boolean;
+  /** The feature switch this tab depends on (its status shows in the section header). */
+  feature?: string;
+}
+
 export interface ManageSectionDef {
   id: string;
   group: ManageGroupId;
   title: string;
   description: string;
   keywords: string[];
-  tabs?: { id: string; title: string }[];
+  tabs?: ManageTabDef[];
+  /** The feature switch the whole section depends on (shown in its header). */
+  feature?: string;
   visible: (a: ManageAccess) => boolean;
   /** Description/keywords for non-admins when the section hides admin-only parts from them. */
   member?: { description: string; keywords: string[] };
@@ -69,16 +75,84 @@ export interface ManageSectionDef {
 
 const admin = (a: ManageAccess) => a.signedIn && a.isAdmin;
 const adminWith = (feature: string) => (a: ManageAccess) => admin(a) && a.allowed(feature);
+/** A section made of tabs opens when at least one of its tabs is visible. */
+const anyTab = (tabs: ManageTabDef[]) => (a: ManageAccess) =>
+  tabs.some((t) => (t.visible ? t.visible(a) : true));
+
+const SITE_LOOK_TABS: ManageTabDef[] = [
+  { id: "identity", title: "Name, logo & About", visible: admin },
+  { id: "look", title: "Themes & style", visible: admin },
+  { id: "home", title: "Home page", visible: admin, feature: "appearance" },
+  { id: "menu", title: "Top menu", visible: admin },
+];
+const USERS_TABS: ManageTabDef[] = [
+  { id: "accounts", title: "Accounts & roles", visible: admin },
+  { id: "teams", title: "Teams", visible: adminWith("team_usage"), feature: "team_usage" },
+];
+const COMMITTEE_TABS: ManageTabDef[] = [
+  {
+    id: "committee",
+    title: "Committee rules",
+    visible: adminWith("governance_committee"),
+    feature: "governance_committee",
+  },
+  {
+    id: "compliance",
+    title: "Compliance",
+    visible: adminWith("governance_center"),
+    feature: "governance_center",
+  },
+];
+const AI_TABS: ManageTabDef[] = [
+  { id: "provider", title: "Provider & limits", visible: adminWith("ai"), feature: "ai" },
+  { id: "tools", title: "AI tools", visible: adminWith("ai_insights"), feature: "ai_insights" },
+];
+const NOTIFY_TABS: ManageTabDef[] = [
+  { id: "email", title: "Email", visible: admin },
+  {
+    id: "channels",
+    title: "Channels & digest",
+    visible: adminWith("integrations_center"),
+    feature: "integrations_center",
+  },
+];
+const HEALTH_TABS: ManageTabDef[] = [
+  { id: "status", title: "Status", visible: admin },
+  { id: "monitoring", title: "Monitoring", visible: admin },
+  { id: "features", title: "Features", visible: admin },
+];
+const ACTIVITY_TABS: ManageTabDef[] = [
+  { id: "log", title: "Change log", visible: admin },
+  {
+    id: "reports",
+    title: "Reports",
+    visible: adminWith("reports_activity"),
+    feature: "reports_activity",
+  },
+  { id: "permissions", title: "Permission changes", visible: admin },
+  {
+    id: "searches",
+    title: "Unmet searches",
+    visible: (a) => admin(a) && a.allowed("unmet_searches"),
+    feature: "unmet_searches",
+  },
+  {
+    id: "feedback",
+    title: "Page feedback",
+    visible: (a) => admin(a) && a.allowed("tech_feedback"),
+    feature: "tech_feedback",
+  },
+];
 
 export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
-    id: "branding",
+    id: "site-look",
     group: "site",
-    title: "Branding & About",
-    description: "Site name, logo, footer credit and the Help → About dialog.",
+    title: "Site look",
+    description:
+      "Site name, logo and About; themes, colours, fonts and page layouts; the home page and the top menu.",
     keywords: [
       "logo",
-      "language",
       "title",
       "name",
       "footer",
@@ -86,10 +160,34 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "credit",
       "about",
       "version",
-      "developers",
-      "updates",
+      "theme",
+      "themes",
+      "design",
+      "signature",
+      "dark",
+      "light",
+      "colour",
+      "color",
+      "palette",
+      "font",
+      "typeface",
+      "style",
+      "radar",
+      "details",
+      "motion",
+      "settings style",
+      "layouts",
+      "home",
+      "builder",
+      "blocks",
+      "entry",
+      "menu",
+      "links",
+      "nav",
+      "header",
     ],
-    visible: admin,
+    tabs: SITE_LOOK_TABS,
+    visible: anyTab(SITE_LOOK_TABS),
   },
   {
     id: "technologies",
@@ -120,61 +218,10 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     visible: (a) => admin(a) || (a.signedIn && a.canEdit && a.allowed("excel_import")),
   },
   {
-    id: "appearance",
-    group: "site",
-    title: "Appearance",
-    description:
-      "Themes, light/dark, site colours and font, radar and details styles, motion and the Settings style.",
-    keywords: [
-      "theme",
-      "themes",
-      "design",
-      "signature",
-      "dark",
-      "light",
-      "colour",
-      "color",
-      "palette",
-      "font",
-      "typeface",
-      "style",
-      "radar",
-      "details",
-      "panel",
-      "indicators",
-      "markers",
-      "animations",
-      "motion",
-      "personal",
-      "settings style",
-      "ocean",
-      "midnight",
-      "amber",
-    ],
-    // Everyone follows the saved site look, so only admins can open Appearance.
-    visible: admin,
-  },
-  {
-    id: "home-page",
-    group: "site",
-    title: "Home page",
-    description: "Home Page Builder: entry and radar layouts.",
-    keywords: ["home", "builder", "layout", "blocks", "entry", "canvas"],
-    visible: admin,
-  },
-  {
-    id: "navigation",
-    group: "site",
-    title: "Top menu",
-    description: "Edit, reorder and group the links in the top menu.",
-    keywords: ["menu", "links", "nav", "header", "groups"],
-    visible: admin,
-  },
-  {
     id: "users",
     group: "people",
-    title: "Users & roles",
-    description: "Guest access, staff accounts, credential requests and members.",
+    title: "Users & teams",
+    description: "Guest access, staff accounts and roles, credential requests, members and teams.",
     keywords: [
       "guest",
       "accounts",
@@ -185,22 +232,17 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "viewer",
       "members",
       "credentials",
+      "team",
+      "usage",
     ],
-    visible: admin,
-  },
-  {
-    id: "teams",
-    group: "people",
-    title: "Teams",
-    description: "Teams and the technologies they use.",
-    keywords: ["team", "usage", "groups"],
-    visible: adminWith("team_usage"),
+    tabs: USERS_TABS,
+    visible: anyTab(USERS_TABS),
   },
   {
     id: "permissions",
     group: "people",
     title: "Permissions",
-    description: "Groups, the permission matrix, other access rules and the permission change log.",
+    description: "Groups, the permission matrix and other access rules.",
     keywords: [
       "matrix",
       "scope",
@@ -210,7 +252,6 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "access",
       "rights",
       "groups",
-      "audit",
       "services",
       "grants",
     ],
@@ -218,33 +259,16 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       { id: "groups", title: "Groups" },
       { id: "matrix", title: "Permission matrix" },
       { id: "rules", title: "Other rules" },
-      { id: "audit", title: "Change log" },
     ],
     visible: admin,
   },
   {
     id: "sign-in",
     group: "people",
-    title: "Sign-in & MFA",
+    title: "Sign-in & security",
     description: "Single sign-on, allowed domains, admin MFA and security viewers.",
     keywords: ["sso", "mfa", "2fa", "domains", "guest", "login", "entra", "security", "viewers"],
     visible: admin,
-  },
-  {
-    id: "governance",
-    group: "workflow",
-    title: "Compliance",
-    description: "Compliance status, pre-publish checks and four-eyes review of admin changes.",
-    keywords: ["compliance", "review", "four-eyes", "checks", "publish"],
-    visible: adminWith("governance_center"),
-  },
-  {
-    id: "committee",
-    group: "workflow",
-    title: "Committee",
-    description: "Quorum, majority and item requirements for the governance committee.",
-    keywords: ["meetings", "agenda", "decisions", "actions", "quorum", "majority", "members"],
-    visible: adminWith("governance_committee"),
   },
   {
     id: "requests-review",
@@ -269,160 +293,237 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "reopen",
       "git sync",
     ],
+    feature: "requests",
     visible: adminWith("requests"),
   },
   {
-    id: "ai",
-    group: "ai",
-    title: "AI",
-    description: "AI provider and key, the daily limit for regular users, and the usage log.",
-    keywords: ["ai", "provider", "model", "key", "usage", "tokens", "limits"],
-    visible: adminWith("ai"),
+    id: "committee",
+    group: "workflow",
+    title: "Committee & compliance",
+    description:
+      "Quorum and majority rules for the governance committee, compliance checks and four-eyes review of admin changes.",
+    keywords: [
+      "meetings",
+      "agenda",
+      "decisions",
+      "actions",
+      "quorum",
+      "majority",
+      "members",
+      "compliance",
+      "review",
+      "four-eyes",
+      "checks",
+      "publish",
+    ],
+    tabs: COMMITTEE_TABS,
+    visible: anyTab(COMMITTEE_TABS),
   },
   {
-    id: "ai-tools",
-    group: "ai",
-    title: "AI tools",
-    description: "Radar consistency check and the executive briefing for leadership.",
+    id: "ai",
+    group: "platform",
+    title: "AI",
+    description:
+      "AI provider and key, the daily limit for regular users, the usage log, the consistency check and the executive briefing.",
     keywords: [
+      "ai",
+      "provider",
+      "model",
+      "key",
+      "usage",
+      "tokens",
+      "limits",
       "consistency",
       "duplicates",
       "briefing",
       "executive",
-      "summary",
-      "report",
       "leadership",
     ],
-    visible: adminWith("ai_insights"),
+    tabs: AI_TABS,
+    visible: anyTab(AI_TABS),
   },
   {
     id: "integrations",
-    group: "ai",
+    group: "platform",
     title: "Integrations",
-    description: "Notifications, code and work tracking, directory, API keys and Git sync.",
-    keywords: ["webhooks", "slack", "teams", "github", "gitlab", "jira", "api", "keys", "git"],
+    description: "Code and work tracking, directory, API keys, Git sync and external references.",
+    keywords: ["github", "gitlab", "jira", "api", "keys", "git", "directory", "references", "adr"],
     tabs: [
-      { id: "notify", title: "Notifications" },
       { id: "dev", title: "Code & work tracking" },
       { id: "directory", title: "Directory" },
       { id: "api", title: "API & Git sync" },
       { id: "refs", title: "External references" },
     ],
+    feature: "integrations_center",
     visible: adminWith("integrations_center"),
   },
   {
-    id: "monitoring",
-    group: "system",
-    title: "Monitoring",
-    description: "Security audit, error and service monitoring, and dependency monitoring.",
-    keywords: ["audit", "errors", "health", "dependencies", "vulnerabilities", "logs"],
-    visible: admin,
-  },
-  {
-    id: "features",
-    group: "system",
-    title: "Features",
-    description: "Switch app features on or off and see what each one affects.",
-    keywords: ["switches", "flags", "toggle", "enable", "disable", "archy", "assistant"],
-    visible: admin,
-  },
-  {
-    id: "reports",
-    group: "system",
-    title: "Reports",
-    description: "Filter and export radar reports, activity and AI cost.",
-    keywords: ["report", "export", "pdf", "word", "activity", "analytics", "visitors"],
-    visible: adminWith("reports_activity"),
-  },
-  {
-    id: "system-status",
-    group: "system",
-    title: "System status",
+    id: "notifications",
+    group: "platform",
+    title: "Notifications & email",
     description:
-      "What is running, held or off: version, email, committee notices, jobs, errors and backups.",
+      "Every email the radar sends, team channels (Slack, Teams, webhooks), the weekly digest and the chat bot.",
+    keywords: [
+      "email",
+      "mail",
+      "resend",
+      "smtp",
+      "notifications",
+      "digest",
+      "send",
+      "webhooks",
+      "slack",
+      "teams",
+      "channels",
+      "embed",
+      "chat bot",
+    ],
+    tabs: NOTIFY_TABS,
+    visible: anyTab(NOTIFY_TABS),
+  },
+  {
+    id: "health",
+    group: "platform",
+    title: "System health",
+    description:
+      "What is running, held or off; security, error and dependency monitoring; and the feature switches.",
     keywords: [
       "status",
       "health",
       "jobs",
       "cron",
       "schedule",
-      "email",
       "backup",
       "version",
       "errors",
+      "audit",
+      "dependencies",
+      "vulnerabilities",
+      "logs",
+      "switches",
+      "flags",
+      "toggle",
+      "enable",
+      "disable",
+      "archy",
+      "assistant",
+      "features",
     ],
-    visible: admin,
+    tabs: HEALTH_TABS,
+    visible: anyTab(HEALTH_TABS),
   },
   {
-    id: "change-log",
-    group: "system",
-    title: "Change log",
+    id: "activity",
+    group: "platform",
+    title: "Activity & reports",
     description:
-      "Who changed what and when: technologies, settings, people, requests, features and email.",
-    keywords: ["audit", "log", "history", "activity", "who changed", "changes"],
-    visible: admin,
-  },
-  {
-    id: "insights",
-    group: "system",
-    title: "Search & feedback",
-    description: "Searches with no results and “Was this page helpful?” answers.",
-    keywords: ["unmet", "search", "not found", "feedback", "helpful", "votes", "comments"],
-    tabs: [
-      { id: "searches", title: "Unmet searches" },
-      { id: "feedback", title: "Page feedback" },
+      "Who changed what and when, radar reports and exports, permission changes, unmet searches and page feedback.",
+    keywords: [
+      "audit",
+      "log",
+      "history",
+      "activity",
+      "who changed",
+      "changes",
+      "report",
+      "export",
+      "pdf",
+      "word",
+      "analytics",
+      "visitors",
+      "unmet",
+      "search",
+      "feedback",
+      "helpful",
+      "votes",
     ],
-    visible: (a) => admin(a) && (a.allowed("unmet_searches") || a.allowed("tech_feedback")),
-  },
-  {
-    id: "email",
-    group: "workflow",
-    title: "Email",
-    description:
-      "Every email the radar sends: who gets it, a preview, a test and an on/off switch.",
-    keywords: ["email", "mail", "resend", "smtp", "notifications", "digest", "send"],
-    visible: admin,
+    tabs: ACTIVITY_TABS,
+    visible: anyTab(ACTIVITY_TABS),
   },
   {
     id: "preferences",
-    group: "workflow",
+    group: "platform",
     title: "My notifications",
-    description: "Your weekly digest and email preferences.",
+    description: "Your weekly digest and request emails.",
     keywords: ["digest", "email", "notifications", "weekly", "personal"],
-    visible: (a) => a.signedIn && a.allowed("weekly_digest"),
+    // Normally on the Notifications page; shown here only while that page (follows) is off.
+    visible: (a) =>
+      a.signedIn && !a.allowed("follows") && (a.allowed("weekly_digest") || a.allowed("requests")),
   },
 ];
 
-/** Old /manage?section= ids → new section ids (keeps existing links working). */
-export const LEGACY_SECTIONS: Record<string, string> = {
-  items: "technologies",
-  publishing: "import",
-  settings: "appearance",
-  branding: "branding",
-  about: "branding",
-  footer: "branding",
-  logo: "branding",
-  security: "monitoring",
-  activity: "reports",
-  notifications: "preferences",
-  backup: "import",
-  menu: "navigation",
-  "radar-design": "appearance",
-  integrations: "integrations",
-  ai: "ai",
-  people: "users",
-  oversight: "monitoring",
-  governance: "governance",
-  reports: "reports",
-  committee: "committee",
-  requests: "requests-review",
+/** Where an old link lands: a section (and tab), or a page outside Settings. */
+export type ManageTarget = { section: string; tab?: string } | { href: string };
+
+/**
+ * Old /manage?section= ids → where they live now (keeps existing links and bookmarks working).
+ * Personal notification preferences live on the Notifications page (see the shell redirect).
+ */
+export const LEGACY_SECTIONS: Record<string, ManageTarget> = {
+  items: { section: "technologies" },
+  publishing: { section: "import" },
+  backup: { section: "import" },
+  branding: { section: "site-look", tab: "identity" },
+  about: { section: "site-look", tab: "identity" },
+  footer: { section: "site-look", tab: "identity" },
+  logo: { section: "site-look", tab: "identity" },
+  settings: { section: "site-look", tab: "look" },
+  appearance: { section: "site-look", tab: "look" },
+  "radar-design": { section: "site-look", tab: "look" },
+  "home-page": { section: "site-look", tab: "home" },
+  navigation: { section: "site-look", tab: "menu" },
+  menu: { section: "site-look", tab: "menu" },
+  people: { section: "users", tab: "accounts" },
+  teams: { section: "users", tab: "teams" },
+  governance: { section: "committee", tab: "compliance" },
+  requests: { section: "requests-review" },
+  "ai-tools": { section: "ai", tab: "tools" },
+  email: { section: "notifications", tab: "email" },
+  security: { section: "health", tab: "monitoring" },
+  oversight: { section: "health", tab: "monitoring" },
+  monitoring: { section: "health", tab: "monitoring" },
+  "system-status": { section: "health", tab: "status" },
+  features: { section: "health", tab: "features" },
+  activity: { section: "activity", tab: "log" },
+  "change-log": { section: "activity", tab: "log" },
+  reports: { section: "activity", tab: "reports" },
+  insights: { section: "activity", tab: "searches" },
 };
+
+/** Old tabs that moved to another section (old `section:tab` → new place). */
+export const LEGACY_TABS: Record<string, ManageTarget> = {
+  "integrations:notify": { section: "notifications", tab: "channels" },
+  "permissions:audit": { section: "activity", tab: "permissions" },
+  "insights:searches": { section: "activity", tab: "searches" },
+  "insights:feedback": { section: "activity", tab: "feedback" },
+};
+
+/**
+ * Where a /manage URL points today. Current ids pass through; old ids map to their new
+ * section and tab (or a page outside Settings); unknown ids pass through and later resolve
+ * to the landing page.
+ */
+export function resolveTarget(raw: string | undefined, rawTab?: string): ManageTarget | null {
+  if (!raw) return null;
+  const moved = rawTab ? LEGACY_TABS[`${raw}:${rawTab}`] : undefined;
+  if (moved) return moved;
+  const current = MANAGE_SECTIONS.some((s) => s.id === raw);
+  const legacy = current ? undefined : LEGACY_SECTIONS[raw];
+  if (!legacy) return { section: raw, ...(rawTab ? { tab: rawTab } : {}) };
+  if ("href" in legacy) return legacy;
+  const tab = legacy.tab ?? rawTab;
+  return { section: legacy.section, ...(tab ? { tab } : {}) };
+}
 
 /** Sections the user can open, described (and searchable) only by what they will see there. */
 export function visibleSections(a: ManageAccess): ManageSectionDef[] {
-  return MANAGE_SECTIONS.filter((s) => s.visible(a)).map((s) =>
-    !a.isAdmin && s.member ? { ...s, ...s.member } : s,
-  );
+  return MANAGE_SECTIONS.filter((s) => s.visible(a)).map((s) => {
+    const shown = !a.isAdmin && s.member ? { ...s, ...s.member } : s;
+    // Only the tabs this person can open are listed, searched and selectable.
+    return s.tabs
+      ? { ...shown, tabs: s.tabs.filter((t) => (t.visible ? t.visible(a) : true)) }
+      : shown;
+  });
 }
 
 /** Landing card status: how many sections of a group this person can open. */
@@ -442,8 +543,9 @@ export const LANDING_IDS = new Set(["overview", "home", ""]);
  */
 export function resolveSection(raw: string | undefined, a: ManageAccess): ManageSectionDef | null {
   if (!raw || LANDING_IDS.has(raw)) return null;
-  const mapped = LEGACY_SECTIONS[raw] ?? raw;
-  return visibleSections(a).find((s) => s.id === mapped) ?? null;
+  const target = resolveTarget(raw);
+  if (!target || "href" in target) return null;
+  return visibleSections(a).find((s) => s.id === target.section) ?? null;
 }
 
 /** Valid sub-tab for a section, falling back to its first tab. */
@@ -495,43 +597,67 @@ export interface SettingEntry {
 export const SETTING_INDEX: SettingEntry[] = [
   {
     label: "Sign-in screen",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-login",
     keywords: ["sign-in design", "login screen"],
   },
-  { label: "Site name and logo", section: "branding", anchor: "look-brand", keywords: ["title"] },
+  {
+    label: "Site name and logo",
+    section: "site-look",
+    tab: "identity",
+    anchor: "look-brand",
+    keywords: ["title"],
+  },
   {
     label: "Footer credit links",
-    section: "branding",
+    section: "site-look",
+    tab: "identity",
     anchor: "look-brand",
     keywords: ["attribution"],
   },
   {
     label: "About dialog (version, developers, updates)",
-    section: "branding",
+    section: "site-look",
+    tab: "identity",
     anchor: "look-about",
   },
-  { label: "Home Page Builder", section: "home-page", keywords: ["layout", "entry"] },
-  { label: "Light / dark mode", section: "appearance", anchor: "look-mode" },
-  { label: "Design theme", section: "appearance", anchor: "look-themes", keywords: ["signature"] },
+  { label: "Home Page Builder", section: "site-look", tab: "home", keywords: ["layout", "entry"] },
+  { label: "Light / dark mode", section: "site-look", tab: "look", anchor: "look-mode" },
+  {
+    label: "Design theme",
+    section: "site-look",
+    tab: "look",
+    anchor: "look-themes",
+    keywords: ["signature"],
+  },
   {
     label: "Site colour palette",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-colours",
     keywords: ["color"],
   },
-  { label: "Site font", section: "appearance", anchor: "look-fonts", keywords: ["typeface"] },
-  { label: "Radar style", section: "appearance", anchor: "look-radar" },
-  { label: "Technology details layout", section: "appearance", anchor: "look-details" },
+  {
+    label: "Site font",
+    section: "site-look",
+    tab: "look",
+    anchor: "look-fonts",
+    keywords: ["typeface"],
+  },
+  { label: "Radar style", section: "site-look", tab: "look", anchor: "look-radar" },
+  { label: "Technology details layout", section: "site-look", tab: "look", anchor: "look-details" },
   {
     label: "Page layouts (technology page, GovCom)",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-pages",
     keywords: ["layout", "design", "govcom", "committee", "technology page"],
   },
   {
     label: "Requests page layout (queue, filters, timeline, steps, decision log)",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-pages",
     keywords: [
       "requests",
@@ -545,20 +671,23 @@ export const SETTING_INDEX: SettingEntry[] = [
   },
   {
     label: "GovCom parts (meeting steps, attendance, team, execution, targets)",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-pages",
     keywords: ["committee", "member cards", "timeline", "gantt", "rings", "decisions by quarter"],
   },
   {
     label: "Reports views (figures, daily activity, quadrant mix, quarters)",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-pages",
     keywords: ["reports", "heatmap", "sparkline", "trend", "waffle", "compare quarters"],
   },
-  { label: "Motion and animation", section: "appearance", anchor: "look-motion" },
+  { label: "Motion and animation", section: "site-look", tab: "look", anchor: "look-motion" },
   {
     label: "Settings style (colour design of this page)",
-    section: "appearance",
+    section: "site-look",
+    tab: "look",
     anchor: "look-settings-style",
   },
   { label: "Technologies list", section: "technologies", tab: "list" },
@@ -571,14 +700,19 @@ export const SETTING_INDEX: SettingEntry[] = [
   { label: "Quadrants and rings", section: "structure", keywords: ["categories", "size"] },
   { label: "Excel import / export", section: "import", keywords: ["xlsx", "csv"] },
   { label: "Backup, restore and snapshots", section: "import" },
-  { label: "Guest access", section: "users", keywords: ["visitors"] },
-  { label: "Staff accounts and roles", section: "users", keywords: ["admin", "editor", "viewer"] },
-  { label: "Editor quadrant scope", section: "permissions" },
-  { label: "Permission matrix", section: "permissions", keywords: ["rights"] },
-  { label: "Committee managers", section: "committee" },
+  { label: "Guest access", section: "users", tab: "accounts", keywords: ["visitors"] },
+  {
+    label: "Staff accounts and roles",
+    section: "users",
+    tab: "accounts",
+    keywords: ["admin", "editor", "viewer"],
+  },
+  { label: "Editor quadrant scope", section: "permissions", tab: "rules" },
+  { label: "Permission matrix", section: "permissions", tab: "matrix", keywords: ["rights"] },
+  { label: "Committee managers", section: "committee", tab: "committee" },
   { label: "Single sign-on (SSO) and allowed domains", section: "sign-in", keywords: ["entra"] },
   { label: "Admin MFA", section: "sign-in", keywords: ["2fa"] },
-  { label: "Teams", section: "teams" },
+  { label: "Teams", section: "users", tab: "teams" },
   { label: "Request review queue", section: "requests-review" },
   {
     label: "Governance policy",
@@ -593,53 +727,72 @@ export const SETTING_INDEX: SettingEntry[] = [
     anchor: "public-holidays",
     keywords: ["eid", "national day", "founding day", "working days", "calendar"],
   },
-  { label: "Governance committee", section: "committee" },
+  { label: "Governance committee", section: "committee", tab: "committee" },
   {
     label: "Committee quorum and majority rule",
     section: "committee",
+    tab: "committee",
     anchor: "committee-rules",
     keywords: ["quorum", "majority", "two-thirds", "unanimous", "vote", "override"],
   },
-  { label: "Four-eyes review of admin changes", section: "governance" },
-  { label: "Weekly digest", section: "preferences", keywords: ["email"] },
-  { label: "AI provider and model", section: "ai", keywords: ["keys"] },
-  { label: "AI limit for regular users", section: "ai", keywords: ["daily", "limit"] },
-  { label: "AI usage log", section: "ai", keywords: ["tokens", "requests"] },
-  { label: "Webhooks (Slack, Teams)", section: "integrations", tab: "notify" },
+  { label: "Four-eyes review of admin changes", section: "committee", tab: "compliance" },
+  { label: "Weekly digest", section: "notifications", tab: "channels", keywords: ["email"] },
+  { label: "AI provider and model", section: "ai", tab: "provider", keywords: ["keys"] },
+  {
+    label: "AI limit for regular users",
+    section: "ai",
+    tab: "provider",
+    keywords: ["daily", "limit"],
+  },
+  { label: "AI usage log", section: "ai", tab: "provider", keywords: ["tokens", "requests"] },
+  { label: "Webhooks (Slack, Teams)", section: "notifications", tab: "channels" },
   { label: "GitHub / GitLab / Jira", section: "integrations", tab: "dev" },
   { label: "API keys and Git sync", section: "integrations", tab: "api" },
   { label: "External references and ADRs", section: "integrations", tab: "refs" },
-  { label: "Feature switches", section: "features", keywords: ["flags", "toggle"] },
+  { label: "Feature switches", section: "health", tab: "features", keywords: ["flags", "toggle"] },
   {
     label: "Show first-visit tour",
-    section: "features",
+    section: "health",
+    tab: "features",
     keywords: ["onboarding", "adoption", "help"],
   },
   {
     label: "Monthly evaluation reminder",
-    section: "features",
+    section: "health",
+    tab: "features",
     anchor: "evaluation-reminder",
     keywords: ["stale", "180 days", "dry run", "recipients", "monthly"],
   },
   {
     label: "Archy assistant",
-    section: "features",
+    section: "health",
+    tab: "features",
     keywords: ["ai_assistant", "voice", "greeting"],
   },
-  { label: "Navigation menu", section: "navigation", keywords: ["links"] },
-  { label: "Security audit", section: "monitoring" },
-  { label: "Error and health monitoring", section: "monitoring" },
-  { label: "Dependency monitoring", section: "monitoring", keywords: ["vulnerabilities"] },
-  { label: "Activity log and reports", section: "reports", keywords: ["export", "pdf"] },
+  { label: "Navigation menu", section: "site-look", tab: "menu", keywords: ["links"] },
+  { label: "Security audit", section: "health", tab: "monitoring" },
+  { label: "Error and health monitoring", section: "health", tab: "monitoring" },
+  {
+    label: "Dependency monitoring",
+    section: "health",
+    tab: "monitoring",
+    keywords: ["vulnerabilities"],
+  },
+  {
+    label: "Activity log and reports",
+    section: "activity",
+    tab: "reports",
+    keywords: ["export", "pdf"],
+  },
   {
     label: "Searches with no results",
-    section: "insights",
+    section: "activity",
     tab: "searches",
     keywords: ["unmet", "not found", "zero results", "synonyms"],
   },
   {
     label: "Technology page feedback",
-    section: "insights",
+    section: "activity",
     tab: "feedback",
     keywords: ["helpful", "votes", "comments", "monthly summary"],
   },
@@ -660,4 +813,10 @@ export function searchSettings(
     const hay = haystack([e.label, ...(e.keywords ?? [])], translate);
     return terms.every((t) => hay.includes(t));
   });
+}
+
+/** The feature switch behind the open tab, else behind the section (for the header status). */
+export function sectionFeature(section: ManageSectionDef | null, tab?: string): string | undefined {
+  if (!section) return undefined;
+  return section.tabs?.find((t) => t.id === tab)?.feature ?? section.feature;
 }

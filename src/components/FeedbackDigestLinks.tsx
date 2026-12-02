@@ -35,7 +35,7 @@ export function FeedbackDigestLinks({ row }: { row: NotificationRow }) {
       </ol>
       <Link
         to="/manage"
-        search={{ section: "insights", tab: "feedback" }}
+        search={{ section: "activity", tab: "feedback" }}
         className="text-primary underline"
       >
         {tx("Open feedback report")}

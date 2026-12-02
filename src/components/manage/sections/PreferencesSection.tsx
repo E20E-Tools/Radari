@@ -1,31 +1,6 @@
-import { useI18n } from "@/lib/i18n";
-import { WeeklyDigestPreference } from "@/components/WeeklyDigest";
-import { RequestEmailPreference } from "@/components/requests/RequestEmailPreference";
-import { FeatureGate } from "@/lib/feature-provider";
-import { SettingsCard } from "../settings-ui";
+import { PersonalEmailPreferences } from "@/components/PersonalEmailPreferences";
 
-/** Personal notifications. Your look lives in Settings → Appearance. */
+/** Personal email choices; normally on the Notifications page (this section shows when it is off). */
 export default function PreferencesSection() {
-  const { tx } = useI18n();
-  return (
-    <div className="space-y-4">
-      <FeatureGate feature="weekly_digest">
-        <SettingsCard
-          title={tx("Weekly digest")}
-          description={tx("Only you — your own notification choices.")}
-        >
-          <WeeklyDigestPreference />
-        </SettingsCard>
-      </FeatureGate>
-      <FeatureGate feature="requests">
-        <SettingsCard
-          layout="stack"
-          title={tx("Request updates")}
-          description={tx("In-app notices always arrive; email is optional.")}
-        >
-          <RequestEmailPreference />
-        </SettingsCard>
-      </FeatureGate>
-    </div>
-  );
+  return <PersonalEmailPreferences />;
 }

@@ -101,7 +101,7 @@ export function FeatureOffNote({ name, why }: { name: string; why: string }) {
         <p className="text-muted-foreground">{why}</p>
       </div>
       <Button asChild variant="outline" size="sm">
-        <Link to="/manage" search={{ section: "features" }}>
+        <Link to="/manage" search={{ section: "health", tab: "features" }}>
           Turn on in Features
         </Link>
       </Button>

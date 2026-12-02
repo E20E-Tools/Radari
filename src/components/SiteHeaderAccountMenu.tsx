@@ -57,7 +57,7 @@ export function HeaderAccountMenu({
         <DropdownMenuSeparator />
         {isAdmin && (
           <DropdownMenuItem asChild>
-            <Link to="/manage" search={{ section: "appearance" }}>
+            <Link to="/manage" search={{ section: "site-look", tab: "look" }}>
               <Palette /> {tx("Appearance")}
             </Link>
           </DropdownMenuItem>

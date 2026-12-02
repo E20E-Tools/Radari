@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Settings rebuilt: five groups, fourteen sections
+
+- Settings went from 25 sections in 6 groups to 14 in 5: Site (Site look), Radar content (Technologies, Radar structure, Import & backup), People & access (Users & teams, Permissions, Sign-in & security), Workflow (Requests, Committee & compliance), and AI, integrations & system (AI, Integrations, Notifications & email, System health, Activity & reports).
+- Merged sections show their former sections as tabs; only the open tab loads, and every tab keeps its role, MFA and feature gates. Old links and moved tabs open the new place.
+- Personal email choices (weekly digest, request updates) also show on the Notifications page; Settings keeps My notifications only while that page is off.
+- Section headers show the feature switch behind them (On/Off, linking to the switch). The landing page puts "Needs attention" first and lists each merged section's parts.
+- UI gate pages use the new addresses and add the landing page, new tabs and one old link.
+
 ## 2026-12-01 — Remove legacy font stylesheets
 
 - The unversioned `public/fonts/<slug>.css` copies (kept for tabs opened before 1 Dec 2026) are removed early, with owner approval, with their copy step in `scripts/build-fonts.ts`. Pages load only `public/fonts/v/<slug>.<hash>.css`; regenerating gives the same versioned files. `theme-fonts.test.ts` checks the old copies stay gone.

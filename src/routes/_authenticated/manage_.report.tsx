@@ -5,7 +5,11 @@ export const Route = createFileRoute("/_authenticated/manage_/report")({
   staticData: { sitemap: false, feature: "reports_activity" },
   beforeLoad: async () => {
     await guardFeatureRoute("reports_activity");
-    throw redirect({ to: "/manage", search: { section: "reports" }, replace: true });
+    throw redirect({
+      to: "/manage",
+      search: { section: "activity", tab: "reports" },
+      replace: true,
+    });
   },
   head: () => ({
     meta: [

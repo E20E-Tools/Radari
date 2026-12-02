@@ -243,7 +243,7 @@ export function ReportPage({ embedded = false }: { embedded?: boolean }) {
       <div className="mb-5 flex flex-wrap items-center gap-3 print:hidden">
         {!embedded && (
           <Button asChild variant="outline" size="sm">
-            <Link to="/manage" search={{ section: "reports" }}>
+            <Link to="/manage" search={{ section: "activity", tab: "reports" }}>
               <ArrowLeft className="size-4" />
               {tx("Settings")}
             </Link>

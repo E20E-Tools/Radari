@@ -42,8 +42,8 @@ PAGES = [
     ("governance", "/manage/governance"),
     ("settings-technologies", "/manage?section=technologies"),
     ("settings-users", "/manage?section=users"),
-    ("settings-features", "/manage?section=features"),
-    ("settings-appearance", "/manage?section=appearance"),
+    ("settings-features", "/manage?section=health&tab=features"),
+    ("settings-appearance", "/manage?section=site-look&tab=look"),
     # Pages whose visible title was removed on 30 Nov 2026 (screen-reader h1 kept). Appended, so
     # the desktop-dark pass (first 8) is unchanged. A switched-off feature shows /unavailable,
     # which has its own single h1.
@@ -67,13 +67,20 @@ PAGES = [
     ("manage-report", "/manage/report"),
     ("manage-requests", "/manage/requests"),
     ("manage-integrations", "/manage/integrations"),
-    ("settings-branding", "/manage?section=branding"),
+    ("settings-branding", "/manage?section=site-look&tab=identity"),
     ("settings-structure", "/manage?section=structure"),
-    ("settings-teams", "/manage?section=teams"),
+    ("settings-teams", "/manage?section=users&tab=teams"),
     ("settings-permissions", "/manage?section=permissions"),
-    ("settings-ai-tools", "/manage?section=ai-tools"),
-    ("settings-system-status", "/manage?section=system-status"),
-    ("settings-change-log", "/manage?section=change-log"),
+    ("settings-ai-tools", "/manage?section=ai&tab=tools"),
+    ("settings-system-status", "/manage?section=health&tab=status"),
+    ("settings-change-log", "/manage?section=activity&tab=log"),
+    # Settings rebuild (1 Dec 2026): landing, merged tabs and an old link that redirects.
+    ("settings-landing", "/manage"),
+    ("settings-notifications-email", "/manage?section=notifications&tab=email"),
+    ("settings-notifications-channels", "/manage?section=notifications&tab=channels"),
+    ("settings-permission-changes", "/manage?section=activity&tab=permissions"),
+    ("settings-monitoring", "/manage?section=health&tab=monitoring"),
+    ("settings-old-link", "/manage?section=appearance"),
     ("whats-new", "/whats-new"),
     ("editions", "/editions"),
 ]
@@ -96,8 +103,8 @@ LAYOUTS = [
     ("govcomParts", {"execution": "timeline", "decisionQuarters": True}, "/manage/committee?tab=execution"),
     ("govcomParts", {"meetingSteps": "track", "attendance": "faces", "minutes": "formatted"},
      f"/manage/committee?tab=meetings&meeting={QA_MEETING}"),
-    ("reportsViews", {"mix": "waffle", "quarterCompare": True}, "/manage?section=reports&rview=mix:waffle"),
-    ("reportsViews", {"figures": "trend", "daily": "heatmap"}, "/manage?section=reports&rview=daily:heatmap"),
+    ("reportsViews", {"mix": "waffle", "quarterCompare": True}, "/manage?section=activity&tab=reports&rview=mix:waffle"),
+    ("reportsViews", {"figures": "trend", "daily": "heatmap"}, "/manage?section=activity&tab=reports&rview=daily:heatmap"),
 ]
 
 

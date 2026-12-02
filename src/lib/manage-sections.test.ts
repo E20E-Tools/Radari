@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   LEGACY_SECTIONS,
+  LEGACY_TABS,
   MANAGE_GROUPS,
   SETTING_INDEX,
   searchSettings,
@@ -8,6 +9,7 @@ import {
   filterSections,
   resolveSection,
   resolveTab,
+  resolveTarget,
   visibleSections,
   type ManageAccess,
 } from "./manage-sections";
@@ -17,29 +19,126 @@ const admin: ManageAccess = { signedIn: true, isAdmin: true, canEdit: true, allo
 const editor: ManageAccess = { signedIn: true, isAdmin: false, canEdit: true, allowed: all };
 const viewer: ManageAccess = { signedIn: true, isAdmin: false, canEdit: false, allowed: all };
 const ids = (a: ManageAccess) => visibleSections(a).map((s) => s.id);
+const tabsOf = (a: ManageAccess, id: string) =>
+  visibleSections(a)
+    .find((s) => s.id === id)
+    ?.tabs?.map((t) => t.id);
+/** Section + tab an old /manage link opens for this person. */
+const opens = (raw: string, a: ManageAccess, rawTab?: string) => {
+  const target = resolveTarget(raw, rawTab);
+  if (!target || "href" in target) return target;
+  const section = resolveSection(target.section, a);
+  return section ? { section: section.id, tab: resolveTab(section, target.tab) } : null;
+};
 
-describe("Settings section resolution", () => {
-  test("every old tab id maps to an existing new section", () => {
-    for (const [oldId, newId] of Object.entries(LEGACY_SECTIONS)) {
-      expect(MANAGE_SECTIONS.some((s) => s.id === newId)).toBe(true);
-      expect(resolveSection(oldId, admin)?.id).toBe(newId);
+describe("Settings structure (rebuilt 1 Dec 2026)", () => {
+  test("five groups in the agreed order; every section belongs to one", () => {
+    expect(MANAGE_GROUPS.map((g) => g.id)).toEqual([
+      "site",
+      "content",
+      "people",
+      "workflow",
+      "platform",
+    ]);
+    const groups = new Set(MANAGE_GROUPS.map((g) => g.id));
+    for (const s of MANAGE_SECTIONS) expect(groups.has(s.group)).toBe(true);
+  });
+
+  test("an admin sees fourteen sections; My notifications shows only while its page is off", () => {
+    expect(ids(admin)).toEqual([
+      "site-look",
+      "technologies",
+      "structure",
+      "import",
+      "users",
+      "permissions",
+      "sign-in",
+      "requests-review",
+      "committee",
+      "ai",
+      "integrations",
+      "notifications",
+      "health",
+      "activity",
+    ]);
+    expect(ids({ ...admin, allowed: (k) => k !== "follows" })).toContain("preferences");
+  });
+
+  test("each section id appears once (no duplicate settings homes)", () => {
+    const list = MANAGE_SECTIONS.map((s) => s.id);
+    expect(new Set(list).size).toBe(list.length);
+  });
+
+  test("merged sections keep every former section as a tab", () => {
+    expect(tabsOf(admin, "site-look")).toEqual(["identity", "look", "home", "menu"]);
+    expect(tabsOf(admin, "users")).toEqual(["accounts", "teams"]);
+    expect(tabsOf(admin, "committee")).toEqual(["committee", "compliance"]);
+    expect(tabsOf(admin, "ai")).toEqual(["provider", "tools"]);
+    expect(tabsOf(admin, "notifications")).toEqual(["email", "channels"]);
+    expect(tabsOf(admin, "health")).toEqual(["status", "monitoring", "features"]);
+    expect(tabsOf(admin, "activity")).toEqual([
+      "log",
+      "reports",
+      "permissions",
+      "searches",
+      "feedback",
+    ]);
+    expect(tabsOf(admin, "permissions")).toEqual(["groups", "matrix", "rules"]);
+    expect(tabsOf(admin, "integrations")).toEqual(["dev", "directory", "api", "refs"]);
+  });
+});
+
+describe("Old links open the new place", () => {
+  test("every old id and moved tab points at an existing section and tab", () => {
+    for (const [oldId, target] of [
+      ...Object.entries(LEGACY_SECTIONS),
+      ...Object.entries(LEGACY_TABS),
+    ]) {
+      if ("href" in target) continue;
+      const s = MANAGE_SECTIONS.find((x) => x.id === target.section);
+      expect(s, oldId).toBeDefined();
+      if (target.tab)
+        expect(
+          s?.tabs?.some((t) => t.id === target.tab),
+          oldId,
+        ).toBe(true);
     }
   });
 
-  test("old ids map to the agreed sections", () => {
-    expect(resolveSection("items", admin)?.id).toBe("technologies");
-    expect(resolveSection("publishing", admin)?.id).toBe("import");
-    expect(resolveSection("settings", admin)?.id).toBe("appearance");
-    expect(resolveSection("branding", admin)?.id).toBe("branding");
-    expect(resolveSection("about", admin)?.id).toBe("branding");
-    expect(resolveSection("security", admin)?.id).toBe("monitoring");
-    expect(resolveSection("radar-design", admin)?.id).toBe("appearance");
-    expect(resolveSection("people", admin)?.id).toBe("users");
-    expect(resolveSection("oversight", admin)?.id).toBe("monitoring");
-    expect(resolveSection("integrations", admin)?.id).toBe("integrations");
-    expect(resolveSection("governance", admin)?.id).toBe("governance");
-    expect(resolveSection("reports", admin)?.id).toBe("reports");
-    expect(resolveSection("ai", admin)?.id).toBe("ai");
+  test("old ids map to the agreed sections and tabs", () => {
+    expect(opens("items", admin)).toEqual({ section: "technologies", tab: "list" });
+    expect(opens("publishing", admin)).toEqual({ section: "import", tab: undefined });
+    expect(opens("branding", admin)).toEqual({ section: "site-look", tab: "identity" });
+    expect(opens("about", admin)).toEqual({ section: "site-look", tab: "identity" });
+    expect(opens("appearance", admin)).toEqual({ section: "site-look", tab: "look" });
+    expect(opens("settings", admin)).toEqual({ section: "site-look", tab: "look" });
+    expect(opens("home-page", admin)).toEqual({ section: "site-look", tab: "home" });
+    expect(opens("navigation", admin)).toEqual({ section: "site-look", tab: "menu" });
+    expect(opens("people", admin)).toEqual({ section: "users", tab: "accounts" });
+    expect(opens("teams", admin)).toEqual({ section: "users", tab: "teams" });
+    expect(opens("governance", admin)).toEqual({ section: "committee", tab: "compliance" });
+    expect(opens("committee", admin)).toEqual({ section: "committee", tab: "committee" });
+    expect(opens("ai-tools", admin)).toEqual({ section: "ai", tab: "tools" });
+    expect(opens("email", admin)).toEqual({ section: "notifications", tab: "email" });
+    expect(opens("security", admin)).toEqual({ section: "health", tab: "monitoring" });
+    expect(opens("system-status", admin)).toEqual({ section: "health", tab: "status" });
+    expect(opens("features", admin)).toEqual({ section: "health", tab: "features" });
+    expect(opens("change-log", admin)).toEqual({ section: "activity", tab: "log" });
+    expect(opens("reports", admin)).toEqual({ section: "activity", tab: "reports" });
+    expect(opens("insights", admin)).toEqual({ section: "activity", tab: "searches" });
+  });
+
+  test("tabs that moved to another section follow it", () => {
+    expect(opens("integrations", admin, "notify")).toEqual({
+      section: "notifications",
+      tab: "channels",
+    });
+    expect(opens("permissions", admin, "audit")).toEqual({
+      section: "activity",
+      tab: "permissions",
+    });
+    expect(opens("insights", admin, "feedback")).toEqual({ section: "activity", tab: "feedback" });
+    expect(opens("integrations", admin, "dev")).toEqual({ section: "integrations", tab: "dev" });
   });
 
   test("no section, or the old Overview, opens the Settings landing page", () => {
@@ -50,51 +149,45 @@ describe("Settings section resolution", () => {
   });
 
   test("a section the user cannot open falls back to the landing page", () => {
+    expect(resolveSection("health", editor)).toBeNull();
     expect(resolveSection("features", editor)).toBeNull();
     expect(resolveSection("users", viewer)).toBeNull();
     expect(resolveSection("people", viewer)).toBeNull();
     expect(resolveSection("branding", editor)).toBeNull();
   });
 
-  test("sub-tabs fall back to the first tab", () => {
+  test("sub-tabs fall back to the first visible tab", () => {
     const integrations = resolveSection("integrations", admin);
-    expect(resolveTab(integrations, "dev")).toBe("dev");
-    expect(resolveTab(integrations, "nope")).toBe("notify");
-    expect(resolveTab(resolveSection("ai", admin), "usage")).toBeUndefined();
-    expect(resolveTab(resolveSection("appearance", admin), "x")).toBeUndefined();
+    expect(resolveTab(integrations, "api")).toBe("api");
+    expect(resolveTab(integrations, "nope")).toBe("dev");
+    expect(resolveTab(resolveSection("structure", admin), "x")).toBeUndefined();
   });
 });
 
 describe("Settings role visibility", () => {
-  test("Home Page Builder is admin only including direct section URLs", () => {
-    expect(resolveSection("home-page", admin)?.id).toBe("home-page");
-    expect(ids(editor)).not.toContain("home-page");
-    expect(ids(viewer)).not.toContain("home-page");
-    expect(resolveSection("home-page", viewer)).toBeNull();
-  });
-  test("admin sees every section", () => {
-    expect(ids(admin)).toEqual(MANAGE_SECTIONS.map((s) => s.id));
+  test("the home page builder is admin only, including direct links", () => {
+    expect(opens("home-page", admin)).toEqual({ section: "site-look", tab: "home" });
+    expect(ids(editor)).not.toContain("site-look");
+    expect(ids(viewer)).not.toContain("site-look");
+    expect(opens("home-page", viewer)).toBeNull();
   });
 
-  test("editor sees Technologies, Import (with Excel import) and Notifications only", () => {
-    expect(ids(editor)).toEqual(["technologies", "import", "preferences"]);
-  });
-
-  test("editor without Excel import does not see Import", () => {
+  test("editors see Technologies and Import (with Excel import) only", () => {
+    expect(ids(editor)).toEqual(["technologies", "import"]);
     const noExcel = { ...editor, allowed: (k: string) => k !== "excel_import" };
-    expect(ids(noExcel)).toEqual(["technologies", "preferences"]);
+    expect(ids(noExcel)).toEqual(["technologies"]);
   });
 
-  test("viewer sees only Notifications (Appearance is admin-only); signed-out sees nothing", () => {
-    expect(ids(viewer)).toEqual(["preferences"]);
-    expect(resolveSection("appearance", viewer)).toBeNull();
-    expect(ids({ ...viewer, allowed: (k) => k !== "weekly_digest" })).toEqual([]);
+  test("viewers have nothing in Settings while the Notifications page is on", () => {
+    expect(ids(viewer)).toEqual([]);
+    expect(ids({ ...viewer, allowed: (k) => k !== "follows" })).toEqual(["preferences"]);
     expect(ids({ ...viewer, signedIn: false })).toEqual([]);
   });
 
-  test("feature switches hide their admin sections", () => {
+  test("feature switches hide tabs, and a section with no tabs left disappears", () => {
     const off = new Set([
       "ai",
+      "ai_insights",
       "integrations_center",
       "reports_activity",
       "team_usage",
@@ -102,18 +195,14 @@ describe("Settings role visibility", () => {
       "governance_committee",
       "requests",
     ]);
-    const list = ids({ ...admin, allowed: (k) => !off.has(k) });
-    for (const id of [
-      "ai",
-      "integrations",
-      "reports",
-      "teams",
-      "governance",
-      "committee",
-      "requests-review",
-    ])
+    const who = { ...admin, allowed: (k: string) => !off.has(k) };
+    const list = ids(who);
+    for (const id of ["ai", "integrations", "committee", "requests-review"])
       expect(list).not.toContain(id);
-    expect(list).toContain("features");
+    expect(tabsOf(who, "users")).toEqual(["accounts"]);
+    expect(tabsOf(who, "notifications")).toEqual(["email"]);
+    expect(tabsOf(who, "activity")).not.toContain("reports");
+    expect(tabsOf(who, "health")).toContain("features");
   });
 });
 
@@ -121,40 +210,39 @@ describe("Settings search", () => {
   const list = visibleSections(admin);
   const found = (q: string) => filterSections(list, q).map((s) => s.id);
 
-  test("logo finds Branding; font, theme and colour find the one Appearance section", () => {
-    expect(found("logo")).toEqual(["branding"]);
-    expect(found("font")).toEqual(["appearance"]);
-    expect(found("signature theme")).toEqual(["appearance"]);
-    expect(found("palette")).toEqual(["appearance"]);
+  test("look words find the one Site look section", () => {
+    expect(found("logo")).toEqual(["site-look"]);
+    expect(found("font")).toEqual(["site-look"]);
+    expect(found("signature theme")).toEqual(["site-look"]);
+    expect(found("palette")).toEqual(["site-look"]);
   });
 
   test("editors and viewers are not pointed at admin-only look settings", () => {
     for (const who of [editor, viewer]) {
       const mine = (q: string) => filterSections(visibleSections(who), q).map((s) => s.id);
-      expect(mine("logo")).toEqual([]);
-      expect(mine("palette")).toEqual([]);
-      expect(mine("font")).toEqual([]);
-      expect(mine("footer")).toEqual([]);
-      expect(mine("signature theme")).toEqual([]);
-      expect(mine("dark")).toEqual([]);
+      for (const q of ["logo", "palette", "font", "footer", "signature theme", "dark"])
+        expect(mine(q)).toEqual([]);
       expect(searchSettings(visibleSections(who), "dark mode")).toEqual([]);
     }
   });
 
-  test("only one Appearance section exists (no duplicate look sections)", () => {
+  test("only one section holds the look settings (no duplicate look sections)", () => {
     expect(MANAGE_SECTIONS.filter((s) => s.keywords.includes("font")).map((s) => s.id)).toEqual([
-      "appearance",
+      "site-look",
     ]);
   });
 
-  test("mfa finds Sign-in & security", () => {
+  test("words find the merged homes", () => {
     expect(found("mfa")).toContain("sign-in");
+    expect(found("WEBHOOKS")).toContain("notifications");
+    expect(found("switches")).toEqual(["health"]);
+    expect(found("unmet")).toEqual(["activity"]);
+    expect(found("briefing")).toEqual(["ai"]);
+    expect(found("zzz-nothing")).toEqual([]);
   });
 
-  test("matching is case-insensitive and needs every word", () => {
-    expect(found("WEBHOOKS")).toContain("integrations");
-    expect(found("menu links")).toEqual(["navigation"]);
-    expect(found("zzz-nothing")).toEqual([]);
+  test("tab titles are searchable", () => {
+    expect(found("permission changes")).toContain("activity");
   });
 
   test("empty query returns every visible section", () => {
@@ -162,38 +250,28 @@ describe("Settings search", () => {
   });
 });
 
-describe("Settings groups and setting search", () => {
-  test("six groups in the agreed order; every section belongs to one", () => {
-    expect(MANAGE_GROUPS.map((g) => g.id)).toEqual([
-      "site",
-      "content",
-      "people",
-      "workflow",
-      "ai",
-      "system",
-    ]);
-    const groups = new Set(MANAGE_GROUPS.map((g) => g.id));
-    for (const s of MANAGE_SECTIONS) expect(groups.has(s.group)).toBe(true);
-  });
-
-  test("each section id appears once (no duplicate settings homes)", () => {
-    const ids = MANAGE_SECTIONS.map((s) => s.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  test("every indexed setting points at a real section and valid tab", () => {
+describe("Setting search", () => {
+  test("every indexed setting points at a real section and, where it has tabs, a valid tab", () => {
     for (const e of SETTING_INDEX) {
       const s = MANAGE_SECTIONS.find((x) => x.id === e.section);
-      expect(s).toBeDefined();
-      if (e.tab) expect(s?.tabs?.some((t) => t.id === e.tab)).toBe(true);
+      expect(s, e.label).toBeDefined();
+      if (s?.tabs)
+        expect(
+          s.tabs.some((t) => t.id === e.tab),
+          e.label,
+        ).toBe(true);
     }
   });
 
   test("setting search jumps to the right place and respects role", () => {
     expect(searchSettings(visibleSections(admin), "daily limit")[0]).toMatchObject({
       section: "ai",
+      tab: "provider",
     });
-    expect(searchSettings(visibleSections(admin), "logo")[0]?.section).toBe("branding");
+    expect(searchSettings(visibleSections(admin), "logo")[0]).toMatchObject({
+      section: "site-look",
+      tab: "identity",
+    });
     expect(searchSettings(visibleSections(viewer), "logo")).toEqual([]);
     expect(searchSettings(visibleSections(viewer), "settings style")).toEqual([]);
   });
@@ -201,7 +279,8 @@ describe("Settings groups and setting search", () => {
   test("page layout choices are findable by what they show", () => {
     for (const q of ["heatmap", "review queue", "member cards"])
       expect(searchSettings(visibleSections(admin), q)[0]).toMatchObject({
-        section: "appearance",
+        section: "site-look",
+        tab: "look",
         anchor: "look-pages",
       });
   });

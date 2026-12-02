@@ -16,29 +16,20 @@ import {
   Bell,
   Blocks,
   ChartNoAxesCombined,
-  MessageSquareHeart,
   Gavel,
   KeyRound,
   Landmark,
   LayoutGrid,
-  ListTree,
   Home,
-  Stamp,
   Bot,
-  Shield,
   Radar,
   ChevronRight,
   History,
   Gauge,
   Palette,
   Scale,
-  ScrollText,
-  ShieldCheck,
   Sparkles,
-  ToggleRight,
-  UserCog,
   Users,
-  WandSparkles,
   Mail,
   Workflow,
   Save,
@@ -61,6 +52,8 @@ import {
   groupsWithSections,
   resolveSection,
   resolveTab,
+  resolveTarget,
+  sectionFeature,
   visibleSections,
   type ManageAccess,
   type ManageGroupId,
@@ -76,6 +69,7 @@ import {
 } from "./unsaved-context";
 import { SettingsSearch } from "./SettingsSearch";
 import { SectionBoundary } from "./SectionBoundary";
+import { FeatureStatusChip } from "./FeatureStatusChip";
 import {
   RECENT_SETTINGS_KEY,
   FAVORITE_SETTINGS_LIMIT,
@@ -95,62 +89,43 @@ const named = <K extends string>(
   key: K,
 ) => lazy(() => load().then((m) => ({ default: m[key] })));
 
-// Only the active section's code is loaded and mounted.
+// Only the active section's code is loaded and mounted. Sections made of tabs load only the
+// open tab (sections/MergedSections.tsx).
+const merged = (key: keyof typeof import("./sections/MergedSections")) =>
+  named(() => import("./sections/MergedSections"), key);
 const makeSections = (): Record<string, ComponentType<SectionProps>> => ({
-  "home-page": lazy(() => import("./sections/HomePageSection")),
-  branding: named(() => import("./sections/AppearanceSections"), "BrandingSection"),
+  "site-look": merged("SiteLookSection"),
   technologies: lazy(() => import("./sections/TechnologiesSection")),
-  import: lazy(() => import("./sections/ImportSection")),
   structure: lazy(() => import("./sections/StructureSection")),
-  appearance: named(() => import("./sections/AppearanceSections"), "AppearanceSection"),
-  navigation: named(() => import("./sections/AppearanceSections"), "NavigationSection"),
-  users: named(() => import("./sections/PeopleSections"), "UsersSection"),
-  teams: named(() => import("./sections/PeopleSections"), "TeamsSection"),
+  import: lazy(() => import("./sections/ImportSection")),
+  users: merged("UsersTeamsSection"),
   permissions: named(() => import("./sections/PeopleSections"), "PermissionsSection"),
   "sign-in": named(() => import("./sections/PeopleSections"), "SignInSection"),
-  governance: named(() => import("./sections/GovernanceSections"), "GovernanceSection"),
-  committee: named(() => import("./sections/GovernanceSections"), "CommitteeSection"),
   "requests-review": named(() => import("./sections/GovernanceSections"), "RequestsReviewSection"),
-  ai: lazy(() => import("./sections/AiSection")),
-  "ai-tools": lazy(() => import("./sections/AiToolsSection")),
-  email: lazy(() => import("./sections/EmailSection")),
-  "system-status": lazy(() => import("./sections/SystemStatusSection")),
-  "change-log": lazy(() =>
-    import("@/components/ActivitySection").then((m) => ({ default: m.ActivitySection })),
-  ),
+  committee: merged("CommitteeComplianceSection"),
+  ai: merged("AiTabsSection"),
   integrations: lazy(() => import("./sections/IntegrationsSection")),
-  features: named(() => import("./sections/SystemSections"), "FeaturesSection"),
-  monitoring: named(() => import("./sections/SystemSections"), "MonitoringSection"),
-  reports: named(() => import("./sections/SystemSections"), "ReportsActivitySection"),
-  insights: lazy(() => import("./sections/InsightsSection")),
+  notifications: merged("NotificationsEmailSection"),
+  health: merged("HealthSection"),
+  activity: merged("ActivityReportsSection"),
   preferences: lazy(() => import("./sections/PreferencesSection")),
 });
 
 const ICONS: Record<string, typeof Blocks> = {
-  "home-page": LayoutGrid,
-  branding: Stamp,
+  "site-look": Palette,
   technologies: Blocks,
-  import: Archive,
   structure: LayoutGrid,
-  appearance: Palette,
-  navigation: ListTree,
+  import: Archive,
   users: Users,
-  teams: UserCog,
   permissions: Scale,
   "sign-in": KeyRound,
-  governance: ShieldCheck,
-  committee: Landmark,
   "requests-review": Gavel,
+  committee: Landmark,
   ai: Sparkles,
-  "ai-tools": WandSparkles,
-  email: Mail,
-  "system-status": Gauge,
-  "change-log": History,
   integrations: Workflow,
-  features: ToggleRight,
-  monitoring: ScrollText,
-  reports: ChartNoAxesCombined,
-  insights: MessageSquareHeart,
+  notifications: Mail,
+  health: Gauge,
+  activity: ChartNoAxesCombined,
   preferences: Bell,
 };
 
@@ -173,16 +148,14 @@ const GROUP_ICONS: Record<ManageGroupId, typeof Blocks> = {
   content: Radar,
   people: Users,
   workflow: Gavel,
-  ai: Bot,
-  system: Shield,
+  platform: Bot,
 };
 
 /** Feature-switch group shown as a "N of M on" status on a landing card. */
 const GROUP_FEATURES: Partial<Record<ManageGroupId, string>> = {
   people: "identity",
   workflow: "governance",
-  ai: "ai",
-  system: "",
+  platform: "",
 };
 
 function SideNav({
@@ -324,6 +297,22 @@ function Landing({
         <h1 className="font-display text-base font-semibold text-foreground">{tx("Settings")}</h1>
         <InfoTip text={tx("Everything you can change, grouped. Pick a group or search above.")} />
       </header>
+      {/* What needs an admin first (rebuild, 1 Dec 2026), then shortcuts, then the groups. */}
+      {showOverview && (
+        <section aria-labelledby="needs-attention">
+          <h2
+            id="needs-attention"
+            className="mb-3 font-display text-lg font-semibold text-foreground"
+          >
+            {tx("Needs attention")}
+          </h2>
+          <SectionBoundary onRetry={() => window.location.reload()}>
+            <Suspense fallback={<SectionSkeleton />}>
+              <Overview />
+            </Suspense>
+          </SectionBoundary>
+        </section>
+      )}
       {/* Quick access: pinned and recently opened sections side by side, one compact strip. */}
       <div className="grid gap-4 rounded-xl border border-border bg-card p-4 shadow-ss-card md:grid-cols-2">
         <section aria-labelledby="pinned-settings" data-pinned-shortcuts="">
@@ -426,7 +415,15 @@ function Landing({
                           className="size-4 shrink-0 text-muted-foreground"
                           aria-hidden="true"
                         />
-                        <span className="min-w-0 flex-1 truncate">{tl(s.title)}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{tl(s.title)}</span>
+                          {/* Merged sections list their parts, so former section names stay findable. */}
+                          {s.tabs && s.tabs.length > 1 && (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {s.tabs.map((t) => tl(t.title)).join(" · ")}
+                            </span>
+                          )}
+                        </span>
                         {!!badges[s.id] && (
                           <span className="rounded-full bg-primary px-1.5 text-xs font-semibold leading-4 text-primary-foreground">
                             {badges[s.id]}
@@ -445,21 +442,6 @@ function Landing({
           );
         })}
       </ul>
-      {showOverview && (
-        <section aria-labelledby="needs-attention">
-          <h2
-            id="needs-attention"
-            className="mb-3 font-display text-lg font-semibold text-foreground"
-          >
-            {tx("Needs attention")}
-          </h2>
-          <SectionBoundary onRetry={() => window.location.reload()}>
-            <Suspense fallback={<SectionSkeleton />}>
-              <Overview />
-            </Suspense>
-          </SectionBoundary>
-        </section>
-      )}
     </div>
   );
 }
@@ -514,8 +496,34 @@ export function ManageShell({
     [user, isAdmin, canEdit, features.flags, features.role],
   );
   const sections = useMemo(() => visibleSections(access), [access]);
-  const section = resolveSection(sectionRaw, access);
-  const tab = resolveTab(section, tabRaw);
+  // Old ids and moved tabs (Settings rebuild, 1 Dec 2026) open their new place.
+  const target = resolveTarget(sectionRaw, tabRaw);
+  const placed = target && !("href" in target) ? target : null;
+  const section = resolveSection(placed?.section ?? sectionRaw, access);
+  const tab = resolveTab(section, placed ? placed.tab : tabRaw);
+  useEffect(() => {
+    if (!sectionRaw) return;
+    // Personal email choices live on the Notifications page whenever it is on.
+    if (sectionRaw === "preferences" && access.allowed("follows")) {
+      void navigate({ to: "/notifications", replace: true });
+      return;
+    }
+    if (target && "href" in target) {
+      void navigate({ to: target.href, replace: true });
+      return;
+    }
+    // Rewrite an old link to the current address so bookmarks and history stay tidy.
+    const movedTab = placed?.tab !== undefined && placed.tab !== tabRaw;
+    if (section && (section.id !== sectionRaw || movedTab))
+      void navigate({
+        to: "/manage",
+        search: (prev) => {
+          const { tab: _old, ...rest } = prev;
+          return { ...rest, section: section.id, ...(tab ? { tab } : {}) };
+        },
+        replace: true,
+      });
+  }, [sectionRaw, tabRaw, section, tab, target, placed, access, navigate]);
   const favoriteIds = favoriteState.accountId === userId ? favoriteState.ids : [];
   // Authorization and feature visibility are reapplied on every render; stored ids never grant access.
   const favoriteList = favoriteIds.flatMap((id) => {
@@ -609,6 +617,12 @@ export function ManageShell({
     return () => window.clearInterval(id);
   }, [anchor, section?.id]);
 
+  // Links into Settings can name a setting with #id (e.g. a feature switch from a section header).
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (section && /^[a-z0-9_-]{1,80}$/i.test(hash)) setAnchor(hash);
+  }, [section?.id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const go = (id: string, nextTab?: string, nextAnchor?: string) => {
     setQuery("");
     if (nextAnchor) setAnchor(nextAnchor);
@@ -628,7 +642,7 @@ export function ManageShell({
           v: tl(SETTINGS_STYLES.find((s) => s.id === style)?.name ?? "Classic Neutral"),
         },
       )}`;
-    if (g === "system")
+    if (g === "platform")
       return `${settings.requireAdminMfa ? tx("Admin MFA required") : tx("Admin MFA optional")} · ${sectionsText}`;
     const fg = GROUP_FEATURES[g];
     if (fg === undefined || !isAdmin) return sectionsText;
@@ -843,6 +857,7 @@ export function ManageShell({
                         {tl(section.title)}
                       </h1>
                       <InfoTip text={tl(section.description)} />
+                      {isAdmin && <FeatureStatusChip featureKey={sectionFeature(section, tab)} />}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button
@@ -872,7 +887,13 @@ export function ManageShell({
                     <SectionBoundary key={section.id} onRetry={() => window.location.reload()}>
                       <Suspense fallback={<SectionSkeleton />}>
                         {Active && (
-                          <Active key={section.id} tab={tab} onTab={onTab} params={{ ind, add }} />
+                          <Active
+                            key={section.id}
+                            tab={tab}
+                            tabs={section.tabs}
+                            onTab={onTab}
+                            params={{ ind, add }}
+                          />
                         )}
                       </Suspense>
                     </SectionBoundary>

@@ -583,7 +583,7 @@ function ReportsViewsPicker({ site }: { site: SiteLookApi }) {
   const visitors = useFeatures().allowed("visitor_analytics");
   const set = (patch: Partial<ReportsViews>) => site.set("reportsViews", { ...value, ...patch });
   const preview = (part: keyof ReportsViews, id: string) =>
-    `/manage?section=reports&rview=${part}:${id}`;
+    `/manage?section=activity&tab=reports&rview=${part}:${id}`;
   return (
     <div className="space-y-4 rounded-xl border border-border p-4">
       <div>

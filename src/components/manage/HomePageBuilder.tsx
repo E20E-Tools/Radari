@@ -379,12 +379,16 @@ export function HomePageBuilder() {
           {tx(
             "Arrange the Entry and Radar screens; drafts stay private until you publish. Logo and footer live in",
           )}{" "}
-          <Link to="/manage" search={{ section: "branding" }} className="underline">
-            {tx("Branding & About")}
+          <Link
+            to="/manage"
+            search={{ section: "site-look", tab: "identity" }}
+            className="underline"
+          >
+            {tx("Name, logo & About")}
           </Link>
           {tx(", the header menu in")}{" "}
-          <Link to="/manage" search={{ section: "navigation" }} className="underline">
-            {tx("Navigation menu")}
+          <Link to="/manage" search={{ section: "site-look", tab: "menu" }} className="underline">
+            {tx("Top menu")}
           </Link>
           .
         </>

@@ -19,7 +19,7 @@ export function UnmetSearchesKpi() {
   return (
     <Link
       to="/manage"
-      search={{ section: "insights", tab: "searches" }}
+      search={{ section: "activity", tab: "searches" }}
       className="flex max-w-sm flex-col gap-1 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary"
     >
       <span className="flex items-center gap-2 text-sm text-muted-foreground">

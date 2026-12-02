@@ -54,7 +54,8 @@
 
 ## manage-01b
 
-- Six groups (Site & appearance, Radar content, People & access, Workflow, AI & integrations, System) with short section titles; the landing page shows one quick-access strip (pins + recent), the attention overview, then group cards listing their sections. Sidebar group labels are sentence case and pin stars show on hover/focus unless pinned.
+- Five groups (Site, Radar content, People & access, Workflow, AI integrations & system) and fourteen sections (rebuilt 1 Dec 2026). Related screens are one section with tabs (Site look, Users & teams, Committee & compliance, AI, Notifications & email, System health, Activity & reports); each tab has its own visibility in the registry and keeps its original component and gates. The landing page shows the attention overview first, then quick access (pins + recent), then group cards that list each merged section's parts. Sidebar group labels are sentence case and pin stars show on hover/focus unless pinned. Why: one home per task, fewer places to look, and old names still findable.
+- Old section ids and moved tabs map in `LEGACY_SECTIONS` / `LEGACY_TABS` (`resolveTarget`); the shell rewrites the URL. Personal email choices live on the Notifications page; Settings → My notifications shows only while that page (follows) is off. Section headers show the feature switch behind the section or open tab (status + link to its switch). Why: bookmarks keep working and switches stay in one audited place.
 
 ## manage-02
 

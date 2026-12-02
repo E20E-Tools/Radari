@@ -190,7 +190,7 @@ export function GovernancePage({ embedded = false }: { embedded?: boolean }) {
           ))}
         </ul>
         <Button asChild variant="link" className="mt-2 px-0">
-          <Link to="/manage" search={{ section: "features" }}>
+          <Link to="/manage" search={{ section: "health", tab: "features" }}>
             {tx("Manage service switches")}
           </Link>
         </Button>
