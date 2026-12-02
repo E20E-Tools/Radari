@@ -2,6 +2,7 @@
 // built from supabase/tests/schema-current.sql. The older suite (scripts/db-test.ts) keeps its own
 // snapshot and replays. Refresh: bun run test:db:current:snapshot (from a database with all migrations).
 // Usage: bun run test:db:current [files...]
+import { stopStrayDevServers } from "./stray-dev-servers";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -147,6 +148,7 @@ try {
     stderr: "inherit",
   });
   code = await p.exited;
+  stopStrayDevServers(root);
 } catch (e) {
   console.error(String(e));
 } finally {

@@ -308,8 +308,12 @@ async def main():
       except Exception:
        pass
       assert await page.locator('link[id^="home-fonts-"]').count()==0
-      heading=await rendered_fonts('#main-content .font-display')
       body=await rendered_fonts('#main-content p')
+      # Technologies has had no visible display-font title since 30 Nov 2026 (quiet page titles, #54);
+      # there a probe heading in the page's own content proves the saved theme's display font.
+      if await page.locator('#main-content .font-display').count()==0:
+       await page.evaluate('()=>{const h=document.createElement("h2");h.className="font-display text-2xl font-semibold";h.dataset.fontProbe="heading";h.textContent="Technology tracking";document.querySelector("#main-content").prepend(h)}')
+      heading=await rendered_fonts('#main-content .font-display')
       site_font_report.append({'option':option,'path':path,'heading':heading,'body':body})
       print('saved fontTheme',option,path,heading['family'],body['family'],flush=True)
     (OUT/'site-fonts.json').write_text(json.dumps(site_font_report,indent=2))

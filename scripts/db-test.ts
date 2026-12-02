@@ -1,5 +1,6 @@
 // Runs the database permission tests against a throwaway local Postgres built from the committed schema snapshot.
 // Usage: bun run test:db   (refresh snapshot first with: bun run test:db:snapshot)
+import { stopStrayDevServers } from "./stray-dev-servers";
 import { mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from "node:fs";
 import { portableSnapshot } from "./portable-snapshot";
 import { CURRENT_TESTS } from "./db-current-tests";
@@ -761,6 +762,7 @@ try {
     stderr: "inherit",
   });
   code = await p.exited;
+  stopStrayDevServers(root);
 } catch (e) {
   console.error(String(e));
 } finally {

@@ -91,7 +91,9 @@ async def main():
                     await page.get_by_role('button', name='Reset to default layout', exact=True).click()
                     await page.get_by_label('Reset confirmation').fill('RESET')
                     await page.get_by_role('button', name='Reset layout', exact=True).click()
-                    await expect(page.get_by_label('Reset confirmation')).to_have_count(0)
+                    # The dialog closes once the reset is saved; a cold dev server compiles that
+                    # server function first, which took over 5 s on Windows (2 Dec 2026).
+                    await expect(page.get_by_label('Reset confirmation')).to_have_count(0, timeout=30000)
                     await expect(save).to_be_enabled()
                 await reset()
                 assert sql("select to_jsonb(value->'published'=public.home_layout_default()) from public.radar_config where key='homeLayout'") is True

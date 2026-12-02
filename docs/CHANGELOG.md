@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-02 — Browser DB tests leave no dev server behind on Windows
+
+- After each `test:db` and `test:db:current` run, Windows stops any vite dev server of this checkout that a timed-out test left running (`scripts/stray-dev-servers.ts`). Without it, one timeout kept the port busy and every later browser test failed to start.
+- `english-only-browser` checks the rebuilt Settings (Name, logo & About tab; Site look group) instead of headings removed on 1 Dec 2026. `home-layout-browser` waits up to 30 s for the reset dialog to close, since the first save compiles its server function. `home-layout-visual-font` proves the display font on Technologies with a probe heading, since that page's title has been hidden on wide screens since 30 Nov 2026; Settings still uses its real headings.
+
 ## 2026-12-02 — Old Settings links settle on phones; DB tests run on Windows
 
 - Old Settings links (e.g. `/manage?section=appearance`) redirect once. The redirect re-ran on every render, and on a slow phone each new navigation cancelled the last, so the page never settled. Live since #69; found by the UI gate.
