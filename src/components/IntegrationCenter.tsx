@@ -161,7 +161,10 @@ function IntegrationCenterBody({
       </p>
       <Tabs value={tab} onValueChange={(v) => onTab?.(v)}>
         {only.length > 1 && (
-          <TabsList aria-label={tx("Integration types")} className="flex h-auto flex-wrap">
+          <TabsList
+            aria-label={tx("Integration types")}
+            className="settings-tabs flex h-auto flex-wrap"
+          >
             {only.includes("notify") && (
               <TabsTrigger value="notify">{tx("Notifications")}</TabsTrigger>
             )}

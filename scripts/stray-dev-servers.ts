@@ -3,6 +3,8 @@
  * A test that hits its time limit never reaches its own cleanup, and on Windows killing bun
  * leaves vite's node child holding its port, so every later browser test failed to start
  * (2 Dec 2026). The DB runners call this after each run. Elsewhere it does nothing.
+ * Only test servers are stopped: they all start with `--strictPort`, which `bun run dev` does not
+ * use, so a developer's own dev server from this checkout keeps running (review, 3 Dec 2026).
  */
 import { join } from "node:path";
 
@@ -11,7 +13,7 @@ export function stopStrayDevServers(root: string): number {
   const vite = join(root, "node_modules", "vite", "bin", "vite.js");
   const script =
     "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | " +
-    "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:STRAY_VITE) -and $_.CommandLine.Contains(' dev ') } | " +
+    "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:STRAY_VITE) -and $_.CommandLine.Contains(' dev ') -and $_.CommandLine.Contains('--strictPort') } | " +
     "ForEach-Object { $_.ProcessId }";
   const r = Bun.spawnSync(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], {
     env: { ...process.env, STRAY_VITE: vite },

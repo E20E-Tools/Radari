@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Review fixes: touch-sized Settings tabs, Notifications menu, safer test cleanup
+
+- On touch screens, Settings tabs are 44 px tall and the section header's feature label has a 44 px tap area (it looks the same). Mouse layouts are unchanged.
+- The account menu shows Notifications whenever there is something to set: the Notifications page, the weekly digest or request emails. It used to need the weekly digest.
+- The Windows test cleanup stops only test dev servers (they start with `--strictPort`), so a developer's own `bun run dev` from the same checkout keeps running.
+
 ## 2026-12-02 — Browser DB tests leave no dev server behind on Windows
 
 - After each `test:db` and `test:db:current` run, Windows stops any vite dev server of this checkout that a timed-out test left running (`scripts/stray-dev-servers.ts`). Without it, one timeout kept the port busy and every later browser test failed to start.

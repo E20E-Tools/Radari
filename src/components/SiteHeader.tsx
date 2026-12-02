@@ -430,7 +430,14 @@ export function SiteHeader() {
       userName={userName}
       initials={initials}
       isAdmin={isAdmin}
-      notifications={!!user && features.allowed("weekly_digest")}
+      // Same places My notifications can open: the Notifications page, or the digest and
+      // request-email choices in Settings while that page is off.
+      notifications={
+        !!user &&
+        (features.allowed("follows") ||
+          features.allowed("weekly_digest") ||
+          features.allowed("requests"))
+      }
       manageEntry={manageEntry}
       signOut={signOut}
     />

@@ -20,7 +20,7 @@ export function FeatureStatusChip({ featureKey }: { featureKey: string | undefin
       to="/manage"
       search={{ section: "health", tab: "features" }}
       hash={`feature-${featureKey}`}
-      className={`inline-flex min-h-6 items-center gap-1 rounded-full border px-2 text-xs font-medium hover:underline ${
+      className={`touch-hit inline-flex min-h-6 items-center gap-1 rounded-full border px-2 text-xs font-medium hover:underline ${
         on
           ? "border-primary/40 bg-primary/10 text-primary-ink"
           : "border-border bg-muted text-muted-foreground"
