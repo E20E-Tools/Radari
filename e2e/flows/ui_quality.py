@@ -135,11 +135,17 @@ CHECK = """async () => {
   const tables = stacked.filter((t) => getComputedStyle(t).display !== 'block' || t.getBoundingClientRect().right > vw + 1
       || ((t.tBodies[0]?.rows[0]?.cells.length ?? 0) > 2 && !t.querySelector('tbody [data-label]')))
     .slice(0, 3).map((t) => ((t.caption && t.caption.textContent) || (t.tHead && t.tHead.textContent) || 'table').trim().slice(0, 40));
+  // Inside a box that clips and fits the screen (a scroll box, a visually hidden table header),
+  // an element cannot widen the page, so it is not named as the cause.
+  const clipped = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+    const st = getComputedStyle(a);
+    if ((st.overflowX !== 'visible' || st.clipPath !== 'none') && a.getBoundingClientRect().right <= vw + 1) return true; }
+    return false; };
   return {
     axe: r.violations.map((v) => v.id + ' (' + v.nodes.length + ') ' + v.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(' | ')),
     // Names the innermost elements that stick out, so a sideways-scroll report says what to fix.
     hscroll: document.documentElement.scrollWidth > vw + 1 && ([...document.querySelectorAll('body *')]
-      .filter((e) => shown(e) && e.getBoundingClientRect().right > vw + 1
+      .filter((e) => shown(e) && !clipped(e) && e.getBoundingClientRect().right > vw + 1
         && ![...e.children].some((c) => c.getBoundingClientRect().right > vw + 1))
       .slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/ +/).slice(0, 4).join('.')
         + ' ' + Math.round(e.getBoundingClientRect().right) + 'px').join(' | ') || 'yes'),
@@ -278,18 +284,47 @@ async def close(ctx):
     await ctx.close()
 
 
+# A page stuck in a script loop never answers page.evaluate, which has no time limit; one did
+# for an hour on 2 Dec 2026 and the whole gate hung without saying where.
+CHECK_SECONDS = 120
+
+
+def note_progress(line):
+    # UI_GATE_PROGRESS=<file>: the page about to be checked, written at once (the test runner
+    # shows the gate's own output only when it ends).
+    target = os.environ.get("UI_GATE_PROGRESS")
+    if target:
+        with open(target, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+async def run_check(page):
+    await asyncio.wait_for(page.add_script_tag(content=AXE), CHECK_SECONDS)
+    return await asyncio.wait_for(page.evaluate(CHECK), CHECK_SECONDS)
+
+
 async def check_runs(page, errors, variant, runs):
     problems = []
     for name, path, layout in runs:
         errors.clear()
+        where = f"{path} [{name}]" if layout else path
+        note_progress(f"{variant} {where}")
         if layout:
             set_layout(*layout)
         await go(page, path)
         # Lazily loaded pages render their heading after the first paint; on a loaded
         # machine that can take seconds. Wait for it (the count is still checked below).
         await settle(page, "h1")
-        await page.add_script_tag(content=AXE)
-        res = await page.evaluate(CHECK)
+        try:
+            res = await run_check(page)
+        except asyncio.TimeoutError:
+            issue = f"page did not answer within {CHECK_SECONDS} s (busy script?)"
+            problems.append(f"{variant} {where}: {issue}")
+            print(f"{variant:14} {where:52} 1 issue(s)\n{'':16}- {issue}", flush=True)
+            note_progress(f"  {issue}")
+            if layout:
+                set_layout(layout[0], "classic")
+            continue
         if res["h1"] != 1:
             # A loaded machine can be between a loading screen and the page; look once more
             # before reporting (a page that really has no single h1 still fails).
@@ -298,7 +333,7 @@ async def check_runs(page, errors, variant, runs):
                                              timeout=30000)
             except Exception:
                 pass
-            res = await page.evaluate(CHECK)
+            res = await asyncio.wait_for(page.evaluate(CHECK), CHECK_SECONDS)
         issues = [f"axe: {a}" for a in res["axe"]]
         if res["hscroll"]:
             issues.append(f"page scrolls sideways: {res['hscroll']}")
@@ -308,7 +343,6 @@ async def check_runs(page, errors, variant, runs):
         issues += [f"control without a name: {u}" for u in res["unnamed"]]
         issues += [f"phone table not shown as cards: {t}" for t in res["tables"]]
         issues += [f"page error: {e}" for e in errors]
-        where = f"{path} [{name}]" if layout else path
         problems += [f"{variant} {where}: {i}" for i in issues]
         print(f"{variant:14} {where:52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}", flush=True)
         for i in issues:

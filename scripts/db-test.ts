@@ -26,7 +26,11 @@ const OWN_DATABASE =
   /(?:review-date-sync|evaluation-reminder|batch-e-insights|insights-browser|batch-f-requests-teams|batch-f-browser|batch-g-committee|batch-g-part2|batch-g-part3|batch-g3-browser|batch-g-browser|batch-g2-browser|adoption-browser|design-theme-public|design-theme-save-browser|login-style-public|arabic-enabled-public|review-batch3-browser|home-layout(?:-browser|-visual-font)?|about-app|editor-acceptance|review-1117-hardening|improvement-batch1|history-date-parsing|english-only-browser|version-notice-browser|review-followup-browser)\.db\.test\.ts$/;
 
 if (Bun.argv.length <= 2) {
-  const all = [...new Bun.Glob("src/lib/*.db.test.ts").scanSync(root)].sort();
+  // Forward slashes on every platform: on Windows the glob gives "src\lib\x", which matched no
+  // CURRENT_TESTS entry, so all 47 current-schema files ran on the older snapshot (2 Dec 2026).
+  const all = [...new Bun.Glob("src/lib/*.db.test.ts").scanSync(root)]
+    .map((f) => f.replaceAll("\\", "/"))
+    .sort();
   // Files that target today's schema belong to test:db:current, not this older snapshot.
   const current = new Set(CURRENT_TESTS);
   const shared = all.filter(
@@ -72,6 +76,15 @@ if (Bun.argv.length <= 2) {
     runs = allRuns.filter((_, i) => mine.has(i));
   }
   if (shardMatch) console.log(`(shard ${shardSpec}: ${runs.length} of ${allRuns.length} runs)`);
+  // Local re-runs: RADAR_DB_ONLY=shared,home-layout runs only the runs whose name contains one of
+  // these words ("shared" is the shared-baseline run; others match the file path).
+  const only = (process.env["RADAR_DB_ONLY"] ?? "").split(",").filter(Boolean);
+  if (only.length) {
+    const name = (run: string[]) => (run.length === 1 ? run[0] : "shared baseline");
+    runs = runs.filter((run) => only.some((w) => name(run).includes(w)));
+    console.log(`(RADAR_DB_ONLY=${only.join(",")}: ${runs.map(name).join(", ") || "nothing"})`);
+    if (!runs.length) process.exit(1);
+  }
   const failed: string[] = [];
   for (const run of runs) {
     console.log(

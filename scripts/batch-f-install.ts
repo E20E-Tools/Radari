@@ -1,7 +1,9 @@
 /** Installs Batch F and its prerequisites into the disposable database (tests only). */
 export async function psql(body: string, file?: string) {
-  const args = file ? ["-f", file] : ["-c", body];
-  const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", ...args], {
+  // SQL goes in on stdin: Windows passes command-line arguments in its ANSI code page (Arabic and
+  // em dashes arrive broken) and caps their length at 32K characters (2 Dec 2026).
+  const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-f", file ?? "-"], {
+    stdin: file ? "ignore" : new Blob([body]),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -11,7 +13,7 @@ export async function psql(body: string, file?: string) {
     p.exited,
   ]);
   if (code) throw new Error(err);
-  return out.trim().split("\n").at(-1) ?? "";
+  return out.trim().split(/\r?\n/).at(-1) ?? "";
 }
 
 export async function installBatchF() {

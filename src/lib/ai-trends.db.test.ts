@@ -1,4 +1,5 @@
 import { expect, test, describe } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
   process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
@@ -89,8 +90,7 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
       expect(acceptCode).toBe(0);
       expect(acceptOut).toContain("Move/oversight browser passed");
     } finally {
-      server.kill();
-      await server.exited;
+      await stopServer(server);
     }
   }, 600000);
   test("weekly activation defaults off", async () => {

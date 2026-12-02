@@ -4,7 +4,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 Path('/tmp/browser/r03').mkdir(parents=True,exist_ok=True)
 A='a1000000-0000-4000-8000-000000000001';B='a1000000-0000-4000-8000-000000000002';C='a1000000-0000-4000-8000-000000000003'
-assert os.environ.get('RADAR_DISPOSABLE_DB','').startswith('/tmp/radar-db-') and os.environ['PGHOST']==os.environ['RADAR_DISPOSABLE_DB']
+from disposable_db import running_on_disposable_db  # noqa: E402
+assert running_on_disposable_db()
 def sql(q):
  r=subprocess.run(['psql','-v','ON_ERROR_STOP=1','-At','-c',q],text=True,capture_output=True)
  if r.returncode: raise RuntimeError(r.stderr)

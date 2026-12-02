@@ -22,6 +22,21 @@ export const ISOLATED_APP_ENV = {
 export const isIsolatedDb = () => isDisposableDatabase(process.env);
 
 /**
+ * Stops a dev server started with Bun.spawn. On Windows killing bun leaves vite's node child
+ * running and holding its port, so later runs talked to a stale server or hung (2 Dec 2026);
+ * there the whole process tree is stopped.
+ */
+export async function stopServer(server: { pid: number; kill(): void; exited: Promise<number> }) {
+  if (process.platform === "win32")
+    Bun.spawnSync(["taskkill", "/PID", String(server.pid), "/T", "/F"], {
+      stdout: "ignore",
+      stderr: "ignore",
+    });
+  server.kill();
+  await server.exited;
+}
+
+/**
  * Runs a browser script and shows its output as it arrives (long runs show progress page by
  * page), while also returning all of it for the test's assertions. Reading both pipes while the
  * script runs also avoids a full pipe stalling it.
@@ -86,7 +101,6 @@ export async function runIsolatedBrowser(
     if (!ready) return { code: 1, out: "local app did not start" };
     return await runStreaming(["python3", script], env);
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }

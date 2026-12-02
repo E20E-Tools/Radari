@@ -34,7 +34,9 @@ EDITOR = '14141414-1414-4414-8414-141414141414'
 ADMIN = '15151515-1515-4515-8515-151515151515'
 OTHER = '16161616-1616-4616-8616-161616161616'
 DB = os.environ.get('RADAR_DISPOSABLE_DB', '')
-if not DB.startswith('/tmp/radar-db-') or os.environ.get('PGHOST') != DB:
+from disposable_db import running_on_disposable_db  # noqa: E402
+
+if not running_on_disposable_db():
     raise RuntimeError('Refusing U12 browser run outside disposable database')
 
 

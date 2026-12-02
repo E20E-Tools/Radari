@@ -3,7 +3,10 @@ import { beforeAll, expect, test } from "bun:test";
 import { isIsolatedDb } from "../../scripts/isolated-browser-run";
 if (!isIsolatedDb()) throw new Error("disposable_database_required");
 async function sql(body: string) {
-  const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", body], {
+  // SQL goes in on stdin: Windows passes a command-line argument in its ANSI code page, which
+  // turned the migration's em dash into byte 0x97 and psql refused it as UTF-8 (2 Dec 2026).
+  const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-f", "-"], {
+    stdin: new Blob([body]),
     stdout: "pipe",
     stderr: "pipe",
   });

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
-import { runStreaming } from "../../scripts/isolated-browser-run";
+import { runStreaming, stopServer } from "../../scripts/isolated-browser-run";
 
 if (!isDisposableDatabase(process.env))
   throw new Error("UI quality gate requires the disposable database runner");
@@ -68,13 +68,6 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
     expect(output).toContain("UI quality gate passed");
     expect(code).toBe(0);
   } finally {
-    // On Windows killing bun leaves vite's node child holding the port for the next run (2 Dec 2026).
-    if (process.platform === "win32")
-      Bun.spawnSync(["taskkill", "/PID", String(server.pid), "/T", "/F"], {
-        stdout: "ignore",
-        stderr: "ignore",
-      });
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 7_200_000); // Four viewports over ~60 pages; a slow machine compiles each on first visit.

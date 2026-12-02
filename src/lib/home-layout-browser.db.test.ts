@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 if (!isDisposableDatabase(process.env)) throw new Error("disposable_database_required");
 test("Home builder saves/publishes/restores/resets and renders all preview modes in isolation", async () => {
@@ -48,7 +49,6 @@ test("Home builder saves/publishes/restores/resets and renders all preview modes
     });
     expect(await p.exited).toBe(0);
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 600000);

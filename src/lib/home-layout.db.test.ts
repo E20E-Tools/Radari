@@ -6,11 +6,14 @@ const user = "d1560000-0000-4000-8000-000000000001";
 const setup = `INSERT INTO auth.users(id,email) VALUES('${user}','home-layout@local.invalid'); UPDATE public.user_roles SET role='admin' WHERE user_id='${user}';`;
 const auth = `SET LOCAL ROLE authenticated; SELECT set_config('request.jwt.claims','{"sub":"${user}","role":"authenticated","aal":"aal2"}',true);`;
 const layout = `'${JSON.stringify(defaultHomeLayout()).replaceAll("'", "''")}'::jsonb`;
+// SQL goes in on stdin: Windows passes command-line arguments in its ANSI code page (Arabic and
+// em dashes arrive broken) and caps their length at 32K characters (2 Dec 2026).
 async function run(body: string) {
-  const p = Bun.spawn(
-    ["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-c", `BEGIN; ${body}; ROLLBACK;`],
-    { stdout: "pipe", stderr: "pipe" },
-  );
+  const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-qAt", "-f", "-"], {
+    stdin: new Blob([`BEGIN; ${body}; ROLLBACK;`]),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
   const [out, err, code] = await Promise.all([
     new Response(p.stdout).text(),
     new Response(p.stderr).text(),

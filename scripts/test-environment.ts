@@ -23,6 +23,7 @@ export function localTestEnvironment(
     // UI quality gate page and view filters for local re-runs (no secrets).
     "UI_GATE_ONLY",
     "UI_GATE_VARIANTS",
+    "UI_GATE_PROGRESS",
   ]) {
     const value = source[key];
     if (value) clean[key] = value;

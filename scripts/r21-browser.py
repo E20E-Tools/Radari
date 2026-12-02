@@ -8,7 +8,8 @@ from playwright.async_api import async_playwright
 
 SHOTS = Path('/tmp/browser/r21'); SHOTS.mkdir(parents=True, exist_ok=True)
 A = 'a2110000-0000-4000-8000-000000000001'; V = 'a2110000-0000-4000-8000-000000000002'
-assert os.environ.get('RADAR_DISPOSABLE_DB', '').startswith('/tmp/radar-db-') and os.environ['PGHOST'] == os.environ['RADAR_DISPOSABLE_DB']
+from disposable_db import running_on_disposable_db  # noqa: E402
+assert running_on_disposable_db()
 
 def psql(q):
     r = subprocess.run(['psql', '-X', '-v', 'ON_ERROR_STOP=1', '-At', '-c', q], text=True, capture_output=True)

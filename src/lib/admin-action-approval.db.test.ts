@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 if (!isDisposableDatabase(process.env))
@@ -250,8 +251,7 @@ test("R03 third-admin approval completes through the real component and isolated
     expect(output).toContain("UI completed; role viewer");
     expect(code).toBe(0);
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 240000);
 test("R03 uncertain Auth timeout cannot be blindly retried", () => {

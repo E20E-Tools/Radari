@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 — Old Settings links settle on phones; DB tests run on Windows
+
+- Old Settings links (e.g. `/manage?section=appearance`) redirect once. The redirect re-ran on every render, and on a slow phone each new navigation cancelled the last, so the page never settled. Live since #69; found by the UI gate.
+- `test:db` on Windows: current-schema files no longer run on the older snapshot (path separators), so 94 of 106 Windows failures go away. psql helpers that send Arabic, em dashes or long SQL use stdin. Python browser scripts accept the Windows temp folder (`scripts/disposable_db.py`). `RADAR_DB_ONLY` re-runs chosen runs.
+- Browser DB tests stop vite's whole process tree on Windows (`stopServer`), so no dev server is left holding a port. The UI gate reports a page that never answers within 120 s, records progress with `UI_GATE_PROGRESS`, and names only elements that really widen the page.
+- Checked locally: all 33 Settings pages and layouts pass on the phone view. The remaining Windows-only failures are one PostgreSQL 17 test (needs 17; this machine has 16) and slow-machine browser timeouts.
+
 ## 2026-12-02 — Settings fits phones; faster, filterable UI gate
 
 - Settings home no longer scrolls sideways on phones (group cards shrink to the screen). Settings search results name their tab ("Site look › Top menu") and skip tabs the person cannot open.

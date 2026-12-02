@@ -23,7 +23,8 @@ test("the audit notes document the same gate as ci.yml", () => {
   expect(auditNotes).toMatch(/blocks on \*\*moderate\*\*/);
 });
 
-// The python suites' own imports, minus the standard library and the local fixtures module.
+// The python suites' own imports, minus the standard library and the local modules
+// (fixtures, disposable_db).
 const PY_SUITES = ["e2e/security/run.py", "e2e/security/fixtures.py", "scripts/u12-browser.py"];
 const NOT_PACKAGES = new Set([
   "__future__",
@@ -31,6 +32,7 @@ const NOT_PACKAGES = new Set([
   "asyncio",
   "base64",
   "dataclasses",
+  "disposable_db",
   "fixtures",
   "http",
   "json",

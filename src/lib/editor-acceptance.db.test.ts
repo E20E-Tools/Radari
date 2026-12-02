@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { join } from "node:path";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
@@ -375,8 +376,7 @@ describe.skipIf(!isolated)("U12 editor acceptance — disposable database only",
       if (code !== 0) console.error(err);
       expect(code).toBe(0);
     } finally {
-      server.kill();
-      await server.exited;
+      await stopServer(server);
     }
   }, 960000);
 });

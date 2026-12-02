@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 if (!isDisposableDatabase(process.env))
@@ -66,7 +67,6 @@ test("E2E security: auth, authorization, API, import and regression scenarios", 
     expect(output).toContain("E2E security suite passed");
     expect(code).toBe(0);
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 600_000);

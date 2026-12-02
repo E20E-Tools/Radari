@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 if (!isDisposableDatabase(process.env)) throw new Error("Disposable database required");
@@ -56,7 +57,6 @@ test("technology editor saves and cancels all fields with real isolated permissi
     expect(code).toBe(0);
     expect(out).toContain("Technology editor acceptance passed");
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 600000);

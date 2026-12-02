@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 if (!isDisposableDatabase(process.env))
@@ -67,7 +68,6 @@ test("Browser flow: move request → cyber clearance → approve → Adopt", asy
     expect(output).toContain("Adopt browser flow passed");
     expect(code).toBe(0);
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 600_000);

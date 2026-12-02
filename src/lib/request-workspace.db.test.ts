@@ -1,4 +1,5 @@
 import { test, expect } from "bun:test";
+import { stopServer } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
   process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
@@ -57,8 +58,7 @@ test("full request browser acceptance on isolated data", async () => {
     expect(code).toBe(0);
     expect(out).toContain("Request workspace browser passed");
   } finally {
-    server.kill();
-    await server.exited;
+    await stopServer(server);
   }
 }, 600000);
 const admin = "ee000001-0000-4000-8000-000000000001",

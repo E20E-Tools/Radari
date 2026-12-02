@@ -499,33 +499,57 @@ export function ManageShell({
   );
   const sections = useMemo(() => visibleSections(access), [access]);
   // Old ids and moved tabs (Settings rebuild, 1 Dec 2026) open their new place.
-  const target = resolveTarget(sectionRaw, tabRaw);
+  const target = useMemo(() => resolveTarget(sectionRaw, tabRaw), [sectionRaw, tabRaw]);
   const placed = target && !("href" in target) ? target : null;
   const section = resolveSection(placed?.section ?? sectionRaw, access);
   const tab = resolveTab(section, placed ? placed.tab : tabRaw);
+  const sectionId = section?.id;
+  const followsOn = access.allowed("follows");
+  // Each old address is rewritten once. The effect used to depend on objects rebuilt every
+  // render, so while the old address was still showing it re-ran on each render and every new
+  // navigation cancelled the last: on a slow phone, /manage?section=appearance never settled
+  // (2 Dec 2026).
+  const redirected = useRef("");
   useEffect(() => {
-    if (!sectionRaw) return;
+    if (!sectionRaw) {
+      redirected.current = "";
+      return;
+    }
+    const from = `${sectionRaw}|${tabRaw ?? ""}`;
+    const go = (to: string, run: () => void) => {
+      if (redirected.current === `${from}>${to}`) return;
+      redirected.current = `${from}>${to}`;
+      run();
+    };
     // Personal email choices live on the Notifications page whenever it is on.
-    if (sectionRaw === "preferences" && access.allowed("follows")) {
-      void navigate({ to: "/notifications", replace: true });
+    if (sectionRaw === "preferences" && followsOn) {
+      go("/notifications", () => void navigate({ to: "/notifications", replace: true }));
       return;
     }
     if (target && "href" in target) {
-      void navigate({ to: target.href, replace: true });
+      const href = target.href;
+      go(href, () => void navigate({ to: href, replace: true }));
       return;
     }
     // Rewrite an old link to the current address so bookmarks and history stay tidy.
-    const movedTab = placed?.tab !== undefined && placed.tab !== tabRaw;
-    if (section && (section.id !== sectionRaw || movedTab))
-      void navigate({
-        to: "/manage",
-        search: (prev) => {
-          const { tab: _old, ...rest } = prev;
-          return { ...rest, section: section.id, ...(tab ? { tab } : {}) };
-        },
-        replace: true,
-      });
-  }, [sectionRaw, tabRaw, section, tab, target, placed, access, navigate]);
+    const movedTab =
+      !!target && !("href" in target) && target.tab !== undefined && target.tab !== tabRaw;
+    if (sectionId && (sectionId !== sectionRaw || movedTab))
+      go(
+        `${sectionId}|${tab ?? ""}`,
+        () =>
+          void navigate({
+            to: "/manage",
+            search: (prev) => {
+              const { tab: _old, ...rest } = prev;
+              return { ...rest, section: sectionId, ...(tab ? { tab } : {}) };
+            },
+            replace: true,
+          }),
+      );
+    // Settled on a current address: a later visit to the same old link redirects again.
+    else redirected.current = "";
+  }, [sectionRaw, tabRaw, sectionId, tab, target, followsOn, navigate]);
   const favoriteIds = favoriteState.accountId === userId ? favoriteState.ids : [];
   // Authorization and feature visibility are reapplied on every render; stored ids never grant access.
   const favoriteList = favoriteIds.flatMap((id) => {
