@@ -30,7 +30,10 @@ DB = os.environ.get("RADAR_DISPOSABLE_DB", "")
 def _disposable(marker: str) -> bool:
     """Same rule as scripts/disposable-db.ts: a radar-db-* socket folder directly inside /tmp or,
     on Windows (no /tmp), directly inside the system temp folder. Never a host name."""
-    if marker.startswith("/tmp/radar-db-"):
+    # A ".." part could lead out of the temp folder (e.g. /tmp/radar-db-x/../..), so none is allowed.
+    if ".." in marker.replace("\\", "/").split("/"):
+        return False
+    if re.fullmatch(r"/tmp/radar-db-[^/\\]+", marker):
         return True
     if not os.path.isabs(marker) or not os.path.basename(marker).startswith("radar-db-"):
         return False

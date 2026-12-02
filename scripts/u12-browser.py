@@ -108,6 +108,7 @@ async def wait_until(check, timeout=10.0, interval=0.05):
 EDIT_BTN = re.compile(r'^Edit technology(?::|$)')
 DELETE_BTN = re.compile(r'^Delete(?::|$)')
 COLD_LOAD_MS = 45000  # first /manage compile under a busy full test run can be slow
+HYDRATE_MS = 180000  # a visitor's first signed-out page compiles its own bundle
 
 async def closed_after_save(dialog, what):
     """Wait for a technology dialog to close after Save; if it stays open, say why.
@@ -240,8 +241,10 @@ async def main():
             # Client navigation keeps document middleware from reading shared flags;
             # the route guard and every data read use intercepted local fixtures.
             await public_page.goto(APP + '/auth', wait_until='domcontentloaded')
-            # Wait for an actual React commit, not just the SSR input markup.
-            await public_page.locator('html[data-u12-hydrated="1"]').wait_for(state='attached')
+            # Wait for an actual React commit, not just the SSR input markup. The visitor's first
+            # visit compiles the signed-out bundle; under a busy full run on a slow Windows machine
+            # that took over 45 s (2 Dec 2026), so hydration gets the warm-up allowance.
+            await public_page.locator('html[data-u12-hydrated="1"]').wait_for(state='attached', timeout=HYDRATE_MS)
             await public_page.evaluate("""() => {
                 history.pushState(null,'','/embed?size=900');
                 window.dispatchEvent(new PopStateEvent('popstate'));
@@ -414,6 +417,9 @@ async def main():
         admin_token = b64({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b64({'sub': ADMIN, 'role': 'authenticated', 'exp': now + 3600}) + '.u12-local-only'
         await admin_page.evaluate('([k,v])=>localStorage.setItem(k,v)', [config['key'], json.dumps({**session, 'access_token': admin_token, 'user': {**user, 'id': ADMIN}})])
         admin_page.on('console', lambda m: m.type == 'error' and 'Maximum update depth' in m.text and errors.append(m.text))
+        admin_console = []
+        admin_page.on('console', lambda m: m.type == 'error' and admin_console.append(m.text[:200]))
+        admin_page.on('pageerror', lambda e: admin_console.append('pageerror: ' + str(e)[:200]))
         await admin_page.goto(APP + '/manage?section=users', wait_until='domcontentloaded')
         await shot(admin_page, path=str(OUT / 'admin_scope_start.png'))
         scope_row = admin_page.get_by_role('listitem').filter(has=admin_page.get_by_role('button', name='Edit groups for browser@u12.invalid', exact=True))
@@ -425,6 +431,7 @@ async def main():
             await shot(admin_page, path=str(OUT / 'admin_scope_timeout.png'))
             panel = await admin_page.locator('main').inner_text()
             print('U12 DIAG panel text:', panel[:3000].replace('\n', ' | '))
+            print('U12 DIAG admin url:', admin_page.url, 'console:', admin_console[-10:])
             print('U12 DIAG module requests:', [m for m in module_hits][-40:])
             print('U12 DIAG blocked:', blocked[-20:], 'errors:', errors[-10:])
             raise

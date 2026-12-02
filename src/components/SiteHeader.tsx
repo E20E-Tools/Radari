@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { showsNotificationsEntry } from "@/lib/manage-sections";
 import { useMyServiceLevels } from "@/lib/perm-services";
 import { isPathDenied } from "@/lib/perm-matrix";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
@@ -430,14 +431,7 @@ export function SiteHeader() {
       userName={userName}
       initials={initials}
       isAdmin={isAdmin}
-      // Same places My notifications can open: the Notifications page, or the digest and
-      // request-email choices in Settings while that page is off.
-      notifications={
-        !!user &&
-        (features.allowed("follows") ||
-          features.allowed("weekly_digest") ||
-          features.allowed("requests"))
-      }
+      notifications={showsNotificationsEntry(!!user, features.allowed)}
       manageEntry={manageEntry}
       signOut={signOut}
     />

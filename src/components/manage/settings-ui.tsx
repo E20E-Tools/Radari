@@ -55,7 +55,7 @@ export function SettingsCard({
                 aria-expanded={!collapsed}
                 aria-controls={`${hid}-body`}
                 onClick={onToggle}
-                className="-m-1 flex min-h-8 items-center gap-2 rounded-md p-1 text-start hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                className="-m-1 flex min-h-8 items-center gap-2 rounded-md p-1 text-start pointer-coarse:min-h-11 hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <ChevronRight
                   className={`size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none ${collapsed ? "" : "rotate-90"}`}

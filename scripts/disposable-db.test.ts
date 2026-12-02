@@ -25,4 +25,11 @@ describe("disposable database marker", () => {
     expect(ok(join("/home/user", "radar-db-x"))).toBe(false);
     expect(ok("radar-db-x")).toBe(false);
   });
+
+  test("rejects paths that climb out of the temp folder", () => {
+    expect(ok("/tmp/radar-db-x/../../var/run/postgresql")).toBe(false);
+    expect(ok("/tmp/radar-db-x/..")).toBe(false);
+    expect(ok("/tmp/radar-db-x/nested")).toBe(false);
+    expect(ok(join(temp, "radar-db-x", "..", "..", "other"))).toBe(false);
+  });
 });

@@ -13,7 +13,9 @@ export function isDisposableDatabase(
 ): boolean {
   const marker = env.RADAR_DISPOSABLE_DB;
   if (!marker || env.PGHOST !== marker) return false;
-  if (marker.startsWith("/tmp/radar-db-")) return true;
+  // A ".." part could lead out of the temp folder (e.g. /tmp/radar-db-x/../..), so none is allowed.
+  if (marker.split(/[\\/]/).includes("..")) return false;
+  if (/^\/tmp\/radar-db-[^/\\]+$/.test(marker)) return true;
   if (!isAbsolute(marker) || !basename(marker).startsWith("radar-db-")) return false;
   const same = (a: string, b: string) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
   return same(dirname(marker), tempRoot);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03 — Touch-sized controls app-wide, Back between Settings tabs, safer test guards
+
+- Touch screens: tabs, segmented choices (period, view and ring pickers), toggle buttons, Settings card titles and the Following report button are at least 44 px tall. Switches, info (i) buttons and the section feature label keep their look but get a 44 px tap area. Mouse layouts are unchanged.
+- Settings: switching tabs adds a history entry, so Back returns to the previous tab instead of leaving Settings. Unsaved-change protection still applies.
+- UI gate: the phone view emulates a touch screen and fails on buttons or tabs with a tap area under 44 px. A new check confirms Back between Settings tabs.
+- Test safety: the disposable-database guard (TypeScript and both Python copies) refuses paths with `..` or nested folders under `/tmp/radar-db-*`. The account-menu Notifications rule is a tested function (`showsNotificationsEntry`). The editor acceptance test gives a visitor's first page load up to 180 s on slow machines.
+
 ## 2026-12-03 — Review fixes: touch-sized Settings tabs, Notifications menu, safer test cleanup
 
 - On touch screens, Settings tabs are 44 px tall and the section header's feature label has a 44 px tap area (it looks the same). Mouse layouts are unchanged.

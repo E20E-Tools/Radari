@@ -59,7 +59,7 @@ export default function TechnologiesSection({ tab, onTab, params }: SectionProps
   const { tx } = useI18n();
   return (
     <Tabs value={tab ?? "list"} onValueChange={onTab}>
-      <TabsList aria-label={tx("Technologies views")} className="settings-tabs h-auto print:hidden">
+      <TabsList aria-label={tx("Technologies views")} className="h-auto print:hidden">
         <TabsTrigger value="list">{tx("List")}</TabsTrigger>
         <TabsTrigger value="position">{tx("Position on radar")}</TabsTrigger>
       </TabsList>

@@ -786,11 +786,12 @@ export function ManageShell({
     enableBeforeUnload: () => dirtyRef.current,
   });
 
+  // Each tab is a history entry, so Back returns to the previous tab instead of leaving Settings
+  // (review, 3 Dec 2026). Unsaved forms are still guarded by the blocker above.
   const onTab = (next: string) =>
     void navigate({
       to: "/manage",
       search: (prev) => ({ ...prev, ...(section ? { section: section.id } : {}), tab: next }),
-      replace: true,
     });
 
   const Active = section ? sectionModules[section.id] : undefined;

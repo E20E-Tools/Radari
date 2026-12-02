@@ -1444,18 +1444,24 @@
     min-width: 1.5rem;
     min-height: 1.5rem;
   }
-  /* Settings tabs (sections are mostly tabs since 1 Dec 2026): full touch height. */
-  .settings-tabs [role="tab"] {
+  /* Tabs, segmented choices (role=radio) and pressed/unpressed toggles: full touch height.
+     Tab bars grow with them (the shared TabsList is h-9). Found by the UI gate's touch check. */
+  [role="tablist"] {
+    height: auto;
+  }
+  main [role="tab"],
+  main button[role="radio"],
+  main button[aria-pressed] {
     min-height: 44px;
   }
-  /* Small header chips keep their look; an invisible area makes them 44px tall to tap. */
+  /* Small chips and info buttons keep their look; an invisible area makes them 44px to tap. */
   .touch-hit {
     position: relative;
   }
   .touch-hit::before {
     content: "";
     position: absolute;
-    inset: -10px 0;
+    inset: -10px;
   }
 }
 

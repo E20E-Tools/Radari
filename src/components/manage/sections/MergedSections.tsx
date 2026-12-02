@@ -31,10 +31,7 @@ function TabbedSection({
     <div className="space-y-5">
       {many && (
         <Tabs value={active.id} onValueChange={props.onTab}>
-          <TabsList
-            aria-label={tx(label)}
-            className="settings-tabs h-auto flex-wrap gap-1 print:hidden"
-          >
+          <TabsList aria-label={tx(label)} className="h-auto flex-wrap gap-1 print:hidden">
             {tabs.map((t) => (
               <TabsTrigger
                 key={t.id}

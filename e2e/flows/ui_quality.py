@@ -127,6 +127,16 @@ CHECK = """async () => {
     .filter(shown).filter((e) => !e.closest('svg, [data-radar-canvas], .radar-stage, [role=slider]'));
   const small = controls.filter((e) => { const b = e.getBoundingClientRect(); return Math.min(b.width, b.height) < 23.5; })
     .slice(0, 5).map((e) => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 40) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height));
+  // Touch screens (the phone view emulates one): buttons and tabs need a 44px tap area. An
+  // absolutely placed ::before that reaches past the element (.touch-hit) counts toward it.
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const tap = (e) => { const b = e.getBoundingClientRect(); const p = getComputedStyle(e, '::before');
+    const grow = p.content !== 'none' && p.position === 'absolute'
+      ? Math.max(0, -parseFloat(p.top) || 0) + Math.max(0, -parseFloat(p.bottom) || 0) : 0;
+    return b.height + grow; };
+  const touchSmall = coarse ? controls.concat([...document.querySelectorAll('main [role=tab], main a.ui-button, main a.touch-hit')].filter(shown))
+    .filter((e) => e.matches('button, [role=button], [role=tab], a') && tap(e) < 43.5)
+    .slice(0, 5).map((e) => (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 40) + ' ' + Math.round(tap(e)) + 'px') : [];
   const name = (e) => (e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.getAttribute('title') || e.textContent || (e.labels && e.labels.length) || e.getAttribute('placeholder') || '').toString().trim();
   const unnamed = [...document.querySelectorAll('main a[href], main button, main [role=button], main select, main input:not([type=hidden])')]
     .filter(shown).filter((e) => !name(e) && !e.querySelector('img[alt]:not([alt=""]), svg[aria-label]')).slice(0, 5).map((e) => e.outerHTML.slice(0, 90));
@@ -150,7 +160,7 @@ CHECK = """async () => {
       .slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/ +/).slice(0, 4).join('.')
         + ' ' + Math.round(e.getBoundingClientRect().right) + 'px').join(' | ') || 'yes'),
     h1: document.querySelectorAll('h1').length,
-    small, unnamed, tables,
+    small, touchSmall, unnamed, tables,
   };
 }"""
 
@@ -218,6 +228,22 @@ async def settle(page, selector):
     await page.wait_for_timeout(1000)
 
 
+async def settings_tab_back(page, variant):
+    """Back after switching a Settings tab returns to the previous tab, not out of Settings
+    (tab switches replaced the history entry until 3 Dec 2026)."""
+    try:
+        await go(page, "/manage?section=site-look&tab=identity")
+        await settle(page, "[role=tab]")
+        await page.get_by_role("tab", name="Themes & style", exact=True).click()
+        await page.wait_for_url("**tab=look**", timeout=45000)
+        await page.go_back()
+        await page.wait_for_url("**section=site-look**tab=identity**", timeout=45000)
+        await page.get_by_role("tab", name="Name, logo & About", selected=True).wait_for(timeout=45000)
+        return []
+    except Exception as e:
+        return [f"{variant} Settings tab Back: did not return to the previous tab ({str(e)[:120]})"]
+
+
 async def request_checks(page, variant):
     """Regressions found on the live Requests pages (29 Nov 2026)."""
     issues = []
@@ -263,8 +289,10 @@ FULL = ("desktop-light", "phone")
 
 async def new_page(browser, backend, size, theme):
     # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
+    # Phone-sized views are touch screens, so touch-only rules (44px targets) apply and are checked.
+    phone = size[0] < 640
     ctx = await browser.new_context(bypass_csp=True, viewport={"width": size[0], "height": size[1]},
-                                    reduced_motion="reduce")
+                                    reduced_motion="reduce", has_touch=phone, is_mobile=phone)
     # The dev server compiles each page on its first visit; slow machines need more than 20 s.
     ctx.set_default_timeout(45000)
     await ctx.add_init_script(
@@ -340,6 +368,7 @@ async def check_runs(page, errors, variant, runs):
         if res["h1"] != 1:
             issues.append(f"{res['h1']} h1 elements (expected 1)")
         issues += [f"target under 24px: {s}" for s in res["small"]]
+        issues += [f"touch target under 44px: {s}" for s in res["touchSmall"]]
         issues += [f"control without a name: {u}" for u in res["unnamed"]]
         issues += [f"phone table not shown as cards: {t}" for t in res["tables"]]
         issues += [f"page error: {e}" for e in errors]
@@ -403,6 +432,8 @@ async def main():
             try:
                 runs = [(f"{k}={v}", path, (k, v)) for k, v, path in layouts]
                 problems += await check_runs(page, errors, variant, runs)
+                if not only or match("/manage?section=site-look"):
+                    problems += await settings_tab_back(page, variant)
                 if not only or match("/requests"):
                     errors.clear()
                     problems += await request_checks(page, variant)

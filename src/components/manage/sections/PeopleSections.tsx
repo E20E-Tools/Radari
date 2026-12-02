@@ -48,7 +48,7 @@ export function PermissionsSection({ tab, onTab }: SectionProps) {
   if (!isAdmin) return null;
   return (
     <Tabs value={tab ?? "groups"} onValueChange={onTab} className="manage-cards min-w-0 space-y-4">
-      <TabsList className="settings-tabs h-auto flex-wrap gap-1">
+      <TabsList className="h-auto flex-wrap gap-1">
         <TabsTrigger value="groups">{tx("Groups")}</TabsTrigger>
         <TabsTrigger value="matrix">{tx("Permission matrix")}</TabsTrigger>
         <TabsTrigger value="rules">{tx("Other rules")}</TabsTrigger>

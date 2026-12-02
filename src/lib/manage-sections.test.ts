@@ -11,6 +11,7 @@ import {
   resolveSection,
   resolveTab,
   resolveTarget,
+  showsNotificationsEntry,
   visibleSections,
   type ManageAccess,
 } from "./manage-sections";
@@ -301,5 +302,29 @@ describe("Setting search", () => {
         tab: "look",
         anchor: "look-pages",
       });
+  });
+});
+
+describe("account menu Notifications entry", () => {
+  const only =
+    (...on: string[]) =>
+    (k: string) =>
+      on.includes(k);
+  test("shows whenever My notifications has something to open", () => {
+    expect(showsNotificationsEntry(true, only("follows"))).toBe(true);
+    expect(showsNotificationsEntry(true, only("weekly_digest"))).toBe(true);
+    // Request emails alone (digest off) once had no menu entry (review, 3 Dec 2026).
+    expect(showsNotificationsEntry(true, only("requests"))).toBe(true);
+  });
+  test("hidden for guests and when nothing can be set", () => {
+    expect(showsNotificationsEntry(false, all)).toBe(false);
+    expect(showsNotificationsEntry(true, only("ai", "team_usage"))).toBe(false);
+  });
+  test("matches the My notifications section when the Notifications page is off", () => {
+    for (const on of [["weekly_digest"], ["requests"], ["ai"]]) {
+      const allowed = only(...on);
+      const section = resolveSection("preferences", { ...editor, isAdmin: false, allowed });
+      expect(showsNotificationsEntry(true, allowed)).toBe(section !== null);
+    }
   });
 });

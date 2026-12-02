@@ -452,6 +452,14 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
 ];
 
+/**
+ * Account menu "Notifications" (links to My notifications): shown when that link opens something,
+ * the Notifications page (follows) or the digest/request-email choices in Settings.
+ */
+export function showsNotificationsEntry(signedIn: boolean, allowed: (feature: string) => boolean) {
+  return signedIn && (allowed("follows") || allowed("weekly_digest") || allowed("requests"));
+}
+
 /** Where an old link lands: a section (and tab), or a page outside Settings. */
 export type ManageTarget = { section: string; tab?: string } | { href: string };
 
