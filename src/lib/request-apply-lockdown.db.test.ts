@@ -71,7 +71,7 @@ describe.skipIf(!hasDb)("request application helper lockdown", () => {
       `${seed};${as(ADMIN)}select public.request_act(${REQ},'approve','Ok',(select revision from public.technology_requests where id=${REQ}));select public.request_act(${REQ},'publish','Go',(select revision from public.technology_requests where id=${REQ}));${count}`,
     );
     expect(ok.ok, ok.out).toBe(true);
-    expect(ok.out.split("\n").at(-1)).toBe("1");
+    expect(ok.out.split(/\r?\n/).at(-1)).toBe("1");
     const again = await run(
       `${seed};${as(ADMIN)}select public.request_act(${REQ},'approve','Ok',(select revision from public.technology_requests where id=${REQ}));select public.request_act(${REQ},'publish','Go',(select revision from public.technology_requests where id=${REQ}));select public.request_act(${REQ},'publish','Again',(select revision from public.technology_requests where id=${REQ}));`,
     );
@@ -84,7 +84,7 @@ describe.skipIf(!hasDb)("request application helper lockdown", () => {
       `${seed};${as(VIEWER)}select public.request_act(${REQ},'comment','Hello',null);select count(*) from public.technology_requests where id=${REQ};`,
     );
     expect(r.ok, r.out).toBe(true);
-    expect(r.out.split("\n").at(-1)).toBe("1");
+    expect(r.out.split(/\r?\n/).at(-1)).toBe("1");
   });
 
   test("owner whose role was revoked loses request access", async () => {
@@ -116,7 +116,7 @@ describe.skipIf(!hasDb)("request application helper lockdown", () => {
       `${seed};${as(NOROLE)}select public.can_edit_quadrant('${NOROLE}',(select value->0->>'id' from public.radar_config where key='categories'));`,
     );
     expect(r.ok, r.out).toBe(true);
-    expect(r.out.split("\n").at(-1)).toBe("f");
+    expect(r.out.split(/\r?\n/).at(-1)).toBe("f");
   });
 
   test("unscoped editor may edit any quadrant; scoped editor only theirs", async () => {
@@ -124,7 +124,7 @@ describe.skipIf(!hasDb)("request application helper lockdown", () => {
       `${seed};${as(EDITOR)}select public.can_edit_quadrant('${EDITOR}','tools');reset role;insert into public.editor_quadrants values('${EDITOR}','data');${as(EDITOR)}select public.can_edit_quadrant('${EDITOR}','tools'), public.can_edit_quadrant('${EDITOR}','data');`,
     );
     expect(r.ok, r.out).toBe(true);
-    const lines = r.out.split("\n").filter((l) => /^[tf](\|[tf])?$/.test(l));
+    const lines = r.out.split(/\r?\n/).filter((l) => /^[tf](\|[tf])?$/.test(l));
     expect(lines).toEqual(["t", "f|t"]);
   });
 });
@@ -142,7 +142,7 @@ describe.skipIf(!hasDb)("atomic AI suggestion acceptance", () => {
       `${aiSeed};${as(ADMIN)}${accept};${accept};reset role;select count(distinct id), max(payload->>'quadrant'), max(payload->>'name') from public.technology_requests where item_id='p4-kafka';select data->>'ring' from public.radar_items where id='p4-kafka';`,
     );
     expect(r.ok, r.out).toBe(true);
-    const lines = r.out.split("\n");
+    const lines = r.out.split(/\r?\n/);
     expect(lines.at(-2)).toBe("1|data|P4 Kafka");
     expect(lines.at(-1)).toBe("trial"); // acceptance never edits the radar
   });

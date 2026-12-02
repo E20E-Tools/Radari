@@ -13,7 +13,7 @@ async function sql(body: string) {
     process.exited,
   ]);
   if (code) throw new Error(err);
-  return out.trim().split("\n").at(-1);
+  return out.trim().split(/\r?\n/).at(-1);
 }
 const SETTINGS = (extra: string) =>
   `INSERT INTO public.radar_config(key,value) VALUES('settings','{"title":"T","ssoDomain":"private.invalid","requireAdminMfa":true${extra}}') ON CONFLICT(key) DO UPDATE SET value=excluded.value;`;

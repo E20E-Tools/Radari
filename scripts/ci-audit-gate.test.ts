@@ -40,6 +40,7 @@ const NOT_PACKAGES = new Set([
   "secrets",
   "subprocess",
   "sys",
+  "tempfile",
   "threading",
   "time",
   "urllib",

@@ -55,7 +55,7 @@ describe.skipIf(!hasDb)("admin bootstrap", () => {
     );
     for (const r of results) {
       expect(r.ok).toBe(true);
-      expect(r.out.trim().split("\n").at(-2)).toBe("viewer");
+      expect(r.out.trim().split(/\r?\n/).at(-2)).toBe("viewer");
     }
   });
 

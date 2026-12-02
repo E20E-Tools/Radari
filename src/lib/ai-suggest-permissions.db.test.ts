@@ -25,7 +25,7 @@ async function run(body: string) {
     p.exited,
   ]);
   if (code !== 0) throw new Error(err);
-  return out.trim().split("\n").at(-1);
+  return out.trim().split(/\r?\n/).at(-1);
 }
 const call = (status: string) =>
   `PERFORM public.ai_suggestion_review_item('${suggestion}','candidate:local','${status}');`;

@@ -1,7 +1,7 @@
 import { expect, test, describe } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  !!process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
 const viewer = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const seed = `insert into auth.users(id,email,aud,role,instance_id) values('${viewer}','trends@fixture.invalid','authenticated','authenticated','00000000-0000-0000-0000-000000000000');update public.user_roles set role='viewer' where user_id='${viewer}';
 insert into public.feature_flags(key,enabled,audience) values('ai',true,'everyone'),('trends',true,'everyone'),('ai_trends',true,'everyone') on conflict(key) do update set enabled=true,audience='everyone';`;
@@ -169,7 +169,7 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
       `${claim};select public.ai_trends_finish(gen_random_uuid(),null,null,null,'failure')`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.trim().split("\n").at(-1)).toBe("f");
+    expect(r.out.trim().split(/\r?\n/).at(-1)).toBe("f");
   });
   test("reused manual request is deduplicated", async () => {
     const r = await run(
@@ -197,7 +197,7 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
       `set local role service_role;select public.ai_begin_scheduled('cron-trends-en-2020-01-01',10,'m')->>'code';select public.ai_begin_scheduled('cron-trends-en-'||${week}::text,10,'m')->>'code'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.trim().split("\n").slice(-2)).toEqual(["bad_request", "bad_request"]);
+    expect(r.out.trim().split(/\r?\n/).slice(-2)).toEqual(["bad_request", "bad_request"]);
   });
   for (const key of ["ai_trends", "trends", "ai"]) {
     test(`direct RPC respects ${key} admin-only audience`, async () => {
@@ -213,7 +213,7 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
       `${claim};select public.ai_trends_finish((select lease_token from public.ai_trends_state),null,null,null,'unknown_outcome');select public.ai_trends_claim('trends-new-attempt',false,${week})->>'code'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.trim().split("\n").at(-1)).toBe("unknown_outcome");
+    expect(r.out.trim().split(/\r?\n/).at(-1)).toBe("unknown_outcome");
   });
   // Unpriced-model spend protection was retired with AI pricing in migration 0122 (V2).
   test("both monthly overloads retain their key validation", async () => {
@@ -221,6 +221,6 @@ describe.skipIf(!isolated)("AI trends isolated candidate", () => {
       `set local role service_role;select public.ai_begin_scheduled('cron-c-en-2000-01',10,'m')->>'code';select public.ai_begin_scheduled('cron-c-en-2000-01',10)->>'code'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.trim().split("\n")).toEqual(["bad_request", "bad_request"]);
+    expect(r.out.trim().split(/\r?\n/)).toEqual(["bad_request", "bad_request"]);
   });
 });

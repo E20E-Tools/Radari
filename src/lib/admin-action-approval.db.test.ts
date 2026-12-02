@@ -42,17 +42,17 @@ test("R03 third admin approves once and demotion stays protected for seven days"
     `${as(A)} SELECT public.admin_account_action_request('${B}','demote','viewer'); ${as(C)} SELECT public.admin_account_action_decide((SELECT id FROM public.admin_account_action_requests LIMIT 1),true); RESET ROLE; SELECT role FROM public.user_roles WHERE user_id='${B}'; SELECT public.admin_recent_role('${B}'); SELECT status FROM public.admin_account_action_requests;`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("viewer");
-  expect(r.out.split("\n")).toContain("t");
-  expect(r.out.split("\n")).toContain("completed");
+  expect(r.out.split(/\r?\n/)).toContain("viewer");
+  expect(r.out.split(/\r?\n/)).toContain("t");
+  expect(r.out.split(/\r?\n/)).toContain("completed");
 });
 test("R03 suspension approval does not suspend or delete an auth account", () => {
   const r = run(
     `${as(A)} SELECT public.admin_account_action_request('${B}','suspend'); ${as(C)} SELECT public.admin_account_action_decide((SELECT id FROM public.admin_account_action_requests LIMIT 1),true); RESET ROLE; SELECT banned_until IS NULL FROM auth.users WHERE id='${B}';`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("approved");
-  expect(r.out.split("\n")).toContain("t");
+  expect(r.out.split(/\r?\n/)).toContain("approved");
+  expect(r.out.split(/\r?\n/)).toContain("t");
 });
 test("R03 private recent-admin helper is not enumerable by a viewer", () => {
   const r = run(
@@ -83,8 +83,8 @@ test("R03 rejected demotion leaves the role unchanged", () => {
     `${as(A)} SELECT public.admin_account_action_request('${B}','demote','viewer'); ${as(C)} SELECT public.admin_account_action_decide((SELECT id FROM public.admin_account_action_requests LIMIT 1),false); RESET ROLE; SELECT role FROM public.user_roles WHERE user_id='${B}';`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("admin");
-  expect(r.out.split("\n")).toContain("rejected");
+  expect(r.out.split(/\r?\n/)).toContain("admin");
+  expect(r.out.split(/\r?\n/)).toContain("rejected");
 });
 test("R03 inactive requester cannot authorize execution", () => {
   const r = run(
@@ -148,7 +148,7 @@ test("R03 historical protection ends after seven days", () => {
     `INSERT INTO auth.users(id,email) VALUES('a1000000-0000-4000-8000-000000000004','d@r03.invalid'); INSERT INTO public.admin_activity(target,action,details,created_at) VALUES('a1000000-0000-4000-8000-000000000004','role_update','admin -> viewer',now()-interval '8 days'); SELECT public.admin_recent_role('a1000000-0000-4000-8000-000000000004');`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("f");
+  expect(r.out.split(/\r?\n/)).toContain("f");
 });
 test("R03 concurrent workers cannot both claim one approved operation", async () => {
   const sql = `BEGIN; ${setup} ${request} ${enable} COMMIT;`;
@@ -273,8 +273,8 @@ test("R03 credential approval is only complete after durable execution finish", 
     `${enable} INSERT INTO public.admin_credential_requests(target_user,requested_by,action,new_email) VALUES('${B}','${A}','email','new@r03.invalid'); SELECT public.admin_identity_claim((SELECT id FROM public.admin_credential_requests LIMIT 1),'${C}','credential'); SELECT public.admin_identity_finish(request_id,token,true) FROM public.admin_identity_executions; SELECT state FROM public.admin_identity_executions; SELECT email FROM auth.users WHERE id='${B}';`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("completed");
-  expect(r.out.split("\n")).toContain("b@r03.invalid");
+  expect(r.out.split(/\r?\n/)).toContain("completed");
+  expect(r.out.split(/\r?\n/)).toContain("b@r03.invalid");
 });
 
 test("R03 stale demotion cannot overwrite a newer role decision", () => {
@@ -342,7 +342,7 @@ for (const role of ["anon", "authenticated"] as const) {
       `SELECT has_table_privilege('${role}','public.admin_identity_executions','SELECT'),has_table_privilege('${role}','public.admin_identity_rollout','UPDATE'),has_function_privilege('${role}','public.admin_identity_finish(uuid,uuid,boolean,text)','EXECUTE');`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("f|f|f");
+    expect(r.out.split(/\r?\n/)).toContain("f|f|f");
   });
 }
 test("R03 retry rotates token and an old token cannot complete the new attempt", () => {
@@ -375,15 +375,15 @@ test("R03 disabled rollout preserves the legacy third-admin approval contract", 
     `${credential} ${credentialDecision("true")} SELECT status FROM public.admin_credential_requests; SELECT count(*) FROM public.admin_identity_executions;`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("approved");
-  expect(r.out.split("\n")).toContain("0");
+  expect(r.out.split(/\r?\n/)).toContain("approved");
+  expect(r.out.split(/\r?\n/)).toContain("0");
 });
 test("R03 third admin can reject an unclaimed credential request while enabled", () => {
   const r = run(
     `${credential} ${enable} ${credentialDecision("false")} SELECT status FROM public.admin_credential_requests;`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("rejected");
+  expect(r.out.split(/\r?\n/)).toContain("rejected");
 });
 for (const state of ["applying", "failed", "completed"] as const) {
   test(`R03 ${state} credential execution cannot be contradicted by rejection`, () => {
@@ -442,7 +442,7 @@ for (const state of ["applying", "failed", "completed"] as const) {
         THEN RAISE EXCEPTION 'state changed'; END IF;
       END $$; SELECT 'preserved-${state}';`);
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain(`preserved-${state}`);
+    expect(r.out.split(/\r?\n/)).toContain(`preserved-${state}`);
   });
 }
 test("R03 unrelated execution does not block an unclaimed credential rejection", () => {
@@ -450,14 +450,14 @@ test("R03 unrelated execution does not block an unclaimed credential rejection",
     `${credential} ${request} ${enable} ${claim} ${credentialDecision("false")} SELECT status FROM public.admin_credential_requests;`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("rejected");
+  expect(r.out.split(/\r?\n/)).toContain("rejected");
 });
 test("R03 legacy credential decision is service-only", () => {
   const r = run(
     `SELECT has_function_privilege('anon','public.credential_request_decide(uuid,uuid,boolean)','EXECUTE'),has_function_privilege('authenticated','public.credential_request_decide(uuid,uuid,boolean)','EXECUTE'),has_function_privilege('service_role','public.credential_request_decide(uuid,uuid,boolean)','EXECUTE');`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("f|f|t");
+  expect(r.out.split(/\r?\n/)).toContain("f|f|t");
 });
 test("R03 credential rejection and claim serialize without contradictory outcomes", async () => {
   const created = Bun.spawnSync(
@@ -537,7 +537,7 @@ test("R03 exact claim authorizes only its approved email intent", () => {
     `${credential} ${enable} ${credentialClaim} SELECT public.admin_identity_authorize(request_id,token,'${C}','${B}','email','new@r03.invalid') FROM public.admin_identity_executions;`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("t");
+  expect(r.out.split(/\r?\n/)).toContain("t");
 });
 for (const [label, target, action, email] of [
   ["target", A, "email", "new@r03.invalid"],
@@ -574,7 +574,7 @@ test("R03 verified terminal email state completes without Auth mutation or delet
     `${reviewers} ${credential} ${enable} ${credentialClaim} SELECT public.admin_identity_finish(request_id,token,false,'uncertain') FROM public.admin_identity_executions; UPDATE auth.users SET email='new@r03.invalid' WHERE id='${B}'; ${reconcile()} SELECT state FROM public.admin_identity_executions; SELECT count(*) FROM public.admin_identity_reconciliations; SELECT count(*) FROM auth.users WHERE id='${B}';`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("completed");
+  expect(r.out.split(/\r?\n/)).toContain("completed");
   expect(r.out.trim().endsWith("1\n1\nROLLBACK")).toBe(true);
 });
 test("R03 hold evidence leaves uncertain reservation and role lock intact", () => {
@@ -603,7 +603,7 @@ test("R03 terminal suspension reconciles without deleting the target", () => {
     `${reviewers} ${request} ${enable} ${claim} UPDATE auth.users SET banned_until=now()+interval '1 year' WHERE id='${B}'; ${reconcile()} SELECT status FROM public.admin_account_action_requests; SELECT count(*) FROM auth.users WHERE id='${B}';`,
   );
   expect(r.ok).toBe(true);
-  expect(r.out.split("\n")).toContain("completed");
+  expect(r.out.split(/\r?\n/)).toContain("completed");
   expect(r.out.trim().endsWith("1\nROLLBACK")).toBe(true);
 });
 test("R03 reconciled completion cannot be overwritten by a late failed finish", () => {

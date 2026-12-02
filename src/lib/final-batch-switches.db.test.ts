@@ -36,7 +36,7 @@ test("new switches are registered with their parents", () => {
 test("retired switches are absent from the registry defaults", () => {
   const r = run(`SELECT count(*) FROM public.feature_registry_defaults
     WHERE key IN ('editions','whats_new','board_review','email_server')`);
-  expect(r.out.trim().split("\n")).toContain("0");
+  expect(r.out.trim().split(/\r?\n/)).toContain("0");
 });
 test("no secret can be stored in AI provider or email server settings", () => {
   expect(
@@ -51,5 +51,5 @@ test("retired edition functions are not executable by signed-in users", () => {
     ('public.release_note_act(uuid,text,jsonb,integer,text)')) f(sig)
     WHERE has_function_privilege('authenticated', sig, 'EXECUTE')
        OR has_function_privilege('anon', sig, 'EXECUTE')`);
-  expect(r.out.trim().split("\n")).toContain("0");
+  expect(r.out.trim().split(/\r?\n/)).toContain("0");
 });

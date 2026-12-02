@@ -25,7 +25,7 @@ function run(sql: string) {
   const out = r.stdout
     .toString()
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l && !["BEGIN", "ROLLBACK"].includes(l));
   return { ok: r.exitCode === 0, last: out.at(-1), err: r.stderr.toString() };
 }

@@ -16,7 +16,7 @@ function run(body: string) {
   return r.stdout
     .toString()
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => !["BEGIN", "ROLLBACK"].includes(l))
     .at(-1);
 }

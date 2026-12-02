@@ -10,10 +10,19 @@ from playwright.async_api import async_playwright, expect
 OUT=Path(tempfile.gettempdir())/'browser'/'home-layout-visual-font';OUT.mkdir(parents=True,exist_ok=True)
 # Waits on a loaded machine: each local backend call starts psql, so saves can take a minute.
 SLOW=int(__import__('os').environ.get('E2E_SLOW_MS','120000'))
+# Requests the signed-in page has open, with start times, to explain a slow save.
+INFLIGHT={}
+def track(page):
+ import time as _t
+ page.on('request',lambda r:INFLIGHT.__setitem__(id(r),(_t.monotonic(),r.method,r.url.split('?')[0][-90:])))
+ for ev in ('requestfinished','requestfailed'):page.on(ev,lambda r:INFLIGHT.pop(id(r),None))
 async def published(page,font):
  try:await page.get_by_text('Home layout published.',exact=True).last.wait_for()
  except Exception:
+  import time as _t
   shown=await page.evaluate('()=>[...document.querySelectorAll("[role=alert],[role=status],[data-sonner-toast]")].map(e=>e.innerText.trim()).filter(Boolean)')
+  now=_t.monotonic();open_=sorted(((round(now-t),m,u) for t,m,u in INFLIGHT.values()),reverse=True)[:15]
+  print('requests still open at publish failure (seconds, method, url):',open_,flush=True)
   raise AssertionError(('publish not confirmed',font,shown))
 async def main():
  seed_users();backend=FakeBackend();srv=backend.serve();errors=[]
@@ -49,7 +58,7 @@ async def main():
    try:
     font_requests=[]
     ctx.on('response',lambda r:font_requests.append(r.url) if r.url.startswith(APP+'/fonts/files/') and r.url.endswith('.woff2') and r.status==200 else None)
-    page=await ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+    page=await ctx.new_page();page.on('pageerror',lambda e:errors.append(str(e)));track(page)
     await page.goto(APP+'/auth',wait_until='domcontentloaded');await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS['admin']))
     await page.goto(APP+'/manage?section=home-page',wait_until='domcontentloaded');await page.get_by_role('button',name='Save draft',exact=True).wait_for(timeout=90000)
  

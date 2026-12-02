@@ -1,9 +1,9 @@
 // R24 retention (rehearsal). Runs only in the disposable local Postgres runner.
 import { describe, expect, test, beforeAll } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function q(sql: string) {
   if (!isolated) throw new Error("R24 tests require the disposable database runner");
   const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", sql], {

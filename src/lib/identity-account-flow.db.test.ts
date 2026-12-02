@@ -64,7 +64,7 @@ function client(db: string): SupabaseClient {
           .join(",");
         const result =
           sql(db, `SET ROLE service_role; SELECT to_jsonb(public.${name}(${params}));`)
-            .split("\n")
+            .split(/\r?\n/)
             .at(-1) ?? "";
         return { data: result ? JSON.parse(result) : null, error: null };
       } catch {
@@ -88,7 +88,7 @@ async function flow(
           db,
           `SET ROLE service_role; SELECT public.admin_identity_claim('${request}','${approver}','${kind}');`,
         )
-          .split("\n")
+          .split(/\r?\n/)
           .at(-1) ?? "",
       ) as IdentityClaim,
     apply: async (claim) => {

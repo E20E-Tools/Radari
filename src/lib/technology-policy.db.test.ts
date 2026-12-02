@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  !!process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   E = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
   O = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -243,7 +243,7 @@ describe.skipIf(!isolated)("technology tables least privilege (staged hardening)
   const last = (o: string) =>
     o
       .trim()
-      .split("\n")
+      .split(/\r?\n/)
       .filter((l) => !/^(BEGIN|ROLLBACK|INSERT|UPDATE|SET|RESET)\b/.test(l))
       .pop() ?? "";
   const T = [

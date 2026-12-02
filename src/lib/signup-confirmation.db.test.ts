@@ -12,7 +12,7 @@ function run(body: string) {
   return result.stdout
     .toString()
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => !["BEGIN", "ROLLBACK"].includes(line))
     .at(-1);
 }

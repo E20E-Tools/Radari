@@ -127,7 +127,7 @@ describe.skipIf(!isolated)("move request → cyber clearance → Adopt", () => {
     ]);
     expect(error).toBe("");
     expect(code).toBe(0);
-    const steps = out.split("\n").filter((l) => l.startsWith("STEP "));
+    const steps = out.split(/\r?\n/).filter((l) => l.startsWith("STEP "));
     expect(steps.length).toBe(12);
     expect(steps.filter((l) => !l.endsWith("= true"))).toEqual([]);
   });

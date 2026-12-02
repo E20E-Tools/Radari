@@ -29,6 +29,7 @@ import { RadarStoreProvider } from "../lib/radar-store-provider";
 import { SiteHeader } from "../components/SiteHeader";
 import { FooterAttribution } from "../components/FooterAttribution";
 import { AuthProvider } from "../lib/auth-provider";
+import { useAuth } from "../lib/auth";
 import { RadarSearchProvider } from "../lib/radar-search-provider";
 import { FollowWatcher } from "../components/Follows";
 import { Toaster } from "../components/ui/sonner";
@@ -102,6 +103,17 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 const AssistantChat = lazy(() =>
   import("@/components/AssistantChat").then((m) => ({ default: m.AssistantChat })),
 );
+
+/** AI is for signed-in accounts only, so guests never download the assistant's code (~40 KB). */
+function SignedInAssistant() {
+  const { user } = useAuth();
+  if (!user) return null;
+  return (
+    <Suspense fallback={null}>
+      <AssistantChat />
+    </Suspense>
+  );
+}
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
@@ -239,9 +251,7 @@ function RootComponent() {
                   {!embed && (
                     <FeatureGate feature="ai_assistant">
                       <div className="print:hidden">
-                        <Suspense fallback={null}>
-                          <AssistantChat />
-                        </Suspense>
+                        <SignedInAssistant />
                       </div>
                     </FeatureGate>
                   )}

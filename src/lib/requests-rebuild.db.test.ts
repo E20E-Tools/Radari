@@ -52,7 +52,7 @@ describe.skipIf(!hasDb)("requests rebuild", () => {
     const r = await run(
       `${seed};${as(OWNER)}select public.request_withdraw(${REQ},'No longer needed',${rev});reset role;select status||':'||(select count(*) from public.request_decisions where request_id=${REQ} and action='withdraw') from public.technology_requests where id=${REQ}`,
     );
-    expect(r.out.split("\n").pop()).toBe("withdrawn:1");
+    expect(r.out.split(/\r?\n/).pop()).toBe("withdrawn:1");
   });
   test("another user cannot withdraw it", async () => {
     const r = await run(`${seed};${as(OTHER)}select public.request_withdraw(${REQ},'x',1)`);
@@ -67,13 +67,13 @@ describe.skipIf(!hasDb)("requests rebuild", () => {
     const r = await run(
       `${seed};${as(OWNER)}select public.request_update(${REQ},jsonb_build_object('name','RB new 2','quadrant','tools','ring','trial','reason','r2','description','d','opportunities','o','requesterName','n','department','x'),${rev});reset role;select payload->>'ring' from public.technology_requests where id=${REQ}`,
     );
-    expect(r.out.split("\n").pop()).toBe("trial");
+    expect(r.out.split(/\r?\n/).pop()).toBe("trial");
   });
   test("remove request needs only reason and requester details", async () => {
     const r = await run(
       `${seed};${as(OWNER)}create temp table t2 as select public.submit_technology_request('remove','rb-tech','{"requesterName":"n","department":"x","reason":"retire"}'::jsonb) id;reset role;select kind from public.technology_requests where id=(select id from t2)`,
     );
-    expect(r.out.split("\n").pop()).toBe("remove");
+    expect(r.out.split(/\r?\n/).pop()).toBe("remove");
   });
   test("edit request rejects fields outside the allowed list", async () => {
     const r = await run(
@@ -85,7 +85,7 @@ describe.skipIf(!hasDb)("requests rebuild", () => {
     const r = await run(
       `${seed};${as(OWNER)}create temp table t as select public.submit_technology_request('edit','rb-tech','{"requesterName":"n","department":"x","reason":"r","changes":{"description":"new text"}}'::jsonb) id;grant select on t to authenticated;${as(ADMIN)}select public.request_act((select id from t),'approve','ok',(select revision from public.technology_requests where id=(select id from t)));select public.request_act((select id from t),'publish','go',(select revision from public.technology_requests where id=(select id from t)));reset role;select data->>'description'||':'||(data->>'ring') from public.radar_items where id='rb-tech'`,
     );
-    expect(r.out.split("\n").pop()).toBe("new text:trial");
+    expect(r.out.split(/\r?\n/).pop()).toBe("new text:trial");
   });
   test("non-admin cannot approve", async () => {
     const r = await run(`${seed};${as(OTHER)}select public.request_act(${REQ},'approve','ok',1)`);

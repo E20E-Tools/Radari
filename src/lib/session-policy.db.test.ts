@@ -24,7 +24,7 @@ const as = (claims: string) =>
 const last = (r: { out: string }) =>
   r.out
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l !== "ROLLBACK")
     .pop();
 

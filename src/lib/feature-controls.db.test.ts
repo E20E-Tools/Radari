@@ -40,7 +40,7 @@ async function run(body: string) {
     p.exited,
   ]);
   if (code !== 0) throw new Error(err);
-  return out.trim().split("\n").at(-1);
+  return out.trim().split(/\r?\n/).at(-1);
 }
 /**
  * Keys registered only by SQL the snapshot does not contain yet (staged files and newer

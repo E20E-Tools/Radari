@@ -107,7 +107,7 @@ jobs:
         run: |
           # Every Python import used by the browser scripts these suites run (u12, review follow-up,
           # home visual/font, R03, UI quality, E2E security, loading performance).
-          python3 -m pip install playwright xlsxwriter requests pillow numpy openpyxl
+          python3 -m pip install playwright xlsxwriter requests pillow numpy openpyxl "psycopg[binary]"
           python3 -m playwright install --with-deps chromium
       - name: Start local app for intercepted U12 checks
         if: startsWith(matrix.suite, 'permissions')

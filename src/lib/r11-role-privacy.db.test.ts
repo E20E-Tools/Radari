@@ -1,9 +1,9 @@
 // R11 role privacy (rehearsal). Runs only in the disposable local Postgres runner.
 import { describe, expect, test } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function run(body: string) {
   if (!isolated) throw new Error("R11 tests require the disposable database runner");
   const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `begin; ${body}; rollback;`], {
@@ -45,7 +45,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
       expect(r.ok).toBe(true);
       expect(
         r.out
-          .split("\n")
+          .split(/\r?\n/)
           .filter((l) => l !== "ROLLBACK")
           .pop(),
       ).toBe("f,f,f,f,f,f");
@@ -58,7 +58,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       r.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("f|f");
@@ -70,7 +70,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       a.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("t|t");
@@ -79,7 +79,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       e.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("t|t");
@@ -88,7 +88,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       m.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("f|t");
@@ -100,7 +100,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       r.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("t|t");
@@ -112,7 +112,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       r.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("t|t");
@@ -123,7 +123,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     expect(
       r.ok
         ? r.out
-            .split("\n")
+            .split(/\r?\n/)
             .filter((l) => l !== "ROLLBACK")
             .pop()
         : "denied",
@@ -141,7 +141,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     expect(names.ok).toBe(true);
     expect(
       names.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe("R11 Team");
@@ -155,7 +155,7 @@ describe.skipIf(!isolated)("R11 role privacy", () => {
     );
     expect(
       admin.out
-        .split("\n")
+        .split(/\r?\n/)
         .filter((l) => l !== "ROLLBACK")
         .pop(),
     ).toBe(E);

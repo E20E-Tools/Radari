@@ -22,7 +22,7 @@ const roleOf = (id: string) =>
 const lastValue = (out: string) =>
   out
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l !== "ROLLBACK")
     .pop();
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1";

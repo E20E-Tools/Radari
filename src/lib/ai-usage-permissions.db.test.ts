@@ -37,7 +37,7 @@ const service =
 const last = (out: string) =>
   out
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l !== "ROLLBACK")
     .at(-1);
 
@@ -103,7 +103,7 @@ describe.skipIf(!isolated)("AI usage permissions on disposable database", () => 
       `${setup()}; ${service}; select public.ai_begin('${U}','assistant','valid-local-request',10)->>'ok'; select public.ai_finish('${ID}','ok',20,100,10,20,0.01,null); reset role; select status||':'||cost_usd::text from public.ai_usage where id='${ID}'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("true");
+    expect(r.out.split(/\r?\n/)).toContain("true");
     expect(last(r.out)).toBe("ok:0.010000");
   });
   for (const role of ["admin", "editor", "viewer"]) {
@@ -160,7 +160,7 @@ describe.skipIf(!isolated)("AI usage permissions on disposable database", () => 
       `${setup("admin")}; ${as("admin")}; select public.ai_save_budget('{"user_daily":200}'); reset role; select user_daily from public.ai_budget_settings; select count(*) from public.admin_activity where action='ai_budget_change' and user_id='${U}'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("200");
+    expect(r.out.split(/\r?\n/)).toContain("200");
     expect(last(r.out)).toBe("1");
   });
   test("public policy returns live safe settings without private state", async () => {

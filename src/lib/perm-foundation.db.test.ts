@@ -1,12 +1,12 @@
 // Users & permissions P1+P2 (drizzle 0099_perm_foundation.sql) on a disposable Postgres; every case rolls back.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const pending = new URL("../../drizzle/migrations/0099_perm_foundation.sql", import.meta.url);
 const sql = existsSync(pending) ? readFileSync(pending, "utf8") : "";
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function run(body: string) {
   if (!isolated) throw new Error("requires the disposable database runner");
   const p = Bun.spawn(

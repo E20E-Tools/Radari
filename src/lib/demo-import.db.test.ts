@@ -1,7 +1,7 @@
 import { expect, test, describe } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  !!process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
 describe.skipIf(!isolated)("Demo import isolated browser acceptance", () => {
   test("Import-section demo import: preview, cancel, confirm, merge and restorable snapshot", async () => {
     const env = {

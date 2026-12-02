@@ -13,7 +13,7 @@ async function sql(body: string) {
     p.exited,
   ]);
   if (code) throw new Error(err);
-  return out.trim().split("\n").at(-1) ?? "";
+  return out.trim().split(/\r?\n/).at(-1) ?? "";
 }
 export async function installBatchE() {
   const pending = Bun.file("supabase/pending/batch_e_insights.sql");

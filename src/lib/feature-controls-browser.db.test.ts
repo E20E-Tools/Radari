@@ -1,7 +1,7 @@
 import { expect, test, describe } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  !!process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
 describe.skipIf(!isolated)("Feature controls isolated browser acceptance", () => {
   test("saves menus and switches with isolated read-back and protected access", async () => {
     const env = {

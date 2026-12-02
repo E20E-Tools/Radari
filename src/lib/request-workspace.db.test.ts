@@ -1,7 +1,7 @@
 import { test, expect } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 const isolated =
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB &&
-  process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-");
+  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB && isDisposableDatabase(process.env);
 test("full request browser acceptance on isolated data", async () => {
   if (!isolated) throw new Error("Disposable database required");
   const env = {
@@ -122,7 +122,7 @@ test("only admin decides and directly applies a non-Adopt request", async () => 
     `${as(member)}${save()};${as(admin)}select public.request_workspace_decide((select id from public.technology_requests where payload->>'name'='Request fixture' limit 1),1,'approve','Reviewed');reset role;select count(*) from public.radar_items where data->>'name'='Request fixture';`,
   );
   expect(r.ok, r.out).toBe(true);
-  expect(r.out.trim().split("\n").at(-1)).toBe("1");
+  expect(r.out.trim().split(/\r?\n/).at(-1)).toBe("1");
 });
 test("Adopt waits for second Cybersecurity approval and same authorized admin may approve", async () => {
   const r = await run(
@@ -130,7 +130,7 @@ test("Adopt waits for second Cybersecurity approval and same authorized admin ma
   );
   expect(r.ok, r.out).toBe(true);
   expect(r.out).toContain('"stage": "security"');
-  expect(r.out.trim().split("\n").at(-1)).toBe("Approved");
+  expect(r.out.trim().split(/\r?\n/).at(-1)).toBe("Approved");
 });
 test("ungranted cybersecurity cannot approve and stale request revision is refused", async () => {
   const r = await run(
@@ -144,7 +144,7 @@ test("other department cannot read request and legacy application cannot bypass 
     `${as(member)}${save()};${as(other)}select count(*) from public.technology_requests;`,
   );
   expect(r.ok, r.out).toBe(true);
-  expect(r.out.trim().split("\n").at(-1)).toBe("0");
+  expect(r.out.trim().split(/\r?\n/).at(-1)).toBe("0");
   const bypass = await run(
     `${as(member)}${save("adopt")};${as(admin)}select public.technology_request_apply((select id from public.technology_requests where payload->>'name'='Request fixture' limit 1));`,
   );
@@ -176,7 +176,7 @@ test("department Cybersecurity reviewer applies Adopt only after Admin without i
   );
   expect(r.ok, r.out).toBe(true);
   expect(r.out).toContain("Approved");
-  expect(r.out.trim().split("\n").at(-1)).toBe(other);
+  expect(r.out.trim().split(/\r?\n/).at(-1)).toBe(other);
 });
 test("private application bridge and forged capability rows are inaccessible", async () => {
   const a = await run(

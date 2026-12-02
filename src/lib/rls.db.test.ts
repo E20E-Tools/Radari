@@ -21,7 +21,7 @@ const hasDb = isolated && (await run("set local role anon; select 1")).ok;
 const ANON = "set local role anon";
 // A signed-in account with no role row (e.g. a stranger's token).
 const STRANGER = `set local role authenticated; select set_config('request.jwt.claims', '{"sub":"99999999-9999-4999-8999-999999999999","role":"authenticated"}', true)`;
-const last = (s: string) => s.split("\n").at(-2) ?? s;
+const last = (s: string) => s.split(/\r?\n/).at(-2) ?? s;
 
 describe.skipIf(!hasDb)("anonymous visitors", () => {
   test("can read the published radar", async () => {
@@ -317,7 +317,7 @@ webhook_assessment_enqueue()
 webhook_retry_dead(bigint)
 `
   .trim()
-  .split("\n");
+  .split(/\r?\n/);
 
 const LOCAL_USER = "ababab01-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const LOCAL_TARGET = "bcbcbc01-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -428,7 +428,7 @@ describe.skipIf(!hasDb)("R01 internal function boundaries on disposable database
         select not has_function_privilege('authenticated','public.r01_private_probe()','EXECUTE') and not has_function_privilege('anon','public.r01_private_probe()','EXECUTE');
         grant execute on function public.r01_private_probe() to authenticated; set local role authenticated; select public.r01_private_probe()`);
       expect(r.ok).toBe(true);
-      expect(r.out.split("\n")).toContain("t");
+      expect(r.out.split(/\r?\n/)).toContain("t");
       expect(last(r.out)).toBe("1");
     });
   }
@@ -467,7 +467,7 @@ describe.skipIf(!hasDb)("R01 internal function boundaries on disposable database
       set local role service_role;
       select public.r01_operator_probe()`);
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("t");
+    expect(r.out.split(/\r?\n/)).toContain("t");
     expect(last(r.out)).toBe("17");
     const after = await run("select to_regprocedure('public.r01_operator_probe()') is null");
     expect(after.ok).toBe(true);
@@ -512,7 +512,7 @@ describe.skipIf(!hasDb)("R01 internal function boundaries on disposable database
       `${seedUsers}; insert into auth.sessions(user_id) values('${LOCAL_TARGET}'),('${LOCAL_USER}'); ${service}; select public.revoke_user_sessions('${LOCAL_TARGET}'); reset role; select (select count(*) from auth.sessions where user_id='${LOCAL_TARGET}')=0 and (select count(*) from auth.sessions where user_id='${LOCAL_USER}')=1`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("1");
+    expect(r.out.split(/\r?\n/)).toContain("1");
     expect(last(r.out)).toBe("t");
   });
   test("ring move through the real editor RPC still triggers follower notification", async () => {

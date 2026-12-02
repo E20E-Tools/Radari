@@ -2,10 +2,10 @@
 // suppression, incidents/recovery, alerts, append-only history and dry-run retention.
 // Disposable Postgres only (scripts/db-test.ts).
 import { describe, expect, test } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function run(body: string) {
   if (!isolated) throw new Error("monitoring tests require the disposable database runner");
   const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `begin; ${body}; rollback;`], {
@@ -18,7 +18,7 @@ async function run(body: string) {
     p.exited,
   ]);
   const vals = out
-    .split("\n")
+    .split(/\r?\n/)
     .filter(
       (l) =>
         l &&

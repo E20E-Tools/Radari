@@ -12,7 +12,7 @@ async function sql(body: string) {
     proc.exited,
   ]);
   if (code) throw new Error(err);
-  return out.trim().split("\n").at(-1);
+  return out.trim().split(/\r?\n/).at(-1);
 }
 beforeAll(async () => {
   await sql(await Bun.file("drizzle/migrations/0091_home_builder_and_about.sql").text());

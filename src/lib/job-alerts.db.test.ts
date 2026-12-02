@@ -29,7 +29,7 @@ async function run(sql: string) {
     new Response(p.stderr).text(),
     p.exited,
   ]);
-  return { ok: code === 0, out: out.trim().split("\n"), err };
+  return { ok: code === 0, out: out.trim().split(/\r?\n/), err };
 }
 
 describe.skipIf(!isolated)("job alerts and previous trends report", () => {

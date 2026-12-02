@@ -1,9 +1,9 @@
 // R22 team usage + Hold report (rehearsal). Runs only in disposable local Postgres.
 import { describe, expect, test } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function run(body: string) {
   if (!isolated) throw new Error("R22 tests require the disposable database runner");
   const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `begin; ${body}; rollback;`], {
@@ -45,7 +45,7 @@ describe.skipIf(!isolated)("R22 team usage", () => {
       await run(`${setup}; ${as(A)}; select public.team_upsert(null,'Search','${V}') is not null;
       reset role; select count(*) from public.team_usage_events where action='team.create';`);
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("1");
+    expect(r.out.split(/\r?\n/)).toContain("1");
     const denied = await run(`${setup}; ${as(E)}; select public.team_upsert(null,'X Team',null);`);
     expect(denied.ok).toBe(false);
     expect(denied.out).toContain("admins only");
@@ -90,7 +90,7 @@ describe.skipIf(!isolated)("R22 team usage", () => {
       select count(*) from public.notifications where user_id='${O}' and kind='team_hold';
       ${as(E)}; select kind||':'||item_id from public.hold_compliance_report() order by 1;`);
     expect(r.ok).toBe(true);
-    const lines = r.out.split("\n");
+    const lines = r.out.split(/\r?\n/);
     expect(lines).toContain("1");
     expect(lines).toContain("hold_usage:r22-a");
     expect(lines).toContain("assess_no_review:r22-b");

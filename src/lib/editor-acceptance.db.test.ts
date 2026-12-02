@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 // Never inherit a hosted database connection: this suite only runs inside db-test.ts.
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 const editor = "12121212-1212-4212-8212-121212121212";
 const viewer = "13131313-1313-4313-8313-131313131313";
 const seed = `

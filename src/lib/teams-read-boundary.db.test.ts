@@ -4,10 +4,10 @@
 // tables, the R11 column grants, the R10 privilege sweep and migration 0048, in the
 // order those ran on the live database.
 import { describe, expect, test } from "bun:test";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 
 async function run(body: string) {
   if (!isolated) throw new Error("teams boundary tests require the disposable database runner");
@@ -45,7 +45,7 @@ const as = (id: string) =>
 const anon = `set local role anon; select set_config('request.jwt.claims', '{"role":"anon"}', true)`;
 const last = (r: { out: string }) =>
   r.out
-    .split("\n")
+    .split(/\r?\n/)
     .filter((l) => l !== "ROLLBACK")
     .pop();
 
@@ -90,7 +90,7 @@ describe.skipIf(!isolated)("teams read boundary", () => {
           and p.polname in ('teams_read','team_usage_read')
         order by c.relname;`);
     expect(r.ok).toBe(true);
-    const lines = r.out.split("\n").filter((l) => l && l !== "BEGIN" && l !== "ROLLBACK");
+    const lines = r.out.split(/\r?\n/).filter((l) => l && l !== "BEGIN" && l !== "ROLLBACK");
     expect(lines.length).toBe(2);
     for (const line of lines) {
       expect(line).toContain("auth.uid");

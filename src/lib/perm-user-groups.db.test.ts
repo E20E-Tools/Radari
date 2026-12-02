@@ -1,6 +1,7 @@
 // Users & permissions P3 (drizzle 0100) on a disposable Postgres; every case rolls back.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
+import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 const read = (p: string) => {
   const u = new URL(p, import.meta.url);
@@ -11,8 +12,7 @@ const sql =
   "\n" +
   read("../../drizzle/migrations/0100_perm_user_groups.sql");
 const isolated =
-  Boolean(process.env.RADAR_DISPOSABLE_DB?.startsWith("/tmp/radar-db-")) &&
-  process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
+  isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
 async function run(body: string) {
   const p = Bun.spawn(
     ["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `begin; ${sql}; ${body}; rollback;`],

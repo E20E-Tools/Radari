@@ -32,7 +32,7 @@ describe.skipIf(!hasDb)("service switch database permissions", () => {
       `${setup};${as(A)};${toggle};reset role;select count(*) from public.feature_flag_events where key='compare' and reason='Test reason' and actor='${A}' and old_enabled and not new_enabled; select count(*) from public.admin_activity where action='feature.toggle' and target='compare'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n").filter((x) => x === "1")).toHaveLength(2);
+    expect(r.out.split(/\r?\n/).filter((x) => x === "1")).toHaveLength(2);
   });
   for (const key of ["radar_home", "tech_detail", "governance_center", "appearance", "backups"])
     test(`core ${key} refused`, async () => {
@@ -70,7 +70,7 @@ describe.skipIf(!hasDb)("service switch database permissions", () => {
     );
     expect(r.ok).toBe(true);
     expect(r.out).toContain("feature_disabled");
-    expect(r.out.split("\n")).toContain("0");
+    expect(r.out.split(/\r?\n/)).toContain("0");
   });
   test("Requests off blocks direct request RPC", async () => {
     const r = await run(
@@ -82,7 +82,7 @@ describe.skipIf(!hasDb)("service switch database permissions", () => {
     const r = await run(
       `${setup};insert into public.feature_flags(key,enabled) values('follows',false);select public.feature_enabled('weekly_digest');${as(E)};insert into public.user_follows(user_id,item_ids) values('${E}','{}')`,
     );
-    expect(r.out.split("\n")).toContain("f");
+    expect(r.out.split(/\r?\n/)).toContain("f");
     expect(r.out).toContain("feature_disabled");
   });
   test("Re-enabling restores service access with retained data", async () => {
@@ -90,7 +90,7 @@ describe.skipIf(!hasDb)("service switch database permissions", () => {
       `${setup};insert into public.saved_views(owner_id,name,team,filters) values('${A}','Retained','','{}');${as(A)};${toggle};select public.feature_flag_set('[{"key":"compare","enabled":true,"audience":"everyone"}]','Restore access');reset role;select public.feature_allowed('compare','${A}');select count(*) from public.saved_views where name='Retained'`,
     );
     expect(r.ok).toBe(true);
-    expect(r.out.split("\n")).toContain("t");
-    expect(r.out.split("\n")).toContain("1");
+    expect(r.out.split(/\r?\n/)).toContain("t");
+    expect(r.out.split(/\r?\n/)).toContain("1");
   });
 });
