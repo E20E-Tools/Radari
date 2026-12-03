@@ -92,12 +92,19 @@ if ($LASTEXITCODE -ne 0) { Fail "starting the services failed: docker compose lo
 
 Write-Host "Waiting for Tech Radar to start..."
 $probe = "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-for ($i = 0; $i -lt 120; $i++) {
+$started = $false
+for ($i = 0; $i -lt 90; $i++) {
   docker compose exec -T app node -e $probe 2>$null
-  if ($LASTEXITCODE -eq 0) { break }
+  if ($LASTEXITCODE -eq 0) { $started = $true; break }
+  # A start-up error makes the container restart over and over: show why instead of waiting.
+  $restarts = [int](docker inspect -f '{{.RestartCount}}' (docker compose ps -q app) 2>$null)
+  if ($restarts -ge 3) { break }
   Start-Sleep -Seconds 2
 }
-if ($LASTEXITCODE -ne 0) { Fail "Tech Radar did not start. See: docker compose logs app" }
+if (-not $started) {
+  docker compose logs --tail 15 app
+  Fail "Tech Radar did not start (the lines above say why). Full log: docker compose logs app"
+}
 Write-Host ""
 docker compose exec -T app node selfhost/scripts/setup-code.mjs
 Write-Host ""
