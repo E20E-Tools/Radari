@@ -35,6 +35,12 @@ done
 
 command -v docker >/dev/null 2>&1 || die "Docker is not installed. On a Linux server run: sudo ./prepare-server.sh"
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is required (the 'docker compose' command)."
+if ! docker info >/dev/null 2>&1; then
+  if docker info 2>&1 | grep -qi "permission denied"; then
+    die "this user may not use Docker. sudo ./prepare-server.sh adds you to the docker group; then log out and back in (or run: newgrp docker)"
+  fi
+  die "Docker is not running (Linux: sudo systemctl start docker; Windows / Mac: start Docker Desktop)"
+fi
 
 public_ip() {
   for url in https://api.ipify.org https://ifconfig.me/ip; do

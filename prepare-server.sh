@@ -34,6 +34,12 @@ else
   say "Docker installed"
 fi
 
+# The user who ran sudo runs setup.sh and update.sh, which need Docker.
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && ! id -nG "$SUDO_USER" | grep -qw docker; then
+  usermod -aG docker "$SUDO_USER"
+  say "added $SUDO_USER to the docker group: log out and back in (or run: newgrp docker) before ./setup.sh"
+fi
+
 # cron runs the automatic updates (./update.sh --auto weekly); minimal images leave it out.
 if ! command -v crontab >/dev/null 2>&1; then
   if command -v apt-get >/dev/null 2>&1; then
