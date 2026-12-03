@@ -12,8 +12,17 @@ export function mailConfigured(): boolean {
 
 type Transport = { sendMail(m: Record<string, unknown>): Promise<{ messageId?: string }> };
 let transport: Promise<Transport> | undefined;
+let transportKey = "";
 
 function smtp(): Promise<Transport> {
+  // Settings saved in the panel change process.env; a changed setting needs a new transport.
+  const key = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_SECURE"]
+    .map((k) => process.env[k] ?? "")
+    .join("\u0001");
+  if (key !== transportKey) {
+    transport = undefined;
+    transportKey = key;
+  }
   if (!transport) {
     transport = import("nodemailer").then((m) => {
       const port = Number(process.env["SMTP_PORT"] ?? 587);
