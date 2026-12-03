@@ -13,6 +13,8 @@ kind="${1:-}"; source="${2:-}"
 [ -n "$source" ] || die "usage: mount-offsite.sh nfs HOST:/PATH | disk /dev/DEVICE"
 target="$(pwd)/offsite-folder"
 mkdir -p "$target"
+# In a site moved by instances.sh migrate, offsite-folder links to the mounted folder.
+target=$(cd "$target" && pwd -P)
 case "$kind" in
   nfs)
     command -v mount.nfs >/dev/null 2>&1 || die "install the NFS client first (nfs-common or nfs-utils)"
