@@ -1,6 +1,6 @@
 # Platforms
 
-| Platform                                        | Status in 0.1.0    | Address and HTTPS       | Backups                               |
+| Platform                                        | Status in 0.1.x    | Address and HTTPS       | Backups                               |
 | ----------------------------------------------- | ------------------ | ----------------------- | ------------------------------------- |
 | Linux server, Docker Compose                    | Preview (1)        | Admin panel (Caddy)     | Admin panel, `backup` service         |
 | Windows / Mac, Docker Desktop                   | Preview (1), trial | `localhost` or sslip.io | Admin panel, `backup` service         |
@@ -10,7 +10,7 @@
 | OpenShift                                       | Not packaged yet   | Route                   | CronJob (planned)                     |
 | AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet   | The provider            | The provider's database backups       |
 
-(1) Built and checked, but not yet run end to end under Docker for 0.1.0 (see
+(1) Built and checked, but not yet run end to end under Docker for 0.1.x (see
 [CHANGELOG.md](../../CHANGELOG.md)). The parts underneath (app, backups, Caddy, edge router) were
 run directly on the test machine.
 
