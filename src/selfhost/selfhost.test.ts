@@ -1,6 +1,6 @@
 // Tech Radar self-hosted: unit tests for the parts of the self-host layer that need no database.
 // The database paths are covered by selfhost/tests/smoke.mjs against a running installation.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 
 process.env["APP_SECRET"] ??= "unit-test-secret-0123456789abcdefghijklmnop";
@@ -146,15 +146,45 @@ describe("upstream changes adopted early", () => {
     expect(adoptedBy("0170_architecture_snapshots.sql", adopted)).toBe(
       "selfhost/2026-12-03-architecture-snapshots.sql",
     );
-    expect(adoptedBy("0168_other_change.sql", adopted)).toBeNull();
+    expect(adoptedBy("0169_other_change.sql", adopted)).toBeNull();
   });
-  test("the adopted migration can run again (also after upstream created the same objects)", () => {
-    const body = readFileSync(
+  test("adopted migrations can run again (also after upstream created the same objects)", () => {
+    for (const own of Object.values(adopted) as string[]) {
+      const body = readFileSync(
+        `selfhost/db/migrations/${own.replace(/^selfhost\//, "")}`,
+        "utf8",
+      ).replace(/--[^\n]*/g, "");
+      expect(body).not.toMatch(/CREATE (TABLE|UNIQUE INDEX|INDEX) (?!IF NOT EXISTS)/);
+      expect(body).not.toMatch(/CREATE (FUNCTION|TRIGGER)/);
+    }
+    const snapshots = readFileSync(
       "selfhost/db/migrations/2026-12-03-architecture-snapshots.sql",
       "utf8",
-    ).replace(/--[^\n]*/g, "");
-    expect(body).not.toMatch(/CREATE (TABLE|UNIQUE INDEX|INDEX) (?!IF NOT EXISTS)/);
-    expect(body).not.toMatch(/CREATE (FUNCTION|TRIGGER)/);
-    expect(body).toMatch(/DROP POLICY IF EXISTS "Admins read architecture snapshots"/);
+    );
+    expect(snapshots).toMatch(/DROP POLICY IF EXISTS "Admins read architecture snapshots"/);
+  });
+  test("the drift notice copy matches upstream's SQL (staged or released)", () => {
+    const released = readdirSync("drizzle/migrations").find((f) =>
+      f.endsWith("_architecture_drift_notice.sql"),
+    );
+    const upstream = readFileSync(
+      released
+        ? `drizzle/migrations/${released}`
+        : "supabase/pending/0168_architecture_drift_notice.sql",
+      "utf8",
+    );
+    const ours = readFileSync(
+      "selfhost/db/migrations/2026-12-03-architecture-drift-notice.sql",
+      "utf8",
+    );
+    const code = (sql: string) =>
+      sql
+        .replace(/--[^\n]*\n/g, "")
+        .replace("CREATE OR REPLACE FUNCTION", "CREATE FUNCTION")
+        .trim();
+    expect(code(ours)).toBe(code(upstream));
+    expect(migrate.adoptedBy("0168_architecture_drift_notice.sql", adopted)).toBe(
+      "selfhost/2026-12-03-architecture-drift-notice.sql",
+    );
   });
 });

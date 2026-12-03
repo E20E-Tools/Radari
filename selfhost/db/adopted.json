@@ -1,6 +1,7 @@
 {
   "comment": "Upstream database changes this edition applied before upstream did. When an upstream migration whose file name ends with a key arrives, a database that already ran the matching selfhost migration records it as applied instead of running it again (selfhost/scripts/migrate.mjs).",
   "adopted": {
-    "_architecture_snapshots.sql": "selfhost/2026-12-03-architecture-snapshots.sql"
+    "_architecture_snapshots.sql": "selfhost/2026-12-03-architecture-snapshots.sql",
+    "_architecture_drift_notice.sql": "selfhost/2026-12-03-architecture-drift-notice.sql"
   }
 }
