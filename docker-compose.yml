@@ -71,6 +71,8 @@ services:
       - "${HTTPS_PORT:-443}:443/udp"
     environment:
       TLS_ISSUER: ${TLS_ISSUER:-acme}
+      # Tests only: another ACME directory (a Pebble test server); the default is Let's Encrypt.
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
     entrypoint: ["/bin/sh", "/etc/caddy/caddy-start.sh"]
     volumes:
       - ./deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro

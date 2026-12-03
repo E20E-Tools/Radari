@@ -5,6 +5,8 @@
 	admin unix//control/admin.sock|0660
 	# With TLS_ISSUER=internal, do not try to add Caddy's own root certificate to a trust store.
 	skip_install_trust
+	# The ACME directory (Let's Encrypt). ACME_CA points it at a test authority such as Pebble.
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
 	on_demand_tls {
 		ask http://app:3000/_selfhost/tls/allowed
 	}
