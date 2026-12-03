@@ -39,9 +39,11 @@ if [ "$(stat -c %d "$target")" = "$(stat -c %d "$docker_root" 2>/dev/null)" ]; t
 fi
 # A running container keeps seeing the folder as it was before the mount: start a new one.
 docker compose up -d --force-recreate app >/dev/null 2>&1 || die "restarting the app failed: docker compose logs app"
-probe=".write-test-$$"
-docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/$probe','ok')" ||
+# The app must see the mounted file system itself (same device number), not the folder under it.
+# The host only compares numbers: root may not read an NFS share (root_squash).
+app_dev=$(docker compose exec -T app node -e "process.stdout.write(String(require('fs').statSync('/offsite').dev))" 2>/dev/null || true)
+[ "$app_dev" = "$(stat -c %d "$target")" ] ||
+  die "the app does not see the mounted folder (restart Docker and run this again)"
+docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/.write-test','ok');require('fs').unlinkSync('/offsite/.write-test')" ||
   die "the app cannot write to the folder (check the share's permissions for user id 1000)"
-[ -f "$target/$probe" ] || die "the app writes somewhere else than $target (restart Docker and run this again)"
-rm -f "$target/$probe"
 say "mounted $source at $target; choose \"Mounted folder\" in Server administration > Backups"
