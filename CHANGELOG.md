@@ -25,7 +25,7 @@ Upstream through 5094a76 (Architecture & diagrams), with the self-host parts it 
 **Changed**
 
 - Upstream's `architecture-diagrams.yml` workflow (it opens pull requests and needs a GitHub token)
-  is removed and the sync keeps it out. Rebuild in the tab stays off and says why; nothing depends
+  runs only in the upstream repository; here the diagrams arrive with each sync. Rebuild in the tab stays off and says why; nothing depends
   on it. The interactive code graph is a download, not a page on the site, so the
   Content-Security-Policy is unchanged.
 

@@ -40,8 +40,9 @@ upstream repository is private, the workflow needs a repository secret `SYNC_TOK
 token with read access to `E20E-Tools/tech-radar-v2` and write access to contents and pull requests
 of this repository. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
 
-An upstream edit to a workflow this repository removed (`staging-smoke.yml`,
-`architecture-diagrams.yml`) is resolved by keeping it removed.
+An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
+it removed. `architecture-diagrams.yml` stays (upstream tests read it), but its job runs only in the
+upstream repository: keep that condition when a sync touches the file.
 
 Run locally on Windows, two unit tests (`scripts/tooling-quality.test.ts`, `src/lib/limits.test.ts`)
 and Prettier fail on files Git checked out with CRLF line endings; they pass in a fresh clone with

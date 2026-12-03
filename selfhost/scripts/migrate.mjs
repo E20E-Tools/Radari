@@ -182,7 +182,7 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
     const done = new Set((await sql`select name from selfhost.migrations`).map((r) => r.name));
     const adoptedFile = join(root, "selfhost/db/adopted.json");
     const adopted = existsSync(adoptedFile)
-      ? JSON.parse(readFileSync(adoptedFile, "utf8")).adopted ?? {}
+      ? (JSON.parse(readFileSync(adoptedFile, "utf8")).adopted ?? {})
       : {};
     let applied = 0;
     for (const f of upstream) {
