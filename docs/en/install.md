@@ -51,7 +51,8 @@ No questions: `./setup.sh radar.example.com` (the database password is generated
 `localhost` runs on plain HTTP and is reachable only from that computer. For colleagues on the same
 network, use the computer's IP address instead: the site becomes `https://<ip-with-dashes>.sslip.io`
 with a certificate from Caddy's own authority (the wizard sets `TLS_ISSUER=internal` for private
-addresses), so browsers warn until that authority is trusted (see below). If port 80 or 443 is already in use, set
+addresses and for names under local-only domains such as `radar.internal`, `radar.lan` or
+`two.localhost`), so browsers warn until that authority is trusted (see below). If port 80 or 443 is already in use, set
 `HTTP_PORT` / `HTTPS_PORT` in `.env` and run the wizard again.
 
 ## Closed networks (no Internet access)

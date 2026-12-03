@@ -30,9 +30,12 @@ function Set-EnvValue([string]$key, [string]$value) {
   [System.IO.File]::WriteAllText("$PWD\.env", (($lines -join "`n") + "`n"))
 }
 
+$PrivatePattern = '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|[^/:]+\.(localhost|internal|lan|local|home\.arpa|test)(:\d+)?$)'
 function Set-PrivateIssuer([string]$a) {
-  # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
-  if ($a -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
+  # A private IP address, or a name under a local-only domain (two.localhost, radar.internal, ...),
+  # cannot get a public certificate: use Caddy's own certificate authority.
+  $a = ($a.ToLower() -replace '^[a-z]+://', '') -replace '/.*$', ''
+  if ($a -match $PrivatePattern) {
     Set-EnvValue "TLS_ISSUER" "internal"
     Write-Host "Private address: certificates come from Caddy's own authority (see docs/en/install.md)."
   }
@@ -66,8 +69,8 @@ if (-not (Test-Path .env)) {
   $text = $text -replace '(?m)^APP_SECRET=.*', "APP_SECRET=$(New-Secret 32)"
   $text = $text -replace '(?m)^DB_OWNER_PASSWORD=.*', "DB_OWNER_PASSWORD=$dbpass"
   $text = $text -replace '(?m)^DB_APP_PASSWORD=.*', "DB_APP_PASSWORD=$(New-Secret 24)"
-  if ($Site -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
-    # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+  if ((($Site.ToLower() -replace '^[a-z]+://', '') -replace '/.*$', '') -match $PrivatePattern) {
+    # A private address or local-only name cannot get a public certificate: use Caddy's own authority.
     $text += "TLS_ISSUER=internal`n"
     Write-Host "Private address: certificates come from Caddy's own authority (see docs/en/install.md)."
   }
