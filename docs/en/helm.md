@@ -6,10 +6,16 @@ cluster's tools.
 
 ## Install
 
+The chart is published to GitHub Container Registry (private, like the image: log in with a
+token that has `read:packages`). Give the cluster the same access with a pull secret:
+
 ```sh
-git clone https://github.com/E20E-Tools/tech-radar-selfhost.git && cd tech-radar-selfhost
-git checkout 0.1.7
-helm upgrade --install tech-radar ./deploy/helm/tech-radar -n tech-radar --create-namespace \
+helm registry login ghcr.io -u YOUR-GITHUB-USER          # paste the token when asked
+kubectl create namespace tech-radar
+kubectl -n tech-radar create secret docker-registry ghcr-pull --docker-server=ghcr.io \
+  --docker-username=YOUR-GITHUB-USER --docker-password=THE-TOKEN
+helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar --version 0.1.7 \
+  -n tech-radar --set 'imagePullSecrets[0].name=ghcr-pull' \
   --set siteUrl=https://radar.example.com \
   --set ingress.enabled=true --set ingress.host=radar.example.com \
   --set ingress.tls=true --set ingress.annotations."cert-manager\.io/cluster-issuer"=letsencrypt
@@ -25,10 +31,9 @@ kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code
 The first start creates the database (one to three minutes). With no ingress, try it with
 `kubectl -n tech-radar port-forward svc/tech-radar 8080:80` and `siteUrl=http://localhost:8080`.
 
-**The image.** The chart uses `ghcr.io/e20e-tools/tech-radar-selfhost:<version>`. Until images are
-published, build it (`docker build -t ghcr.io/e20e-tools/tech-radar-selfhost:0.1.7 .`) and push it
-to a registry your cluster can pull from (then set `image.repository`, and `imagePullSecrets` for a
-private registry), or load it into the nodes.
+From a checkout of the release tag, `./deploy/helm/tech-radar` works the same as the published
+chart. The chart uses `ghcr.io/e20e-tools/tech-radar-selfhost:<version>` (amd64 and arm64); to use
+your own registry, push the image there and set `image.repository`.
 
 ## What it creates
 
@@ -61,8 +66,9 @@ All keys are in [values.yaml](../../deploy/helm/tech-radar/values.yaml). The mai
 
 ## Updates
 
-Check out the new release tag and run the same `helm upgrade --install` command (with your
-values); the site brings the database up to date when it starts. Take a backup first.
+Run the same `helm upgrade --install` command with the new `--version` (or from a checkout of the
+new release tag) and your values; the site brings the database up to date when it starts. Take a
+backup first.
 
 ## Backups
 
@@ -79,4 +85,5 @@ In 0.1.7 on K3s 1.34 (in a container, with the image loaded into the cluster): i
 27 seconds), the smoke test through a port forward, the site through the Traefik ingress, the app
 and database pods deleted, `helm upgrade` (the Secret unchanged, the administrator still signs in),
 scheduled jobs running. Not yet run: Rancher's Apps page, a cloud cluster, `postgres.enabled=false`
-with an external database, `secrets.create=false`.
+with an external database, `secrets.create=false`. After publishing: the chart installed from
+`oci://ghcr.io/e20e-tools/charts/tech-radar` on a new K3s cluster, the smoke test passed.

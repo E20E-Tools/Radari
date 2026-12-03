@@ -31,6 +31,17 @@ While this repository is private, `git clone` needs a GitHub account with access
 access token with read access, or an SSH key); automatic updates (`update.sh --auto`) use the same
 credentials, so store them for the user that runs the updates.
 
+The image is published privately too. Log in once, as the user that runs `setup.sh` and the
+updates, with a personal access token (classic) that has the `read:packages` scope, so the wizard
+downloads the image (about 30 seconds) instead of building it (several minutes):
+
+```sh
+docker login ghcr.io -u YOUR-GITHUB-USER     # paste the token when asked
+```
+
+An installation that already builds locally keeps doing so: remove the `RADAR_BUILD=1` line from
+`.env` after logging in, and the next update downloads the image.
+
 The wizard asks two questions:
 
 1. **Site address**: a domain name whose DNS record points at the server (`radar.example.com`), or

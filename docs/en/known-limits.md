@@ -1,8 +1,10 @@
 # Known limits (0.1.x)
 
-- **No published image yet.** The setup wizard builds the image from the folder (`RADAR_BUILD=1`),
-  and `update.sh` builds each release from its Git tag. Publishing images (`publish.yml`) needs
-  GitHub Actions.
+- **Private image and chart.** From 0.1.7 the image (amd64 and arm64) and the Helm chart are
+  published to GitHub Container Registry, private like this repository: downloading them needs a
+  GitHub login with read access to packages (see [install.md](install.md)). Without it, the setup
+  wizard builds the image from the folder (`RADAR_BUILD=1`) and `update.sh` builds each release from
+  its Git tag. While GitHub Actions is unavailable, releases are published by hand.
 - **Not packaged yet**: OpenShift, cloud templates (AWS, Azure, Google Cloud), offline (air-gap)
   bundle. The Helm chart ([helm.md](helm.md)) is installed from this repository's folder (no chart
   repository yet) and leaves backups to the cluster. The image runs on those platforms with the settings in
