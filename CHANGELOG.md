@@ -23,8 +23,14 @@ the app and database pods deleted, then `helm upgrade` with a changed setting: t
 the administrator still signs in, the smoke test passes; the scheduled jobs run (health checks,
 webhooks, mail).
 
-Not yet run: Rancher's Apps page, a cloud cluster, an external database, `secrets.create=false`; a
-chart repository (the chart installs from this repository's folder).
+**Published** (by hand, GitHub Actions being unavailable; private, like the repository):
+`ghcr.io/e20e-tools/tech-radar-selfhost:0.1.7` and `:latest` (amd64 and arm64, built from the tag
+as `publish.yml` does) and the chart `oci://ghcr.io/e20e-tools/charts/tech-radar` 0.1.7. Checked by
+downloading: `setup.sh` on a new folder downloaded the image instead of building it (ready in 24
+seconds, version 0.1.7, the smoke test passed); the chart installed from the registry on a new K3s
+cluster and the smoke test passed. The docs explain the `read:packages` login.
+
+Not yet run: Rancher's Apps page, a cloud cluster, an external database, `secrets.create=false`.
 
 ## 0.1.6 — 2026-12-03 (pre-release)
 

@@ -13,7 +13,7 @@ Each update:
 
 1. makes a `pre-update` backup (and stops if it fails, changing nothing);
 2. switches to the new version: downloads its image, or, when the image is built locally
-   (`RADAR_BUILD=1`, the default until images are published), checks out the release tag and builds it;
+   (`RADAR_BUILD=1`, used when the image cannot be downloaded), checks out the release tag and builds it;
 3. starts it (the database is brought up to date automatically) and waits until it answers;
 4. if it does not start, goes back to the previous version and restores the `pre-update` backup.
 
