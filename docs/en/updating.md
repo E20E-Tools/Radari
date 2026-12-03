@@ -6,6 +6,9 @@
 ./update.sh --yes      # without the question
 ```
 
+On Windows, run these from Git Bash (installed with Git for Windows) in the installation's folder:
+`sh ./update.sh`. The same applies to `selfhost/scripts/instances.sh`.
+
 Each update:
 
 1. makes a `pre-update` backup (and stops if it fails, changing nothing);

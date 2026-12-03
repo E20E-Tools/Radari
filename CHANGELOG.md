@@ -1,5 +1,45 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.2 — 2026-12-03 (pre-release)
+
+First release run end to end under Docker (Docker Desktop 29, Linux containers, Compose 5.8).
+
+**Fixed**
+
+- A new Docker Compose installation stopped at upstream migration 0161, which names the role
+  `postgres`. The Compose database's owner is `radar_owner`, so that role did not exist. The
+  bootstrap now creates it.
+- `setup.ps1` stopped at the first Docker command: under Windows PowerShell 5.1 any progress line
+  Docker writes to stderr was treated as a fatal error.
+- `instances.sh` on Windows: Compose splits `COMPOSE_FILE` at `;` there, so each site now sets
+  `COMPOSE_PATH_SEPARATOR=:`. A failed move now also removes the new clone, so it can be retried.
+- `update.sh` and `instances.sh` under Git Bash: the container path `/opt/backup.sh` was rewritten
+  into a Windows path, so the pre-update backup failed (and nothing was changed).
+- `update.sh` runs from a copy of itself, because it checks out the new release while it runs.
+- The setup wizards and `update.sh` stop waiting as soon as the app has restarted three times, and
+  the wizards print the app's last log lines. Before, they waited ten minutes.
+- When an administrator already exists, the setup code script says so instead of printing a code.
+- Docs: running `update.sh` and `instances.sh` from Git Bash on Windows; platform status.
+
+**How it was tested** (Docker Desktop on Windows 11):
+
+- `setup.sh localhost` on a fresh clone: image build, five services healthy, the smoke test
+  (including the first administrator through `/setup`), the radar in a browser.
+- Backups through the `backup` service from the admin API: backup, restore test, copy to the
+  mounted off-server folder, the RESTORE confirmation, restore (the app restarts by itself),
+  sign-in afterwards. The `cron` service ran its 16 jobs.
+- `update.sh`: to a working release (52 s), then to a release that cannot start. It went back to
+  the previous release and restored the `pre-update` backup (82 s), and the smoke test passed
+  afterwards.
+- `instances.sh`: the single installation moved into site `one` with its data, site `two` created,
+  the edge router sends `localhost` to one and `two.localhost` (HTTPS) to two, an unknown name is
+  refused, an administrator of one site cannot sign in on the other, `instances.sh backup two`,
+  and the smoke test passed on both sites.
+- `setup.ps1 localhost` on a clone with Windows line endings, the smoke test, then
+  `setup.ps1 -Address 192.168.1.50`: `https://192-168-1-50.sslip.io` with Caddy's internal
+  certificate, and HTTP redirects to HTTPS.
+- Still not run: a Linux host (`prepare-server.sh`), a public (Let's Encrypt) certificate, SMB copies.
+
 ## 0.1.1 — 2026-12-03 (pre-release)
 
 Mail, off-server copies and certificate renewal, tested by running them (still without Docker).

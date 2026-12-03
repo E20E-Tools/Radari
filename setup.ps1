@@ -6,7 +6,9 @@ param(
   [Parameter(Position = 0)][string]$Site = "",
   [string]$Address = ""
 )
-$ErrorActionPreference = "Stop"
+# Not "Stop": Windows PowerShell 5.1 turns any stderr line of a native program (Docker writes its
+# progress there) into a terminating error. Each docker call checks $LASTEXITCODE instead.
+$ErrorActionPreference = "Continue"
 Set-Location $PSScriptRoot
 
 function Fail($msg) { Write-Host "Error: $msg" -ForegroundColor Red; exit 1 }
