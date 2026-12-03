@@ -36,7 +36,7 @@ label{display:grid;gap:.2rem;font-weight:600;font-size:.9rem}.grid{display:grid;
 <h3>Recent tasks</h3><table><tbody id="tasks"></tbody></table></section>
 <section><h2>Off-server copies</h2><p id="offNow" class="mut"></p>
 <div class="grid"><label>Destination<select id="offType"><option value="none">None</option><option value="s3">S3 / compatible</option><option value="sftp">SFTP</option><option value="webdav">WebDAV</option><option value="smb">SMB (Windows share)</option><option value="folder">Mounted folder (NFS / second disk)</option></select></label>
-<label>Folder / prefix<input id="offPath" value="tech-radar-backups"></label>
+<label>Folder / prefix (SMB: share/folder)<input id="offPath" value="tech-radar-backups"></label>
 <label>S3 endpoint (empty = AWS)<input id="offEndpoint"></label><label>S3 region<input id="offRegion"></label><label>S3 bucket<input id="offBucket"></label>
 <label>S3 access key<input id="offAccess" autocomplete="off"></label><label>S3 secret key<input id="offSecret" type="password" autocomplete="new-password" placeholder="unchanged"></label>
 <label>Host<input id="offHost"></label><label>Port<input id="offPort"></label><label>User<input id="offUser" autocomplete="off"></label>

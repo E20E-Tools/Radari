@@ -35,6 +35,8 @@ yourself. A backup restores into any installation, but the sign-in sessions and 
 - **Off-server copies**: S3 (and compatible), SFTP, SMB, WebDAV, or a mounted folder. New backups
   are copied within ten minutes of being made; changing the destination copies every backup again.
   A failed copy shows its error in the list and e-mails the administrators.
+- **SMB**: Folder starts with the share name, then the folder inside it: `backups/tech-radar`
+  for the share `backups`. Port 445; the user needs write access to the share.
 - **SFTP host key**: paste the output of `ssh-keyscan -p PORT HOST` (every line) into
   "Known hosts". The copy is then refused if the server's key changes. Without it the key is not
   checked.
