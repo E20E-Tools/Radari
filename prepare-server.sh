@@ -26,8 +26,9 @@ else
       dnf -y install dnf-plugins-core
       repo=centos; [ "$ID" = fedora ] && repo=fedora
       url="https://download.docker.com/linux/$repo/docker-ce.repo"
-      # dnf5 (Fedora 41 and later) changed the config-manager syntax.
-      if dnf config-manager addrepo --help >/dev/null 2>&1; then
+      # dnf5 (Fedora 41 and later) changed the config-manager syntax. (dnf 4 also accepts
+      # "config-manager addrepo --help", so test for dnf5 itself.)
+      if command -v dnf5 >/dev/null 2>&1; then
         dnf config-manager addrepo --overwrite --from-repofile="$url"
       else
         dnf config-manager --add-repo "$url"
