@@ -33,8 +33,10 @@ if mountpoint -q "$target"; then
 else
   mount "$target" || die "mounting failed; check the share and /etc/fstab"
 fi
-# The app runs as user 1000, group 0.
-chown 1000:0 "$target" && chmod 2770 "$target"
+# The app runs as user 1000, group 0. On NFS, root usually may not change the owner (root_squash):
+# then the file server must let user id 1000 write.
+chown 1000:0 "$target" 2>/dev/null && chmod 2770 "$target" 2>/dev/null ||
+  say "the owner of the share cannot be set from here (normal on NFS); checking that the app can write"
 docker_root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
 if [ "$(stat -c %d "$target")" = "$(stat -c %d "$docker_root" 2>/dev/null)" ]; then
   say "warning: this folder is on the same disk as the backups; it does not protect against losing that disk"
@@ -46,6 +48,6 @@ docker compose up -d --force-recreate app >/dev/null 2>&1 || die "restarting the
 app_dev=$(docker compose exec -T app node -e "process.stdout.write(String(require('fs').statSync('/offsite').dev))" 2>/dev/null || true)
 [ "$app_dev" = "$(stat -c %d "$target")" ] ||
   die "the app does not see the mounted folder (restart Docker and run this again)"
-docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/.write-test','ok');require('fs').unlinkSync('/offsite/.write-test')" ||
-  die "the app cannot write to the folder (check the share's permissions for user id 1000)"
+docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/.write-test','ok');require('fs').unlinkSync('/offsite/.write-test')" >/dev/null 2>&1 ||
+  die "the app (user id 1000) cannot write to $source. Let user id 1000 write there (on an NFS server, for example: chown 1000 on the exported folder), then run this again."
 say "mounted $source at $target; choose \"Mounted folder\" in Server administration > Backups"
