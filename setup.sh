@@ -118,6 +118,8 @@ else
 fi
 
 version=$(sed -n 's/^RADAR_VERSION=//p' .env | tail -n 1)
+# The commit a local build comes from: shown as the deployment in Settings > System health.
+GIT_COMMIT_SHA=$(git rev-parse HEAD 2>/dev/null || true); export GIT_COMMIT_SHA
 # RADAR_BUILD=1 (in the environment or .env): build the image from this folder instead of downloading it.
 if [ "${RADAR_BUILD:-}" = 1 ] || grep -q '^RADAR_BUILD=1' .env; then
   setenv RADAR_BUILD 1

@@ -180,7 +180,7 @@ END $$;
 CREATE SCHEMA IF NOT EXISTS selfhost;
 CREATE TABLE IF NOT EXISTS selfhost.migrations (
   name text PRIMARY KEY,
-  source text NOT NULL,           -- 'baseline' | 'upstream' | 'selfhost'
+  source text NOT NULL,           -- 'baseline' | 'upstream' | 'selfhost' | 'adopted'
   applied_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS selfhost.settings (

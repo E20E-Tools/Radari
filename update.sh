@@ -113,7 +113,7 @@ case "$backup" in radar-*.tar) say "backup: $backup" ;; *) die "the backup faile
 set_version "$target"
 if [ "$building" = 1 ]; then
   git -c advice.detachedHead=false checkout --quiet "refs/tags/$target" || { set_version "$current"; die "cannot check out $target"; }
-  if ! docker compose build app; then
+  if ! GIT_COMMIT_SHA=$(git rev-parse HEAD) docker compose build app; then
     git checkout --quiet "$current_ref"; set_version "$current"
     die "building $target failed; nothing was changed"
   fi
@@ -131,7 +131,7 @@ fi
 say "version $target did not start; going back to $current and restoring $backup"
 docker compose logs --tail 40 app >&2 || true
 set_version "$current"
-[ "$building" = 1 ] && git checkout --quiet "$current_ref" && docker compose build app
+[ "$building" = 1 ] && git checkout --quiet "$current_ref" && GIT_COMMIT_SHA=$(git rev-parse HEAD) docker compose build app
 docker compose stop app cron
 docker compose exec -T backup sh /opt/backup.sh once restore "$backup" || say "the restore failed: restore $backup in Server administration"
 docker compose up -d

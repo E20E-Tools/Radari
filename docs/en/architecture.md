@@ -36,3 +36,27 @@ cron service ──> app /api/public/jobs/<job>          backup service ──> 
   only by Caddy and the app.
 - **Keys**: everything is derived from `APP_SECRET` (HKDF): the session signing key, the
   encryption key for stored passwords, the cron secret and the one-time setup code.
+
+## Diagrams
+
+![Services, TLS and volumes](../../selfhost/diagrams/selfhost-services.svg)
+
+![Scheduler, backups and updates](../../selfhost/diagrams/selfhost-operations.svg)
+
+The sources are `selfhost/diagrams/*.mmd`. `python selfhost/scripts/diagrams.py` draws them with
+upstream's renderer (`scripts/diagrams/generate.py`): Mermaid from `node_modules` in a local
+headless Chromium with every network request blocked, so no diagram source leaves the machine.
+
+The app's own diagrams (system, request flow, database schema, complexity) are in Settings > System
+health > Architecture & diagrams, as upstream draws them; they arrive with each upstream sync.
+
+- **Snapshots**: the `architecture-snapshot` job (monthly, `13 3 1 * *`, from the `cron` service)
+  records the live table and foreign-key counts, keeping the newest 24. The table and its
+  service-role-only catalog function come from `selfhost/db/migrations/`.
+- **Deployment**: shown as `selfhost-<release>-<commit>` (the commit the image was built from:
+  `setup.sh`, `update.sh` and publishing pass it to the build) and `self-hosted (<platform>)`. Set
+  `RADAR_DEPLOYMENT_ID`, `RADAR_ENV` or `RADAR_REGION` in `.env` to show your own values.
+- **Rebuild** stays off: it needs a GitHub token and repository (`GITHUB_DIAGRAMS_TOKEN`), and the
+  tab says so. Nothing in a self-hosted installation depends on it.
+- **Code graph**: the interactive graph is a download (an HTML file saved by the browser), never a
+  page served from the site, so the site's Content-Security-Policy stays as it is.

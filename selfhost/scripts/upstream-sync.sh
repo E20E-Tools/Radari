@@ -3,7 +3,7 @@
 #   selfhost/scripts/upstream-sync.sh [upstream-ref]     default: upstream/main
 # Creates the branch upstream-sync/<date> from main, merges the upstream ref, then:
 #   - points selfhost/db/baseline.json at the migration the upstream schema snapshot contains
-#   - removes upstream workflows that target the hosted service (staging smoke test)
+#   - removes upstream workflows that target the hosted service (staging smoke test, diagram pull requests)
 #   - runs the checks (typecheck, unit tests, build, migration check)
 # The app's code is never edited here: self-host code lives in src/selfhost/, selfhost/, deploy/
 # and the files listed in docs/en/upstream-sync.md. Open a pull request with the result.
@@ -30,9 +30,12 @@ git checkout --quiet -B "$branch" "$base"
 say "merging $ref ($(git rev-parse --short "$before")) into $branch"
 # Files this repository replaces keep its version (the upstream originals stay in upstream).
 OURS="README.md .gitattributes"
+# Upstream workflows that reach the hosted service or open pull requests upstream have no place here
+# (the diagrams come with each sync; selfhost/scripts/diagrams.py draws the self-host ones).
+REMOVED=".github/workflows/staging-smoke.yml .github/workflows/architecture-diagrams.yml"
 if ! git merge --no-ff --no-edit -m "Upstream sync: merge $ref ($(git rev-parse --short "$before"))" "$ref"; then
   # Upstream workflows this repository removed stay removed even when upstream edits them.
-  for f in .github/workflows/staging-smoke.yml; do
+  for f in $REMOVED; do
     if git diff --name-only --diff-filter=U | grep -qx "$f"; then git rm --quiet -- "$f"; fi
   done
   for f in $OURS; do
@@ -58,8 +61,7 @@ const b = JSON.parse(fs.readFileSync(p, "utf8"));
 if (b.through !== process.argv[1]) { b.through = process.argv[1]; fs.writeFileSync(p, JSON.stringify(b, null, 2) + "\n"); console.log("[sync] baseline now through migration " + b.through); }
 ' "$through"
 
-# Upstream workflows that reach the hosted service have no place here.
-for f in .github/workflows/staging-smoke.yml; do
+for f in $REMOVED; do
   [ -f "$f" ] && git rm --quiet "$f" && say "removed $f"
 done
 git add selfhost/db/baseline.json

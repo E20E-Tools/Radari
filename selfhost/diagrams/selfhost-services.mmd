@@ -1,0 +1,33 @@
+%% Self-hosted edition: Docker Compose services, TLS and volumes (docker-compose.yml).
+%% Hand-written; drawn by selfhost/scripts/diagrams.py with upstream's Mermaid renderer.
+flowchart LR
+  user(["Browser"])
+  acme["Let's Encrypt, or Caddy's own CA
+(TLS_ISSUER=internal)"]
+
+  subgraph host["Server: Docker Compose (only 80 and 443 published)"]
+    caddy["caddy: TLS, HTTP/3
+volumes: caddy-data, control"]
+    app["app: Node.js :3000
+Tech Radar + /_selfhost/v1
+volumes: storage, control"]
+    cron["cron: cron.mjs
+schedules in jobs.mjs"]
+    db[("db: PostgreSQL 17")]
+    backup["backup: backup.sh
+volume: storage"]
+    backups[("backups volume
+radar-(date).tar")]
+  end
+  offsite[("off-server folder
+NFS, SMB or second disk")]
+
+  user -->|HTTPS| caddy
+  caddy -->|certificates| acme
+  caddy -->|reverse proxy| app
+  cron -->|"jobs, cron secret"| app
+  app -->|"SQL, row-level security"| db
+  backup -->|pg_dump| db
+  backup --> backups
+  app -->|"list, restore, copy"| backups
+  app -->|off-server copies| offsite

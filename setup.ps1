@@ -90,6 +90,8 @@ if (-not $build) {
     $build = $true
   }
 }
+# The commit a local build comes from: shown as the deployment in Settings > System health.
+$env:GIT_COMMIT_SHA = (git rev-parse HEAD 2>$null)
 if ($build) { docker compose build app; if ($LASTEXITCODE -ne 0) { Fail "building the image failed" } }
 New-Item -ItemType Directory -Force offsite-folder | Out-Null
 docker compose up -d

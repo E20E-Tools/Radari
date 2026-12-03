@@ -1,0 +1,41 @@
+%% Self-hosted edition: the scheduler, backups and updates.
+%% Hand-written; drawn by selfhost/scripts/diagrams.py with upstream's Mermaid renderer.
+flowchart TB
+  subgraph sched["Scheduler: cron service"]
+    tick["every minute: match the
+schedules in jobs.mjs"]
+    jobs["health checks, notifications, reminders,
+reports, radar-backup,
+architecture-snapshot (13 3 1 * *)"]
+  end
+  subgraph appbox["app"]
+    route["/api/public/jobs/(job)
+checks the cron secret"]
+    snap[("architecture_snapshots
+newest 24 kept")]
+  end
+  subgraph bk["backup service"]
+    daily["daily at BACKUP_HOUR:
+database + files into radar-(date).tar"]
+    keep["keeps BACKUP_KEEP_DAYS"]
+    restore["restore: admin panel
+or update.sh rollback"]
+  end
+  subgraph upd["update.sh"]
+    pre["backup first"]
+    pull["download or build the new tag"]
+    migrate["migrate.mjs on start"]
+    check{"site healthy?"}
+    rollback["previous version
++ restore the backup"]
+  end
+  offsite[("off-server folder")]
+  done(["the new version runs"])
+
+  tick --> jobs --> route
+  route --> snap
+  daily --> keep
+  daily -->|copy| offsite
+  pre --> pull --> migrate --> check
+  check -->|no| rollback --> restore
+  check -->|yes| done

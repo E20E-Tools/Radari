@@ -15,6 +15,12 @@ import postgres from "postgres";
 const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const log = (m) => console.log(`[migrate] ${m}`);
 
+/** The selfhost migration that already made upstream migration `f`, from selfhost/db/adopted.json. */
+export function adoptedBy(f, adopted) {
+  for (const [suffix, own] of Object.entries(adopted)) if (f.endsWith(suffix)) return own;
+  return null;
+}
+
 /** Top-level statements of a migration starting where `re` matches (function bodies and comments ignored). */
 function topLevelStatements(text, re) {
   const body = text.replace(/--[^\n]*/g, "").replace(/\$([A-Za-z_]*)\$[\s\S]*?\$\1\$/g, "''");
@@ -174,9 +180,20 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
     }
 
     const done = new Set((await sql`select name from selfhost.migrations`).map((r) => r.name));
+    const adoptedFile = join(root, "selfhost/db/adopted.json");
+    const adopted = existsSync(adoptedFile)
+      ? JSON.parse(readFileSync(adoptedFile, "utf8")).adopted ?? {}
+      : {};
     let applied = 0;
     for (const f of upstream) {
       if (done.has(f)) continue;
+      const own = adoptedBy(f, adopted);
+      if (own && done.has(own)) {
+        // This edition already made the same change (selfhost/db/adopted.json): record, do not run.
+        await sql`insert into selfhost.migrations(name, source) values (${f}, 'adopted')`;
+        if (!quiet) log(`recorded ${f} (already applied as ${own})`);
+        continue;
+      }
       const body = readFileSync(join(dir, f), "utf8");
       try {
         await sql.begin(async (tx) => {

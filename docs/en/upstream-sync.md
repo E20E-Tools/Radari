@@ -40,8 +40,12 @@ upstream repository is private, the workflow needs a repository secret `SYNC_TOK
 token with read access to `E20E-Tools/tech-radar-v2` and write access to contents and pull requests
 of this repository. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
 
-An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
-it removed.
+An upstream edit to a workflow this repository removed (`staging-smoke.yml`,
+`architecture-diagrams.yml`) is resolved by keeping it removed.
+
+Run locally on Windows, two unit tests (`scripts/tooling-quality.test.ts`, `src/lib/limits.test.ts`)
+and Prettier fail on files Git checked out with CRLF line endings; they pass in a fresh clone with
+`core.autocrlf=false`, which is what the checks before a release use.
 
 ## Database changes from upstream
 
@@ -49,3 +53,10 @@ Upstream migrations are applied as they are, in order, on start. A migration tha
 only Supabase has (a schema, role or extension the self-host bootstrap does not create) fails the
 start with its name: add what it needs to `selfhost/db/00-bootstrap.sql` (or a file in
 `selfhost/db/migrations/`) in the sync pull request.
+
+A change upstream has staged but not yet released as a migration (in `supabase/pending/`) can be
+adopted early: copy it to `selfhost/db/migrations/<date>-<name>.sql`, written so it can run twice
+(`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP POLICY IF EXISTS`), and map the upstream file name to
+it in `selfhost/db/adopted.json`. When upstream later adds the migration (with any number), an
+installation that already has the self-host copy records it as `adopted` instead of running it. The
+architecture snapshots table (upstream 0167) came in this way in 0.1.8.

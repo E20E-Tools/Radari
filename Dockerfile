@@ -43,6 +43,8 @@ WORKDIR /app
 # Empty: the version comes from selfhost/VERSION (publish passes the tag, which must match it).
 ARG VERSION=
 ARG UPSTREAM_COMMIT=
+# This repository's commit (setup.sh, update.sh and publishing pass it): the deployment identity.
+ARG GIT_COMMIT_SHA=
 LABEL org.opencontainers.image.title="Tech Radar (self-hosted)" \
       org.opencontainers.image.description="Tech Radar with its own PostgreSQL: Docker Compose, Helm, Kubernetes or cloud containers" \
       org.opencontainers.image.source="https://github.com/E20E-Tools/tech-radar-selfhost" \
@@ -56,6 +58,7 @@ ENV PATH=/nodejs/bin:/usr/local/bin:/usr/bin:/bin \
     BACKUP_DIR=/backups \
     SELFHOST_VERSION=${VERSION} \
     UPSTREAM_COMMIT=${UPSTREAM_COMMIT} \
+    GIT_COMMIT_SHA=${GIT_COMMIT_SHA} \
     NODE_OPTIONS=--enable-source-maps
 
 COPY --from=build --chown=1000:0 /app/.output ./.output

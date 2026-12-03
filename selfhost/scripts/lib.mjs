@@ -15,6 +15,22 @@ export function setupCode(secret) {
 }
 
 /**
+ * Deployment identity for Settings > System health > Architecture & diagrams (upstream reads
+ * RADAR_DEPLOYMENT_ID, GIT_COMMIT_SHA, RADAR_ENV, RADAR_REGION). Defaults: the release and the
+ * commit the image was built from (GIT_COMMIT_SHA, a build argument), and "self-hosted (<platform>)".
+ * Without a commit the app falls back to its build id. Values already set are kept.
+ */
+export function deploymentEnv(env) {
+  const out = {};
+  const commit = env.GIT_COMMIT_SHA?.trim();
+  const version = env.SELFHOST_VERSION?.trim();
+  if (!env.RADAR_DEPLOYMENT_ID?.trim() && commit && version)
+    out.RADAR_DEPLOYMENT_ID = `selfhost-${version}-${commit.slice(0, 12)}`;
+  if (!env.RADAR_ENV?.trim()) out.RADAR_ENV = `self-hosted (${env.RADAR_PLATFORM || "compose"})`;
+  return out;
+}
+
+/**
  * Environment the app expects, derived from the few values an installation sets
  * (APP_SECRET, DATABASE_URL, SITE_URL). Values already set are kept.
  */

@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { derivedEnv } from "./lib.mjs";
+import { deploymentEnv, derivedEnv } from "./lib.mjs";
 import { migrate } from "./migrate.mjs";
 
 const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -13,6 +13,7 @@ Object.assign(process.env, derivedEnv(process.env));
 // The image sets SELFHOST_VERSION; a run from a checkout reads the release file.
 if (!process.env.SELFHOST_VERSION && existsSync(join(root, "selfhost/VERSION")))
   process.env.SELFHOST_VERSION = readFileSync(join(root, "selfhost/VERSION"), "utf8").trim();
+Object.assign(process.env, deploymentEnv(process.env));
 
 if (process.env.MIGRATE_ON_START !== "false") {
   if (!process.env.DATABASE_OWNER_URL) {
