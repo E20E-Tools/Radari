@@ -1,5 +1,31 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.7 — 2026-12-03 (pre-release)
+
+Kubernetes and Rancher: a Helm chart.
+
+**Added**
+
+- `deploy/helm/tech-radar` ([docs/en/helm.md](docs/en/helm.md)): the site (it brings the database
+  up to date when it starts), the scheduled jobs (`cron.mjs`, the same list as the compose `cron`
+  service, so the two cannot drift), PostgreSQL 17 running as its own user (or your own database),
+  volumes for the uploaded files and the database, an optional Ingress, and a Secret whose keys are
+  generated once and kept on upgrades and uninstall (optional keys such as the SMTP password are
+  kept once set). Pods run as user 1000, group 0, without added privileges; `RADAR_PLATFORM` is
+  `kubernetes`, so the admin panel leaves the address, HTTPS and backups to the cluster.
+- `set-version.sh` also sets the chart's version and default image tag.
+
+**How it was tested** on K3s 1.34 in a privileged container (its own volume; the image loaded into
+the cluster, since images are not published yet): `helm lint`; install with `--wait` (ready in 27
+seconds); the smoke test through a port forward (all checks, the first administrator through
+`/setup`); the site through the Traefik ingress; the setup-code command from the install notes;
+the app and database pods deleted, then `helm upgrade` with a changed setting: the Secret unchanged,
+the administrator still signs in, the smoke test passes; the scheduled jobs run (health checks,
+webhooks, mail).
+
+Not yet run: Rancher's Apps page, a cloud cluster, an external database, `secrets.create=false`; a
+chart repository (the chart installs from this repository's folder).
+
 ## 0.1.6 — 2026-12-03 (pre-release)
 
 Certificates, the arm64 image and a second disk across a restart.

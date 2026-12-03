@@ -21,7 +21,8 @@ tools around it. The app's code comes unchanged from upstream through a repeatab
 | A Windows or Mac computer (trial, small team)   | Docker Desktop + setup wizard        | [Install on a computer](docs/en/install.md#a-windows-or-mac-computer) |
 | One server, several separate radars             | `instances.sh` + edge router         | [Several sites on one server](docs/en/multiple-sites.md)              |
 | Your own PostgreSQL and Node.js, no containers  | `node selfhost/scripts/start.mjs`    | [Without containers](docs/en/install.md#without-containers)           |
-| Kubernetes, OpenShift, cloud container services | Not packaged yet                     | [Platforms](docs/en/platforms.md)                                     |
+| Kubernetes or Rancher                           | Helm chart                           | [Kubernetes (Helm)](docs/en/helm.md)                                  |
+| OpenShift, cloud container services             | Not packaged yet                     | [Platforms](docs/en/platforms.md)                                     |
 
 ### A Linux server, in three commands
 

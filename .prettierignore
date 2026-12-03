@@ -1,4 +1,6 @@
 node_modules
+# Helm templates are Go templates, not YAML.
+deploy/helm
 dist
 .output
 .vinxi

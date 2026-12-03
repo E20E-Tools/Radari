@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tech-radar.fullname" . }}
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  replicas: {{ .Values.replicaCount }}
+  {{- if eq .Values.storage.accessMode "ReadWriteOnce" }}
+  # A ReadWriteOnce volume is mounted by one pod at a time.
+  strategy:
+    type: Recreate
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "tech-radar.selector" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "tech-radar.selector" . | nindent 8 }}
+        app.kubernetes.io/component: web
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "tech-radar.podSecurity" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "tech-radar.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Brings the database up to date (safe to repeat), then starts the site on port 3000.
+          command: ["node", "selfhost/scripts/start.mjs"]
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            {{- include "tech-radar.appEnv" . | nindent 12 }}
+          volumeMounts:
+            - name: storage
+              mountPath: /data/storage
+          # The first start creates the database schema: give it time before liveness counts.
+          startupProbe:
+            httpGet: { path: /_selfhost/v1/health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /_selfhost/v1/health, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: { path: /_selfhost/v1/health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          securityContext:
+            {{- include "tech-radar.containerSecurity" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: {{ .Values.storage.existingClaim | default (printf "%s-storage" (include "tech-radar.fullname" .)) }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.cron.enabled }}
+---
+# Scheduled jobs: the same list and schedules as the compose "cron" service (selfhost/scripts/jobs.mjs).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "tech-radar.fullname" . }}-cron
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+    app.kubernetes.io/component: cron
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "tech-radar.selector" . | nindent 6 }}
+      app.kubernetes.io/component: cron
+  template:
+    metadata:
+      labels:
+        {{- include "tech-radar.selector" . | nindent 8 }}
+        app.kubernetes.io/component: cron
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "tech-radar.podSecurity" . | nindent 8 }}
+      containers:
+        - name: cron
+          image: {{ include "tech-radar.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["node", "selfhost/scripts/cron.mjs"]
+          env:
+            {{- include "tech-radar.secretEnv" (dict "root" . "name" "APP_SECRET" "key" "app-secret") | nindent 12 }}
+            - name: JOB_BASE_URL
+              value: "http://{{ include "tech-radar.fullname" . }}:{{ .Values.service.port }}"
+          securityContext:
+            {{- include "tech-radar.containerSecurity" . | nindent 12 }}
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

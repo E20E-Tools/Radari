@@ -1,0 +1,32 @@
+Tech Radar is being installed in namespace "{{ .Release.Namespace }}".
+
+1) Wait until it is ready (the first start creates the database, 1 to 3 minutes):
+
+   kubectl -n {{ .Release.Namespace }} rollout status deploy/{{ include "tech-radar.fullname" . }} --timeout=10m
+
+2) Print the one-time setup code:
+
+   kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "tech-radar.fullname" . }} -- node selfhost/scripts/setup-code.mjs
+
+3) Open {{ .Values.siteUrl | trimSuffix "/" }}/setup and create the first administrator with that code.
+{{- if .Values.ingress.enabled }}
+   (DNS for {{ .Values.ingress.host }} must point at your ingress controller.)
+{{- else }}
+
+   No ingress is enabled. To try it from your computer:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "tech-radar.fullname" . }} 8080:{{ .Values.service.port }}
+   then open http://localhost:8080/setup   (install with siteUrl=http://localhost:8080 for correct links)
+{{- end }}
+
+Backups: the admin panel leaves them to the cluster. Back up the database (the PVC of
+{{ include "tech-radar.fullname" . }}-postgres, or pg_dump as radar_owner) and the {{ include "tech-radar.fullname" . }}-storage volume
+with your cluster's tools. See docs/en/helm.md.
+{{- if .Values.secrets.create }}
+
+The keys are in Secret "{{ include "tech-radar.fullname" . }}" and are kept on upgrade and uninstall.
+Keep a copy: without app-secret, sessions and saved keys cannot be read.
+{{- end }}
+{{- if and (gt (int .Values.replicaCount) 1) (eq .Values.storage.accessMode "ReadWriteOnce") }}
+
+! replicaCount > 1 needs storage.accessMode=ReadWriteMany (uploaded files are shared).
+{{- end }}

@@ -3,8 +3,9 @@
 - **No published image yet.** The setup wizard builds the image from the folder (`RADAR_BUILD=1`),
   and `update.sh` builds each release from its Git tag. Publishing images (`publish.yml`) needs
   GitHub Actions.
-- **Not packaged yet**: Helm chart (Kubernetes, Rancher), OpenShift, cloud templates (AWS, Azure,
-  Google Cloud), offline (air-gap) bundle. The image runs on those platforms with the settings in
+- **Not packaged yet**: OpenShift, cloud templates (AWS, Azure, Google Cloud), offline (air-gap)
+  bundle. The Helm chart ([helm.md](helm.md)) is installed from this repository's folder (no chart
+  repository yet) and leaves backups to the cluster. The image runs on those platforms with the settings in
   [platforms.md](platforms.md), but there is no ready-made package or tested path.
 - **Sign-in methods**: e-mail + password with optional two-step codes. Single sign-on (SAML, OIDC)
   and social sign-in from the hosted edition are not available.
