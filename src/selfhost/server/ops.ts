@@ -22,7 +22,10 @@ import { runOffsiteCopy, offsiteSummary } from "./offsite";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const json = (b: unknown, status = 200) =>
   // bigint columns (ids, sizes) arrive as BigInt; their values are far below 2^53.
-  new Response(JSON.stringify(b, (_k, v) => (typeof v === "bigint" ? Number(v) : v)), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  new Response(
+    JSON.stringify(b, (_k, v) => (typeof v === "bigint" ? Number(v) : v)),
+    { status, headers: { "content-type": "application/json", "cache-control": "no-store" } },
+  );
 
 export const backupDir = () => process.env["BACKUP_DIR"] ?? join(process.cwd(), "data", "backups");
 export const platform = () => process.env["RADAR_PLATFORM"] ?? "compose";
@@ -40,7 +43,14 @@ export async function putSetting(key: string, value: unknown) {
   );
 }
 
-const MAIL_KEYS = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "SMTP_SECURE"] as const;
+const MAIL_KEYS = [
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "SMTP_PASSWORD",
+  "SMTP_FROM",
+  "SMTP_SECURE",
+] as const;
 /** Keys set in the environment at start win over the panel (shown as locked). */
 const envLocked = new Set<string>(MAIL_KEYS.filter((k) => !!process.env[k]));
 
@@ -65,17 +75,30 @@ export async function applySavedSettings() {
 }
 
 // ------------------------------------------------------------------ address / TLS
-export async function addresses(): Promise<{ current: string; pending?: string; previous: string[] }> {
-  const a = (await getSetting<{ current: string; pending?: string; previous?: string[] }>("address")) ?? {
+export async function addresses(): Promise<{
+  current: string;
+  pending?: string;
+  previous: string[];
+}> {
+  const a = (await getSetting<{ current: string; pending?: string; previous?: string[] }>(
+    "address",
+  )) ?? {
     current: siteUrl(),
   };
-  return { current: a.current || siteUrl(), ...(a.pending ? { pending: a.pending } : {}), previous: a.previous ?? [] };
+  return {
+    current: a.current || siteUrl(),
+    ...(a.pending ? { pending: a.pending } : {}),
+    previous: a.previous ?? [],
+  };
 }
 
 /** Caddy asks before issuing a certificate: only names an administrator chose are approved. */
 export async function tlsAllowed(url: URL): Promise<Response> {
   const d = (url.searchParams.get("domain") ?? "").toLowerCase();
-  const a = await addresses().catch(() => ({ current: siteUrl(), previous: [] as string[] }) as Awaited<ReturnType<typeof addresses>>);
+  const a = await addresses().catch(
+    () =>
+      ({ current: siteUrl(), previous: [] as string[] }) as Awaited<ReturnType<typeof addresses>>,
+  );
   const hosts = new Set(
     [a.current, a.pending, ...a.previous, process.env["INSTALL_ADDRESS"], siteUrl()]
       .filter((x): x is string => !!x)
@@ -108,8 +131,14 @@ export async function redirectOldAddress(req: Request): Promise<Response | null>
 
 async function resolves(host: string): Promise<string[]> {
   const out: string[] = [];
-  await resolve4(host).then((r) => out.push(...r), () => undefined);
-  await resolve6(host).then((r) => out.push(...r), () => undefined);
+  await resolve4(host).then(
+    (r) => out.push(...r),
+    () => undefined,
+  );
+  await resolve6(host).then(
+    (r) => out.push(...r),
+    () => undefined,
+  );
   return out;
 }
 
@@ -119,11 +148,13 @@ async function requireAdmin(caller: Caller): Promise<string | null> {
     const who = await identify(caller);
     if (who.role !== "authenticated") return null;
     const uid = String(who.claims["sub"]);
-    const [r] = await asService((tx) => tx.unsafe(
-      `select exists(select 1 from public.user_roles where user_id = $1::uuid and role = 'admin') and
+    const [r] = await asService((tx) =>
+      tx.unsafe(
+        `select exists(select 1 from public.user_roles where user_id = $1::uuid and role = 'admin') and
               exists(select 1 from auth.sessions where id = $2::uuid and user_id = $1::uuid) as ok`,
-      [uid, String(who.claims["session_id"] ?? "00000000-0000-0000-0000-000000000000")],
-    ));
+        [uid, String(who.claims["session_id"] ?? "00000000-0000-0000-0000-000000000000")],
+      ),
+    );
     return (r as any)?.ok ? uid : null;
   } catch {
     return null;
@@ -141,20 +172,28 @@ function diskFree(path: string): { free: number; total: number } | null {
 
 export async function status() {
   const sql = db();
-  const [dbInfo] = await sql.unsafe(`select pg_database_size(current_database())::bigint as size, version() as version`);
+  const [dbInfo] = await sql.unsafe(
+    `select pg_database_size(current_database())::bigint as size, version() as version`,
+  );
   const backups = await sql.unsafe(
     `select id, file, bytes, sha256, kind, status, restore_test, restore_tested_at, offsite_status, offsite_at, detail, created_at
        from selfhost.backups where status <> 'deleted' order by created_at desc limit 60`,
   );
-  const tasks = await sql.unsafe(`select id, kind, arg, status, detail, created_at, finished_at from selfhost.tasks order by id desc limit 15`);
+  const tasks = await sql.unsafe(
+    `select id, kind, arg, status, detail, created_at, finished_at from selfhost.tasks order by id desc limit 15`,
+  );
   const a = await addresses();
   const last = (backups as any[]).find((b) => b.status === "ok");
   const warnings: string[] = [];
   if (!a.current.startsWith("https://")) warnings.push("The site is not using HTTPS.");
-  if (platform() === "compose" && (!last || Date.now() - new Date(last.created_at).getTime() > 26 * 3600_000))
+  if (
+    platform() === "compose" &&
+    (!last || Date.now() - new Date(last.created_at).getTime() > 26 * 3600_000)
+  )
     warnings.push("No successful backup in the last 26 hours.");
   const disk = diskFree(backupDir());
-  if (disk && disk.total && disk.free / disk.total < 0.1) warnings.push("Less than 10% disk space is free.");
+  if (disk && disk.total && disk.free / disk.total < 0.1)
+    warnings.push("Less than 10% disk space is free.");
   const lastTest = (backups as any[]).find((b) => b.restore_test);
   if (lastTest?.restore_test === "failed") warnings.push("The last restore test failed.");
   return {
@@ -162,7 +201,13 @@ export async function status() {
     upstream: process.env["UPSTREAM_COMMIT"] ?? "",
     platform: platform(),
     address: a,
-    database: { size: Number((dbInfo as any).size), version: String((dbInfo as any).version).split(" ").slice(0, 2).join(" ") },
+    database: {
+      size: Number((dbInfo as any).size),
+      version: String((dbInfo as any).version)
+        .split(" ")
+        .slice(0, 2)
+        .join(" "),
+    },
     disk,
     mail: {
       configured: mailConfigured(),
@@ -176,7 +221,8 @@ export async function status() {
     backups,
     tasks,
     warnings,
-    manages: platform() === "compose" ? ["address", "https", "backups", "updates"] : ["backups-history"],
+    manages:
+      platform() === "compose" ? ["address", "https", "backups", "updates"] : ["backups-history"],
   };
 }
 
@@ -189,26 +235,46 @@ export async function status() {
 async function renewCertificate(): Promise<{ ok: boolean; error?: string }> {
   const control = process.env["CADDY_CONTROL_DIR"] ?? "/control";
   const socket = join(control, "admin.sock");
-  if (!existsSync(socket)) return { ok: false, error: "The bundled web server (Caddy) is not reachable." };
+  if (!existsSync(socket))
+    return { ok: false, error: "The bundled web server (Caddy) is not reachable." };
   const host = new URL(siteUrl()).hostname;
-  if (!/^[A-Za-z0-9.-]+$/.test(host)) return { ok: false, error: "The site address has no host name." };
-  await writeFile(join(control, "renew"), `${host}
-`, { flag: "a" });
+  if (!/^[A-Za-z0-9.-]+$/.test(host))
+    return { ok: false, error: "The site address has no host name." };
+  await writeFile(
+    join(control, "renew"),
+    `${host}
+`,
+    { flag: "a" },
+  );
   const { request } = await import("node:http");
   return new Promise((resolve) => {
     // Over a unix socket Caddy's admin API accepts only the Host values "", 127.0.0.1 and ::1.
-    const r = request({ socketPath: socket, path: "/stop", method: "POST", headers: { host: "127.0.0.1" } }, (res) => {
-      res.resume();
-      const ok = (res.statusCode ?? 500) < 400;
-      resolve(ok ? { ok } : { ok, error: `The web server refused the request (HTTP ${res.statusCode}).` });
-    });
+    const r = request(
+      { socketPath: socket, path: "/stop", method: "POST", headers: { host: "127.0.0.1" } },
+      (res) => {
+        res.resume();
+        const ok = (res.statusCode ?? 500) < 400;
+        resolve(
+          ok
+            ? { ok }
+            : { ok, error: `The web server refused the request (HTTP ${res.statusCode}).` },
+        );
+      },
+    );
     // Caddy may close the connection while it stops: the request still did its job.
     r.on("error", () => resolve({ ok: true }));
     r.end();
   });
 }
 
-const TASKS = new Set(["backup", "restore-test", "restore", "delete", "renew-certificate", "offsite-copy"]);
+const TASKS = new Set([
+  "backup",
+  "restore-test",
+  "restore",
+  "delete",
+  "renew-certificate",
+  "offsite-copy",
+]);
 
 export async function opsApi(op: string, req: Request, caller: Caller): Promise<Response> {
   const uid = await requireAdmin(caller);
@@ -222,7 +288,8 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
     if (!(file instanceof Blob) || file.size < 5) return json({ error: "No file" }, 400);
     // A backup is a tar archive (database.dump + storage.tar.gz); "ustar" sits at offset 257.
     const head = Buffer.from(await file.slice(257, 262).arrayBuffer()).toString("latin1");
-    if (head !== "ustar") return json({ error: "This is not a Tech Radar backup file (.tar)." }, 400);
+    if (head !== "ustar")
+      return json({ error: "This is not a Tech Radar backup file (.tar)." }, 400);
     // The app cannot write the backups folder: it hands the file to the backup service, which
     // checks it and adds it to the list.
     const incoming = process.env["BACKUP_INCOMING"] || backupDir();
@@ -249,12 +316,19 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
     const kind = String(body["kind"] ?? "");
     if (!TASKS.has(kind)) return json({ error: "Unknown task" }, 400);
     if (platform() !== "compose" && kind !== "offsite-copy")
-      return json({ error: "On this platform backups and certificates are managed by the platform." }, 400);
+      return json(
+        { error: "On this platform backups and certificates are managed by the platform." },
+        400,
+      );
     const arg = body["arg"] === undefined ? null : String(body["arg"]);
     if (["restore", "restore-test", "delete"].includes(kind)) {
-      const [b] = await sql.unsafe(`select 1 from selfhost.backups where file = $1 and status = 'ok'`, [arg]);
+      const [b] = await sql.unsafe(
+        `select 1 from selfhost.backups where file = $1 and status = 'ok'`,
+        [arg],
+      );
       if (!b) return json({ error: "Unknown backup" }, 400);
-      if (kind === "restore" && body["confirm"] !== "RESTORE") return json({ error: "Type RESTORE to confirm." }, 400);
+      if (kind === "restore" && body["confirm"] !== "RESTORE")
+        return json({ error: "Type RESTORE to confirm." }, 400);
     }
     if (kind === "offsite-copy") {
       void runOffsiteCopy(arg).catch(() => undefined);
@@ -273,33 +347,56 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
 
   if (op === "download-link") {
     const file = basename(String(body["file"] ?? ""));
-    const [b] = await sql.unsafe(`select 1 from selfhost.backups where file = $1 and status = 'ok'`, [file]);
+    const [b] = await sql.unsafe(
+      `select 1 from selfhost.backups where file = $1 and status = 'ok'`,
+      [file],
+    );
     if (!b) return json({ error: "Unknown backup" }, 400);
-    const token = signValue("backup-download", { f: file, exp: Math.floor(Date.now() / 1000) + 600 });
+    const token = signValue("backup-download", {
+      f: file,
+      exp: Math.floor(Date.now() / 1000) + 600,
+    });
     return json({ url: `/_selfhost/v1/backup-download?token=${encodeURIComponent(token)}` });
   }
 
   if (op === "address") {
-    if (platform() !== "compose") return json({ error: "The address is managed by the platform (ingress / route)." }, 400);
-    const raw = String(body["address"] ?? "").trim().toLowerCase().replace(/\/+$/, "");
+    if (platform() !== "compose")
+      return json({ error: "The address is managed by the platform (ingress / route)." }, 400);
+    const raw = String(body["address"] ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/\/+$/, "");
     let next: URL;
     try {
       next = new URL(raw.includes("://") ? raw : `https://${raw}`);
     } catch {
       return json({ error: "Enter a host name such as radar.example.com" }, 400);
     }
-    if (next.pathname !== "/" || next.search || next.username || !/^[a-z0-9.-]+$/.test(next.hostname))
+    if (
+      next.pathname !== "/" ||
+      next.search ||
+      next.username ||
+      !/^[a-z0-9.-]+$/.test(next.hostname)
+    )
       return json({ error: "Enter a host name only, such as radar.example.com" }, 400);
     const ips = await resolves(next.hostname);
     if (!ips.length && body["force"] !== true)
-      return json({ error: `${next.hostname} does not resolve yet. Create its DNS record first.`, needsForce: true }, 400);
+      return json(
+        {
+          error: `${next.hostname} does not resolve yet. Create its DNS record first.`,
+          needsForce: true,
+        },
+        400,
+      );
     const a = await addresses();
     const target = `${next.protocol}//${next.host}`;
     if (body["stage"] === "pending") {
       await putSetting("address", { ...a, pending: target });
       return json({ ok: true, pending: target });
     }
-    const previous = [...new Set([a.current, ...a.previous].filter((x) => x && x !== target))].slice(0, 5);
+    const previous = [
+      ...new Set([a.current, ...a.previous].filter((x) => x && x !== target)),
+    ].slice(0, 5);
     await putSetting("address", { current: target, previous });
     process.env["SITE_URL"] = target;
     return json({ ok: true, current: target, ips });
@@ -324,7 +421,11 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
   if (op === "mail-test") {
     const [u] = await sql.unsafe(`select email from auth.users where id = $1::uuid`, [uid]);
     try {
-      await sendMail({ to: [(u as any).email], subject: "Tech Radar test message", text: "Mail from your Tech Radar server works." });
+      await sendMail({
+        to: [(u as any).email],
+        subject: "Tech Radar test message",
+        text: "Mail from your Tech Radar server works.",
+      });
       return json({ ok: true });
     } catch (e) {
       return json({ error: `Sending failed: ${e instanceof Error ? e.message : e}` }, 400);
@@ -339,7 +440,10 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
 }
 
 export async function serveBackupDownload(url: URL): Promise<Response> {
-  const t = readSignedValue<{ f: string; exp: number }>("backup-download", url.searchParams.get("token") ?? "");
+  const t = readSignedValue<{ f: string; exp: number }>(
+    "backup-download",
+    url.searchParams.get("token") ?? "",
+  );
   if (!t || t.exp * 1000 < Date.now()) return new Response("Link expired", { status: 400 });
   const path = join(backupDir(), basename(t.f));
   const s = await stat(path).catch(() => null);

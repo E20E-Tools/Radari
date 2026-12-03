@@ -95,7 +95,14 @@ export function parseSelect(s: string): SelectNode[] {
         else if (p === "left") inner = false;
         else hint = p;
       }
-      nodes.push({ type: "embed", name, alias: alias ?? name, hint, inner, children: parseSelect(body) });
+      nodes.push({
+        type: "embed",
+        name,
+        alias: alias ?? name,
+        hint,
+        inner,
+        children: parseSelect(body),
+      });
       continue;
     }
     let alias: string | undefined;
@@ -121,8 +128,7 @@ export function parseSelect(s: string): SelectNode[] {
 }
 
 export type LogicNode =
-  | { kind: "and" | "or"; negate: boolean; items: LogicNode[] }
-  | { kind: "leaf"; leaf: FilterLeaf };
+  { kind: "and" | "or"; negate: boolean; items: LogicNode[] } | { kind: "leaf"; leaf: FilterLeaf };
 
 /** Parses PostgREST logic text: `a.eq.1,and(b.gt.2,c.not.is.null)`. */
 export function parseLogic(s: string, kind: "and" | "or" = "or", negate = false): LogicNode {
@@ -145,7 +151,10 @@ export function parseLogic(s: string, kind: "and" | "or" = "or", negate = false)
     }
     const dot2 = rest.indexOf(".");
     if (dot2 <= 0) throw new ApiError(400, "PGRST100", `"failed to parse filter (${term})"`);
-    items.push({ kind: "leaf", leaf: { col, op: rest.slice(0, dot2), value: rest.slice(dot2 + 1), raw: true, negate: neg } });
+    items.push({
+      kind: "leaf",
+      leaf: { col, op: rest.slice(0, dot2), value: rest.slice(dot2 + 1), raw: true, negate: neg },
+    });
   }
   return { kind, negate, items };
 }
@@ -163,7 +172,8 @@ export function parseList(s: string): string[] {
 // ------------------------------------------------------------------ helpers
 
 export function q(id: string): string {
-  if (!id || id.length > 63 || /\u0000/.test(id)) throw new ApiError(400, "PGRST100", `invalid identifier "${id}"`);
+  if (!id || id.length > 63 || id.includes("\u0000"))
+    throw new ApiError(400, "PGRST100", `invalid identifier "${id}"`);
   return `"${id.replace(/"/g, '""')}"`;
 }
 
@@ -197,14 +207,24 @@ function toText(v: unknown, col?: Column): string {
 
 function pgArray(values: unknown[]): string {
   return `{${values
-    .map((x) => (x === null ? "NULL" : `"${String(typeof x === "object" ? JSON.stringify(x) : x).replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`))
+    .map((x) =>
+      x === null
+        ? "NULL"
+        : `"${String(typeof x === "object" ? JSON.stringify(x) : x)
+            .replace(/\\/g, "\\\\")
+            .replace(/"/g, '\\"')}"`,
+    )
     .join(",")}}`;
 }
 
 function relationOf(cat: Catalog, schema: string, name: string): Relation {
   const rel = cat.relations.get(`${schema}.${name}`);
   if (!rel)
-    throw new ApiError(404, "PGRST205", `Could not find the table '${schema}.${name}' in the schema cache`);
+    throw new ApiError(
+      404,
+      "PGRST205",
+      `Could not find the table '${schema}.${name}' in the schema cache`,
+    );
   return rel;
 }
 
@@ -220,15 +240,10 @@ function colRef(rel: Relation | null, alias: string, path: string): ColRef {
   if (!m) throw new ApiError(400, "PGRST100", `invalid column "${path}"`);
   const name = m[1]!;
   const col = rel?.columns.get(name);
-  if (rel && !col)
-    throw new ApiError(
-      400,
-      "42703",
-      `column ${rel.name}.${name} does not exist`,
-    );
+  if (rel && !col) throw new ApiError(400, "42703", `column ${rel.name}.${name} does not exist`);
   let sql = `${alias}.${q(name)}`;
   let type = col?.type ?? "text";
-  const steps = m[2] ? m[2].match(/->>?[^-]+/g) ?? [] : [];
+  const steps = m[2] ? (m[2].match(/->>?[^-]+/g) ?? []) : [];
   for (const step of steps) {
     const text = step.startsWith("->>");
     const key = step.slice(text ? 3 : 2);
@@ -236,7 +251,11 @@ function colRef(rel: Relation | null, alias: string, path: string): ColRef {
     sql += `${text ? "->>" : "->"}${keySql}`;
     type = text ? "text" : "jsonb";
   }
-  return { sql: steps.length && col?.type === "json" ? sql : sql, type, col: steps.length ? undefined : col };
+  return {
+    sql: steps.length && col?.type === "json" ? sql : sql,
+    type,
+    col: steps.length ? undefined : col,
+  };
 }
 
 // ------------------------------------------------------------------ filters
@@ -249,7 +268,8 @@ function leafSql(ctx: Ctx, rel: Relation | null, alias: string, f: FilterLeaf): 
   const raw = !!f.raw;
   const op = f.op;
   let out: string;
-  const one = (v: unknown, type = c.type) => (v === null || v === undefined ? "NULL" : ctx.p(raw ? String(v) : toText(v, c.col), type));
+  const one = (v: unknown, type = c.type) =>
+    v === null || v === undefined ? "NULL" : ctx.p(raw ? String(v) : toText(v, c.col), type);
   if (op in CMP) {
     out = `${c.sql} ${CMP[op]} ${one(f.value)}`;
   } else if (op === "in") {
@@ -267,7 +287,9 @@ function leafSql(ctx: Ctx, rel: Relation | null, alias: string, f: FilterLeaf): 
     const quant = /\(all\)/.test(op) ? "ALL" : /\(any\)/.test(op) ? "ANY" : "";
     const pat = (v: unknown) => ctx.p(String(v).replace(/\*/g, "%"), "text");
     if (quant) {
-      const list = raw ? parseList(String(f.value).replace(/^\{/, "(").replace(/\}$/, ")")) : (f.value as unknown[]);
+      const list = raw
+        ? parseList(String(f.value).replace(/^\{/, "(").replace(/\}$/, ")"))
+        : (f.value as unknown[]);
       out = `${c.sql}::text ${base} ${quant} (ARRAY[${list.map(pat).join(", ") || "NULL"}])`;
     } else out = `${c.sql}::text ${base} ${pat(f.value)}`;
   } else if (op === "cs" || op === "cd" || op === "ov") {
@@ -286,9 +308,12 @@ function leafSql(ctx: Ctx, rel: Relation | null, alias: string, f: FilterLeaf): 
   } else {
     const fts = /^(fts|plfts|phfts|wfts)(?:\(([a-z_]+)\))?$/.exec(op);
     if (!fts) throw new ApiError(400, "PGRST100", `unknown operator "${op}"`);
-    const fn = { fts: "to_tsquery", plfts: "plainto_tsquery", phfts: "phraseto_tsquery", wfts: "websearch_to_tsquery" }[
-      fts[1] as "fts"
-    ];
+    const fn = {
+      fts: "to_tsquery",
+      plfts: "plainto_tsquery",
+      phfts: "phraseto_tsquery",
+      wfts: "websearch_to_tsquery",
+    }[fts[1] as "fts"];
     const cfg = fts[2] ? `${ctx.p(fts[2], "regconfig")}, ` : "";
     const vec = c.type === "tsvector" ? c.sql : `to_tsvector(${cfg}${c.sql}::text)`;
     out = `${vec} @@ ${fn}(${cfg}${ctx.p(String(f.value), "text")})`;
@@ -299,12 +324,18 @@ function leafSql(ctx: Ctx, rel: Relation | null, alias: string, f: FilterLeaf): 
 function logicSql(ctx: Ctx, rel: Relation | null, alias: string, n: LogicNode): string {
   if (n.kind === "leaf") return leafSql(ctx, rel, alias, n.leaf);
   const parts = n.items.map((i) => logicSql(ctx, rel, alias, i));
-  const joined = parts.length ? `(${parts.join(n.kind === "and" ? " AND " : " OR ")})` : n.kind === "and" ? "true" : "false";
+  const joined = parts.length
+    ? `(${parts.join(n.kind === "and" ? " AND " : " OR ")})`
+    : n.kind === "and"
+      ? "true"
+      : "false";
   return n.negate ? `NOT ${joined}` : joined;
 }
 
 function filterSql(ctx: Ctx, rel: Relation | null, alias: string, filters: Filter[]): string[] {
-  return filters.map((f) => ("or" in f ? logicSql(ctx, rel, alias, parseLogic(f.or)) : leafSql(ctx, rel, alias, f)));
+  return filters.map((f) =>
+    "or" in f ? logicSql(ctx, rel, alias, parseLogic(f.or)) : leafSql(ctx, rel, alias, f),
+  );
 }
 
 function orderSql(rel: Relation | null, alias: string, order: OrderTerm[]): string {
@@ -314,7 +345,8 @@ function orderSql(rel: Relation | null, alias: string, order: OrderTerm[]): stri
     order
       .map((o) => {
         const c = colRef(rel, alias, o.col);
-        const nulls = o.nullsFirst === undefined ? "" : o.nullsFirst ? " NULLS FIRST" : " NULLS LAST";
+        const nulls =
+          o.nullsFirst === undefined ? "" : o.nullsFirst ? " NULLS FIRST" : " NULLS LAST";
         return `${c.sql} ${o.ascending ? "ASC" : "DESC"}${nulls}`;
       })
       .join(", ")
@@ -342,7 +374,10 @@ function resolveJoin(cat: Catalog, parent: Relation, name: string, hint: string 
   for (const fk of cat.fks) {
     if (fk.from.schema === parent.schema && fk.from.table === parent.name) {
       const target = cat.relations.get(`${fk.to.schema}.${fk.to.table}`);
-      if (target && (fk.to.table === name || (fk.from.cols.length === 1 && fk.from.cols[0] === name)))
+      if (
+        target &&
+        (fk.to.table === name || (fk.from.cols.length === 1 && fk.from.cols[0] === name))
+      )
         cands.push({ fk, toOne: true, target });
     }
     if (fk.to.schema === parent.schema && fk.to.table === parent.name) {
@@ -417,7 +452,8 @@ function push<T>(m: Map<string, T[]>, k: string, v: T) {
 function childScope(scope: Scope, key: string): Scope {
   const next: Scope = { filters: new Map(), order: new Map(), limits: new Map() };
   const pre = `${key}.`;
-  for (const [k, v] of scope.filters) if (k.startsWith(pre)) next.filters.set(k.slice(pre.length), v);
+  for (const [k, v] of scope.filters)
+    if (k.startsWith(pre)) next.filters.set(k.slice(pre.length), v);
   for (const [k, v] of scope.order) if (k.startsWith(pre)) next.order.set(k.slice(pre.length), v);
   for (const [k, v] of scope.limits) if (k.startsWith(pre)) next.limits.set(k.slice(pre.length), v);
   return next;
@@ -428,8 +464,17 @@ function joinCond(j: Join, parentAlias: string, childAlias: string): string {
   return pc.map((c, i) => `${childAlias}.${q(cc[i]!)} = ${parentAlias}.${q(c)}`).join(" AND ");
 }
 
-function embedFilters(ctx: Ctx, n: Extract<SelectNode, { type: "embed" }>, j: Join, alias: string, scope: Scope): string[] {
-  const fs = [...(scope.filters.get(n.alias) ?? []), ...(n.alias !== n.name ? scope.filters.get(n.name) ?? [] : [])];
+function embedFilters(
+  ctx: Ctx,
+  n: Extract<SelectNode, { type: "embed" }>,
+  j: Join,
+  alias: string,
+  scope: Scope,
+): string[] {
+  const fs = [
+    ...(scope.filters.get(n.alias) ?? []),
+    ...(n.alias !== n.name ? (scope.filters.get(n.name) ?? []) : []),
+  ];
   // Nested keys (`a.b.col`) belong to deeper embeds.
   return filterSql(
     ctx,
@@ -440,7 +485,15 @@ function embedFilters(ctx: Ctx, n: Extract<SelectNode, { type: "embed" }>, j: Jo
 }
 
 /** SELECT list for one level. */
-function projection(ctx: Ctx, cat: Catalog, rel: Relation, alias: string, nodes: SelectNode[], scope: Scope, where: string[]): string {
+function projection(
+  ctx: Ctx,
+  cat: Catalog,
+  rel: Relation,
+  alias: string,
+  nodes: SelectNode[],
+  scope: Scope,
+  where: string[],
+): string {
   const cols: string[] = [];
   for (const n of nodes) {
     if (n.type === "star") cols.push(`${alias}.*`);
@@ -461,7 +514,15 @@ function projection(ctx: Ctx, cat: Catalog, rel: Relation, alias: string, nodes:
           `(SELECT json_build_array(json_build_object(${sqlString(c.alias)}, count(*))) FROM ${q(j.target.schema)}.${q(j.target.name)} ${a} WHERE ${conds.join(" AND ")}) AS ${q(n.alias)}`,
         );
       } else {
-        const inner = projection(ctx, cat, j.target, a, n.children.length ? n.children : [{ type: "star" }], sub, []);
+        const inner = projection(
+          ctx,
+          cat,
+          j.target,
+          a,
+          n.children.length ? n.children : [{ type: "star" }],
+          sub,
+          [],
+        );
         const ord = orderSql(j.target, a, scope.order.get(n.alias) ?? []);
         const lim = scope.limits.get(n.alias);
         const body = `SELECT ${inner} FROM ${q(j.target.schema)}.${q(j.target.name)} ${a} WHERE ${conds.join(" AND ")}${ord}${limitSql(lim?.limit, lim?.offset)}`;
@@ -474,7 +535,9 @@ function projection(ctx: Ctx, cat: Catalog, rel: Relation, alias: string, nodes:
       if (n.inner) {
         const b = ctx.alias();
         const innerConds = [joinCond(j, alias, b), ...embedFilters(ctx, n, j, b, scope)];
-        where.push(`EXISTS (SELECT 1 FROM ${q(j.target.schema)}.${q(j.target.name)} ${b} WHERE ${innerConds.join(" AND ")})`);
+        where.push(
+          `EXISTS (SELECT 1 FROM ${q(j.target.schema)}.${q(j.target.name)} ${b} WHERE ${innerConds.join(" AND ")})`,
+        );
       }
     }
   }
@@ -520,7 +583,11 @@ function writableColumns(rel: Relation, rows: Record<string, unknown>[]): string
   for (const k of keys) {
     const c = rel.columns.get(k);
     if (!c)
-      throw new ApiError(400, "PGRST204", `Could not find the '${k}' column of '${rel.name}' in the schema cache`);
+      throw new ApiError(
+        400,
+        "PGRST204",
+        `Could not find the '${k}' column of '${rel.name}' in the schema cache`,
+      );
   }
   return [...keys];
 }
@@ -571,11 +638,11 @@ export function compile(spec: QuerySpec, cat: Catalog): Compiled {
       ? `INSERT INTO ${target} AS t_ins (${list}) SELECT ${list} FROM json_populate_recordset(null::${target}, ${v})`
       : `INSERT INTO ${target} DEFAULT VALUES`;
     if (spec.kind === "upsert") {
-      const conflict = spec.onConflict
-        ? spec.onConflict.split(",").map((s) => s.trim())
-        : rel.pk;
-      if (!conflict.length) throw new ApiError(400, "PGRST100", "upsert needs a primary key or onConflict");
-      for (const c of conflict) if (!rel.columns.has(c)) throw new ApiError(400, "42703", `column ${c} does not exist`);
+      const conflict = spec.onConflict ? spec.onConflict.split(",").map((s) => s.trim()) : rel.pk;
+      if (!conflict.length)
+        throw new ApiError(400, "PGRST100", "upsert needs a primary key or onConflict");
+      for (const c of conflict)
+        if (!rel.columns.has(c)) throw new ApiError(400, "42703", `column ${c} does not exist`);
       const upd = cols.filter((c) => !conflict.includes(c));
       stmt +=
         ` ON CONFLICT (${conflict.map(q).join(", ")}) ` +
@@ -596,7 +663,12 @@ export function compile(spec: QuerySpec, cat: Catalog): Compiled {
   };
 }
 
-function pickFunction(cat: Catalog, schema: string, name: string, args: Record<string, unknown>): Fn {
+function pickFunction(
+  cat: Catalog,
+  schema: string,
+  name: string,
+  args: Record<string, unknown>,
+): Fn {
   const list = cat.fns.get(`${schema}.${name}`) ?? [];
   const given = Object.keys(args);
   const ok = list.filter(
@@ -637,7 +709,8 @@ function compileRpc(ctx: Ctx, cat: Catalog, spec: QuerySpec, schema: string): Co
     .join(", ");
   const call = `${q(fn.schema)}.${q(fn.name)}(${argSql})`;
 
-  if (fn.returnKind === "void") return { text: `SELECT ${call}`, params: ctx.params, shape: "void" };
+  if (fn.returnKind === "void")
+    return { text: `SELECT ${call}`, params: ctx.params, shape: "void" };
   if (fn.returnKind === "scalar" && !fn.returnsSet)
     return { text: `SELECT to_json(${call})::text AS data`, params: ctx.params, shape: "scalar" };
   if (fn.returnKind === "scalar") {
@@ -648,7 +721,13 @@ function compileRpc(ctx: Ctx, cat: Catalog, spec: QuerySpec, schema: string): Co
     };
   }
   // Composite or record results: filters, order, select and limits apply like a table.
-  const pseudo: Relation = { schema: fn.schema, name: fn.name, kind: "f", columns: new Map(), pk: [] };
+  const pseudo: Relation = {
+    schema: fn.schema,
+    name: fn.name,
+    kind: "f",
+    columns: new Map(),
+    pk: [],
+  };
   const typeRel = fn.returnKind === "composite" ? findTypeRelation(cat, fn.returnType) : undefined;
   const rel = typeRel ?? pseudo;
   const a = ctx.alias();
@@ -657,7 +736,15 @@ function compileRpc(ctx: Ctx, cat: Catalog, spec: QuerySpec, schema: string): Co
   const nodes = parseSelect(spec.select ?? "*");
   const proj =
     typeRel && nodes.some((n) => n.type === "embed")
-      ? projection(ctx, cat, rel, a, nodes, { filters: new Map(), order: new Map(), limits: new Map() }, where)
+      ? projection(
+          ctx,
+          cat,
+          rel,
+          a,
+          nodes,
+          { filters: new Map(), order: new Map(), limits: new Map() },
+          where,
+        )
       : nodes
           .map((n) => {
             if (n.type === "star") return `${a}.*`;
@@ -666,7 +753,11 @@ function compileRpc(ctx: Ctx, cat: Catalog, spec: QuerySpec, schema: string): Co
               const nm = n.alias ?? n.path.split(/->>?/).pop()!;
               return `${n.cast ? `${c.sql}::${safeType(n.cast)}` : c.sql} AS ${q(nm)}`;
             }
-            throw new ApiError(400, "PGRST100", "embedding is not supported on this function result");
+            throw new ApiError(
+              400,
+              "PGRST100",
+              "embedding is not supported on this function result",
+            );
           })
           .join(", ");
   const w = where.length ? ` WHERE ${where.join(" AND ")}` : "";

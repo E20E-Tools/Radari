@@ -40,12 +40,17 @@ function topLevelStatements(text, re) {
 export function seedStatements(text, tables) {
   if (!tables.length) return [];
   const names = tables.map((t) => t.replace(/[^a-z_]/g, "")).join("|");
-  return topLevelStatements(text, new RegExp(String.raw`\b(?:insert\s+into|update)\s+(?:public\.)?(?:${names})\b`, "gi"));
+  return topLevelStatements(
+    text,
+    new RegExp(String.raw`\b(?:insert\s+into|update)\s+(?:public\.)?(?:${names})\b`, "gi"),
+  );
 }
 
 /** DROP/CREATE POLICY statements on storage.objects (the snapshot holds the public schema only). */
 export function storagePolicyStatements(text) {
-  return topLevelStatements(text, /\b(?:drop|create)\s+policy\b/gi).filter((s) => /\bon\s+storage\.objects\b/i.test(s));
+  return topLevelStatements(text, /\b(?:drop|create)\s+policy\b/gi).filter((s) =>
+    /\bon\s+storage\.objects\b/i.test(s),
+  );
 }
 
 export function portableSnapshot(sql, serverVersionNum) {
@@ -132,7 +137,10 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
         // that no longer applies to the snapshot (for example a duplicate row) is skipped.
         let seeded = 0;
         for (const f of upstream.filter((f) => f.slice(0, 4) <= baseline.through)) {
-          for (const stmt of seedStatements(readFileSync(join(dir, f), "utf8"), baseline.seedTables ?? [])) {
+          for (const stmt of seedStatements(
+            readFileSync(join(dir, f), "utf8"),
+            baseline.seedTables ?? [],
+          )) {
             try {
               await tx.savepoint((sp) => sp.unsafe(stmt));
               seeded++;
@@ -191,7 +199,9 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
 
     const own = join(root, "selfhost/db/migrations");
     if (existsSync(own)) {
-      for (const f of readdirSync(own).filter((f) => f.endsWith(".sql")).sort()) {
+      for (const f of readdirSync(own)
+        .filter((f) => f.endsWith(".sql"))
+        .sort()) {
         const name = `selfhost/${f}`;
         if (done.has(name)) continue;
         await sql.begin(async (tx) => {

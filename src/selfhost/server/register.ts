@@ -42,12 +42,18 @@ export function registerSelfhost() {
       // Echo the Authorization header an app fetch wrapper produced (client/transport.ts).
       const headers = new Headers(input instanceof Request ? input.headers : undefined);
       new Headers(init?.headers).forEach((v, k) => headers.set(k, v));
-      return new Response(null, { status: 204, headers: { "x-selfhost-authorization": headers.get("authorization") ?? "" } });
+      return new Response(null, {
+        status: 204,
+        headers: { "x-selfhost-authorization": headers.get("authorization") ?? "" },
+      });
     }
-    if (url.startsWith("https://api.resend.com/emails") && mailConfigured()) return resendBridge(init);
+    if (url.startsWith("https://api.resend.com/emails") && mailConfigured())
+      return resendBridge(init);
     return original(input, init);
   }) as typeof fetch;
 
-  void applySavedSettings().catch((e) => console.error("[selfhost] settings:", e instanceof Error ? e.message : e));
+  void applySavedSettings().catch((e) =>
+    console.error("[selfhost] settings:", e instanceof Error ? e.message : e),
+  );
   startBackground();
 }

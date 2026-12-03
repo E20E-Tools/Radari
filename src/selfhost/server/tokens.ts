@@ -2,7 +2,14 @@
  * Tech Radar self-hosted: keys derived from the one root secret (APP_SECRET), signed access
  * tokens (HS256 JWT), short signed links, field encryption and TOTP.
  */
-import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  hkdfSync,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 function rootSecret(): string {
   const s = process.env["APP_SECRET"];
@@ -48,7 +55,9 @@ export function signJwt(payload: object): string {
   return `${header}.${body}.${b64u(sig)}`;
 }
 
-export function decodeJwt(token: string): { header: Record<string, unknown>; claims: Record<string, unknown>; signature: Buffer } | null {
+export function decodeJwt(
+  token: string,
+): { header: Record<string, unknown>; claims: Record<string, unknown>; signature: Buffer } | null {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
   try {
@@ -80,13 +89,19 @@ export async function verifyAccessToken(token: string): Promise<Claims | null> {
 /** A short signed value: `<payload b64url>.<hmac>` (file links, setup steps). */
 export function signValue(purpose: string, payload: object): string {
   const body = b64u(JSON.stringify(payload));
-  const sig = createHmac("sha256", deriveKey(`sig:${purpose}`)).update(body).digest().subarray(0, 24);
+  const sig = createHmac("sha256", deriveKey(`sig:${purpose}`))
+    .update(body)
+    .digest()
+    .subarray(0, 24);
   return `${body}.${b64u(sig)}`;
 }
 export function readSignedValue<T>(purpose: string, value: string): T | null {
   const [body, sig] = value.split(".");
   if (!body || !sig) return null;
-  const expect = createHmac("sha256", deriveKey(`sig:${purpose}`)).update(body).digest().subarray(0, 24);
+  const expect = createHmac("sha256", deriveKey(`sig:${purpose}`))
+    .update(body)
+    .digest()
+    .subarray(0, 24);
   const got = Buffer.from(sig, "base64url");
   if (got.length !== expect.length || !timingSafeEqual(got, expect)) return null;
   try {
@@ -106,7 +121,11 @@ export function encrypt(purpose: string, plain: string): string {
 export function decrypt(purpose: string, sealed: string): string {
   const [v, iv, tag, data] = sealed.split(":");
   if (v !== "v1" || !iv || !tag || !data) throw new Error("bad sealed value");
-  const d = createDecipheriv("aes-256-gcm", deriveKey(`enc:${purpose}`), Buffer.from(iv, "base64url"));
+  const d = createDecipheriv(
+    "aes-256-gcm",
+    deriveKey(`enc:${purpose}`),
+    Buffer.from(iv, "base64url"),
+  );
   d.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([d.update(Buffer.from(data, "base64url")), d.final()]).toString("utf8");
 }

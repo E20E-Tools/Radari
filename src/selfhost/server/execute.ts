@@ -26,7 +26,11 @@ export async function identify(caller: Caller): Promise<Identity> {
 export type Tx = { unsafe: (q: string, p?: unknown[]) => Promise<any[] & { count: number }> };
 
 /** Runs `fn` in a transaction as the identity (role, claims, request settings). */
-export async function asIdentity<T>(who: Identity, fn: (tx: Tx) => Promise<T>, requestId?: string): Promise<T> {
+export async function asIdentity<T>(
+  who: Identity,
+  fn: (tx: Tx) => Promise<T>,
+  requestId?: string,
+): Promise<T> {
   return db().begin(async (tx) => {
     await tx.unsafe(
       `select set_config('role', $1, true), set_config('request.jwt.claims', $2, true),
@@ -45,11 +49,26 @@ export async function asIdentity<T>(who: Identity, fn: (tx: Tx) => Promise<T>, r
 
 export function pgError(e: unknown): { status: number; error: WireError } {
   if (e instanceof ApiError)
-    return { status: e.status, error: { message: e.message, code: e.code, details: e.details, hint: e.hint } };
+    return {
+      status: e.status,
+      error: { message: e.message, code: e.code, details: e.details, hint: e.hint },
+    };
   const pg = e as { code?: string; message?: string; detail?: string; hint?: string };
   const code = pg.code ?? "";
   const status =
-    code === "42501" ? 403 : code === "23505" || code === "23503" ? 409 : code === "P0001" ? 400 : code.startsWith("22") || code.startsWith("23") ? 400 : code === "57014" ? 500 : code ? 400 : 500;
+    code === "42501"
+      ? 403
+      : code === "23505" || code === "23503"
+        ? 409
+        : code === "P0001"
+          ? 400
+          : code.startsWith("22") || code.startsWith("23")
+            ? 400
+            : code === "57014"
+              ? 500
+              : code
+                ? 400
+                : 500;
   return {
     status,
     error: {
@@ -74,7 +93,10 @@ export async function runQuery(spec: QuerySpec, caller: Caller): Promise<QueryRe
       compiled = compile(spec, cat);
     } catch (e) {
       // A migration may have added the table or function since the catalog was read.
-      if (e instanceof ApiError && (e.code === "PGRST205" || e.code === "PGRST202" || e.code === "PGRST200")) {
+      if (
+        e instanceof ApiError &&
+        (e.code === "PGRST205" || e.code === "PGRST202" || e.code === "PGRST200")
+      ) {
         cat = await catalog(db(), true);
         compiled = compile(spec, cat);
       } else throw e;
@@ -86,7 +108,8 @@ export async function runQuery(spec: QuerySpec, caller: Caller): Promise<QueryRe
         const [r] = await tx.unsafe(c.countText, c.params);
         count = Number(r?.["n"] ?? 0);
       }
-      if (spec.head && c.shape === "rows") return { data: null, error: null, count, status: 200, statusText: "OK" };
+      if (spec.head && c.shape === "rows")
+        return { data: null, error: null, count, status: 200, statusText: "OK" };
       const res = await tx.unsafe(c.text, c.params);
       if (c.shape === "command") {
         return {
@@ -97,11 +120,13 @@ export async function runQuery(spec: QuerySpec, caller: Caller): Promise<QueryRe
           statusText: "OK",
         };
       }
-      if (c.shape === "void") return { data: null, error: null, count, status: 204, statusText: "OK" };
+      if (c.shape === "void")
+        return { data: null, error: null, count, status: 204, statusText: "OK" };
       const raw = res[0]?.["data"] as string | null | undefined;
       let data: unknown = raw == null ? null : JSON.parse(raw);
-      if (c.shape === "object") data = Array.isArray(data) ? data[0] ?? null : data;
-      if (c.shape === "rows" && spec.kind !== "select" && spec.kind !== "rpc" && spec.count) count = (data as unknown[]).length;
+      if (c.shape === "object") data = Array.isArray(data) ? (data[0] ?? null) : data;
+      if (c.shape === "rows" && spec.kind !== "select" && spec.kind !== "rpc" && spec.count)
+        count = (data as unknown[]).length;
       if (spec.single && c.shape === "rows") {
         const rows = data as unknown[];
         if (rows.length === 1) data = rows[0];

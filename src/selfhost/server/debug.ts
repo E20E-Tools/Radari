@@ -5,7 +5,10 @@
  */
 export function logFailure(area: string, label: string, result: unknown) {
   if (process.env["SELFHOST_LOG_ERRORS"] !== "1") return;
-  const r = result as { error?: { message?: string; code?: string } | string | null; status?: number } | null;
+  const r = result as {
+    error?: { message?: string; code?: string } | string | null;
+    status?: number;
+  } | null;
   const e = r?.error;
   if (!e) return;
   const msg = typeof e === "string" ? e : `${e.code ?? ""} ${e.message ?? ""}`.trim();

@@ -26,31 +26,53 @@ function validName(n: unknown): n is string {
     n.length > 0 &&
     n.length <= 1024 &&
     !n.startsWith("/") &&
-    !/(^|\/)\.\.?(\/|$)|\\|\u0000/.test(n)
+    !/(^|\/)\.\.?(\/|$)|\\/.test(n) &&
+    !n.includes("\u0000")
   );
 }
 const fileOf = (bucket: string, id: string) => join(dir(), bucket, id);
 
-export async function storageOp(op: string, body: Record<string, unknown>, caller: Caller, file?: Blob): Promise<AuthReply> {
+export async function storageOp(
+  op: string,
+  body: Record<string, unknown>,
+  caller: Caller,
+  file?: Blob,
+): Promise<AuthReply> {
   try {
     const who = await identify(caller);
     const bucket = body["bucket"];
     if (op === "buckets")
-      return ok(await asIdentity(who, (tx) => tx.unsafe(`select id, name, public, created_at, updated_at from storage.buckets`)));
+      return ok(
+        await asIdentity(who, (tx) =>
+          tx.unsafe(`select id, name, public, created_at, updated_at from storage.buckets`),
+        ),
+      );
     if (!validBucket(bucket)) return err(400, "Invalid bucket");
 
     if (op === "upload") {
       const name = body["path"];
       if (!validName(name) || !file) return err(400, "Invalid key");
-      const [b] = await asService((tx) => tx.unsafe(`select file_size_limit, allowed_mime_types from storage.buckets where id = $1`, [bucket]));
+      const [b] = await asService((tx) =>
+        tx.unsafe(`select file_size_limit, allowed_mime_types from storage.buckets where id = $1`, [
+          bucket,
+        ]),
+      );
       if (!b) return err(404, "Bucket not found");
-      const type = String(body["contentType"] ?? file.type ?? "application/octet-stream").split(";")[0]!.trim();
+      const type = String(body["contentType"] ?? file.type ?? "application/octet-stream")
+        .split(";")[0]!
+        .trim();
       const limit = (b as any).file_size_limit as number | null;
-      if (limit && file.size > Number(limit)) return err(413, "The object exceeded the maximum allowed size");
+      if (limit && file.size > Number(limit))
+        return err(413, "The object exceeded the maximum allowed size");
       const allowed = (b as any).allowed_mime_types as string[] | null;
-      if (allowed?.length && !allowed.includes(type)) return err(415, `mime type ${type} is not supported`);
+      if (allowed?.length && !allowed.includes(type))
+        return err(415, `mime type ${type} is not supported`);
       const bytes = Buffer.from(await file.arrayBuffer());
-      const meta = JSON.stringify({ size: bytes.length, mimetype: type, cacheControl: "max-age=3600" });
+      const meta = JSON.stringify({
+        size: bytes.length,
+        mimetype: type,
+        cacheControl: "max-age=3600",
+      });
       const owner = who.role === "authenticated" ? String(who.claims["sub"]) : null;
       const row = await asIdentity(who, async (tx) => {
         const [r] = body["upsert"]
@@ -69,14 +91,22 @@ export async function storageOp(op: string, body: Record<string, unknown>, calle
         await rename(tmp, fileOf(bucket, (r as any).id));
         return r as any;
       });
-      return ok({ id: row.id, path: name, fullPath: `${bucket}/${name}`, Key: `${bucket}/${name}` });
+      return ok({
+        id: row.id,
+        path: name,
+        fullPath: `${bucket}/${name}`,
+        Key: `${bucket}/${name}`,
+      });
     }
 
     if (op === "download") {
       const name = body["path"];
       if (!validName(name)) return err(400, "Invalid key");
       const rows = await asIdentity(who, (tx) =>
-        tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [bucket, name]),
+        tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [
+          bucket,
+          name,
+        ]),
       );
       const r = rows[0] as any;
       if (!r) return err(404, "Object not found");
@@ -114,7 +144,10 @@ export async function storageOp(op: string, body: Record<string, unknown>, calle
     if (op === "remove") {
       const paths = (Array.isArray(body["paths"]) ? body["paths"] : []).filter(validName);
       const rows = await asIdentity(who, (tx) =>
-        tx.unsafe(`delete from storage.objects where bucket_id = $1 and name = any($2::text[]) returning id, name, bucket_id, metadata`, [bucket, paths]),
+        tx.unsafe(
+          `delete from storage.objects where bucket_id = $1 and name = any($2::text[]) returning id, name, bucket_id, metadata`,
+          [bucket, paths],
+        ),
       );
       for (const r of rows as any[]) await rm(fileOf(bucket, r.id), { force: true });
       return ok(rows);
@@ -126,14 +159,25 @@ export async function storageOp(op: string, body: Record<string, unknown>, calle
       if (!validName(from) || !validName(to)) return err(400, "Invalid key");
       const res = await asIdentity(who, async (tx) => {
         if (op === "move") {
-          const [r] = await tx.unsafe(`update storage.objects set name = $3, updated_at = now() where bucket_id = $1 and name = $2 returning id`, [bucket, from, to]);
+          const [r] = await tx.unsafe(
+            `update storage.objects set name = $3, updated_at = now() where bucket_id = $1 and name = $2 returning id`,
+            [bucket, from, to],
+          );
           return r;
         }
-        const [src] = await tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [bucket, from]);
+        const [src] = await tx.unsafe(
+          `select id, metadata from storage.objects where bucket_id = $1 and name = $2`,
+          [bucket, from],
+        );
         if (!src) return undefined;
         const [r] = await tx.unsafe(
           `insert into storage.objects(bucket_id, name, owner, owner_id, metadata) values ($1, $2, $3::uuid, $3, $4::jsonb) returning id`,
-          [bucket, to, who.role === "authenticated" ? String(who.claims["sub"]) : null, JSON.stringify((src as any).metadata)],
+          [
+            bucket,
+            to,
+            who.role === "authenticated" ? String(who.claims["sub"]) : null,
+            JSON.stringify((src as any).metadata),
+          ],
         );
         await copyFile(fileOf(bucket, (src as any).id), fileOf(bucket, (r as any).id));
         return r;
@@ -146,18 +190,33 @@ export async function storageOp(op: string, body: Record<string, unknown>, calle
       if (!validName(name)) return err(400, "Invalid key");
       // The caller must be able to read the file now; the link then works for its lifetime.
       const rows = await asIdentity(who, (tx) =>
-        tx.unsafe(`select id from storage.objects where bucket_id = $1 and name = $2`, [bucket, name]),
+        tx.unsafe(`select id from storage.objects where bucket_id = $1 and name = $2`, [
+          bucket,
+          name,
+        ]),
       );
       if (!rows.length) return err(404, "Object not found");
-      const exp = Math.floor(Date.now() / 1000) + Math.min(7 * 86400, Math.max(1, Number(body["expiresIn"] ?? 60)));
+      const exp =
+        Math.floor(Date.now() / 1000) +
+        Math.min(7 * 86400, Math.max(1, Number(body["expiresIn"] ?? 60)));
       const dl = body["download"];
-      const token = signValue("file-link", { b: bucket, n: name, exp, d: dl === true ? 1 : typeof dl === "string" ? dl : 0 });
-      return ok({ signedUrl: `${SELFHOST_PREFIX}/storage/signed?token=${encodeURIComponent(token)}` });
+      const token = signValue("file-link", {
+        b: bucket,
+        n: name,
+        exp,
+        d: dl === true ? 1 : typeof dl === "string" ? dl : 0,
+      });
+      return ok({
+        signedUrl: `${SELFHOST_PREFIX}/storage/signed?token=${encodeURIComponent(token)}`,
+      });
     }
     return err(404, "Unknown storage operation");
   } catch (e) {
     const { status, error } = pgError(e);
-    return err(status === 400 && error.code === "42501" ? 403 : status, error.code === "42501" ? "new row violates row-level security policy" : error.message);
+    return err(
+      status === 400 && error.code === "42501" ? 403 : status,
+      error.code === "42501" ? "new row violates row-level security policy" : error.message,
+    );
   }
 }
 
@@ -168,16 +227,26 @@ function contentDisposition(kind: "inline" | "attachment", name: string) {
 
 /** GET /_selfhost/v1/storage/signed?token=… — serves a file from a signed link. */
 export async function serveSigned(url: URL): Promise<Response> {
-  const t = readSignedValue<{ b: string; n: string; exp: number; d: number | string }>("file-link", url.searchParams.get("token") ?? "");
+  const t = readSignedValue<{ b: string; n: string; exp: number; d: number | string }>(
+    "file-link",
+    url.searchParams.get("token") ?? "",
+  );
   if (!t || t.exp * 1000 < Date.now()) return new Response("Link expired", { status: 400 });
   // The signed token is the permission; the row is read with the service role.
-  const [r] = await asService((tx) => tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [t.b, t.n]));
+  const [r] = await asService((tx) =>
+    tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [
+      t.b,
+      t.n,
+    ]),
+  );
   if (!r) return new Response("Not found", { status: 404 });
   const bytes = await readFile(fileOf(t.b, (r as any).id));
   const name = typeof t.d === "string" ? t.d : t.n.split("/").pop()!;
   return new Response(bytes, {
     headers: {
-      "content-type": t.d ? "application/octet-stream" : ((r as any).metadata?.mimetype ?? "application/octet-stream"),
+      "content-type": t.d
+        ? "application/octet-stream"
+        : ((r as any).metadata?.mimetype ?? "application/octet-stream"),
       "content-disposition": contentDisposition(t.d ? "attachment" : "inline", name),
       "x-content-type-options": "nosniff",
       "content-security-policy": "default-src 'none'; sandbox",

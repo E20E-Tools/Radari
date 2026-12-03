@@ -12,7 +12,9 @@ if (!name || !JOBS.some((j) => j.name === name)) {
 }
 const secret =
   process.env.CRON_SECRET ||
-  (process.env.APP_SECRET ? derive(process.env.APP_SECRET, "cron-secret", 24).toString("base64url") : "");
+  (process.env.APP_SECRET
+    ? derive(process.env.APP_SECRET, "cron-secret", 24).toString("base64url")
+    : "");
 const base = process.env.JOB_BASE_URL || `http://127.0.0.1:${process.env.PORT || 3000}`;
 try {
   const r = await runJob(name, { base, secret });

@@ -9,6 +9,7 @@
 #   node selfhost/scripts/cron.mjs           the scheduled jobs (compose "cron" service)
 #   node selfhost/scripts/run-job.mjs <job>  one scheduled job (Kubernetes CronJob)
 #   node selfhost/scripts/setup-code.mjs     prints the one-time code of the first-administrator page
+#   node deploy/gateway/router.mjs           the edge router for several sites on one server
 
 ARG NODE_VERSION=22
 
@@ -36,7 +37,8 @@ RUN mkdir -p /out/data/storage /out/backups /out/backup-incoming /out/offsite &&
 # Distroless: Node.js and the C/C++ runtime libraries only (no shell, no package manager).
 FROM gcr.io/distroless/nodejs${NODE_VERSION}-debian12:nonroot AS runtime
 WORKDIR /app
-ARG VERSION=dev
+# Empty: the version comes from selfhost/VERSION (publish passes the tag, which must match it).
+ARG VERSION=
 ARG UPSTREAM_COMMIT=
 LABEL org.opencontainers.image.title="Tech Radar (self-hosted)" \
       org.opencontainers.image.description="Tech Radar with its own PostgreSQL: Docker Compose, Helm, Kubernetes or cloud containers" \
@@ -59,7 +61,9 @@ COPY --from=build --chown=1000:0 /app/drizzle/migrations ./drizzle/migrations
 COPY --from=build --chown=1000:0 /app/supabase/tests/schema-current.sql /app/supabase/tests/reference-data.sql ./supabase/tests/
 COPY --from=build --chown=1000:0 /app/selfhost/db ./selfhost/db
 COPY --from=build --chown=1000:0 /app/selfhost/scripts ./selfhost/scripts
+COPY --from=build --chown=1000:0 /app/deploy/gateway/router.mjs ./deploy/gateway/router.mjs
 COPY --from=build --chown=1000:0 /app/package.json ./package.json
+COPY --from=build --chown=1000:0 /app/selfhost/VERSION ./selfhost/VERSION
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 # Group 0 + group-writable: also runs under OpenShift's random user ids (always in group 0).
 COPY --from=build --chown=1000:0 /out/data /data

@@ -27,9 +27,18 @@ export class Channel {
     private readonly token: () => Promise<string | undefined>,
   ) {}
 
-  on(type: string, filter: { event?: string; schema?: string; table?: string; filter?: string }, cb: Handler): this {
+  on(
+    type: string,
+    filter: { event?: string; schema?: string; table?: string; filter?: string },
+    cb: Handler,
+  ): this {
     if (type === "postgres_changes" && filter.table) {
-      const b: Binding = { event: filter.event ?? "*", schema: filter.schema ?? "public", table: filter.table, cb };
+      const b: Binding = {
+        event: filter.event ?? "*",
+        schema: filter.schema ?? "public",
+        table: filter.table,
+        cb,
+      };
       if (filter.filter) b.filter = filter.filter;
       this.bindings.push(b);
     }
@@ -50,10 +59,18 @@ export class Channel {
     if (this.closed) return;
     this.state = "joining";
     this.abort = new AbortController();
-    const subs = this.bindings.map(({ event, schema, table, filter }) => ({ event, schema, table, filter }));
+    const subs = this.bindings.map(({ event, schema, table, filter }) => ({
+      event,
+      schema,
+      table,
+      filter,
+    }));
     try {
       const token = await this.token();
-      const headers: Record<string, string> = { "content-type": "application/json", accept: "text/event-stream" };
+      const headers: Record<string, string> = {
+        "content-type": "application/json",
+        accept: "text/event-stream",
+      };
       if (token) headers["authorization"] = `Bearer ${token}`;
       const r = await fetch(`${SELFHOST_PREFIX}/realtime`, {
         method: "POST",
@@ -94,7 +111,8 @@ export class Channel {
       }
     } catch (e) {
       if (this.closed) return;
-      if (this.state !== "joined") cb?.("CHANNEL_ERROR", e instanceof Error ? e : new Error(String(e)));
+      if (this.state !== "joined")
+        cb?.("CHANNEL_ERROR", e instanceof Error ? e : new Error(String(e)));
     }
     this.state = "closed";
     if (this.closed) return;

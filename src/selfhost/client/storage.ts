@@ -2,7 +2,6 @@
 import { SELFHOST_PREFIX } from "../shared/spec";
 import type { Transport } from "./transport";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 class StorageError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -21,7 +20,9 @@ export class BucketApi {
 
   private async call(op: string, body: Record<string, unknown>, file?: Blob) {
     const r = await this.t.storage(op, { bucket: this.bucket, ...body }, await this.token(), file);
-    return r.error ? { data: null, error: new StorageError(r.error, r.status) } : { data: r.data, error: null };
+    return r.error
+      ? { data: null, error: new StorageError(r.error, r.status) }
+      : { data: r.data, error: null };
   }
 
   async upload(
@@ -30,8 +31,19 @@ export class BucketApi {
     opts?: { contentType?: string; upsert?: boolean; cacheControl?: string },
   ) {
     const type = opts?.contentType ?? (body instanceof Blob ? body.type : "") ?? "";
-    const blob = body instanceof Blob ? body : new Blob([body as BlobPart], { type: type || "application/octet-stream" });
-    return this.call("upload", { path, contentType: type || blob.type || "application/octet-stream", upsert: !!opts?.upsert }, blob);
+    const blob =
+      body instanceof Blob
+        ? body
+        : new Blob([body as BlobPart], { type: type || "application/octet-stream" });
+    return this.call(
+      "upload",
+      {
+        path,
+        contentType: type || blob.type || "application/octet-stream",
+        upsert: !!opts?.upsert,
+      },
+      blob,
+    );
   }
   update(path: string, body: Blob, opts?: { contentType?: string }) {
     return this.upload(path, body, { ...opts, upsert: true });
@@ -51,10 +63,20 @@ export class BucketApi {
       return { data: await r.blob(), error: null };
     }
     const r = await this.t.storage("download", { bucket: this.bucket, path }, await this.token());
-    return r.error ? { data: null, error: new StorageError(r.error, r.status) } : { data: r.data as Blob, error: null };
+    return r.error
+      ? { data: null, error: new StorageError(r.error, r.status) }
+      : { data: r.data as Blob, error: null };
   }
 
-  list(prefix?: string, opts?: { limit?: number; offset?: number; search?: string; sortBy?: { column: string; order: string } }) {
+  list(
+    prefix?: string,
+    opts?: {
+      limit?: number;
+      offset?: number;
+      search?: string;
+      sortBy?: { column: string; order: string };
+    },
+  ) {
     return this.call("list", { prefix: prefix ?? "", ...opts });
   }
   remove(paths: string[]) {
@@ -68,7 +90,9 @@ export class BucketApi {
   }
   async createSignedUrl(path: string, expiresIn: number, opts?: { download?: string | boolean }) {
     const r = await this.call("sign", { path, expiresIn, download: opts?.download ?? false });
-    return r.error ? { data: null, error: r.error } : { data: { signedUrl: absolute(r.data.signedUrl as string) }, error: null };
+    return r.error
+      ? { data: null, error: r.error }
+      : { data: { signedUrl: absolute(r.data.signedUrl as string) }, error: null };
   }
   async createSignedUrls(paths: string[], expiresIn: number) {
     const out = [];
@@ -79,7 +103,13 @@ export class BucketApi {
     return { data: out, error: null };
   }
   getPublicUrl(path: string) {
-    return { data: { publicUrl: absolute(`${SELFHOST_PREFIX}/storage/public/${encodeURIComponent(this.bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`) } };
+    return {
+      data: {
+        publicUrl: absolute(
+          `${SELFHOST_PREFIX}/storage/public/${encodeURIComponent(this.bucket)}/${path.split("/").map(encodeURIComponent).join("/")}`,
+        ),
+      },
+    };
   }
 }
 
@@ -98,6 +128,8 @@ export class StorageClient {
   }
   async listBuckets() {
     const r = await this.t.storage("buckets", {}, await this.token());
-    return r.error ? { data: null, error: new StorageError(r.error, r.status) } : { data: r.data, error: null };
+    return r.error
+      ? { data: null, error: new StorageError(r.error, r.status) }
+      : { data: r.data, error: null };
   }
 }

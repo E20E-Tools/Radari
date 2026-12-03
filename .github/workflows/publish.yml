@@ -1,0 +1,25 @@
+# Tech Radar self-hosted: publishes the image for a release tag (X.Y.Z) to GitHub Container Registry.
+name: Publish
+on:
+  push: { tags: ["[0-9]+.[0-9]+.[0-9]+*"] }
+permissions: { contents: read, packages: write }
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The tagged files name this version
+        run: |
+          test "$(cat selfhost/VERSION)" = "$GITHUB_REF_NAME"
+          grep -qx "RADAR_VERSION=$GITHUB_REF_NAME" selfhost.env.example
+      - name: Build and push (amd64, arm64)
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          image=ghcr.io/e20e-tools/tech-radar-selfhost
+          upstream=$(git log -1 --format=%H --grep='^Upstream sync: merge' || true)
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            --build-arg VERSION="$GITHUB_REF_NAME" --build-arg UPSTREAM_COMMIT="$upstream" \
+            -t "$image:$GITHUB_REF_NAME" -t "$image:latest" .

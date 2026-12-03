@@ -55,7 +55,16 @@ const EXPOSED = ["public", "storage"];
 
 export async function loadCatalog(sql: Sql): Promise<Catalog> {
   const cols = await sql<
-    { schema: string; rel: string; kind: string; col: string; type: string; cat: string; gen: string; num: number }[]
+    {
+      schema: string;
+      rel: string;
+      kind: string;
+      col: string;
+      type: string;
+      cat: string;
+      gen: string;
+      num: number;
+    }[]
   >`
     select n.nspname as schema, c.relname as rel, c.relkind::text as kind, a.attname as col,
            format_type(a.atttypid, a.atttypmod) as type, t.typcategory::text as cat,
@@ -70,7 +79,11 @@ export async function loadCatalog(sql: Sql): Promise<Catalog> {
   for (const r of cols) {
     const key = `${r.schema}.${r.rel}`;
     let rel = relations.get(key);
-    if (!rel) relations.set(key, (rel = { schema: r.schema, name: r.rel, kind: r.kind, columns: new Map(), pk: [] }));
+    if (!rel)
+      relations.set(
+        key,
+        (rel = { schema: r.schema, name: r.rel, kind: r.kind, columns: new Map(), pk: [] }),
+      );
     rel.columns.set(r.col, {
       name: r.col,
       type: r.type,
@@ -159,7 +172,14 @@ export async function loadCatalog(sql: Sql): Promise<Catalog> {
             : "scalar";
     const key = `${f.schema}.${f.name}`;
     const list = fns.get(key) ?? [];
-    list.push({ schema: f.schema, name: f.name, args, returnsSet: f.retset, returnKind, returnType: f.rettype });
+    list.push({
+      schema: f.schema,
+      name: f.name,
+      args,
+      returnsSet: f.retset,
+      returnKind,
+      returnType: f.rettype,
+    });
     fns.set(key, list);
   }
   return { relations, fks, fns, loadedAt: Date.now() };

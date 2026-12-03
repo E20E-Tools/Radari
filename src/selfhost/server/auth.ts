@@ -48,7 +48,8 @@ const USER_COLS = `u.id, u.aud, u.role, u.email, u.email_confirmed_at, u.invited
     'status', f.status, 'created_at', f.created_at, 'updated_at', f.updated_at)) from auth.mfa_factors f where f.user_id = u.id), '[]') as factors`;
 
 function userJson(u: Row) {
-  const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : (d as string | null) ?? null);
+  const iso = (d: unknown) =>
+    d instanceof Date ? d.toISOString() : ((d as string | null) ?? null);
   return {
     id: u["id"],
     aud: u["aud"] ?? "authenticated",
@@ -74,14 +75,25 @@ async function loadUser(where: "id" | "email", value: string): Promise<Row | nul
   const sql = db();
   const rows =
     where === "id"
-      ? await sql.unsafe(`select ${USER_COLS} from auth.users u where u.id = $1::uuid and u.deleted_at is null`, [value])
-      : await sql.unsafe(`select ${USER_COLS} from auth.users u where lower(u.email) = lower($1) and u.deleted_at is null`, [value]);
+      ? await sql.unsafe(
+          `select ${USER_COLS} from auth.users u where u.id = $1::uuid and u.deleted_at is null`,
+          [value],
+        )
+      : await sql.unsafe(
+          `select ${USER_COLS} from auth.users u where lower(u.email) = lower($1) and u.deleted_at is null`,
+          [value],
+        );
   return (rows[0] as Row | undefined) ?? null;
 }
 
 const banned = (u: Row) => u["banned_until"] && new Date(u["banned_until"]).getTime() > Date.now();
 
-async function audit(action: string, actor: string | null, ip: string | undefined, extra: Record<string, unknown> = {}) {
+async function audit(
+  action: string,
+  actor: string | null,
+  ip: string | undefined,
+  extra: Record<string, unknown> = {},
+) {
   await db()
     .unsafe(`insert into auth.audit_log_entries(payload, ip_address) values ($1::json, $2)`, [
       JSON.stringify({ action, actor_id: actor, ...extra }),
@@ -108,10 +120,10 @@ async function issue(user: Row, sessionId: string, aal: "aal1" | "aal2", method:
     is_anonymous: false,
   };
   const refresh = randomToken(32);
-  await db().unsafe(`insert into auth.refresh_tokens(token_hash, session_id) values ($1, $2::uuid)`, [
-    sha256(refresh),
-    sessionId,
-  ]);
+  await db().unsafe(
+    `insert into auth.refresh_tokens(token_hash, session_id) values ($1, $2::uuid)`,
+    [sha256(refresh), sessionId],
+  );
   return {
     access_token: signJwt(claims),
     refresh_token: refresh,
@@ -127,7 +139,9 @@ async function newSession(user: Row, method: string, meta: { ip?: string }) {
     `insert into auth.sessions(user_id, aal, ip, not_after) values ($1::uuid, 'aal1', $2, now() + make_interval(days => $3::int)) returning id`,
     [user["id"], meta.ip ?? null, REFRESH_DAYS],
   );
-  await db().unsafe(`update auth.users set last_sign_in_at = now() where id = $1::uuid`, [user["id"]]);
+  await db().unsafe(`update auth.users set last_sign_in_at = now() where id = $1::uuid`, [
+    user["id"],
+  ]);
   return issue(user, (s as Row)["id"], "aal1", method);
 }
 
@@ -136,10 +150,10 @@ async function sessionOf(token: string | undefined): Promise<{ claims: Claims; u
   if (!token) return null;
   const claims = await verifyAccessToken(token);
   if (!claims) return null;
-  const s = await db().unsafe(`select 1 from auth.sessions where id = $1::uuid and user_id = $2::uuid`, [
-    claims.session_id,
-    claims.sub,
-  ]);
+  const s = await db().unsafe(
+    `select 1 from auth.sessions where id = $1::uuid and user_id = $2::uuid`,
+    [claims.session_id, claims.sub],
+  );
   if (!s.length) return null;
   const user = await loadUser("id", claims.sub);
   if (!user || banned(user)) return null;
@@ -147,7 +161,9 @@ async function sessionOf(token: string | undefined): Promise<{ claims: Claims; u
 }
 
 async function hashPassword(pw: string): Promise<string> {
-  const [r] = await db().unsafe(`select extensions.crypt($1, extensions.gen_salt('bf', 10)) as h`, [pw]);
+  const [r] = await db().unsafe(`select extensions.crypt($1, extensions.gen_salt('bf', 10)) as h`, [
+    pw,
+  ]);
   return (r as Row)["h"];
 }
 
@@ -186,12 +202,22 @@ export async function verifyLink(url: URL, ip?: string): Promise<Response> {
     [sha256(token)],
   );
   const fail = () =>
-    Response.redirect(`${to}#error=access_denied&error_code=otp_expired&error_description=${encodeURIComponent("The link is invalid or has expired")}`, 303);
+    Response.redirect(
+      `${to}#error=access_denied&error_code=otp_expired&error_description=${encodeURIComponent("The link is invalid or has expired")}`,
+      303,
+    );
   if (!row) return fail();
   const user = await loadUser("id", (row as Row)["user_id"]);
   if (!user || banned(user)) return fail();
-  await db().unsafe(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1::uuid`, [user["id"]]);
-  const s = await newSession(user, (row as Row)["kind"] === "invite" ? "invite" : "recovery", ip ? { ip } : {});
+  await db().unsafe(
+    `update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1::uuid`,
+    [user["id"]],
+  );
+  const s = await newSession(
+    user,
+    (row as Row)["kind"] === "invite" ? "invite" : "recovery",
+    ip ? { ip } : {},
+  );
   await audit("user_recovery_requested_verified", user["id"], ip);
   const frag = new URLSearchParams({
     access_token: s.access_token,
@@ -201,7 +227,14 @@ export async function verifyLink(url: URL, ip?: string): Promise<Response> {
     token_type: "bearer",
     type: (row as Row)["kind"] === "invite" ? "invite" : "recovery",
   });
-  return new Response(null, { status: 303, headers: { location: `${to}#${frag}`, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `${to}#${frag}`,
+      "cache-control": "no-store",
+      "referrer-policy": "no-referrer",
+    },
+  });
 }
 
 async function qrSvg(uri: string): Promise<string> {
@@ -215,7 +248,12 @@ function issuer(): string {
 }
 
 // ------------------------------------------------------------------ dispatcher
-export async function authOp(op: string, body: Record<string, unknown>, caller: Caller, meta: { ip?: string }): Promise<AuthReply> {
+export async function authOp(
+  op: string,
+  body: Record<string, unknown>,
+  caller: Caller,
+  meta: { ip?: string },
+): Promise<AuthReply> {
   const token = caller.kind === "token" ? caller.token : undefined;
   const sql = db();
   switch (op) {
@@ -223,8 +261,15 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
       if (body["grant_type"] === "password") {
         const email = String(body["email"] ?? "").trim();
         const pw = String(body["password"] ?? "");
-        if (!(await hit(`signin:ip:${meta.ip ?? "?"}`, 30, 300)) || !(await hit(`signin:email:${email.toLowerCase()}`, 10, 300)))
-          return err(429, "Too many sign-in attempts. Try again in a few minutes.", "over_request_rate_limit");
+        if (
+          !(await hit(`signin:ip:${meta.ip ?? "?"}`, 30, 300)) ||
+          !(await hit(`signin:email:${email.toLowerCase()}`, 10, 300))
+        )
+          return err(
+            429,
+            "Too many sign-in attempts. Try again in a few minutes.",
+            "over_request_rate_limit",
+          );
         const [match] = await sql.unsafe(
           `select id from auth.users where lower(email) = lower($1) and deleted_at is null
              and encrypted_password is not null and encrypted_password = extensions.crypt($2, encrypted_password)`,
@@ -232,10 +277,13 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
         );
         const user = match ? await loadUser("id", (match as Row)["id"]) : null;
         if (!user || banned(user)) {
-          await audit("login_failed", user?.["id"] ?? null, meta.ip, { email_hash: sha256(email.toLowerCase()).slice(0, 16) });
+          await audit("login_failed", user?.["id"] ?? null, meta.ip, {
+            email_hash: sha256(email.toLowerCase()).slice(0, 16),
+          });
           return err(400, "Invalid login credentials", "invalid_credentials");
         }
-        if (!user["email_confirmed_at"]) return err(400, "Email not confirmed", "email_not_confirmed");
+        if (!user["email_confirmed_at"])
+          return err(400, "Email not confirmed", "email_not_confirmed");
         const s = await newSession(user, "password", meta);
         await audit("login", user["id"], meta.ip);
         return ok({ session: s });
@@ -254,19 +302,34 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
             `delete from auth.sessions where id in (select session_id from auth.refresh_tokens where token_hash = $1 and revoked and created_at < now() - interval '30 seconds')`,
             [sha256(rt)],
           );
-          return err(400, "Invalid Refresh Token: Refresh Token Not Found", "refresh_token_not_found");
+          return err(
+            400,
+            "Invalid Refresh Token: Refresh Token Not Found",
+            "refresh_token_not_found",
+          );
         }
         const r = row as Row;
         const user = await loadUser("id", r["user_id"]);
         if (!user || banned(user)) return err(400, "Invalid Refresh Token", "user_banned");
-        await sql.unsafe(`update auth.sessions set refreshed_at = now() where id = $1::uuid`, [r["session_id"]]);
-        return ok({ session: await issue(user, r["session_id"], r["aal"] === "aal2" ? "aal2" : "aal1", "token_refresh") });
+        await sql.unsafe(`update auth.sessions set refreshed_at = now() where id = $1::uuid`, [
+          r["session_id"],
+        ]);
+        return ok({
+          session: await issue(
+            user,
+            r["session_id"],
+            r["aal"] === "aal2" ? "aal2" : "aal1",
+            "token_refresh",
+          ),
+        });
       }
       return err(400, "Unsupported grant type", "validation_failed");
     }
     case "user": {
       const s = await sessionOf(token);
-      return s ? ok({ user: userJson(s.user) }) : err(401, "Invalid JWT: session not found or expired", "session_not_found");
+      return s
+        ? ok({ user: userJson(s.user) })
+        : err(401, "Invalid JWT: session not found or expired", "session_not_found");
     }
     case "claims": {
       if (!token) return err(401, "Auth session missing!");
@@ -279,9 +342,13 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
       const claims = token ? await verifyAccessToken(token) : null;
       if (!claims) return ok({});
       const scope = body["scope"];
-      if (scope === "local") await sql.unsafe(`delete from auth.sessions where id = $1::uuid`, [claims.session_id]);
+      if (scope === "local")
+        await sql.unsafe(`delete from auth.sessions where id = $1::uuid`, [claims.session_id]);
       else if (scope === "others")
-        await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid and id <> $2::uuid`, [claims.sub, claims.session_id]);
+        await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid and id <> $2::uuid`, [
+          claims.sub,
+          claims.session_id,
+        ]);
       else await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid`, [claims.sub]);
       await audit("logout", claims.sub, meta.ip);
       return ok({});
@@ -293,28 +360,45 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
       if (body["password"] !== undefined) {
         const p = passwordProblem(body["password"]);
         if (p) return err(422, p, "weak_password");
-        await sql.unsafe(`update auth.users set encrypted_password = $2, updated_at = now() where id = $1::uuid`, [uid, await hashPassword(String(body["password"]))]);
-        await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid and id <> $2::uuid`, [uid, s.claims.session_id]);
+        await sql.unsafe(
+          `update auth.users set encrypted_password = $2, updated_at = now() where id = $1::uuid`,
+          [uid, await hashPassword(String(body["password"]))],
+        );
+        await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid and id <> $2::uuid`, [
+          uid,
+          s.claims.session_id,
+        ]);
         await audit("user_updated_password", uid, meta.ip);
       }
       if (body["data"] && typeof body["data"] === "object")
-        await sql.unsafe(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}') || $2::jsonb, updated_at = now() where id = $1::uuid`, [uid, JSON.stringify(body["data"])]);
-      if (typeof body["email"] === "string") return err(422, "Email changes are made by an administrator", "email_change_disabled");
+        await sql.unsafe(
+          `update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}') || $2::jsonb, updated_at = now() where id = $1::uuid`,
+          [uid, JSON.stringify(body["data"])],
+        );
+      if (typeof body["email"] === "string")
+        return err(422, "Email changes are made by an administrator", "email_change_disabled");
       return ok({ user: userJson((await loadUser("id", uid))!) });
     }
     case "recover": {
       const email = String(body["email"] ?? "").trim();
-      if (!(await hit(`recover:ip:${meta.ip ?? "?"}`, 10, 3600)) || !(await hit(`recover:email:${email.toLowerCase()}`, 3, 3600)))
+      if (
+        !(await hit(`recover:ip:${meta.ip ?? "?"}`, 10, 3600)) ||
+        !(await hit(`recover:email:${email.toLowerCase()}`, 3, 3600))
+      )
         return ok({}); // never reveal whether the account exists
       const user = email ? await loadUser("email", email) : null;
       if (user && !banned(user) && mailConfigured()) {
         const link = await oneTimeLink(user, "recovery", body["redirect_to"]);
-        await sql.unsafe(`update auth.users set recovery_sent_at = now() where id = $1::uuid`, [user["id"]]);
+        await sql.unsafe(`update auth.users set recovery_sent_at = now() where id = $1::uuid`, [
+          user["id"],
+        ]);
         await sendMail({
           to: [user["email"]],
           subject: "Reset your Tech Radar password",
           text: `Someone asked to reset the password for this account.\n\nTo choose a new password, open this link within one hour:\n${link}\n\nIf you did not ask for this, ignore this message.`,
-        }).catch((e) => console.error("[selfhost] recovery mail failed:", e instanceof Error ? e.message : e));
+        }).catch((e) =>
+          console.error("[selfhost] recovery mail failed:", e instanceof Error ? e.message : e),
+        );
       }
       return ok({});
     }
@@ -337,7 +421,12 @@ export async function authOp(op: string, body: Record<string, unknown>, caller: 
   return err(404, "Unknown auth operation");
 }
 
-async function mfa(op: string, body: Record<string, unknown>, token: string | undefined, meta: { ip?: string }): Promise<AuthReply> {
+async function mfa(
+  op: string,
+  body: Record<string, unknown>,
+  token: string | undefined,
+  meta: { ip?: string },
+): Promise<AuthReply> {
   const s = await sessionOf(token);
   if (!s) return err(401, "Auth session missing!", "session_not_found");
   const sql = db();
@@ -345,49 +434,98 @@ async function mfa(op: string, body: Record<string, unknown>, token: string | un
   if (op === "factors") return ok({ factors: s.user["factors"] ?? [] });
   if (op === "aal") {
     const verified = ((s.user["factors"] ?? []) as Row[]).some((f) => f["status"] === "verified");
-    return ok({ currentLevel: s.claims.aal, nextLevel: verified ? "aal2" : s.claims.aal, currentAuthenticationMethods: s.claims.amr });
+    return ok({
+      currentLevel: s.claims.aal,
+      nextLevel: verified ? "aal2" : s.claims.aal,
+      currentAuthenticationMethods: s.claims.amr,
+    });
   }
   if (op === "enroll") {
-    await sql.unsafe(`delete from auth.mfa_factors where user_id = $1::uuid and status = 'unverified'`, [uid]);
+    await sql.unsafe(
+      `delete from auth.mfa_factors where user_id = $1::uuid and status = 'unverified'`,
+      [uid],
+    );
     const secret = base32(randomBytes(20));
     const [f] = await sql.unsafe(
       `insert into auth.mfa_factors(user_id, friendly_name, factor_type, status, secret) values ($1::uuid, $2, 'totp', 'unverified', $3) returning id`,
-      [uid, typeof body["friendly_name"] === "string" ? body["friendly_name"] : null, encrypt("totp", secret)],
+      [
+        uid,
+        typeof body["friendly_name"] === "string" ? body["friendly_name"] : null,
+        encrypt("totp", secret),
+      ],
     );
     const label = encodeURIComponent(`${issuer()}:${s.user["email"] ?? uid}`);
     const uri = `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer())}&algorithm=SHA1&digits=6&period=30`;
-    return ok({ id: (f as Row)["id"], type: "totp", friendly_name: body["friendly_name"] ?? null, totp: { qr_code: await qrSvg(uri), secret, uri } });
+    return ok({
+      id: (f as Row)["id"],
+      type: "totp",
+      friendly_name: body["friendly_name"] ?? null,
+      totp: { qr_code: await qrSvg(uri), secret, uri },
+    });
   }
   if (op === "challenge") {
     const exp = Math.floor(Date.now() / 1000) + 300;
-    return ok({ id: signValue("mfa-challenge", { f: body["factor_id"], u: uid, s: s.claims.session_id, exp }), type: "totp", expires_at: exp });
+    return ok({
+      id: signValue("mfa-challenge", { f: body["factor_id"], u: uid, s: s.claims.session_id, exp }),
+      type: "totp",
+      expires_at: exp,
+    });
   }
   if (op === "verify") {
-    const ch = readSignedValue<{ f: string; u: string; s: string; exp: number }>("mfa-challenge", String(body["challenge_id"] ?? ""));
-    if (!ch || ch.u !== uid || ch.s !== s.claims.session_id || ch.f !== body["factor_id"] || ch.exp * 1000 < Date.now())
+    const ch = readSignedValue<{ f: string; u: string; s: string; exp: number }>(
+      "mfa-challenge",
+      String(body["challenge_id"] ?? ""),
+    );
+    if (
+      !ch ||
+      ch.u !== uid ||
+      ch.s !== s.claims.session_id ||
+      ch.f !== body["factor_id"] ||
+      ch.exp * 1000 < Date.now()
+    )
       return err(422, "Challenge expired or invalid", "mfa_challenge_expired");
-    if (!(await hit(`mfa:${uid}`, 10, 300))) return err(429, "Too many attempts. Try again later.", "over_request_rate_limit");
-    const [f] = await sql.unsafe(`select id, secret, last_used_step from auth.mfa_factors where id = $1::uuid and user_id = $2::uuid`, [ch.f, uid]);
+    if (!(await hit(`mfa:${uid}`, 10, 300)))
+      return err(429, "Too many attempts. Try again later.", "over_request_rate_limit");
+    const [f] = await sql.unsafe(
+      `select id, secret, last_used_step from auth.mfa_factors where id = $1::uuid and user_id = $2::uuid`,
+      [ch.f, uid],
+    );
     if (!f) return err(404, "Factor not found", "mfa_factor_not_found");
-    const step = checkTotp(decrypt("totp", (f as Row)["secret"]), String(body["code"] ?? "").trim());
+    const step = checkTotp(
+      decrypt("totp", (f as Row)["secret"]),
+      String(body["code"] ?? "").trim(),
+    );
     const last = (f as Row)["last_used_step"];
     if (step === null || (last !== null && BigInt(step) <= BigInt(last))) {
       await audit("mfa_verification_failed", uid, meta.ip);
       return err(422, "Invalid TOTP code entered", "mfa_verification_failed");
     }
-    await sql.unsafe(`update auth.mfa_factors set status = 'verified', last_used_step = $2, updated_at = now() where id = $1::uuid`, [ch.f, step]);
-    await sql.unsafe(`update auth.sessions set aal = 'aal2', factor_id = $2::uuid, updated_at = now() where id = $1::uuid`, [s.claims.session_id, ch.f]);
-    await sql.unsafe(`update auth.refresh_tokens set revoked = true where session_id = $1::uuid`, [s.claims.session_id]);
+    await sql.unsafe(
+      `update auth.mfa_factors set status = 'verified', last_used_step = $2, updated_at = now() where id = $1::uuid`,
+      [ch.f, step],
+    );
+    await sql.unsafe(
+      `update auth.sessions set aal = 'aal2', factor_id = $2::uuid, updated_at = now() where id = $1::uuid`,
+      [s.claims.session_id, ch.f],
+    );
+    await sql.unsafe(`update auth.refresh_tokens set revoked = true where session_id = $1::uuid`, [
+      s.claims.session_id,
+    ]);
     await audit("mfa_verified", uid, meta.ip);
     const user = (await loadUser("id", uid))!;
     return ok({ session: await issue(user, s.claims.session_id, "aal2", "totp") });
   }
   if (op === "unenroll") {
-    const [f] = await sql.unsafe(`select status from auth.mfa_factors where id = $1::uuid and user_id = $2::uuid`, [String(body["factor_id"]), uid]);
+    const [f] = await sql.unsafe(
+      `select status from auth.mfa_factors where id = $1::uuid and user_id = $2::uuid`,
+      [String(body["factor_id"]), uid],
+    );
     if (!f) return err(404, "Factor not found", "mfa_factor_not_found");
     if ((f as Row)["status"] === "verified" && s.claims.aal !== "aal2")
       return err(403, "AAL2 required to unenroll verified factor", "insufficient_aal");
-    await sql.unsafe(`delete from auth.mfa_factors where id = $1::uuid`, [String(body["factor_id"])]);
+    await sql.unsafe(`delete from auth.mfa_factors where id = $1::uuid`, [
+      String(body["factor_id"]),
+    ]);
     return ok({ id: body["factor_id"] });
   }
   return err(404, "Unknown MFA operation");
@@ -417,14 +555,30 @@ async function admin(op: string, body: Record<string, unknown>): Promise<AuthRep
         `select ${USER_COLS} from auth.users u where u.deleted_at is null order by u.created_at, u.id limit $1 offset $2`,
         [per, (page - 1) * per],
       );
-      const [{ n }] = (await sql.unsafe(`select count(*)::int as n from auth.users where deleted_at is null`)) as unknown as [{ n: number }];
-      return ok({ users: (rows as Row[]).map(userJson), aud: "authenticated", total: n, nextPage: page * per < n ? page + 1 : null, lastPage: Math.ceil(n / per) });
+      const [{ n }] = (await sql.unsafe(
+        `select count(*)::int as n from auth.users where deleted_at is null`,
+      )) as unknown as [{ n: number }];
+      return ok({
+        users: (rows as Row[]).map(userJson),
+        aud: "authenticated",
+        total: n,
+        nextPage: page * per < n ? page + 1 : null,
+        lastPage: Math.ceil(n / per),
+      });
     }
     case "create":
     case "invite": {
-      const email = String(body["email"] ?? "").trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+$/.test(email)) return err(400, "Unable to validate email address: invalid format", "validation_failed");
-      if (await loadUser("email", email)) return err(422, "A user with this email address has already been registered", "email_exists");
+      const email = String(body["email"] ?? "")
+        .trim()
+        .toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+$/.test(email))
+        return err(400, "Unable to validate email address: invalid format", "validation_failed");
+      if (await loadUser("email", email))
+        return err(
+          422,
+          "A user with this email address has already been registered",
+          "email_exists",
+        );
       let hash: string | null = null;
       if (body["password"] !== undefined) {
         const p = passwordProblem(body["password"]);
@@ -432,11 +586,22 @@ async function admin(op: string, body: Record<string, unknown>): Promise<AuthRep
         hash = await hashPassword(String(body["password"]));
       }
       const meta = (body["user_metadata"] ?? body["data"] ?? {}) as object;
-      const app = { provider: "email", providers: ["email"], ...((body["app_metadata"] ?? {}) as object) };
+      const app = {
+        provider: "email",
+        providers: ["email"],
+        ...((body["app_metadata"] ?? {}) as object),
+      };
       const [u] = await sql.unsafe(
         `insert into auth.users(email, encrypted_password, email_confirmed_at, invited_at, raw_user_meta_data, raw_app_meta_data)
          values ($1, $2, case when $3 then now() end, case when $4 then now() end, $5::jsonb, $6::jsonb) returning id`,
-        [email, hash, body["email_confirm"] === true, op === "invite", JSON.stringify(meta), JSON.stringify(app)],
+        [
+          email,
+          hash,
+          body["email_confirm"] === true,
+          op === "invite",
+          JSON.stringify(meta),
+          JSON.stringify(app),
+        ],
       );
       const user = (await loadUser("id", (u as Row)["id"]))!;
       if (op === "invite" && mailConfigured()) {
@@ -450,58 +615,95 @@ async function admin(op: string, body: Record<string, unknown>): Promise<AuthRep
       return ok({ user: userJson(user) });
     }
     case "update": {
-      if (!uuidOk || !(await loadUser("id", id))) return err(404, "User not found", "user_not_found");
+      if (!uuidOk || !(await loadUser("id", id)))
+        return err(404, "User not found", "user_not_found");
       if (body["password"] !== undefined) {
         const p = passwordProblem(body["password"]);
         if (p) return err(422, p, "weak_password");
-        await sql.unsafe(`update auth.users set encrypted_password = $2 where id = $1::uuid`, [id, await hashPassword(String(body["password"]))]);
+        await sql.unsafe(`update auth.users set encrypted_password = $2 where id = $1::uuid`, [
+          id,
+          await hashPassword(String(body["password"])),
+        ]);
       }
       const ban = banUntil(body["ban_duration"]);
       if (ban !== undefined) {
-        await sql.unsafe(`update auth.users set banned_until = $2::timestamptz where id = $1::uuid`, [id, ban]);
+        await sql.unsafe(
+          `update auth.users set banned_until = $2::timestamptz where id = $1::uuid`,
+          [id, ban],
+        );
         if (ban) await sql.unsafe(`delete from auth.sessions where user_id = $1::uuid`, [id]);
       }
       if (typeof body["email"] === "string")
-        await sql.unsafe(`update auth.users set email = lower($2) where id = $1::uuid`, [id, String(body["email"])]);
+        await sql.unsafe(`update auth.users set email = lower($2) where id = $1::uuid`, [
+          id,
+          String(body["email"]),
+        ]);
       if (body["email_confirm"] === true)
-        await sql.unsafe(`update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1::uuid`, [id]);
+        await sql.unsafe(
+          `update auth.users set email_confirmed_at = coalesce(email_confirmed_at, now()) where id = $1::uuid`,
+          [id],
+        );
       if (body["user_metadata"] && typeof body["user_metadata"] === "object")
-        await sql.unsafe(`update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}') || $2::jsonb where id = $1::uuid`, [id, JSON.stringify(body["user_metadata"])]);
+        await sql.unsafe(
+          `update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data,'{}') || $2::jsonb where id = $1::uuid`,
+          [id, JSON.stringify(body["user_metadata"])],
+        );
       if (body["app_metadata"] && typeof body["app_metadata"] === "object")
-        await sql.unsafe(`update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}') || $2::jsonb where id = $1::uuid`, [id, JSON.stringify(body["app_metadata"])]);
+        await sql.unsafe(
+          `update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data,'{}') || $2::jsonb where id = $1::uuid`,
+          [id, JSON.stringify(body["app_metadata"])],
+        );
       await sql.unsafe(`update auth.users set updated_at = now() where id = $1::uuid`, [id]);
       return ok({ user: userJson((await loadUser("id", id))!) });
     }
     case "delete": {
       if (!uuidOk) return err(404, "User not found", "user_not_found");
       const r = body["soft"]
-        ? await sql.unsafe(`update auth.users set deleted_at = now(), email = null, encrypted_password = null where id = $1::uuid returning id`, [id])
+        ? await sql.unsafe(
+            `update auth.users set deleted_at = now(), email = null, encrypted_password = null where id = $1::uuid returning id`,
+            [id],
+          )
         : await sql.unsafe(`delete from auth.users where id = $1::uuid returning id`, [id]);
       return r.length ? ok({ user: null }) : err(404, "User not found", "user_not_found");
     }
     case "generate_link": {
       const user = await loadUser("email", String(body["email"] ?? ""));
       if (!user) return err(404, "User not found", "user_not_found");
-      const link = await oneTimeLink(user, body["type"] === "invite" ? "invite" : "recovery", body["redirect_to"]);
-      return ok({ user: userJson(user), properties: { action_link: link, verification_type: body["type"] } });
+      const link = await oneTimeLink(
+        user,
+        body["type"] === "invite" ? "invite" : "recovery",
+        body["redirect_to"],
+      );
+      return ok({
+        user: userJson(user),
+        properties: { action_link: link, verification_type: body["type"] },
+      });
     }
   }
   return err(404, "Unknown admin operation");
 }
 
 /** First-admin page: creates the account and gives it the administrator role (once). */
-export async function createFirstAdmin(email: string, password: string): Promise<{ ok: boolean; error?: string }> {
+export async function createFirstAdmin(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; error?: string }> {
   const p = passwordProblem(password);
   if (p) return { ok: false, error: p };
   const sql = db();
   return sql.begin(async (tx) => {
     await tx.unsafe(`select pg_advisory_xact_lock(727012)`);
     if (await adminExists()) return { ok: false, error: "An administrator already exists." };
-    const existing = await tx.unsafe(`select id from auth.users where lower(email) = lower($1)`, [email]);
+    const existing = await tx.unsafe(`select id from auth.users where lower(email) = lower($1)`, [
+      email,
+    ]);
     let id: string;
     if (existing.length) {
       id = (existing[0] as Row)["id"];
-      await tx.unsafe(`update auth.users set encrypted_password = $2, email_confirmed_at = coalesce(email_confirmed_at, now()), banned_until = null where id = $1::uuid`, [id, await hashPassword(password)]);
+      await tx.unsafe(
+        `update auth.users set encrypted_password = $2, email_confirmed_at = coalesce(email_confirmed_at, now()), banned_until = null where id = $1::uuid`,
+        [id, await hashPassword(password)],
+      );
     } else {
       const [u] = await tx.unsafe(
         `insert into auth.users(email, encrypted_password, email_confirmed_at) values (lower($1), $2, now()) returning id`,
@@ -509,7 +711,9 @@ export async function createFirstAdmin(email: string, password: string): Promise
       );
       id = (u as Row)["id"];
     }
-    await tx.unsafe(`insert into auth.audit_log_entries(payload) values ($1::json)`, [JSON.stringify({ action: "selfhost_first_admin", actor_id: id })]);
+    await tx.unsafe(`insert into auth.audit_log_entries(payload) values ($1::json)`, [
+      JSON.stringify({ action: "selfhost_first_admin", actor_id: id }),
+    ]);
     // The role grant itself runs as the service role (bootstrap_admin checks it).
     await tx.unsafe(SERVICE_ROLE_SQL);
     await tx.unsafe(`select public.bootstrap_admin($1::uuid, 'bootstrap')`, [id]);
@@ -518,6 +722,8 @@ export async function createFirstAdmin(email: string, password: string): Promise
 }
 
 export async function adminExists(): Promise<boolean> {
-  const [r] = await asService((tx) => tx.unsafe(`select exists(select 1 from public.user_roles where role = 'admin') as has`));
+  const [r] = await asService((tx) =>
+    tx.unsafe(`select exists(select 1 from public.user_roles where role = 'admin') as has`),
+  );
   return !!(r as Row)["has"];
 }

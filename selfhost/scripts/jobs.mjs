@@ -28,7 +28,13 @@ export const JOBS = [
 export function cronMatches(expr, date) {
   const fields = expr.trim().split(/\s+/);
   if (fields.length !== 5) throw new Error(`bad schedule: ${expr}`);
-  const values = [date.getUTCMinutes(), date.getUTCHours(), date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCDay()];
+  const values = [
+    date.getUTCMinutes(),
+    date.getUTCHours(),
+    date.getUTCDate(),
+    date.getUTCMonth() + 1,
+    date.getUTCDay(),
+  ];
   const ranges = [
     [0, 59],
     [0, 23],
@@ -50,7 +56,8 @@ function fieldMatches(field, value, min, max) {
       lo = a;
       hi = b ?? (stepText ? max : a);
     }
-    if (!Number.isInteger(step) || step < 1 || !Number.isInteger(lo) || !Number.isInteger(hi)) return false;
+    if (!Number.isInteger(step) || step < 1 || !Number.isInteger(lo) || !Number.isInteger(hi))
+      return false;
     return value >= lo && value <= hi && (value - lo) % step === 0;
   });
 }

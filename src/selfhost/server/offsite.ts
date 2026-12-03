@@ -40,7 +40,8 @@ export async function offsiteSummary() {
   const o = await getSetting<Offsite>("offsite").catch(() => null);
   if (!o) return { configured: false };
   const out: Record<string, unknown> = { configured: true };
-  for (const [k, v] of Object.entries(o)) if (!(SECRET_FIELDS as readonly string[]).includes(k)) out[k] = v;
+  for (const [k, v] of Object.entries(o))
+    if (!(SECRET_FIELDS as readonly string[]).includes(k)) out[k] = v;
   return out;
 }
 
@@ -55,10 +56,24 @@ export async function saveOffsite(body: Record<string, any>) {
     return { ok: true };
   }
   const type = body["type"] as Kind;
-  if (!["s3", "sftp", "webdav", "smb", "folder"].includes(type)) return { error: "Choose a destination type." };
+  if (!["s3", "sftp", "webdav", "smb", "folder"].includes(type))
+    return { error: "Choose a destination type." };
   const prev = (await getSetting<Offsite>("offsite")) ?? ({} as Offsite);
-  const o: Offsite = { type, path: String(body["path"] ?? "tech-radar-backups").replace(/^\/+/, "") };
-  for (const k of ["endpoint", "region", "bucket", "accessKey", "host", "port", "user", "url", "knownHosts"] as const) {
+  const o: Offsite = {
+    type,
+    path: String(body["path"] ?? "tech-radar-backups").replace(/^\/+/, ""),
+  };
+  for (const k of [
+    "endpoint",
+    "region",
+    "bucket",
+    "accessKey",
+    "host",
+    "port",
+    "user",
+    "url",
+    "knownHosts",
+  ] as const) {
     if (typeof body[k] === "string" && body[k]) o[k] = body[k].trim();
   }
   for (const k of SECRET_FIELDS) {
@@ -67,20 +82,34 @@ export async function saveOffsite(body: Record<string, any>) {
   }
   if (type === "folder") {
     const dir = offsiteDir();
-    const [a, b] = await Promise.all([stat(dir).catch(() => null), stat(backupDir()).catch(() => null)]);
-    if (!a) return { error: `The folder ${dir} is not mounted. Run selfhost/scripts/mount-offsite.sh on the server first.` };
-    if (b && a.dev === b.dev) return { error: "That folder is on the same disk as the backups; choose another disk or server." };
+    const [a, b] = await Promise.all([
+      stat(dir).catch(() => null),
+      stat(backupDir()).catch(() => null),
+    ]);
+    if (!a)
+      return {
+        error: `The folder ${dir} is not mounted. Run selfhost/scripts/mount-offsite.sh on the server first.`,
+      };
+    if (b && a.dev === b.dev)
+      return {
+        error: "That folder is on the same disk as the backups; choose another disk or server.",
+      };
   }
   const fp = fingerprintOf(o);
   o.fingerprint = fp;
-  if (prev.fingerprint !== fp) await db().unsafe(`update selfhost.backups set offsite_status = null, offsite_at = null`);
+  if (prev.fingerprint !== fp)
+    await db().unsafe(`update selfhost.backups set offsite_status = null, offsite_at = null`);
   await putSetting("offsite", o);
   return { ok: true };
 }
 
 const offsiteDir = () => process.env["OFFSITE_DIR"] ?? "/offsite";
 
-function run(args: string[], env: Record<string, string>, input?: string): Promise<{ code: number; out: string }> {
+function run(
+  args: string[],
+  env: Record<string, string>,
+  input?: string,
+): Promise<{ code: number; out: string }> {
   return new Promise((resolve) => {
     const p = spawn(process.env["RCLONE_BIN"] ?? "rclone", args, {
       env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: "/tmp", ...env },
@@ -121,7 +150,9 @@ async function rcloneEnv(o: Offsite): Promise<Record<string, string>> {
     set("PASS", o.password ? await obscure(decrypt("settings", o.password)) : undefined);
     if (o.type === "sftp" && o.knownHosts) {
       const file = join("/tmp", `known_hosts_${o.fingerprint ?? "x"}`);
-      await (await import("node:fs/promises")).writeFile(file, o.knownHosts + "\n", { mode: 0o600 });
+      await (
+        await import("node:fs/promises")
+      ).writeFile(file, o.knownHosts + "\n", { mode: 0o600 });
       set("KNOWN_HOSTS_FILE", file);
     }
   } else if (o.type === "webdav") {
@@ -155,8 +186,12 @@ export async function runOffsiteCopy(file?: string | null): Promise<void> {
         result = { code: 1, out: e instanceof Error ? e.message : String(e) };
       }
     } else {
-      const dest = o.type === "s3" ? `offsite:${o.bucket}/${o.path}/${r.file}` : `offsite:${o.path}/${r.file}`;
-      result = await run(["copyto", "--retries", "3", "--low-level-retries", "5", src, dest], await rcloneEnv(o));
+      const dest =
+        o.type === "s3" ? `offsite:${o.bucket}/${o.path}/${r.file}` : `offsite:${o.path}/${r.file}`;
+      result = await run(
+        ["copyto", "--retries", "3", "--low-level-retries", "5", src, dest],
+        await rcloneEnv(o),
+      );
     }
     await db().unsafe(
       `update selfhost.backups set offsite_status = $2, offsite_at = now(), detail = case when $2 = 'failed' then $3 else detail end where file = $1`,

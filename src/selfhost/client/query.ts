@@ -12,7 +12,12 @@ class ResponseError extends Error {
   code: string | undefined;
   details: string | null | undefined;
   hint: string | null | undefined;
-  constructor(e: { message: string; code?: string; details?: string | null; hint?: string | null }) {
+  constructor(e: {
+    message: string;
+    code?: string;
+    details?: string | null;
+    hint?: string | null;
+  }) {
     super(e.message);
     this.name = "PostgrestError";
     this.code = e.code;
@@ -41,7 +46,10 @@ export class QueryBuilder implements PromiseLike<QueryResult> {
     if (opts?.head) this.spec.head = true;
     return this;
   }
-  insert(values: QuerySpec["values"], opts?: { count?: Opts["count"]; defaultToNull?: boolean }): this {
+  insert(
+    values: QuerySpec["values"],
+    opts?: { count?: Opts["count"]; defaultToNull?: boolean },
+  ): this {
     this.spec.kind = "insert";
     if (values !== undefined) this.spec.values = values;
     this.spec.defaultToNull = opts?.defaultToNull ?? true;
@@ -86,30 +94,85 @@ export class QueryBuilder implements PromiseLike<QueryResult> {
     this.spec.filters.push({ col, op, value });
     return this;
   }
-  eq(col: string, v: unknown) { return this.add(col, "eq", v); }
-  neq(col: string, v: unknown) { return this.add(col, "neq", v); }
-  gt(col: string, v: unknown) { return this.add(col, "gt", v); }
-  gte(col: string, v: unknown) { return this.add(col, "gte", v); }
-  lt(col: string, v: unknown) { return this.add(col, "lt", v); }
-  lte(col: string, v: unknown) { return this.add(col, "lte", v); }
-  like(col: string, v: string) { return this.add(col, "like", v); }
-  ilike(col: string, v: string) { return this.add(col, "ilike", v); }
-  likeAllOf(col: string, v: string[]) { return this.add(col, "like(all)", v); }
-  likeAnyOf(col: string, v: string[]) { return this.add(col, "like(any)", v); }
-  ilikeAllOf(col: string, v: string[]) { return this.add(col, "ilike(all)", v); }
-  ilikeAnyOf(col: string, v: string[]) { return this.add(col, "ilike(any)", v); }
-  is(col: string, v: null | boolean) { return this.add(col, "is", v); }
-  in(col: string, v: readonly unknown[]) { return this.add(col, "in", [...v]); }
-  contains(col: string, v: unknown) { return this.add(col, "cs", v); }
-  containedBy(col: string, v: unknown) { return this.add(col, "cd", v); }
-  overlaps(col: string, v: unknown) { return this.add(col, "ov", v); }
-  rangeGt(col: string, v: string) { return this.add(col, "sr", v); }
-  rangeLt(col: string, v: string) { return this.add(col, "sl", v); }
-  rangeGte(col: string, v: string) { return this.add(col, "nxl", v); }
-  rangeLte(col: string, v: string) { return this.add(col, "nxr", v); }
-  rangeAdjacent(col: string, v: string) { return this.add(col, "adj", v); }
-  textSearch(col: string, query: string, opts?: { config?: string; type?: "plain" | "phrase" | "websearch" }) {
-    const op = opts?.type === "plain" ? "plfts" : opts?.type === "phrase" ? "phfts" : opts?.type === "websearch" ? "wfts" : "fts";
+  eq(col: string, v: unknown) {
+    return this.add(col, "eq", v);
+  }
+  neq(col: string, v: unknown) {
+    return this.add(col, "neq", v);
+  }
+  gt(col: string, v: unknown) {
+    return this.add(col, "gt", v);
+  }
+  gte(col: string, v: unknown) {
+    return this.add(col, "gte", v);
+  }
+  lt(col: string, v: unknown) {
+    return this.add(col, "lt", v);
+  }
+  lte(col: string, v: unknown) {
+    return this.add(col, "lte", v);
+  }
+  like(col: string, v: string) {
+    return this.add(col, "like", v);
+  }
+  ilike(col: string, v: string) {
+    return this.add(col, "ilike", v);
+  }
+  likeAllOf(col: string, v: string[]) {
+    return this.add(col, "like(all)", v);
+  }
+  likeAnyOf(col: string, v: string[]) {
+    return this.add(col, "like(any)", v);
+  }
+  ilikeAllOf(col: string, v: string[]) {
+    return this.add(col, "ilike(all)", v);
+  }
+  ilikeAnyOf(col: string, v: string[]) {
+    return this.add(col, "ilike(any)", v);
+  }
+  is(col: string, v: null | boolean) {
+    return this.add(col, "is", v);
+  }
+  in(col: string, v: readonly unknown[]) {
+    return this.add(col, "in", [...v]);
+  }
+  contains(col: string, v: unknown) {
+    return this.add(col, "cs", v);
+  }
+  containedBy(col: string, v: unknown) {
+    return this.add(col, "cd", v);
+  }
+  overlaps(col: string, v: unknown) {
+    return this.add(col, "ov", v);
+  }
+  rangeGt(col: string, v: string) {
+    return this.add(col, "sr", v);
+  }
+  rangeLt(col: string, v: string) {
+    return this.add(col, "sl", v);
+  }
+  rangeGte(col: string, v: string) {
+    return this.add(col, "nxl", v);
+  }
+  rangeLte(col: string, v: string) {
+    return this.add(col, "nxr", v);
+  }
+  rangeAdjacent(col: string, v: string) {
+    return this.add(col, "adj", v);
+  }
+  textSearch(
+    col: string,
+    query: string,
+    opts?: { config?: string; type?: "plain" | "phrase" | "websearch" },
+  ) {
+    const op =
+      opts?.type === "plain"
+        ? "plfts"
+        : opts?.type === "phrase"
+          ? "phfts"
+          : opts?.type === "websearch"
+            ? "wfts"
+            : "fts";
     return this.add(col, opts?.config ? `${op}(${opts.config})` : op, query);
   }
   match(query: Record<string, unknown>) {
@@ -142,7 +205,12 @@ export class QueryBuilder implements PromiseLike<QueryResult> {
   // ---------------------------------------------------------------- modifiers
   order(
     col: string,
-    opts?: { ascending?: boolean; nullsFirst?: boolean; referencedTable?: string; foreignTable?: string },
+    opts?: {
+      ascending?: boolean;
+      nullsFirst?: boolean;
+      referencedTable?: string;
+      foreignTable?: string;
+    },
   ) {
     const t: OrderTerm = { col, ascending: opts?.ascending ?? true };
     if (opts?.nullsFirst !== undefined) t.nullsFirst = opts.nullsFirst;

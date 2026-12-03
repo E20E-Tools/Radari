@@ -16,7 +16,9 @@ import { createTransport } from "./transport";
 // which would fall back to the hosted service's address. A self-hosted build serves many
 // addresses, so in the browser the site's address is the page's own origin.
 if (typeof window !== "undefined" && typeof (globalThis as any).process === "undefined") {
-  (globalThis as any).process = { env: { SITE_URL: window.location.origin, NODE_ENV: "production" } };
+  (globalThis as any).process = {
+    env: { SITE_URL: window.location.origin, NODE_ENV: "production" },
+  };
 }
 
 interface Options {
@@ -42,10 +44,14 @@ class SelfhostClient {
     private readonly apiKey: string,
     options: Options = {},
   ) {
-    const customFetch = typeof options.global?.fetch === "function" ? (options.global.fetch as Parameters<typeof createTransport>[1]) : undefined;
+    const customFetch =
+      typeof options.global?.fetch === "function"
+        ? (options.global.fetch as Parameters<typeof createTransport>[1])
+        : undefined;
     this.t = createTransport(apiKey, customFetch);
     this.schemaName = options.db?.schema ?? "public";
-    const header = options.global?.headers?.["Authorization"] ?? options.global?.headers?.["authorization"];
+    const header =
+      options.global?.headers?.["Authorization"] ?? options.global?.headers?.["authorization"];
     const headerToken = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
     const browser = typeof window !== "undefined";
     this.auth = new AuthClient(this.t, {
@@ -63,7 +69,8 @@ class SelfhostClient {
   }
 
   private runner() {
-    return async (spec: any, signal?: AbortSignal) => this.t.query(spec, await this.token(), signal);
+    return async (spec: any, signal?: AbortSignal) =>
+      this.t.query(spec, await this.token(), signal);
   }
 
   from(table: string) {
@@ -72,19 +79,36 @@ class SelfhostClient {
 
   schema(name: string) {
     return {
-      from: (table: string) => new QueryBuilder(this.runner(), { kind: "select", schema: name, table }),
-      rpc: (fn: string, args?: Record<string, unknown>, opts?: { head?: boolean; count?: "exact" }) =>
-        this.rpcIn(name, fn, args, opts),
+      from: (table: string) =>
+        new QueryBuilder(this.runner(), { kind: "select", schema: name, table }),
+      rpc: (
+        fn: string,
+        args?: Record<string, unknown>,
+        opts?: { head?: boolean; count?: "exact" },
+      ) => this.rpcIn(name, fn, args, opts),
     };
   }
 
-  rpc(fn: string, args?: Record<string, unknown>, opts?: { head?: boolean; count?: "exact" | "planned" | "estimated"; get?: boolean }) {
+  rpc(
+    fn: string,
+    args?: Record<string, unknown>,
+    opts?: { head?: boolean; count?: "exact" | "planned" | "estimated"; get?: boolean },
+  ) {
     return this.rpcIn(this.schemaName, fn, args, opts);
   }
 
-  private rpcIn(schema: string, fn: string, args?: Record<string, unknown>, opts?: { head?: boolean; count?: "exact" | "planned" | "estimated" }) {
+  private rpcIn(
+    schema: string,
+    fn: string,
+    args?: Record<string, unknown>,
+    opts?: { head?: boolean; count?: "exact" | "planned" | "estimated" },
+  ) {
     const b = new QueryBuilder(this.runner(), { kind: "rpc", schema, fn, args: args ?? {} });
-    if (opts?.count || opts?.head) b.select("*", { ...(opts.count ? { count: opts.count } : {}), ...(opts.head ? { head: true } : {}) });
+    if (opts?.count || opts?.head)
+      b.select("*", {
+        ...(opts.count ? { count: opts.count } : {}),
+        ...(opts.head ? { head: true } : {}),
+      });
     return b;
   }
 
@@ -112,7 +136,10 @@ class SelfhostClient {
   }
   get functions() {
     return {
-      invoke: async () => ({ data: null, error: new Error("Edge functions are not available in the self-hosted edition") }),
+      invoke: async () => ({
+        data: null,
+        error: new Error("Edge functions are not available in the self-hosted edition"),
+      }),
     };
   }
   get supabaseKey() {

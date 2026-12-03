@@ -49,7 +49,9 @@ function decodeJwt(token: string): any {
     const json =
       typeof atob === "function"
         ? decodeURIComponent(
-            Array.from(atob(pad), (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""),
+            Array.from(atob(pad), (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(
+              "",
+            ),
           )
         : Buffer.from(pad, "base64").toString("utf8");
     return JSON.parse(json);
@@ -86,7 +88,10 @@ export class AuthClient {
   // ---------------------------------------------------------------- session store
   private async init() {
     if (!this.opts.persist || !this.opts.storage) return;
-    if (typeof window !== "undefined" && /access_token=|error_description=/.test(window.location.hash)) {
+    if (
+      typeof window !== "undefined" &&
+      /access_token=|error_description=/.test(window.location.hash)
+    ) {
       const p = new URLSearchParams(window.location.hash.slice(1));
       const access = p.get("access_token");
       const refresh = p.get("refresh_token");
@@ -172,7 +177,10 @@ export class AuthClient {
     const current = this.session;
     if (!current) return null;
     this.refreshing = (async () => {
-      const r = await this.t.auth("token", { grant_type: "refresh_token", refresh_token: current.refresh_token });
+      const r = await this.t.auth("token", {
+        grant_type: "refresh_token",
+        refresh_token: current.refresh_token,
+      });
       if (r.error) {
         // Another tab may have rotated the token already.
         const raw = this.opts.storage?.getItem(this.opts.storageKey);
@@ -263,7 +271,11 @@ export class AuthClient {
   }
 
   async signInWithPassword(c: { email?: string; phone?: string; password: string }) {
-    const r = await this.t.auth("token", { grant_type: "password", email: c.email, password: c.password });
+    const r = await this.t.auth("token", {
+      grant_type: "password",
+      email: c.email,
+      password: c.password,
+    });
     if (r.error)
       return {
         data: { user: null, session: null },
@@ -276,7 +288,11 @@ export class AuthClient {
 
   async setSession(s: { access_token: string; refresh_token: string }) {
     const r = await this.t.auth("user", {}, s.access_token);
-    if (r.error) return { data: { user: null, session: null }, error: new AuthError(r.error, r.status, r.code) };
+    if (r.error)
+      return {
+        data: { user: null, session: null },
+        error: new AuthError(r.error, r.status, r.code),
+      };
     this.store(this.build(s.access_token, s.refresh_token, r.data.user));
     this.emit("SIGNED_IN");
     return { data: { user: r.data.user, session: this.session }, error: null };
@@ -285,7 +301,8 @@ export class AuthClient {
   async signOut(opts?: { scope?: "global" | "local" | "others" }) {
     await this.ready;
     const token = this.session?.access_token;
-    if (token && opts?.scope !== "local") await this.t.auth("logout", { scope: opts?.scope ?? "global" }, token);
+    if (token && opts?.scope !== "local")
+      await this.t.auth("logout", { scope: opts?.scope ?? "global" }, token);
     if (opts?.scope !== "others") {
       this.store(null);
       this.emit("SIGNED_OUT");
@@ -308,8 +325,16 @@ export class AuthClient {
     return { data: {}, error: r.error ? new AuthError(r.error, r.status, r.code) : null };
   }
 
-  async signInWithSSO(p: { domain?: string; providerId?: string; options?: { redirectTo?: string } }) {
-    const r = await this.t.auth("sso", { domain: p.domain, provider_id: p.providerId, redirect_to: p.options?.redirectTo });
+  async signInWithSSO(p: {
+    domain?: string;
+    providerId?: string;
+    options?: { redirectTo?: string };
+  }) {
+    const r = await this.t.auth("sso", {
+      domain: p.domain,
+      provider_id: p.providerId,
+      redirect_to: p.options?.redirectTo,
+    });
     if (r.error) return { data: null, error: new AuthError(r.error, r.status, r.code) };
     return { data: { url: r.data.url as string }, error: null };
   }
@@ -353,7 +378,11 @@ class Mfa {
     if (r.error) return { data: null, error: r.error };
     const all = r.data.factors as any[];
     return {
-      data: { all, totp: all.filter((f) => f.factor_type === "totp" && f.status === "verified"), phone: [] },
+      data: {
+        all,
+        totp: all.filter((f) => f.factor_type === "totp" && f.status === "verified"),
+        phone: [],
+      },
       error: null,
     };
   }
@@ -366,7 +395,11 @@ class Mfa {
     return { data: r.data, error: r.error };
   }
   async verify(p: { factorId: string; challengeId: string; code: string }) {
-    const r = await this.call("verify", { factor_id: p.factorId, challenge_id: p.challengeId, code: p.code });
+    const r = await this.call("verify", {
+      factor_id: p.factorId,
+      challenge_id: p.challengeId,
+      code: p.code,
+    });
     if (r.error) return { data: null, error: r.error };
     await this.a.applySession(r.data.session as Session, "MFA_CHALLENGE_VERIFIED");
     return { data: r.data.session, error: null };
@@ -414,9 +447,15 @@ class Admin {
     return this.call("invite", { email, redirect_to: opts?.redirectTo, data: opts?.data });
   }
   generateLink(p: { type: string; email: string; options?: { redirectTo?: string } }) {
-    return this.call("generate_link", { type: p.type, email: p.email, redirect_to: p.options?.redirectTo });
+    return this.call("generate_link", {
+      type: p.type,
+      email: p.email,
+      redirect_to: p.options?.redirectTo,
+    });
   }
   signOut(jwt: string, scope: "global" | "local" | "others" = "global") {
-    return this.t.auth("logout", { scope }, jwt).then((r) => ({ data: null, error: r.error ? new AuthError(r.error, r.status) : null }));
+    return this.t
+      .auth("logout", { scope }, jwt)
+      .then((r) => ({ data: null, error: r.error ? new AuthError(r.error, r.status) : null }));
   }
 }

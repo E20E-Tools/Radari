@@ -15,8 +15,18 @@ export interface AuthReply {
 
 export interface Backend {
   query(spec: QuerySpec, caller: Caller): Promise<QueryResult>;
-  auth(op: string, body: Record<string, unknown>, caller: Caller, meta: { ip?: string }): Promise<AuthReply>;
-  storage(op: string, body: Record<string, unknown>, caller: Caller, file?: Blob): Promise<AuthReply>;
+  auth(
+    op: string,
+    body: Record<string, unknown>,
+    caller: Caller,
+    meta: { ip?: string },
+  ): Promise<AuthReply>;
+  storage(
+    op: string,
+    body: Record<string, unknown>,
+    caller: Caller,
+    file?: Blob,
+  ): Promise<AuthReply>;
 }
 
 declare global {
@@ -25,8 +35,18 @@ declare global {
 
 export interface Transport {
   query(spec: QuerySpec, token: string | undefined, signal?: AbortSignal): Promise<QueryResult>;
-  auth(op: string, body: Record<string, unknown>, token?: string, service?: boolean): Promise<AuthReply>;
-  storage(op: string, body: Record<string, unknown>, token: string | undefined, file?: Blob): Promise<AuthReply>;
+  auth(
+    op: string,
+    body: Record<string, unknown>,
+    token?: string,
+    service?: boolean,
+  ): Promise<AuthReply>;
+  storage(
+    op: string,
+    body: Record<string, unknown>,
+    token: string | undefined,
+    file?: Blob,
+  ): Promise<AuthReply>;
   isService: boolean;
 }
 
@@ -72,12 +92,24 @@ export function createTransport(apiKey: string, customFetch?: FetchLike): Transp
       isService: service,
       query: async (spec, token) => backend().query(spec, await callerFor(token)),
       auth: async (op, body, token, asService) =>
-        backend().auth(op, body, asService && service ? { kind: "service" } : await callerFor(token), {}),
-      storage: async (op, body, token, file) => backend().storage(op, body, await callerFor(token), file),
+        backend().auth(
+          op,
+          body,
+          asService && service ? { kind: "service" } : await callerFor(token),
+          {},
+        ),
+      storage: async (op, body, token, file) =>
+        backend().storage(op, body, await callerFor(token), file),
     };
   }
 
-  const post = async (path: string, body: BodyInit, token: string | undefined, type?: string, signal?: AbortSignal) => {
+  const post = async (
+    path: string,
+    body: BodyInit,
+    token: string | undefined,
+    type?: string,
+    signal?: AbortSignal,
+  ) => {
     const headers: Record<string, string> = {};
     if (type) headers["content-type"] = type;
     if (token) headers["authorization"] = `Bearer ${token}`;

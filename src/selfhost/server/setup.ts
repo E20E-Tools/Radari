@@ -25,7 +25,8 @@ button,a.btn{margin-top:1.3rem;width:100%;padding:.75rem;border:0;border-radius:
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
-      "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+      "content-security-policy":
+        "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
       "x-frame-options": "DENY",
       "referrer-policy": "no-referrer",
     },
@@ -49,11 +50,16 @@ ${error ? `<p class="err" role="alert">${esc(error)}</p>` : ""}
 
 export async function setupPage(req: Request): Promise<Response> {
   if (await adminExists())
-    return page(`<h1>Setup is complete</h1><p>An administrator already exists.</p><a class="btn" href="/auth">Sign in</a>`);
+    return page(
+      `<h1>Setup is complete</h1><p>An administrator already exists.</p><a class="btn" href="/auth">Sign in</a>`,
+    );
   if (req.method === "GET") return form();
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   const origin = req.headers.get("origin");
-  if (req.headers.get("sec-fetch-site") === "cross-site" || (origin !== null && origin !== new URL(req.url).origin))
+  if (
+    req.headers.get("sec-fetch-site") === "cross-site" ||
+    (origin !== null && origin !== new URL(req.url).origin)
+  )
     return new Response("cross-site request refused", { status: 403 });
   if (!(await hit(`setup:${clientIp(req) ?? "?"}`, 10, 900)) || !(await hit("setup:all", 50, 900)))
     return form("Too many attempts. Wait 15 minutes and try again.");
@@ -63,8 +69,10 @@ export async function setupPage(req: Request): Promise<Response> {
   const password = f.get("password") ?? "";
   const expect = Buffer.from(setupCode());
   const got = Buffer.from(code.padEnd(expect.length).slice(0, expect.length));
-  if (!timingSafeEqual(expect, got) || code.length !== expect.length) return form("The setup code is not correct.", email);
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return form("Enter a valid e-mail address.", email);
+  if (!timingSafeEqual(expect, got) || code.length !== expect.length)
+    return form("The setup code is not correct.", email);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    return form("Enter a valid e-mail address.", email);
   if (password !== f.get("confirm")) return form("The two passwords are different.", email);
   const r = await createFirstAdmin(email, password);
   if (!r.ok) return form(r.error ?? "Could not create the administrator.", email);

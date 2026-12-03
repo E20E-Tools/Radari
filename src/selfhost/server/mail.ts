@@ -4,7 +4,10 @@
  * configured, so the app's own recipient policy and templates stay unchanged.
  */
 export function mailConfigured(): boolean {
-  return !!process.env["SMTP_HOST"] && !!(process.env["SMTP_FROM"] || process.env["COMMITTEE_FROM_EMAIL"]);
+  return (
+    !!process.env["SMTP_HOST"] &&
+    !!(process.env["SMTP_FROM"] || process.env["COMMITTEE_FROM_EMAIL"])
+  );
 }
 
 type Transport = { sendMail(m: Record<string, unknown>): Promise<{ messageId?: string }> };
@@ -47,7 +50,12 @@ export async function sendMail(m: Mail): Promise<string> {
     subject: m.subject.slice(0, 200),
     text: m.text,
     ...(m.attachments
-      ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, "base64") })) }
+      ? {
+          attachments: m.attachments.map((a) => ({
+            filename: a.filename,
+            content: Buffer.from(a.content, "base64"),
+          })),
+        }
       : {}),
   });
   return r.messageId ?? "sent";
@@ -58,9 +66,14 @@ export async function resendBridge(init: RequestInit | undefined): Promise<Respo
   try {
     const body = JSON.parse(String(init?.body ?? "{}")) as Mail & { to: string | string[] };
     const id = await sendMail({ ...body, to: Array.isArray(body.to) ? body.to : [body.to] });
-    return new Response(JSON.stringify({ id }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ id }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
   } catch (e) {
     console.error("[selfhost] SMTP delivery failed:", e instanceof Error ? e.message : e);
-    return new Response(JSON.stringify({ name: "smtp_error", message: "delivery failed" }), { status: 502 });
+    return new Response(JSON.stringify({ name: "smtp_error", message: "delivery failed" }), {
+      status: 502,
+    });
   }
 }

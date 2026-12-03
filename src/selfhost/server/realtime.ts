@@ -29,7 +29,11 @@ let listening: Promise<void> | undefined;
 function listen() {
   if (!listening) {
     const url = process.env["DATABASE_URL"]!;
-    const conn = postgres(url, { max: 1, onnotice: () => {}, ssl: process.env["DATABASE_SSL"] === "require" ? "require" : false });
+    const conn = postgres(url, {
+      max: 1,
+      onnotice: () => {},
+      ssl: process.env["DATABASE_SSL"] === "require" ? "require" : false,
+    });
     listening = conn
       .listen("selfhost_realtime", (payload) => void dispatch(payload))
       .then(() => undefined);
@@ -63,9 +67,16 @@ async function deliver(
   s: Sub,
   n: { schema: string; table: string; type: string; key: Record<string, unknown>; at: string },
 ) {
-  const base = { schema: n.schema, table: n.table, commit_timestamp: n.at, eventType: n.type, errors: null };
+  const base = {
+    schema: n.schema,
+    table: n.table,
+    commit_timestamp: n.at,
+    eventType: n.type,
+    errors: null,
+  };
   if (n.type === "DELETE") {
-    if (s.filter && String(n.key[s.filter.col] ?? "") !== s.filter.value && s.filter.col in n.key) return;
+    if (s.filter && String(n.key[s.filter.col] ?? "") !== s.filter.value && s.filter.col in n.key)
+      return;
     c.send(JSON.stringify({ sub: idx, payload: { ...base, new: {}, old: n.key } }));
     return;
   }
@@ -81,11 +92,19 @@ async function deliver(
     params.push(s.filter.value);
   }
   const rows = await asIdentity(c.who, (tx) =>
-    tx.unsafe(`select row_to_json(t)::text as r from ${q(n.schema)}.${q(n.table)} t where ${where.join(" and ")}`, params),
+    tx.unsafe(
+      `select row_to_json(t)::text as r from ${q(n.schema)}.${q(n.table)} t where ${where.join(" and ")}`,
+      params,
+    ),
   );
   const r = rows[0] as { r: string } | undefined;
   if (!r) return;
-  c.send(JSON.stringify({ sub: idx, payload: { ...base, new: JSON.parse(r.r), old: n.type === "UPDATE" ? n.key : {} } }));
+  c.send(
+    JSON.stringify({
+      sub: idx,
+      payload: { ...base, new: JSON.parse(r.r), old: n.type === "UPDATE" ? n.key : {} },
+    }),
+  );
 }
 
 function parseFilter(f: unknown): Sub["filter"] | undefined | null {
@@ -105,7 +124,8 @@ export async function realtimeStream(body: { subs?: unknown }, caller: Caller): 
   for (const raw of Array.isArray(body.subs) ? body.subs.slice(0, 20) : []) {
     const r = raw as Record<string, unknown>;
     const filter = parseFilter(r["filter"]);
-    if (filter === null || typeof r["table"] !== "string") return new Response("bad subscription", { status: 400 });
+    if (filter === null || typeof r["table"] !== "string")
+      return new Response("bad subscription", { status: 400 });
     const s: Sub = {
       event: typeof r["event"] === "string" ? r["event"].toUpperCase() : "*",
       schema: typeof r["schema"] === "string" ? r["schema"] : "public",

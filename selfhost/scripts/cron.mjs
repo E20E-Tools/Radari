@@ -8,7 +8,9 @@ import { derive } from "./lib.mjs";
 const base = process.env.JOB_BASE_URL || "http://app:3000";
 const secret =
   process.env.CRON_SECRET ||
-  (process.env.APP_SECRET ? derive(process.env.APP_SECRET, "cron-secret", 24).toString("base64url") : "");
+  (process.env.APP_SECRET
+    ? derive(process.env.APP_SECRET, "cron-secret", 24).toString("base64url")
+    : "");
 if (!secret) {
   console.error("[cron] CRON_SECRET (or APP_SECRET) is not set");
   process.exit(1);
@@ -26,7 +28,9 @@ async function drain() {
     const started = Date.now();
     try {
       const r = await runJob(name, { base, secret });
-      console.log(`[cron] ${name}: ${r.status} in ${Math.round((Date.now() - started) / 1000)}s ${r.text}`);
+      console.log(
+        `[cron] ${name}: ${r.status} in ${Math.round((Date.now() - started) / 1000)}s ${r.text}`,
+      );
     } catch (e) {
       console.log(`[cron] ${name}: failed (${e instanceof Error ? e.message : e})`);
     }

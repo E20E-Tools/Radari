@@ -28,8 +28,6 @@ services:
     image: *app-image
     build:
       context: .
-      args:
-        VERSION: ${RADAR_VERSION:-dev}
     restart: unless-stopped
     depends_on:
       db:

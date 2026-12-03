@@ -17,7 +17,7 @@ setenv() { # setenv KEY VALUE: replaces or adds a line in .env
   else printf '%s=%s\n' "$1" "$2" >>.env; fi
 }
 
-[ -f instances/.gateway ] && die "this server runs several sites: use selfhost/scripts/instances.sh instead"
+[ -d instances/.gateway ] && [ ! -f .env ] && die "this server runs several sites: use selfhost/scripts/instances.sh instead"
 
 only_address=0
 address=""
@@ -94,7 +94,9 @@ else
 fi
 
 version=$(sed -n 's/^RADAR_VERSION=//p' .env | tail -n 1)
-if grep -q '^RADAR_BUILD=1' .env; then
+# RADAR_BUILD=1 (in the environment or .env): build the image from this folder instead of downloading it.
+if [ "${RADAR_BUILD:-}" = 1 ] || grep -q '^RADAR_BUILD=1' .env; then
+  setenv RADAR_BUILD 1
   docker compose build app
 elif ! docker compose pull --quiet app 2>/dev/null; then
   say "The image for version ${version:-latest} could not be downloaded; building it from this folder (a few minutes)."

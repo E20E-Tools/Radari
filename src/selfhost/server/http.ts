@@ -32,7 +32,10 @@ export function clientIp(req: Request): string | undefined {
 
 /** Visitor address from X-Forwarded-For, counting TRUST_PROXY_HOPS proxies from the right. */
 function forwardedAddress(req: Request, hops: number): string | undefined {
-  const list = (req.headers.get("x-forwarded-for") ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  const list = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean);
   if (list.length < hops) return undefined;
   return list[list.length - hops];
 }
@@ -64,7 +67,12 @@ export function normalizeRequest(req: Request): Request {
     const host = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
     if (host && /^[a-z0-9.\-:[\]]+$/i.test(host)) url.host = host;
   }
-  const init: RequestInit & { duplex?: string } = { method: req.method, headers, redirect: req.redirect, signal: req.signal };
+  const init: RequestInit & { duplex?: string } = {
+    method: req.method,
+    headers,
+    redirect: req.redirect,
+    signal: req.signal,
+  };
   if (req.method !== "GET" && req.method !== "HEAD") {
     init.body = req.body;
     init.duplex = "half";
@@ -116,7 +124,10 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
     if (sub === "auth/verify") return verifyLink(url, clientIp(req));
     if (sub === "storage/signed") return serveSigned(url);
     if (sub.startsWith("storage/public/")) {
-      const [bucket, ...rest] = sub.slice("storage/public/".length).split("/").map(decodeURIComponent);
+      const [bucket, ...rest] = sub
+        .slice("storage/public/".length)
+        .split("/")
+        .map(decodeURIComponent);
       return servePublic(bucket ?? "", rest.join("/"));
     }
     if (sub === "backup-download") return serveBackupDownload(url);
@@ -129,16 +140,31 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
 
   if (sub === "query") {
     const spec = await readJson(req);
-    if (!spec) return json({ data: null, error: { message: "Invalid request body", code: "PGRST102" }, count: null, status: 400, statusText: "" }, 400);
+    if (!spec)
+      return json(
+        {
+          data: null,
+          error: { message: "Invalid request body", code: "PGRST102" },
+          count: null,
+          status: 400,
+          statusText: "",
+        },
+        400,
+      );
     const r = await runQuery(spec as unknown as QuerySpec, caller);
-    logFailure("query", `http ${caller.kind} ${String(spec["kind"])} ${String(spec["table"] ?? spec["fn"] ?? "")}`, r);
+    logFailure(
+      "query",
+      `http ${caller.kind} ${String(spec["kind"])} ${String(spec["table"] ?? spec["fn"] ?? "")}`,
+      r,
+    );
     return json(r, 200);
   }
   if (sub.startsWith("auth/")) {
     const body = await readJson(req);
     if (!body) return json({ data: null, error: "Invalid request body", status: 400 }, 400);
     const op = sub.slice(5);
-    if (op.startsWith("admin/")) return json({ data: null, error: "Not allowed", status: 403 }, 403);
+    if (op.startsWith("admin/"))
+      return json({ data: null, error: "Not allowed", status: 403 }, 403);
     const ip = clientIp(req);
     const r = await authOp(op, body, caller, ip ? { ip } : {});
     logFailure("auth", `http ${caller.kind} ${op}`, r);
@@ -147,7 +173,8 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
   if (sub.startsWith("storage/")) {
     const op = sub.slice(8);
     if (op === "upload") {
-      if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD) return json({ data: null, error: "Payload too large", status: 413 });
+      if (Number(req.headers.get("content-length") ?? 0) > MAX_UPLOAD)
+        return json({ data: null, error: "Payload too large", status: 413 });
       const form = await req.formData().catch(() => null);
       const file = form?.get("file");
       let meta: Record<string, unknown> = {};
@@ -166,7 +193,11 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
     if (op === "download") {
       if (r.error || !(r.data instanceof Blob)) return json(r, r.status || 404);
       return new Response(r.data, {
-        headers: { "content-type": "application/octet-stream", "cache-control": "no-store", "x-content-type-options": "nosniff" },
+        headers: {
+          "content-type": "application/octet-stream",
+          "cache-control": "no-store",
+          "x-content-type-options": "nosniff",
+        },
       });
     }
     return json(r);
