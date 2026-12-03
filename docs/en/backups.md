@@ -1,0 +1,60 @@
+# Backups and restore
+
+## What is in a backup
+
+One `.tar` file per backup, `radar-<date>-<time>-<kind>.tar`, with two parts:
+
+- `database.dump`: the whole database (`pg_dump` custom format): radar content, users, settings,
+  history.
+- `storage.tar.gz`: the uploaded files (logos, attachments, images).
+
+Kinds: `daily`, `manual` (Back up now), `pre-update`, `pre-restore` (made automatically before a
+restore) and `uploaded`. Only daily backups are removed automatically (after `BACKUP_KEEP_DAYS`, 14 by
+default); the others stay until you delete them.
+
+The backups live in the `backups` Docker volume. `.env` is **not** in a backup: keep a copy of it
+yourself. A backup restores into any installation, but the sign-in sessions and encrypted settings
+(mail password, off-server copy passwords) need the same `APP_SECRET`.
+
+## Schedule and checks
+
+- Every night at `BACKUP_HOUR` (UTC, default 02:00). A failed attempt is retried after 30 minutes,
+  at most three times a day.
+- Every Sunday the night's backup is restored into a temporary database and checked (restore test).
+- Administrators get an e-mail (once a day at most) when there has been no successful backup for
+  26 hours, a restore test failed, an off-server copy failed or the disk is more than 90% full.
+
+## Server administration > Backups
+
+- **Back up now**, **Restore test**, **Download** (a link valid for 10 minutes), **Delete**.
+- **Upload** a backup file from another installation; it is checked and added to the list.
+- **Restore**: type `RESTORE` to confirm. The backup must first pass a restore test; a `pre-restore`
+  backup of the current state is made; then the database and the files are replaced and the site
+  restarts (about a minute). Kept from the running installation: the backup list, the server
+  settings (address, mail, off-server copies) and the alert history.
+- **Off-server copies**: S3 (and compatible), SFTP (the server's key is shown and must be trusted),
+  SMB, WebDAV, or a mounted folder. New backups are copied after they are made; changing the
+  destination copies every backup again.
+
+The admin panel only queues these tasks; the `backup` service carries them out, so the web app
+never has access to Docker or to the backup folder.
+
+## From the command line
+
+```sh
+docker compose exec backup sh /opt/backup.sh once backup
+docker compose exec backup sh /opt/backup.sh once restore-test radar-20261203-020000-daily.tar
+docker compose exec backup sh /opt/backup.sh once restore radar-20261203-020000-daily.tar
+docker compose cp backup:/backups/radar-20261203-020000-daily.tar .     # copy one out
+```
+
+## A mounted folder (NFS share or second disk)
+
+```sh
+sudo selfhost/scripts/mount-offsite.sh nfs fileserver.example.com:/exports/radar
+sudo selfhost/scripts/mount-offsite.sh disk /dev/sdb1
+```
+
+The share is mounted at `./offsite-folder` (added to `/etc/fstab` with `nofail`), and the app checks
+that it can write there. Then choose **Mounted folder** under off-server copies. A folder on the same
+disk as the backups is refused: it would not survive the loss of that disk.

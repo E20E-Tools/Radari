@@ -49,11 +49,14 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      SELFHOST_LOG_ERRORS: ${SELFHOST_LOG_ERRORS:-}
     volumes:
       - storage:/data/storage
       - backups:/backups:ro
       - backup-incoming:/backup-incoming
       - control:/control
+      # Off-server copies to a mounted NFS share or second disk (selfhost/scripts/mount-offsite.sh).
+      - ./offsite-folder:/offsite
     expose:
       - "3000"
 

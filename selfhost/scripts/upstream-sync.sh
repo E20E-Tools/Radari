@@ -28,10 +28,19 @@ base=main
 git rev-parse --verify --quiet origin/main >/dev/null && base=origin/main
 git checkout --quiet -B "$branch" "$base"
 say "merging $ref ($(git rev-parse --short "$before")) into $branch"
+# Files this repository replaces keep its version (the upstream originals stay in upstream).
+OURS="README.md .gitattributes"
 if ! git merge --no-ff --no-edit -m "Upstream sync: merge $ref ($(git rev-parse --short "$before"))" "$ref"; then
+  for f in $OURS; do
+    if git diff --name-only --diff-filter=U | grep -qx "$f"; then git checkout --ours -- "$f" && git add -- "$f"; fi
+  done
+  if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+    git commit --no-edit --quiet
+  else
   say "merge conflicts in:"
   git diff --name-only --diff-filter=U | sed 's/^/  /'
   die "resolve them (keep the app's code from upstream, self-host files from this repository), commit, then re-run the checks"
+  fi
 fi
 
 # The snapshot (supabase/tests/schema-current.sql) contains every migration that existed when it

@@ -103,6 +103,8 @@ elif ! docker compose pull --quiet app 2>/dev/null; then
   setenv RADAR_BUILD 1
   docker compose build app
 fi
+# Created here (not by Docker) so it belongs to this user; mount-offsite.sh mounts a share on it.
+mkdir -p offsite-folder
 docker compose up -d
 
 say "Waiting for Tech Radar to start..."
