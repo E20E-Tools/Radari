@@ -34,6 +34,16 @@ else
   say "Docker installed"
 fi
 
+# cron runs the automatic updates (./update.sh --auto weekly); minimal images leave it out.
+if ! command -v crontab >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get install -y -q cron && systemctl enable --now cron
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf -y install cronie && systemctl enable --now crond
+  fi
+  command -v crontab >/dev/null 2>&1 && say "cron installed"
+fi
+
 # "Status: inactive" also contains "active": match the whole line.
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
   ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
