@@ -32,9 +32,12 @@ yourself. A backup restores into any installation, but the sign-in sessions and 
   backup of the current state is made; then the database and the files are replaced and the site
   restarts (about a minute). Kept from the running installation: the backup list, the server
   settings (address, mail, off-server copies) and the alert history.
-- **Off-server copies**: S3 (and compatible), SFTP (the server's key is shown and must be trusted),
-  SMB, WebDAV, or a mounted folder. New backups are copied after they are made; changing the
-  destination copies every backup again.
+- **Off-server copies**: S3 (and compatible), SFTP, SMB, WebDAV, or a mounted folder. New backups
+  are copied within ten minutes of being made; changing the destination copies every backup again.
+  A failed copy shows its error in the list and e-mails the administrators.
+- **SFTP host key**: paste the output of `ssh-keyscan -p PORT HOST` (every line) into
+  "Known hosts". The copy is then refused if the server's key changes. Without it the key is not
+  checked.
 
 The admin panel only queues these tasks; the `backup` service carries them out, so the web app
 never has access to Docker or to the backup folder.
