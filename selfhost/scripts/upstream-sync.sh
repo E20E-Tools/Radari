@@ -30,9 +30,12 @@ git checkout --quiet -B "$branch" "$base"
 say "merging $ref ($(git rev-parse --short "$before")) into $branch"
 # Files this repository replaces keep its version (the upstream originals stay in upstream).
 OURS="README.md .gitattributes"
+# Upstream workflows that reach the hosted service have no place here. (architecture-diagrams.yml
+# stays, because upstream tests read it; its job runs only in the upstream repository.)
+REMOVED=".github/workflows/staging-smoke.yml"
 if ! git merge --no-ff --no-edit -m "Upstream sync: merge $ref ($(git rev-parse --short "$before"))" "$ref"; then
   # Upstream workflows this repository removed stay removed even when upstream edits them.
-  for f in .github/workflows/staging-smoke.yml; do
+  for f in $REMOVED; do
     if git diff --name-only --diff-filter=U | grep -qx "$f"; then git rm --quiet -- "$f"; fi
   done
   for f in $OURS; do
@@ -58,8 +61,7 @@ const b = JSON.parse(fs.readFileSync(p, "utf8"));
 if (b.through !== process.argv[1]) { b.through = process.argv[1]; fs.writeFileSync(p, JSON.stringify(b, null, 2) + "\n"); console.log("[sync] baseline now through migration " + b.through); }
 ' "$through"
 
-# Upstream workflows that reach the hosted service have no place here.
-for f in .github/workflows/staging-smoke.yml; do
+for f in $REMOVED; do
   [ -f "$f" ] && git rm --quiet "$f" && say "removed $f"
 done
 git add selfhost/db/baseline.json

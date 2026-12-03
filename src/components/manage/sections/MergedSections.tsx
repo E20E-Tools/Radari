@@ -123,6 +123,11 @@ const HEALTH: Panels = {
   ),
   monitoring: named(system, "MonitoringSection"),
   features: named(system, "FeaturesSection"),
+  architecture: lazy(() =>
+    import("./ArchitectureSection").then((m) => ({
+      default: m.default as ComponentType<SectionProps>,
+    })),
+  ),
 };
 export function HealthSection(props: SectionProps) {
   return <TabbedSection {...props} label="System health" panels={HEALTH} />;

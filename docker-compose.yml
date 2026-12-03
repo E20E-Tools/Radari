@@ -28,6 +28,9 @@ services:
     image: *app-image
     build:
       context: .
+      args:
+        # The commit being built (setup.sh and update.sh set it): shown as the deployment.
+        GIT_COMMIT_SHA: ${GIT_COMMIT_SHA:-}
     restart: unless-stopped
     depends_on:
       db:
@@ -50,6 +53,10 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SELFHOST_LOG_ERRORS: ${SELFHOST_LOG_ERRORS:-}
+      # Optional deployment identity (Settings > System health > Architecture & diagrams).
+      RADAR_DEPLOYMENT_ID: ${RADAR_DEPLOYMENT_ID:-}
+      RADAR_ENV: ${RADAR_ENV:-}
+      RADAR_REGION: ${RADAR_REGION:-}
     volumes:
       - storage:/data/storage
       - backups:/backups:ro

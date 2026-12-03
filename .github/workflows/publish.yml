@@ -22,4 +22,5 @@ jobs:
           upstream=$(git log -1 --format=%H --grep='^Upstream sync: merge' || true)
           docker buildx build --platform linux/amd64,linux/arm64 --push \
             --build-arg VERSION="$GITHUB_REF_NAME" --build-arg UPSTREAM_COMMIT="$upstream" \
+            --build-arg GIT_COMMIT_SHA="$GITHUB_SHA" \
             -t "$image:$GITHUB_REF_NAME" -t "$image:latest" .

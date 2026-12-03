@@ -23,6 +23,8 @@ export const JOBS = [
   { name: "monthly-report", schedule: "0 7 1 * *" },
   { name: "ai-monthly-review", schedule: "0 5 1 * *" },
   { name: "quarterly-report", schedule: "7 6 1 1,4,7,10 *" },
+  // Settings > System health > Architecture & diagrams: monthly snapshot (upstream's schedule).
+  { name: "architecture-snapshot", schedule: "13 3 1 * *" },
 ];
 
 /** True when a 5-field cron expression matches the date (UTC). */

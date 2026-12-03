@@ -21,6 +21,10 @@ All server-side outbound requests go through `src/lib/http-guard.ts` helpers.
 - `sseData` cancels its reader whenever iteration stops early (limit hit, consumer `break`, abort).
 - AI JSON replies are validated at runtime against the same strict schema sent to the provider (`validateJson`); mismatches are logged as `schema_mismatch` and no result is returned.
 
+## Diagram rebuild (GitHub workflow_dispatch)
+
+`src/lib/architecture-rebuild.server.ts` sends one `POST` to the fixed host `api.github.com` (`/repos/<owner>/<repo>/actions/workflows/architecture-diagrams.yml/dispatches`) when an admin presses Rebuild code diagrams: repository and branch are checked against strict patterns, redirects are refused, the call has an 8 s deadline (`fetchWithTimeout`), only the status is read, and the token is never logged or returned. Admin-only, 3 an hour per admin, audited as `architecture.rebuild`.
+
 ## Residual risk: DNS rebinding
 
 The runtime `fetch` (Vercel Node.js functions in production, Cloudflare Workers on that build) resolves hostnames itself and is not pinned to an address we checked. The DoH private-address check is therefore defence in depth only: a hostile authoritative DNS server could answer differently between the check and the connection. The controls that actually prevent SSRF are:

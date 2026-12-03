@@ -1,5 +1,47 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.8 — 2026-12-03 (pre-release)
+
+Upstream through 5094a76 (Architecture & diagrams), with the self-host parts it needs.
+
+**Added**
+
+- Settings > System health > Architecture & diagrams (from upstream): the app's diagrams, a live
+  snapshot of the running system and a database diagram check.
+- `selfhost/db/migrations/2026-12-03-architecture-snapshots.sql`: upstream's staged migration 0167
+  (snapshots table; catalog function for the service role only; admins read; the newest 24 kept),
+  written so it can run twice. `selfhost/db/adopted.json` maps the upstream migration to it, so
+  when upstream releases it, existing installations record it instead of running it again.
+- The `architecture-snapshot` job, monthly (`13 3 1 * *`), from the `cron` service and the Helm
+  chart's job runner.
+- Deployment identity: `setup.sh`, `setup.ps1`, `update.sh` and publishing pass the commit to the
+  image build (`GIT_COMMIT_SHA`); the site shows `selfhost-<release>-<commit>` and
+  `self-hosted (<platform>)`. `RADAR_DEPLOYMENT_ID`, `RADAR_ENV` and `RADAR_REGION` in `.env`
+  override them.
+- Self-host diagrams (`selfhost/diagrams/`: services, TLS and volumes; scheduler, backups and
+  updates), drawn with upstream's offline Mermaid renderer by `selfhost/scripts/diagrams.py` and
+  shown in [docs/en/architecture.md](docs/en/architecture.md).
+
+**Changed**
+
+- Upstream's `architecture-diagrams.yml` workflow (it opens pull requests and needs a GitHub token)
+  runs only in the upstream repository; here the diagrams arrive with each sync. Rebuild in the tab stays off and says why; nothing depends
+  on it. The interactive code graph is a download, not a page on the site, so the
+  Content-Security-Policy is unchanged.
+
+**How it was tested**: a new database on PostgreSQL 16 with the built app: 168 migrations, the
+self-host migration recorded; the catalog function executable by `service_role` only, the table
+not readable by `anon` and not writable by `authenticated`; `run-job.mjs architecture-snapshot`
+returned 200 and stored a snapshot with the deployment `selfhost-0.1.7-4e33e4575948` (before the
+version bump); the tab shows "self-hosted (compose)", the commit, 154 tables and 69 foreign keys,
+and the Rebuild button disabled with its explanation. The image built with the commit argument
+(see the pull request). Unit tests cover the deployment identity, the adopted-migration mapping and
+that every scheduled job has a route.
+
+**Not published**: the 0.1.8 image and chart wait for the owner. Until then installations that
+download the image stay on 0.1.7 (`update.sh` reports that it could not download 0.1.8 and changes
+nothing); installations that build (`RADAR_BUILD=1`) update from the tag. The Helm chart in the registry stays at 0.1.7.
+
 ## 0.1.7 — 2026-12-03 (pre-release)
 
 Kubernetes and Rancher: a Helm chart.

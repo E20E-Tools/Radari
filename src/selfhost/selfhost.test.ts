@@ -1,5 +1,6 @@
 // Tech Radar self-hosted: unit tests for the parts of the self-host layer that need no database.
 // The database paths are covered by selfhost/tests/smoke.mjs against a running installation.
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 
 process.env["APP_SECRET"] ??= "unit-test-secret-0123456789abcdefghijklmnop";
@@ -25,6 +26,24 @@ describe("setup code", () => {
     expect(env.SUPABASE_SERVICE_ROLE_KEY).not.toBe(env.SUPABASE_PUBLISHABLE_KEY);
     expect(() => lib.derivedEnv({ APP_SECRET: "short" })).toThrow();
   });
+  test("deployment identity: release + commit, platform, values already set are kept", () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(lib.deploymentEnv({ SELFHOST_VERSION: "0.1.8", GIT_COMMIT_SHA: sha })).toEqual({
+      RADAR_DEPLOYMENT_ID: "selfhost-0.1.8-0123456789ab",
+      RADAR_ENV: "self-hosted (compose)",
+    });
+    expect(lib.deploymentEnv({ SELFHOST_VERSION: "0.1.8", RADAR_PLATFORM: "kubernetes" })).toEqual({
+      RADAR_ENV: "self-hosted (kubernetes)",
+    });
+    expect(
+      lib.deploymentEnv({
+        SELFHOST_VERSION: "0.1.8",
+        GIT_COMMIT_SHA: sha,
+        RADAR_DEPLOYMENT_ID: "mine",
+        RADAR_ENV: "prod",
+      }),
+    ).toEqual({});
+  });
 });
 
 describe("job schedules", () => {
@@ -40,6 +59,11 @@ describe("job schedules", () => {
     expect(jobs.cronMatches("0 6 * * 1", at("2026-12-01T06:00:00Z"))).toBe(false);
     expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-04-01T06:07:00Z"))).toBe(true);
     expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-05-01T06:07:00Z"))).toBe(false);
+  });
+  test("every scheduled job has its route, including the monthly architecture snapshot", () => {
+    for (const job of jobs.JOBS)
+      expect(existsSync(`src/routes/api/public/jobs/${job.name}.ts`)).toBe(true);
+    expect(jobs.JOBS).toContainEqual({ name: "architecture-snapshot", schedule: "13 3 1 * *" });
   });
   test("the superseded request e-mail job and the data cleanup are not scheduled", () => {
     const names = jobs.JOBS.map((j: { name: string }) => j.name);
@@ -105,5 +129,32 @@ describe("visitor address", () => {
     });
     expect(http.clientIp(http.normalizeRequest(req))).toBe("192.0.2.44");
     delete process.env["TRUST_PROXY_HOPS"];
+  });
+});
+
+describe("upstream changes adopted early", () => {
+  const { adopted } = JSON.parse(readFileSync("selfhost/db/adopted.json", "utf8"));
+  test("each adopted change names an existing selfhost migration", () => {
+    for (const own of Object.values(adopted) as string[])
+      expect(existsSync(`selfhost/db/migrations/${own.replace(/^selfhost\//, "")}`)).toBe(true);
+  });
+  test("an upstream migration is matched by its file name ending", () => {
+    const { adoptedBy } = migrate;
+    expect(adoptedBy("0167_architecture_snapshots.sql", adopted)).toBe(
+      "selfhost/2026-12-03-architecture-snapshots.sql",
+    );
+    expect(adoptedBy("0170_architecture_snapshots.sql", adopted)).toBe(
+      "selfhost/2026-12-03-architecture-snapshots.sql",
+    );
+    expect(adoptedBy("0168_other_change.sql", adopted)).toBeNull();
+  });
+  test("the adopted migration can run again (also after upstream created the same objects)", () => {
+    const body = readFileSync(
+      "selfhost/db/migrations/2026-12-03-architecture-snapshots.sql",
+      "utf8",
+    ).replace(/--[^\n]*/g, "");
+    expect(body).not.toMatch(/CREATE (TABLE|UNIQUE INDEX|INDEX) (?!IF NOT EXISTS)/);
+    expect(body).not.toMatch(/CREATE (FUNCTION|TRIGGER)/);
+    expect(body).toMatch(/DROP POLICY IF EXISTS "Admins read architecture snapshots"/);
   });
 });
