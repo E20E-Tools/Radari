@@ -27,7 +27,13 @@ case "$kind" in
     line="UUID=$uuid $target $fstype defaults,nofail 0 2" ;;
   *) die "the first argument is nfs or disk" ;;
 esac
-grep -qF " $target " /etc/fstab || printf '%s\n' "$line" >>/etc/fstab
+existing=$(awk -v t="$target" '$2 == t { print $1 }' /etc/fstab | head -n 1)
+want=${line%% *}
+if [ -z "$existing" ]; then
+  printf '%s\n' "$line" >>/etc/fstab
+elif [ "$existing" != "$want" ]; then
+  die "/etc/fstab already mounts $existing at $target. To use $source instead: sudo umount $target, remove that line from /etc/fstab, then run this again."
+fi
 if mountpoint -q "$target"; then
   say "$target is already mounted; checking it again"
 else
@@ -35,8 +41,10 @@ else
 fi
 # The app runs as user 1000, group 0. On NFS, root usually may not change the owner (root_squash):
 # then the file server must let user id 1000 write.
-chown 1000:0 "$target" 2>/dev/null && chmod 2770 "$target" 2>/dev/null ||
-  say "the owner of the share cannot be set from here (normal on NFS); checking that the app can write"
+if [ "$(stat -c %u "$target")" != 1000 ]; then
+  chown 1000:0 "$target" 2>/dev/null && chmod 2770 "$target" 2>/dev/null ||
+    say "the owner of the share cannot be set from here (normal on NFS); checking that the app can write"
+fi
 docker_root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
 if [ "$(stat -c %d "$target")" = "$(stat -c %d "$docker_root" 2>/dev/null)" ]; then
   say "warning: this folder is on the same disk as the backups; it does not protect against losing that disk"
