@@ -1,5 +1,64 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.4 — 2026-12-03 (pre-release)
+
+First runs on hosts that boot with systemd (Ubuntu 24.04 and Rocky Linux 9 with firewalld), and
+first NFS off-server copy.
+
+**Fixed**
+
+- `prepare-server.sh` under firewalld opened nothing: 0.1.3 passed services and a port to one
+  `firewall-cmd` call, which refuses that, and still printed "opened". The calls are now separate,
+  and a failing firewall command stops the script with an error.
+- `prepare-server.sh` installs cron when it is missing (minimal images; Rocky), as `update.sh --auto`
+  already told users it did, and adds the user who ran sudo to the `docker` group.
+- `setup.sh` says when the user may not use Docker or Docker is not running, before writing `.env`.
+- `update.sh` runs one update at a time: a second one (for example the automatic one) stops with
+  "another update is running"; a lock left by a killed update is taken over.
+- Mounted folder (NFS or second disk):
+  - At boot the folder is mounted before Docker starts (`x-systemd.before=docker.service`, at most
+    30 seconds' wait). Before, a share that mounted late left the app writing to the folder under
+    it, on the system disk.
+  - When the share is not mounted, copies stop with "not mounted" (a marker file under the mount,
+    also added under a share mounted by an earlier version, and the same-disk check now runs
+    before each copy, not only when saving).
+  - NFS is mounted `soft` with a timeout, and the folder check answers within 20 seconds: when the
+    file server goes away, saving and copying give "does not answer" instead of waiting forever
+    (with the earlier hard mount they never returned, so no error and no e-mail).
+  - `mount-offsite.sh` on NFS: no raw `chown` error or stack trace under root_squash, a message that
+    says how to let the app write, refuses a second source for the same folder instead of ignoring
+    it, updates the fstab line of an earlier version, and no longer enters the share as root (0.1.3
+    stopped with "Permission denied" when run again on an NFS share).
+- Docs: install steps that work as written (the folder under `/opt`, the `docker` group); Docker
+  opens ports 80/443 itself, past ufw or firewalld; NFS ownership and boot behaviour.
+
+**How it was tested** (privileged containers booting systemd, each with its own Docker Engine
+installed by `prepare-server.sh`):
+
+- Ubuntu 24.04: `prepare-server.sh` (Docker enabled and running, cron installed), `setup.sh` and the
+  smoke test; a host restart brought the site back by itself in about 14 seconds. The automatic
+  update fired from the real cron daemon and moved to a new release; a second update while one ran
+  was refused; a stale lock was taken over. The documented install steps as a new user, and the
+  messages for no Docker access and Docker stopped.
+- Rocky Linux 9 with firewalld: `prepare-server.sh` through `dnf` (Docker, cronie, http, https and
+  443/udp in the permanent and running configuration; a failing `firewall-cmd` stops it), `setup.sh`
+  and the smoke test. The site answers from another machine; it stays reachable with http removed
+  from firewalld (Docker's own rules).
+- NFS v4 (kernel nfsd, root_squash): a share the app cannot write to (clear error, run again), a
+  writable one, a copy from the admin API that appears on the file server as user 1000, the same
+  command again, another share refused. Restart with the file server running (mounted before
+  Docker) and stopped (Docker waited 30 seconds, the site came back, saving and copying stopped with
+  "not mounted"), then the share back and the script run again: copies resumed. The file server
+  stopped while mounted: saving and copying answered "does not answer" in 20 to 40 seconds, the
+  site and sign-in kept answering, and copies resumed once the server was back.
+- `mount-offsite.sh disk` with a fstab line from 0.1.3 (rewritten with the new options), the marker
+  under the mount, a copy on the disk; `prepare-server.sh` with ufw active on the systemd host.
+- The `update.sh` lock under Git Bash on Windows (live lock refused, stale lock taken over, removed
+  on exit).
+
+Not yet run: a public (Let's Encrypt) certificate; a second disk across a restart; Debian and
+Fedora (dnf5 has a different `config-manager` syntax).
+
 ## 0.1.3 — 2026-12-03 (pre-release)
 
 First run on Linux (Ubuntu 24.04 with its own Docker Engine) and first SMB off-server copy.

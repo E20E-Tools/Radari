@@ -8,13 +8,21 @@ the database, uploaded files and two weeks of backups.
 Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / Alma 8+, Fedora; amd64 or arm64. Ports 80 and
 443 must reach the server (open them in the cloud provider's firewall or security group too).
 
+As a user with sudo rights (not root):
+
 ```sh
+sudo mkdir /opt/tech-radar && sudo chown "$USER" /opt/tech-radar
 git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
 cd /opt/tech-radar
-git checkout 0.1.3              # a release tag
-sudo ./prepare-server.sh        # installs Docker Engine + Compose, opens 80/443 when a firewall is on
+git checkout 0.1.4              # a release tag
+sudo ./prepare-server.sh        # Docker Engine + Compose, cron, opens 80/443 when a firewall is on,
+                                # adds you to the docker group
+newgrp docker                   # or log out and back in, once
 ./setup.sh                      # asks for the site address and the database password
 ```
+
+Docker publishes only ports 80 and 443 (the database and the app are not published), and it opens
+them itself, also past ufw or firewalld: a host firewall rule does not close them.
 
 While this repository is private, `git clone` needs a GitHub account with access (a personal
 access token with read access, or an SSH key); automatic updates (`update.sh --auto`) use the same

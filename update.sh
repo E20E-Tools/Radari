@@ -53,6 +53,18 @@ if [ -n "$auto" ]; then
   exit 0
 fi
 
+# One update at a time (an automatic one may start while another runs). A lock left by an update
+# that was killed is taken over once its process is gone.
+lock="$here/.update.lock"
+if ! mkdir "$lock" 2>/dev/null; then
+  pid=$(cat "$lock/pid" 2>/dev/null || true)
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then die "another update is running (process $pid)"; fi
+  rm -rf "$lock"; mkdir "$lock" || die "cannot create $lock"
+fi
+echo $$ >"$lock/pid"
+trap 'rm -f "$0"; rm -rf "$lock"' EXIT
+trap 'exit 1' INT TERM HUP
+
 building=0
 grep -q '^RADAR_BUILD=1' .env && building=1
 current=$(sed -n 's/^RADAR_VERSION=//p' .env | tail -n 1)

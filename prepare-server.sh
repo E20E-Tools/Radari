@@ -34,12 +34,34 @@ else
   say "Docker installed"
 fi
 
+# The user who ran sudo runs setup.sh and update.sh, which need Docker.
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ] && ! id -nG "$SUDO_USER" | grep -qw docker; then
+  usermod -aG docker "$SUDO_USER"
+  say "added $SUDO_USER to the docker group: log out and back in (or run: newgrp docker) before ./setup.sh"
+fi
+
+# cron runs the automatic updates (./update.sh --auto weekly); minimal images leave it out.
+if ! command -v crontab >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get install -y -q cron && systemctl enable --now cron
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf -y install cronie && systemctl enable --now crond
+  fi
+  command -v crontab >/dev/null 2>&1 && say "cron installed"
+fi
+
 # "Status: inactive" also contains "active": match the whole line.
+# Each command is checked: under "set -e" a failing "a && b" list does not stop the script.
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
-  ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+  ufw allow 80/tcp >/dev/null || { say "Error: ufw could not open port 80"; exit 1; }
+  ufw allow 443/tcp >/dev/null || { say "Error: ufw could not open port 443"; exit 1; }
+  ufw allow 443/udp >/dev/null || { say "Error: ufw could not open port 443/udp"; exit 1; }
   say "firewall (ufw): opened 80 and 443"
 elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  firewall-cmd --permanent --add-service=http --add-service=https --add-port=443/udp && firewall-cmd --reload
+  # firewall-cmd takes services and ports in separate calls.
+  firewall-cmd --permanent --add-service=http --add-service=https >/dev/null &&
+    firewall-cmd --permanent --add-port=443/udp >/dev/null &&
+    firewall-cmd --reload >/dev/null || { say "Error: firewalld could not open ports 80 and 443"; exit 1; }
   say "firewall (firewalld): opened 80 and 443"
 fi
 say "ready: now run ./setup.sh your.domain.name"
