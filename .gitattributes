@@ -10,5 +10,3 @@ Caddyfile text eol=lf
 *.tpl text eol=lf
 *.ps1 text eol=crlf
 
-# Self-host-owned files keep this repository's version when the upstream sync merges.
-.env.example merge=ours

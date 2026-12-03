@@ -11,6 +11,14 @@ import { StorageClient } from "./storage";
 import { createTransport } from "./transport";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+// The app's siteUrl() reads SITE_URL on the server and a build-time VITE_SITE_URL in the browser,
+// which would fall back to the hosted service's address. A self-hosted build serves many
+// addresses, so in the browser the site's address is the page's own origin.
+if (typeof window !== "undefined" && typeof (globalThis as any).process === "undefined") {
+  (globalThis as any).process = { env: { SITE_URL: window.location.origin, NODE_ENV: "production" } };
+}
+
 interface Options {
   global?: { headers?: Record<string, string>; fetch?: unknown };
   auth?: {

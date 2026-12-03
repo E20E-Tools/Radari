@@ -21,7 +21,8 @@ import { runOffsiteCopy, offsiteSummary } from "./offsite";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  // bigint columns (ids, sizes) arrive as BigInt; their values are far below 2^53.
+  new Response(JSON.stringify(b, (_k, v) => (typeof v === "bigint" ? Number(v) : v)), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export const backupDir = () => process.env["BACKUP_DIR"] ?? join(process.cwd(), "data", "backups");
 export const platform = () => process.env["RADAR_PLATFORM"] ?? "compose";
@@ -179,6 +180,34 @@ export async function status() {
   };
 }
 
+/**
+ * "New SSL certificate": writes the site's host name to the control folder shared only with
+ * Caddy, then stops Caddy through its admin socket there; Docker restarts it and its start
+ * script deletes that stored certificate first, so Caddy requests a new one. The app never
+ * reads Caddy's data (private keys stay in Caddy's volume).
+ */
+async function renewCertificate(): Promise<{ ok: boolean; error?: string }> {
+  const control = process.env["CADDY_CONTROL_DIR"] ?? "/control";
+  const socket = join(control, "admin.sock");
+  if (!existsSync(socket)) return { ok: false, error: "The bundled web server (Caddy) is not reachable." };
+  const host = new URL(siteUrl()).hostname;
+  if (!/^[A-Za-z0-9.-]+$/.test(host)) return { ok: false, error: "The site address has no host name." };
+  await writeFile(join(control, "renew"), `${host}
+`, { flag: "a" });
+  const { request } = await import("node:http");
+  return new Promise((resolve) => {
+    // Over a unix socket Caddy's admin API accepts only the Host values "", 127.0.0.1 and ::1.
+    const r = request({ socketPath: socket, path: "/stop", method: "POST", headers: { host: "127.0.0.1" } }, (res) => {
+      res.resume();
+      const ok = (res.statusCode ?? 500) < 400;
+      resolve(ok ? { ok } : { ok, error: `The web server refused the request (HTTP ${res.statusCode}).` });
+    });
+    // Caddy may close the connection while it stops: the request still did its job.
+    r.on("error", () => resolve({ ok: true }));
+    r.end();
+  });
+}
+
 const TASKS = new Set(["backup", "restore-test", "restore", "delete", "renew-certificate", "offsite-copy"]);
 
 export async function opsApi(op: string, req: Request, caller: Caller): Promise<Response> {
@@ -191,15 +220,22 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
     const form = await req.formData().catch(() => null);
     const file = form?.get("file");
     if (!(file instanceof Blob) || file.size < 5) return json({ error: "No file" }, 400);
-    const head = Buffer.from(await file.slice(0, 5).arrayBuffer()).toString("latin1");
-    if (head !== "PGDMP") return json({ error: "This is not a Tech Radar backup file (.dump)." }, 400);
-    await mkdir(backupDir(), { recursive: true });
-    const name = `uploaded-${new Date().toISOString().replace(/[:.]/g, "-")}.dump`;
-    const tmp = join(backupDir(), `.${name}.part`);
+    // A backup is a tar archive (database.dump + storage.tar.gz); "ustar" sits at offset 257.
+    const head = Buffer.from(await file.slice(257, 262).arrayBuffer()).toString("latin1");
+    if (head !== "ustar") return json({ error: "This is not a Tech Radar backup file (.tar)." }, 400);
+    // The app cannot write the backups folder: it hands the file to the backup service, which
+    // checks it and adds it to the list.
+    const incoming = process.env["BACKUP_INCOMING"] || backupDir();
+    await mkdir(incoming, { recursive: true });
+    const name = `uploaded-${randomBytes(8).toString("hex")}.tar`;
+    const tmp = join(incoming, `.${name}.part`);
     await writeFile(tmp, Buffer.from(await file.arrayBuffer()));
-    await rename(tmp, join(backupDir(), name));
-    await sql.unsafe(`insert into selfhost.backups(file, bytes, kind) values ($1, $2, 'uploaded')`, [name, file.size]);
-    return json({ ok: true, file: name });
+    await rename(tmp, join(incoming, name));
+    const [t] = await sql.unsafe(
+      `insert into selfhost.tasks(kind, arg, requested_by) values ('import', $1, $2::uuid) returning id`,
+      [name, uid],
+    );
+    return json({ ok: true, id: (t as any).id });
   }
 
   let body: Record<string, any> = {};
@@ -223,6 +259,10 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
     if (kind === "offsite-copy") {
       void runOffsiteCopy(arg).catch(() => undefined);
       return json({ ok: true });
+    }
+    if (kind === "renew-certificate") {
+      const r = await renewCertificate();
+      return r.ok ? json({ ok: true }) : json({ error: r.error }, 400);
     }
     const [t] = await sql.unsafe(
       `insert into selfhost.tasks(kind, arg, requested_by) values ($1, $2, $3::uuid) returning id`,

@@ -1,0 +1,117 @@
+#!/bin/sh
+# Tech Radar self-hosted: setup wizard for one server with Docker Compose.
+#   ./setup.sh                     asks for the site address and the database password
+#   ./setup.sh radar.example.com   no questions (database password generated)
+#   ./setup.sh --address NAME      changes only the site address of an existing installation
+# The first administrator is created in the browser at /setup with the one-time code printed here.
+# Existing secrets in .env are kept on a re-run.
+set -eu
+cd "$(dirname "$0")"
+
+say() { printf '%s\n' "$*"; }
+die() { say "Error: $*" >&2; exit 1; }
+rand() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
+setenv() { # setenv KEY VALUE: replaces or adds a line in .env
+  if grep -q "^$1=" .env; then
+    tmp=$(mktemp) && sed "s#^$1=.*#$1=$2#" .env >"$tmp" && cat "$tmp" >.env && rm -f "$tmp"
+  else printf '%s=%s\n' "$1" "$2" >>.env; fi
+}
+
+[ -f instances/.gateway ] && die "this server runs several sites: use selfhost/scripts/instances.sh instead"
+
+only_address=0
+address=""
+dbpass=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --address) only_address=1; address="${2:-}"; [ $# -ge 2 ] || die "--address needs a value"; shift 2 ;;
+    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    -*) die "unknown option $1" ;;
+    *) address="$1"; shift ;;
+  esac
+done
+
+command -v docker >/dev/null 2>&1 || die "Docker is not installed. On a Linux server run: sudo ./prepare-server.sh"
+docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is required (the 'docker compose' command)."
+
+public_ip() {
+  for url in https://api.ipify.org https://ifconfig.me/ip; do
+    ip=$(curl -fsS --max-time 5 "$url" 2>/dev/null || true)
+    case "$ip" in [0-9]*.[0-9]*.[0-9]*.[0-9]*) echo "$ip"; return ;; esac
+  done
+}
+
+# Site address -> URL. A plain IP address gets a real certificate through sslip.io
+# (https://203-0-113-7.sslip.io); localhost stays on plain HTTP for a local trial.
+site_url() {
+  a=$(printf '%s' "$1" | tr 'A-Z' 'a-z' | sed -E 's#^[a-z]+://##; s#/.*$##')
+  case "$a" in
+    localhost|localhost:*) echo "http://$a" ;;
+    [0-9]*.[0-9]*.[0-9]*.[0-9]*) echo "https://$(echo "$a" | tr . -).sslip.io" ;;
+    *.*) echo "https://$a" ;;
+    *) return 1 ;;
+  esac
+}
+
+if [ "$only_address" = 1 ]; then
+  [ -f .env ] || die "no .env here: run ./setup.sh first"
+  url=$(site_url "$address") || die "enter a domain name such as radar.example.com, an IP address or localhost"
+  setenv SITE_URL "$url"
+  docker compose up -d app
+  say "The site address is now $url. Server administration can also change it, with a DNS check."
+  exit 0
+fi
+
+if [ ! -f .env ]; then
+  if [ -z "$address" ] && [ -t 0 ]; then
+    suggestion=$(public_ip || true)
+    printf "Site address: a domain name, or this server's IP address [%s]: " "${suggestion:-localhost}"
+    read -r address || true
+    address=${address:-${suggestion:-localhost}}
+    printf 'Database password (Enter = generate one): '
+    stty -echo 2>/dev/null || true
+    read -r dbpass || true
+    stty echo 2>/dev/null || true
+    printf '\n'
+  fi
+  url=$(site_url "${address:-localhost}") || die "enter a domain name such as radar.example.com, an IP address or localhost"
+  dbpass=${dbpass:-$(rand 24)}
+  case "$dbpass" in *[!A-Za-z0-9._~-]*) die "use only letters, digits and . _ ~ - in the database password" ;; esac
+  [ ${#dbpass} -ge 12 ] || die "the database password needs at least 12 characters"
+  umask 077
+  sed -e "s#^SITE_URL=.*#SITE_URL=$url#" \
+      -e "s#^APP_SECRET=.*#APP_SECRET=$(rand 32)#" \
+      -e "s#^DB_OWNER_PASSWORD=.*#DB_OWNER_PASSWORD=$dbpass#" \
+      -e "s#^DB_APP_PASSWORD=.*#DB_APP_PASSWORD=$(rand 24)#" \
+      selfhost.env.example >.env
+  say "Wrote .env for $url. Keep a copy of .env somewhere safe: it holds the keys of this installation."
+else
+  say "Using the existing .env (secrets kept)."
+  if [ -n "$address" ]; then
+    url=$(site_url "$address") || die "enter a domain name such as radar.example.com, an IP address or localhost"
+    setenv SITE_URL "$url"
+  fi
+fi
+
+version=$(sed -n 's/^RADAR_VERSION=//p' .env | tail -n 1)
+if grep -q '^RADAR_BUILD=1' .env; then
+  docker compose build app
+elif ! docker compose pull --quiet app 2>/dev/null; then
+  say "The image for version ${version:-latest} could not be downloaded; building it from this folder (a few minutes)."
+  setenv RADAR_BUILD 1
+  docker compose build app
+fi
+docker compose up -d
+
+say "Waiting for Tech Radar to start..."
+i=0
+until docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; do
+  i=$((i + 1))
+  [ "$i" -gt 120 ] && die "Tech Radar did not start. See: docker compose logs app"
+  sleep 2
+done
+say ""
+docker compose exec -T app node selfhost/scripts/setup-code.mjs
+say ""
+say "Mail, AI keys, off-server backup copies and the site address are set later in"
+say "Server administration (/server-admin). Backups run every night."

@@ -1,0 +1,38 @@
+# Tech Radar self-hosted: HTTPS in front of the app.
+# Certificates are requested on demand, only for the addresses the app's admin panel lists
+# (/_selfhost/tls/allowed), so changing the site address needs no restart.
+{
+	admin unix//control/admin.sock|0660
+	# With TLS_ISSUER=internal, do not try to add Caddy's own root certificate to a trust store.
+	skip_install_trust
+	on_demand_tls {
+		ask http://app:3000/_selfhost/tls/allowed
+	}
+}
+
+(app) {
+	encode zstd gzip
+	# Caddy replaces any client-sent X-Forwarded-For with the visitor's address, and the app trusts
+	# exactly this one hop (TRUST_PROXY_HOPS=1).
+	reverse_proxy app:3000
+}
+
+https:// {
+	tls {
+		on_demand
+		# TLS_ISSUER=internal: Caddy's own certificate authority (closed networks, tests).
+		issuer {$TLS_ISSUER:acme}
+	}
+	import app
+}
+
+http:// {
+	# By IP address or localhost (first setup, private networks): plain HTTP.
+	@direct header_regexp Host ^(localhost|[0-9.]+|\[[0-9a-fA-F:]+\])(:[0-9]+)?$
+	handle @direct {
+		import app
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}

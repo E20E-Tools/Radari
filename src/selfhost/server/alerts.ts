@@ -57,4 +57,18 @@ export function startBackground() {
   const run = () => void tick().catch((e) => console.error("[selfhost] background:", e instanceof Error ? e.message : e));
   setTimeout(run, 60_000).unref?.();
   setInterval(run, 10 * 60_000).unref?.();
+  // After the backup service restores a backup, this server restarts (Docker brings it back)
+  // so the start script brings the restored database up to this version's migrations.
+  const bootedAt = new Date();
+  setInterval(() => {
+    void db()
+      .unsafe(`select 1 from selfhost.tasks where kind = 'restore' and status = 'done' and finished_at > $1 limit 1`, [bootedAt])
+      .then((rows) => {
+        if (rows.length && process.env["RADAR_PLATFORM"] === "compose") {
+          console.log("[selfhost] a backup was restored: restarting to update the database");
+          process.exit(0);
+        }
+      })
+      .catch(() => undefined);
+  }, 15_000).unref?.();
 }
