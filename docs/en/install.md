@@ -11,7 +11,7 @@ Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / Alma 8+, Fedora; amd64 or a
 ```sh
 git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
 cd /opt/tech-radar
-git checkout 0.1.2              # a release tag
+git checkout 0.1.3              # a release tag
 sudo ./prepare-server.sh        # installs Docker Engine + Compose, opens 80/443 when a firewall is on
 ./setup.sh                      # asks for the site address and the database password
 ```
@@ -51,7 +51,8 @@ No questions: `./setup.sh radar.example.com` (the database password is generated
 `localhost` runs on plain HTTP and is reachable only from that computer. For colleagues on the same
 network, use the computer's IP address instead: the site becomes `https://<ip-with-dashes>.sslip.io`
 with a certificate from Caddy's own authority (the wizard sets `TLS_ISSUER=internal` for private
-addresses), so browsers warn until that authority is trusted (see below). If port 80 or 443 is already in use, set
+addresses and for names under local-only domains such as `radar.internal`, `radar.lan` or
+`two.localhost`), so browsers warn until that authority is trusted (see below). If port 80 or 443 is already in use, set
 `HTTP_PORT` / `HTTPS_PORT` in `.env` and run the wizard again.
 
 ## Closed networks (no Internet access)

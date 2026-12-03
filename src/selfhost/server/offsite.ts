@@ -201,9 +201,13 @@ export async function runOffsiteCopy(file?: string | null): Promise<void> {
         await rcloneEnv(o),
       );
     }
+    let detail = result.out.trim().slice(-500);
+    // rclone's SMB path starts with the share name; say so instead of only quoting the server.
+    if (o.type === "smb" && /share name cannot be found/i.test(result.out))
+      detail = `No share "${o.path.split("/")[0]}" on ${o.host}: Folder must start with the share name (share/folder). ${detail}`;
     await db().unsafe(
       `update selfhost.backups set offsite_status = $2, offsite_at = now(), detail = case when $2 = 'failed' then $3 else null end where file = $1`,
-      [r.file, result.code === 0 ? "copied" : "failed", result.out.trim().slice(-500)],
+      [r.file, result.code === 0 ? "copied" : "failed", detail.slice(0, 700)],
     );
   }
 }

@@ -55,10 +55,13 @@ site_url() {
   esac
 }
 
-# A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+# A private IP address, or a name under a local-only domain (two.localhost, radar.internal,
+# radar.lan, ...), cannot get a public certificate: use Caddy's own certificate authority.
 private_issuer() {
-  case "$1" in
-    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*)
+  a=$(printf '%s' "$1" | tr 'A-Z' 'a-z' | sed -E 's#^[a-z]+://##; s#[:/].*$##')
+  case "$a" in
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].* | \
+      *.localhost | *.internal | *.lan | *.local | *.home.arpa | *.test)
       setenv TLS_ISSUER internal
       say "Private address: certificates come from Caddy's own authority (browsers warn until it is trusted; see docs/en/install.md)." ;;
   esac

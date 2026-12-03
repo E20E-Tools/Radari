@@ -11,8 +11,10 @@
 | AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups       |
 
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
-restore, updates with rollback, several sites behind the edge router. Not yet run on a Linux host:
-`prepare-server.sh` and a public (Let's Encrypt) certificate. See [CHANGELOG.md](../../CHANGELOG.md).
+restore, updates with rollback, several sites behind the edge router. In 0.1.3 on Ubuntu 24.04 with
+its own Docker Engine (in a container, without systemd): `prepare-server.sh`, `setup.sh`, automatic
+updates from cron, SMB copies, `mount-offsite.sh disk`, several sites. Not yet run: a public
+(Let's Encrypt) certificate, NFS. See [CHANGELOG.md](../../CHANGELOG.md).
 
 ## Running on a container platform today
 

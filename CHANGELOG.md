@@ -1,5 +1,55 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.3 — 2026-12-03 (pre-release)
+
+First run on Linux (Ubuntu 24.04 with its own Docker Engine) and first SMB off-server copy.
+
+**Fixed**
+
+- The scripts were stored without the executable bit, so `./prepare-server.sh`, `./setup.sh`,
+  `./update.sh` and the scripts under `selfhost/` stopped with "Permission denied" on Linux.
+- `prepare-server.sh` opened firewall ports even when ufw was installed but inactive ("inactive"
+  contains "active"). Under firewalld it now also opens 443/udp (HTTP/3).
+- `mount-offsite.sh`: an app that was already running kept writing to the folder underneath the new
+  mount (the system disk), and the check blamed permissions. The script now starts a new app
+  container, checks that the app sees the mounted file system (same device number; the host does
+  not read the share, which root may not do on NFS) and can write to it, and can be run again,
+  also from a site moved by `instances.sh migrate`.
+- `instances.sh migrate`: a disk mounted for off-server copies is kept (the site's folder links to
+  it); before, copies went to an empty folder on the system disk.
+- The setup wizards use Caddy's own certificates for names under local-only domains (`.localhost`,
+  `.internal`, `.lan`, `.local`, `.home.arpa`, `.test`), as they already did for private IP
+  addresses. Before, such a site asked a public authority, never got a certificate and did not
+  answer over HTTPS.
+- SMB copies: the panel says that Folder starts with the share name (`share/folder`), and a missing
+  share gives that explanation instead of only the server's message.
+
+**How it was tested** (Ubuntu 24.04 in a privileged container running its own Docker Engine 29,
+installed by `prepare-server.sh`; no systemd, so a stand-in starts `dockerd`):
+
+- `prepare-server.sh` as root: Docker CE and Compose from download.docker.com; a second run says
+  they are installed; ufw inactive (no rules), active (80/tcp, 443/tcp, 443/udp opened).
+- `setup.sh localhost` as a user in the `docker` group: image built on Linux, the smoke test
+  including the first administrator.
+- SMB from the admin API to Samba 4.21 (`alpine` image): copy to `backups/tech-radar-backups`
+  (same size on the share), Folder without the share name (the new explanation), wrong password
+  (logon refused, shown in the list).
+- `update.sh --auto weekly` and `daily` (one crontab line, replaced), then the crontab command run
+  with cron's environment: pre-update backup, build, now on the new release (83 s); `--auto off`
+  removes the line.
+- `mount-offsite.sh disk` on an ext4 disk while the app runs, a "Mounted folder" copy that lands on
+  that disk, a second run of the script; an app container started before the mount is detected
+  (different device number) and replaced.
+- `instances.sh migrate one` with that disk mounted (copies still land on it), then
+  `instances.sh create two two.localhost` (internal certificate, HTTPS 200), unknown names refused
+  (421), the smoke test on both sites, the administrator of one cannot sign in on two. A migrate
+  that failed (a test-setup cgroup error) put the single installation back and left the mounted
+  disk untouched.
+- `setup.ps1` (Windows PowerShell 5.1) with Docker replaced by a stand-in: the `.env` it writes for
+  `two.localhost`, `localhost`, a public name, private and public IP addresses, and `-Address`.
+
+Not yet run: a public (Let's Encrypt) certificate, NFS, firewalld, a systemd host.
+
 ## 0.1.2 — 2026-12-03 (pre-release)
 
 First release run end to end under Docker (Docker Desktop 29, Linux containers, Compose 5.8).
