@@ -28,7 +28,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 
 ## Architecture & diagrams (2026-12-03)
 
-- **Live snapshots** — apply `supabase/pending/0167_architecture_snapshots.sql` (owner approval); until then the tab shows the diagrams and a "not installed" notice. The monthly job is wired in `vite.config.ts` and starts once `CRON_SECRET` exists.
+- **Live snapshots** — `0167` applied (2026-12-03); the first snapshot is taken when an admin opens the tab. Still needed: `CRON_SECRET` for the monthly job (wired in `vite.config.ts`).
 - **Automatic diagram rebuild** — needs GitHub Actions running again (billing), and _Settings → Actions → General → Allow GitHub Actions to create and approve pull requests_. Optional: `GITHUB_DIAGRAMS_TOKEN` in Vercel (fine-grained, Actions: write on this repository only) to enable the Rebuild button. [Details](archive/architecture-diagrams.md)
 
 ## AI

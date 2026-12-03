@@ -305,7 +305,7 @@ function LiveSnapshot({ view }: { view: ArchitectureView }) {
       {!view.installed ? (
         <p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
           {tx(
-            "Live snapshots are not installed yet: the database change supabase/pending/0167_architecture_snapshots.sql is waiting for approval. The diagrams above do not need it.",
+            "Live snapshots are not installed on this database: migration 0167_architecture_snapshots has not been applied. The diagrams above do not need it.",
           )}
         </p>
       ) : !latest ? (

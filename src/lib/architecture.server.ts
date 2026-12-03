@@ -8,7 +8,7 @@ import {
   type SnapshotSource,
 } from "./architecture.shared";
 
-/** Server only. Table and catalog come from supabase/pending/0167 until the owner applies it. */
+/** Server only. Table and catalog come from drizzle/migrations/0167_architecture_snapshots.sql. */
 const TABLE = "architecture_snapshots";
 
 export type SnapshotResult =

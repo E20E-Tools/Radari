@@ -218,8 +218,8 @@ describe("Architecture tab files", () => {
     expect(job).toContain("authenticateCronRequest(request)");
   });
 
-  test("staged snapshot SQL limits access", () => {
-    const sql = readFileSync("supabase/pending/0167_architecture_snapshots.sql", "utf8");
+  test("snapshot SQL limits access", () => {
+    const sql = readFileSync("drizzle/migrations/0167_architecture_snapshots.sql", "utf8");
     expect(sql).toContain(
       "REVOKE ALL ON FUNCTION public.architecture_catalog() FROM PUBLIC, anon, authenticated;",
     );

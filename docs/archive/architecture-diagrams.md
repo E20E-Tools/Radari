@@ -7,7 +7,7 @@ Historical record; never activation authority. Open gates are in [OPEN-ITEMS](..
 - `diagrams/`: hand-written Mermaid sources for the system architecture and one request, generated database relations (from `supabase/tests/schema-current.sql`), complexity hotspots (trailmark, threshold 20), a graphify code graph (report, stats and an interactive HTML page), and an SVG and PNG drawing of each diagram. `ARCHITECTURE.md` explains them and maps parts to code.
 - `scripts/diagrams/generate.py`: stages `graph`, `complexity`, `schema`, `render`. Rendering uses Mermaid from `node_modules` (dev dependency) in a local headless Chromium with every network request blocked.
 - Settings → System health → Architecture & diagrams (`src/components/manage/sections/ArchitectureSection.tsx`, `DiagramViewer.tsx`).
-- Live snapshot: `src/lib/architecture.{shared,server,functions}.ts`, job `/api/public/jobs/architecture-snapshot` (monthly cron `13 3 1 * *`, added only when `CRON_SECRET` exists), staged SQL `supabase/pending/0167_architecture_snapshots.sql`.
+- Live snapshot: `src/lib/architecture.{shared,server,functions}.ts`, job `/api/public/jobs/architecture-snapshot` (monthly cron `13 3 1 * *`, added only when `CRON_SECRET` exists), migration `drizzle/migrations/0167_architecture_snapshots.sql` (staged, then applied to production 2026-12-03 with owner approval).
 - Rebuild: `.github/workflows/architecture-diagrams.yml` (push to `main` except `diagrams/**`, monthly `37 4 1 * *`, `workflow_dispatch`), and `src/lib/architecture-rebuild.server.ts` for the admin button.
 
 ## Decisions
@@ -29,6 +29,5 @@ Historical record; never activation authority. Open gates are in [OPEN-ITEMS](..
 
 ## Not done here
 
-- The staged SQL is not applied anywhere (owner approval).
 - The workflow cannot run while GitHub Actions is refused for billing.
 - `GITHUB_DIAGRAMS_TOKEN` is not set.

@@ -1,8 +1,13 @@
 # Changelog
 
+## 2026-12-03 — 0167 applied; snapshot job POST-only
+
+- `0167_architecture_snapshots` applied to production with owner approval and verified: RLS on; `anon` has no access and `authenticated` can only read (admins through the policy); `architecture_catalog()` runs for `service_role` only and lists 182 tables and 93 foreign keys; no advisor finding names the new objects. Moved byte-for-byte to `drizzle/migrations/`, journal entry 167; the rehearsal test reads it from there.
+- The snapshot job accepts POST only, like every other job (#77).
+
 ## 2026-12-03 — Architecture & diagrams in Settings, with monthly and manual updates
 
-- New tab: Settings → System health → Architecture & diagrams (admins). It shows the system architecture, one request end to end, the database relations (63 tables linked by 59 foreign keys) and the complexity hotspots. Each diagram opens in a full-screen viewer with zoom, pan, fit and SVG/PNG downloads. A code graph card holds graphify's report (810 files, 6,052 nodes, 177 groups, no import cycles) and a downloadable interactive graph.
+- New tab: Settings → System health → Architecture & diagrams (admins). It shows the system architecture, one request end to end, the database relations (63 tables linked by 59 foreign keys) and the complexity hotspots. Each diagram opens in a full-screen viewer with zoom, pan, fit and SVG/PNG downloads. A code graph card holds graphify's report (818 files, 6,133 nodes, 189 groups, no import cycles) and a downloadable interactive graph.
 - Diagrams live in `diagrams/` (Mermaid sources, SVG, PNG, `ARCHITECTURE.md`) and are drawn by `scripts/diagrams/generate.py` with graphify, trailmark and Mermaid in a local headless browser. No diagram source is sent to an outside service, and the app ships images only (no diagram engine in the bundle).
 - Live snapshot (needs the staged `supabase/pending/0167_architecture_snapshots.sql`): tables with row estimates, foreign keys, Postgres version, deployment and which services are set up (true/false only). It is taken on the first visit after each deployment, monthly by the new `architecture-snapshot` job, and with an admin-only Update now button (6 an hour). The tab also says whether the live foreign keys still match the diagram.
 - Automatic rebuild: `.github/workflows/architecture-diagrams.yml` regenerates the diagrams after each change to `main` and on the 1st of each month, and opens a pull request when they changed (it never pushes to `main`). Admins can start it from the tab once `GITHUB_DIAGRAMS_TOKEN` is set (3 an hour, audited). Details: [archive record](archive/architecture-diagrams.md).

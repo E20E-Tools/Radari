@@ -5,7 +5,7 @@ import { assertActiveAdmin } from "./admin-guard";
 import { ARCHITECTURE_LIMITS, type ArchitectureSnapshot } from "./architecture.shared";
 
 export interface ArchitectureView {
-  /** False until supabase/pending/0167_architecture_snapshots.sql is applied. */
+  /** False where migration 0167_architecture_snapshots is not applied (e.g. an older database). */
   installed: boolean;
   latest: ArchitectureSnapshot | null;
   history: { id: string; created_at: string; source: string }[];
