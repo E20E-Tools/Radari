@@ -23,6 +23,7 @@ Upstream through 42fad6b: Architecture & diagrams follow-ups (#77, #78, #79).
   record it as `adopted` instead of running it again.
 
 **How it was tested** on the 0.1.8 test database, upgraded in place:
+
 - `recorded 0167_architecture_snapshots.sql (already applied as selfhost/...)`, then the 0168 copy
   applied.
 - The monthly job returned 200 with `drift: 0`.
