@@ -119,9 +119,11 @@ async function checkFolder(dir: string): Promise<string | null> {
     stat(dir).catch(() => null),
     stat(backupDir()).catch(() => null),
     // mount-offsite.sh leaves this file in the folder under the mount: seen only when unmounted.
+    // A folder the app may not look into (EACCES) is treated the same way: that is the folder under
+    // the mount point when its owner is not user 1000, so the disk is not mounted.
     stat(join(dir, ".not-mounted")).then(
       () => true,
-      () => false,
+      (e: NodeJS.ErrnoException) => e.code !== "ENOENT",
     ),
   ]);
   if (!a || unmounted)
