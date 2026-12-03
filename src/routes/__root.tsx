@@ -22,6 +22,7 @@ import {
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import hubCss from "../styles/hub-workspace.css?url";
 import { installGlobalErrorReporting, reportClientError } from "../lib/client-error-reporting";
 import { I18nProvider } from "../lib/i18n-provider";
 import { ThemeProvider, RadarColorTheme } from "../lib/theme-provider";
@@ -139,6 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "stylesheet", href: hubCss },
       // Fonts are added by FONT_BOOT_SCRIPT (saved theme, or the default theme on a first visit).
       { rel: "icon", type: "image/png", sizes: "64x64", href: "/favicon.png" },
       { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32.png" },
@@ -259,7 +261,7 @@ function RootComponent() {
                   {!embed && <DeferredFonts />}
                   {!embed && <TableStackLabels />}
                   {!embed && <DesignBackground />}
-                  <div className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
+                  <div data-tayfi-workspace={embed ? undefined : ""} className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
                     {!embed && <SkipLink />}
                     {!embed && <KeyboardShortcuts />}
                     <div className="print:hidden">

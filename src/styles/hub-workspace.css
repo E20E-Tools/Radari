@@ -1,0 +1,75 @@
+/* The route canvas fills the viewport. Keep forms, reading columns, dialogs
+   and the radar's own coordinate system at their intended sizes. */
+@media screen {
+  [data-tayfi-workspace] {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    border-radius: 0;
+  }
+  [data-tayfi-workspace] #main-content {
+    min-inline-size: 0;
+    inline-size: 100%;
+  }
+  [data-tayfi-workspace] #main-content > :is(.mx-auto[class*="max-w-"],.container):not(.max-w-md,.max-w-sm),
+  [data-tayfi-workspace] :is(.home-radar,.mx-auto.max-w-7xl,.mx-auto.max-w-6xl) {
+    width: 100%;
+    max-width: none;
+  }
+
+  :root[data-color-theme="hub"]:has([data-tayfi-workspace]) .design-bg { display: none; }
+
+  :root[data-color-theme="hub"]:not(.dark) [data-tayfi-workspace] {
+    --background: #ece6db;
+    --foreground: #201f1c;
+    --card: #fffaf2;
+    --card-foreground: #201f1c;
+    --popover: #fffaf2;
+    --popover-foreground: #201f1c;
+    --primary: #51401b;
+    --primary-foreground: #fffdf7;
+    --secondary: #eee6d7;
+    --secondary-foreground: #292720;
+    --muted: #f1eadd;
+    --muted-foreground: #5c564b;
+    --accent: #f8d353;
+    --accent-foreground: #24221b;
+    --border: #cec4b3;
+    --input: #938776;
+    --ring: #7b652b;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  :root[data-color-theme="hub"]:not(.dark) [data-tayfi-workspace] {
+    & .site-header {
+      --background: #272622;
+      --foreground: #fffaf1;
+      --muted-foreground: #e0d9cd;
+      --primary: #f8d353;
+      --primary-foreground: #24221b;
+      --accent: #464239;
+      --accent-foreground: #fffaf1;
+      color: var(--foreground);
+      background: var(--background);
+      border-color: #48443d;
+    }
+    & .site-header .brand-logo-motion {
+      background: #fffaf2;
+      border-radius: 12px;
+    }
+    & .site-header :is(button, a[aria-current="page"]) { border-radius: 999px; }
+    & .site-header a[aria-current="page"] { color: #24221b; background: #f8d353; }
+    & #main-content :is(.bg-card.rounded-lg,.bg-card.rounded-xl,.bg-card.rounded-2xl,.crt-panel,.login-card) {
+      color: var(--card-foreground);
+      background: linear-gradient(140deg,#fffdf8,#f8f2e6);
+      border: 1px solid #d4cbbd;
+      border-radius: 22px;
+      box-shadow: inset 0 1px #fff, 0 10px 28px -23px #35291085;
+    }
+    & #main-content > .crt-scope { background: var(--background); }
+    & #main-content > .crt-scope > :is(.crt-radar-bg,.crt-radar-scrim) { display: none; }
+    & #main-content > .crt-scope .crt-panel .bg-primary { background: #f8d353; color: #24221b; }
+    & > footer { color: var(--muted-foreground); background: var(--background); }
+  }
+}
