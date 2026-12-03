@@ -26,8 +26,10 @@ export const CURRENT_TESTS = [
   "src/lib/ticketing-chat.db.test.ts",
   // Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql).
   "src/lib/quarterly-report-schedule.db.test.ts",
-  // Staged architecture snapshots (supabase/pending/0167_architecture_snapshots.sql), rolled back.
+  // Architecture snapshots (drizzle/migrations/0167, applied 2026-12-03), rehearsed and rolled back.
   "src/lib/architecture-snapshots.db.test.ts",
+  // Staged architecture drift notice (supabase/pending/0168), rolled back.
+  "src/lib/architecture-drift-notice.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
   // Older suites that also hold on today's schema (checked 21 Nov 2026).

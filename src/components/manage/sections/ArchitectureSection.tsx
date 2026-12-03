@@ -1,7 +1,18 @@
 import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Boxes, Database, FileText, GitBranch, Network, RefreshCw, Workflow } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import {
+  Boxes,
+  Database,
+  FileText,
+  GitBranch,
+  History,
+  Network,
+  RefreshCw,
+  Table2,
+  Workflow,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -32,6 +43,7 @@ import complexityPng from "../../../../diagrams/complexity-hotspots.png?url";
 import graphStats from "../../../../diagrams/code-graph-stats.json";
 import schemaStats from "../../../../diagrams/database-schema-stats.json";
 import drawnForeignKeys from "../../../../diagrams/database-schema-fks.json";
+import diagramsMeta from "../../../../diagrams/diagrams-meta.json";
 import { SettingsCard } from "../settings-ui";
 import { DiagramViewer } from "./DiagramViewer";
 import { save } from "./diagram-render";
@@ -41,7 +53,6 @@ const AdrMarkdown = lazy(() =>
 );
 
 /** The day the hand-drawn diagrams and the overview below were last checked against the code. */
-const STATIC_AS_OF = "2026-12-03";
 const REPO_DIAGRAMS = "https://github.com/E20E-Tools/tech-radar-v2/blob/main/diagrams";
 const touchBtn = "pointer-coarse:min-h-11";
 
@@ -242,6 +253,123 @@ function CodeGraphCard() {
   );
 }
 
+type HistoryPoint = ArchitectureView["history"][number];
+
+/** Estimated rows over the kept snapshots (oldest left), drawn as plain SVG, with a table. */
+function SnapshotHistory({ history }: { history: HistoryPoint[] }) {
+  const { tx, fmtDate } = useI18n();
+  const points = [...history].reverse();
+  const max = Math.max(1, ...points.map((p) => p.rows));
+  const w = 320;
+  const h = 64;
+  const step = points.length > 1 ? w / (points.length - 1) : w;
+  const path = points
+    .map(
+      (p, i) =>
+        `${i ? "L" : "M"}${(i * step).toFixed(1)},${(h - (p.rows / max) * (h - 4) - 2).toFixed(1)}`,
+    )
+    .join(" ");
+  const first = points[0];
+  const last = points[points.length - 1];
+  return (
+    <div className="border-t border-border pt-3">
+      <h4 className="flex items-center gap-2 text-sm font-medium text-foreground">
+        <History className="size-4" aria-hidden="true" />
+        {tx("History")}
+      </h4>
+      {first && last && (
+        <svg
+          viewBox={`0 0 ${w} ${h}`}
+          className="mt-2 h-16 w-full max-w-md text-primary"
+          role="img"
+          aria-label={tx("Estimated rows went from {from} to {to} over {n} snapshots.", {
+            from: first.rows.toLocaleString("en"),
+            to: last.rows.toLocaleString("en"),
+            n: points.length,
+          })}
+        >
+          <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      )}
+      <details className="mt-1 text-sm">
+        <summary className="cursor-pointer py-2 font-medium pointer-coarse:min-h-11">
+          {tx("All kept snapshots ({n})", { n: history.length })}
+        </summary>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <caption className="sr-only">{tx("Kept snapshots, newest first")}</caption>
+            <thead>
+              <tr className="border-b border-border text-muted-foreground">
+                <th scope="col" className="py-1 pe-3 text-start font-medium">
+                  {tx("Taken")}
+                </th>
+                <th scope="col" className="py-1 pe-3 text-start font-medium">
+                  {tx("Source")}
+                </th>
+                <th scope="col" className="py-1 pe-3 text-end font-medium">
+                  {tx("Tables")}
+                </th>
+                <th scope="col" className="py-1 pe-3 text-end font-medium">
+                  {tx("Foreign keys")}
+                </th>
+                <th scope="col" className="py-1 text-end font-medium">
+                  {tx("Estimated rows")}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((p) => (
+                <tr key={p.id} className="border-b border-border last:border-0">
+                  <td className="py-1 pe-3">
+                    {fmtDate(p.created_at, { dateStyle: "medium", timeStyle: "short" })}
+                  </td>
+                  <td className="py-1 pe-3">{tx(SOURCE_LABEL[p.source] ?? p.source)}</td>
+                  <td className="py-1 pe-3 text-end tabular-nums">{p.tables}</td>
+                  <td className="py-1 pe-3 text-end tabular-nums">{p.foreignKeys}</td>
+                  <td className="py-1 text-end tabular-nums">{p.rows.toLocaleString("en")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Tables with no foreign key either way, so the relations diagram leaves them out. */
+function UnlinkedTablesCard() {
+  const { tx } = useI18n();
+  const groups = Object.entries(schemaStats.unlinked as Record<string, string[]>);
+  const total = groups.reduce((n, [, names]) => n + names.length, 0);
+  return (
+    <SettingsCard
+      title={tx("Tables not in the relations diagram")}
+      icon={Table2}
+      layout="stack"
+      description={tx(
+        "{n} tables have no foreign key to or from another table (settings, logs, queues and caches), so the diagram leaves them out. Grouped by the first word of their name.",
+        { n: total },
+      )}
+    >
+      <div className="grid gap-x-6 sm:grid-cols-2">
+        {groups.map(([area, names]) => (
+          <details key={area} className="text-sm">
+            <summary className="cursor-pointer py-2 font-medium pointer-coarse:min-h-11">
+              {area === "other" ? tx("Other") : area} ({names.length})
+            </summary>
+            <ul className="mb-2 space-y-0.5 font-mono text-xs">
+              {names.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </div>
+    </SettingsCard>
+  );
+}
+
 const SOURCE_LABEL: Record<string, string> = {
   first_run: "First run of this deployment",
   manual: "Manual update",
@@ -305,13 +433,30 @@ function LiveSnapshot({ view }: { view: ArchitectureView }) {
       {!view.installed ? (
         <p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
           {tx(
-            "Live snapshots are not installed yet: the database change supabase/pending/0167_architecture_snapshots.sql is waiting for approval. The diagrams above do not need it.",
+            "Live snapshots are not installed on this database: migration 0167_architecture_snapshots has not been applied. The diagrams above do not need it.",
           )}
         </p>
       ) : !latest ? (
         <p className="text-sm text-muted-foreground">{tx("No snapshot yet.")}</p>
       ) : (
-        <SnapshotDetails snapshot={latest} formatDate={(d, o) => fmtDate(d, o)} />
+        <>
+          {latest.data.services?.["Scheduled jobs (CRON_SECRET)"] === false && (
+            <p role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              {tx(
+                "The monthly snapshot and drift notice do not run: CRON_SECRET is not set, so no job runs on a schedule.",
+              )}{" "}
+              <Link
+                to="/manage"
+                search={{ section: "health", tab: "monitoring" }}
+                className="font-medium text-primary underline-offset-4 hover:underline"
+              >
+                {tx("Open scheduled jobs")}
+              </Link>
+            </p>
+          )}
+          <SnapshotDetails snapshot={latest} formatDate={(d, o) => fmtDate(d, o)} />
+          {view.history.length > 1 && <SnapshotHistory history={view.history} />}
+        </>
       )}
       <div className="border-t border-border pt-3">
         <h4 className="text-sm font-medium text-foreground">{tx("Rebuild the code diagrams")}</h4>
@@ -404,7 +549,9 @@ function SnapshotDetails({
         <h4 className="text-sm font-medium text-foreground">{tx("Database diagram check")}</h4>
         {inSync ? (
           <p className="mt-1 text-sm text-muted-foreground">
-            {tx("The live foreign keys match the Database relations diagram.")}
+            {tx(
+              "The live foreign keys of the app's own tables (schema public) match the Database relations diagram.",
+            )}
           </p>
         ) : (
           <div className="mt-1 space-y-2 text-sm">
@@ -487,7 +634,9 @@ export default function ArchitectureSection() {
         title={tx("Architecture overview")}
         icon={Boxes}
         layout="stack"
-        description={tx("Diagrams checked against the code on {date}.", { date: STATIC_AS_OF })}
+        description={tx("Diagrams checked against the code on {date}.", {
+          date: diagramsMeta.as_of,
+        })}
       >
         <p className="text-sm text-muted-foreground">
           {tx(
@@ -510,6 +659,7 @@ export default function ArchitectureSection() {
           <DiagramCard key={def.id} def={def} />
         ))}
       </div>
+      <UnlinkedTablesCard />
       <CodeGraphCard />
       <SettingsCard title={tx("How these diagrams are made")} icon={FileText} layout="stack">
         <div className="overflow-x-auto">

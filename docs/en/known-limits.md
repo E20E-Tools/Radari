@@ -5,7 +5,7 @@
   GitHub login with read access to packages (see [install.md](install.md)). Without it, the setup
   wizard builds the image from the folder (`RADAR_BUILD=1`) and `update.sh` builds each release from
   its Git tag. While GitHub Actions is unavailable, releases are published by hand, after the owner
-  approves; 0.1.8 is not published yet, so downloading installations stay on 0.1.7 until it is.
+  approves; 0.1.8 and 0.1.9 are not published yet, so downloading installations stay on 0.1.7 until they are.
 - **Not packaged yet**: OpenShift, cloud templates (AWS, Azure, Google Cloud), offline (air-gap)
   bundle. The Helm chart ([helm.md](helm.md)) is installed from this repository's folder (no chart
   repository yet) and leaves backups to the cluster. The image runs on those platforms with the settings in

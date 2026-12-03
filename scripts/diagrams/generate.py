@@ -5,7 +5,10 @@ Generated here:
   code-graph.html, code-graph-report.md, code-graph-stats.json   graphify AST graph of src/ (no tests)
   complexity-hotspots.mmd                 trailmark functions with cyclomatic complexity >= 20
   database-schema.mmd, database-schema-stats.json   tables and real foreign keys from
-                                          supabase/tests/schema-current.sql
+                                          supabase/tests/schema-current.sql plus the migrations
+                                          after it (SNAPSHOT_MIGRATION); stats also list the tables
+                                          with no foreign key, grouped by name prefix
+  diagrams-meta.json                      "as of" date; moves only when a generated source changes
 
 Hand-written: system-architecture.mmd, request-flow.mmd, ARCHITECTURE.md.
 
@@ -32,6 +35,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(os.environ.get("OUT_DIR") or ROOT / "diagrams").resolve()
 SCHEMA = ROOT / "supabase" / "tests" / "schema-current.sql"
+MIGRATIONS = ROOT / "drizzle" / "migrations"
+# The snapshot's last migration is kept in one place, the feature-controls test.
+SNAPSHOT_MARK = ROOT / "src" / "lib" / "feature-controls.db.test.ts"
 COMPLEXITY_THRESHOLD = 20  # 25 finds only 4 functions here
 TEST_FILE = re.compile(r"(\.test|\.spec|\.db\.test)\.[cm]?[jt]sx?$|[\\/](test|__tests__)[\\/]")
 
@@ -184,6 +190,89 @@ def er_type(sql_type: str) -> str:
     return t or "value"
 
 
+# Hand-written migrations after the snapshot: CREATE TABLE with inline REFERENCES / PRIMARY KEY,
+# ALTER TABLE ... ADD [CONSTRAINT x] FOREIGN KEY, and DROP TABLE.
+MIG_TABLE_RE = re.compile(
+    r"CREATE TABLE (?:IF NOT EXISTS )?(\w+)\.(\w+)\s*\((.*?)\n\);", re.S | re.I
+)
+MIG_INLINE_FK_RE = re.compile(
+    r"REFERENCES (\w+)\.(\w+)\s*\([^)]*\)(?:\s+ON DELETE (CASCADE|SET NULL|RESTRICT|NO ACTION))?", re.I
+)
+MIG_ALTER_FK_RE = re.compile(
+    r"ALTER TABLE (?:ONLY )?(\w+)\.(\w+)\s+ADD (?:CONSTRAINT \w+ )?FOREIGN KEY \(([^)]+)\)\s*"
+    r"REFERENCES (\w+)\.(\w+)\s*\([^)]*\)(?:\s+ON DELETE (CASCADE|SET NULL|RESTRICT|NO ACTION))?",
+    re.I,
+)
+MIG_DROP_RE = re.compile(r"DROP TABLE (?:IF EXISTS )?(\w+)\.(\w+)", re.I)
+
+
+def snapshot_migration() -> int:
+    m = re.search(r"SNAPSHOT_MIGRATION = (\d+)", SNAPSHOT_MARK.read_text(encoding="utf-8"))
+    if not m:
+        raise SystemExit(f"SNAPSHOT_MIGRATION not found in {SNAPSHOT_MARK.relative_to(ROOT)}")
+    return int(m.group(1))
+
+
+def later_migrations() -> list[Path]:
+    after = snapshot_migration()
+    return sorted(
+        p for p in MIGRATIONS.glob("[0-9][0-9][0-9][0-9]_*.sql") if int(p.name[:4]) > after
+    )
+
+
+def strip_sql_comments(sql: str) -> str:
+    return re.sub(r"--[^\n]*", "", sql)
+
+
+def apply_migration(sql: str, tables: dict, pks: dict, fks: list) -> None:
+    sql = strip_sql_comments(sql)
+    for schema, name in MIG_DROP_RE.findall(sql):
+        full = f"{schema}.{name}"
+        tables.pop(full, None)
+        fks[:] = [f for f in fks if full not in (f[0], f[2])]
+    for schema, name, body in MIG_TABLE_RE.findall(sql):
+        full = f"{schema}.{name}"
+        cols, pk = [], set()
+        for raw in re.split(r",\s*\n", body):
+            line = " ".join(raw.split())
+            m = re.match(r"(\w+|\"[^\"]+\") (.+)$", line)
+            if not m or m.group(1).upper() in {"CONSTRAINT", "PRIMARY", "UNIQUE", "CHECK", "FOREIGN", "EXCLUDE"}:
+                tp = re.match(r"(?:CONSTRAINT \w+ )?PRIMARY KEY \(([^)]+)\)", line, re.I)
+                if tp:
+                    pk |= {c.strip() for c in tp.group(1).split(",")}
+                continue
+            col = m.group(1).strip('"')
+            col_type = re.split(
+                r" (NOT NULL|NULL|DEFAULT|GENERATED|COLLATE|REFERENCES|PRIMARY|UNIQUE|CHECK)\b",
+                m.group(2),
+                flags=re.I,
+            )[0].strip()
+            cols.append((col, col_type))
+            if re.search(r"\bPRIMARY KEY\b", m.group(2), re.I):
+                pk.add(col)
+            ref = MIG_INLINE_FK_RE.search(m.group(2))
+            if ref:
+                fks.append((full, [col], f"{ref.group(1)}.{ref.group(2)}", (ref.group(3) or "").lower()))
+        tables[full] = cols
+        if pk:
+            pks[full] = pk
+    for s, t, cols, rs, rt, action in MIG_ALTER_FK_RE.findall(sql):
+        fks.append((f"{s}.{t}", [c.strip() for c in cols.split(",")], f"{rs}.{rt}", (action or "").lower()))
+
+
+def unlinked_by_area(tables: dict, linked: list[str]) -> dict[str, list[str]]:
+    """Tables with no foreign key either way, grouped by the first word of their name."""
+    groups: dict[str, list[str]] = collections.defaultdict(list)
+    for full in sorted(set(tables) - set(linked)):
+        name = full.split(".", 1)[1]
+        groups[name.split("_", 1)[0]].append(name)
+    # Areas with one table go under "other" so the list stays short.
+    out: dict[str, list[str]] = collections.defaultdict(list)
+    for area, names in groups.items():
+        out[area if len(names) > 1 else "other"].extend(names)
+    return {k: sorted(v) for k, v in sorted(out.items(), key=lambda kv: (kv[0] == "other", kv[0]))}
+
+
 def stage_schema() -> None:
     sql = SCHEMA.read_text(encoding="utf-8")
     tables: dict[str, list[tuple[str, str]]] = {}
@@ -200,9 +289,15 @@ def stage_schema() -> None:
         (f"{s}.{t}", [c.strip() for c in cols.split(",")], f"{rs}.{rt}", (action or "").lower())
         for s, t, cols, rs, rt, _rcols, _, action in FK_RE.findall(sql)
     ]
+    later = later_migrations()
+    for path in later:
+        apply_migration(path.read_text(encoding="utf-8"), tables, pks, fks)
+    fks = sorted(set((f[0], tuple(f[1]), f[2], f[3]) for f in fks))
+    fks = [(a, list(b), c, d) for a, b, c, d in fks]
     linked = sorted({f[0] for f in fks} | {f[2] for f in fks})
     out = [
-        "%% Generated by scripts/diagrams/generate.py from supabase/tests/schema-current.sql.",
+        "%% Generated by scripts/diagrams/generate.py from supabase/tests/schema-current.sql"
+        + (f" and migrations {later[0].name[:4]}-{later[-1].name[:4]}." if later else "."),
         f"%% Tables that have or are the target of a real foreign key ({len(linked)} of {len(tables)}), "
         f"{len(fks)} foreign keys. Key columns only.",
         "erDiagram",
@@ -232,9 +327,54 @@ def stage_schema() -> None:
     )
     write(
         "database-schema-stats.json",
-        json.dumps({"tables": len(tables), "linked_tables": len(linked), "foreign_keys": len(fks)}, indent=2),
+        json.dumps(
+            {
+                "tables": len(tables),
+                "linked_tables": len(linked),
+                "foreign_keys": len(fks),
+                "through_migration": int(later[-1].name[:4]) if later else snapshot_migration(),
+                "unlinked": unlinked_by_area(tables, linked),
+            },
+            indent=2,
+        ),
     )
-    log(f"schema: {len(tables)} tables, {len(fks)} foreign keys, {len(linked)} linked")
+    log(f"schema: {len(tables)} tables, {len(fks)} foreign keys, {len(linked)} linked (+{len(later)} migrations)")
+
+
+# --- "as of" date that moves only when a generated source changed -----------------------------
+
+META_SOURCES = [
+    "code-graph-report.md",
+    "code-graph-stats.json",
+    "complexity-hotspots.mmd",
+    "database-schema.mmd",
+    "database-schema-fks.json",
+    "database-schema-stats.json",
+    "system-architecture.mmd",
+    "request-flow.mmd",
+]
+
+
+def update_meta() -> None:
+    import hashlib
+
+    h = hashlib.sha256()
+    for name in META_SOURCES:
+        path = OUT / name if (OUT / name).exists() else ROOT / "diagrams" / name
+        if path.exists():
+            lines = [
+                l for l in path.read_text(encoding="utf-8").splitlines()
+                if not l.startswith("<!-- Generated") and not l.startswith("%% Generated")
+            ]
+            h.update(name.encode() + b"\0" + "\n".join(lines).encode("utf-8") + b"\0")
+    digest = h.hexdigest()[:16]
+    meta_path = OUT / "diagrams-meta.json"
+    old = json.loads(meta_path.read_text(encoding="utf-8")) if meta_path.exists() else {}
+    if old.get("sources") == digest:
+        return
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    write("diagrams-meta.json", json.dumps({"as_of": today, "sources": digest}, indent=2))
+    log(f"meta: as of {today}")
 
 
 # --- rendering: Mermaid in a local headless browser --------------------------------------------
@@ -302,6 +442,7 @@ def main() -> None:
         if stage not in STAGES:
             raise SystemExit(f"unknown stage {stage}; choose from {', '.join(STAGES)}")
         STAGES[stage]()
+    update_meta()
 
 
 if __name__ == "__main__":

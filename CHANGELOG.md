@@ -1,5 +1,39 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.9 — 2026-12-03 (pre-release)
+
+Upstream through 42fad6b: Architecture & diagrams follow-ups (#77, #78, #79).
+
+**Added**
+
+- From upstream:
+  - The drift check compares the foreign keys of schema `public` only.
+  - The tab gains "Tables not in the relations diagram" and a snapshot history.
+  - A notice appears when `CRON_SECRET` is missing. The self-hosted edition always derives it from
+    `APP_SECRET`, so the notice does not show here.
+  - Jobs accept POST only, which is what the scheduler sends.
+- `selfhost/db/migrations/2026-12-03-architecture-drift-notice.sql`: upstream's staged 0168
+  (`architecture_drift_notice`, service role only). It tells active admins in the app, once per set
+  of differences, when the database diagram no longer matches the live database. A unit test keeps
+  it equal to upstream's SQL, and `adopted.json` maps the future upstream migration to it.
+
+**Changed**
+
+- Upstream now ships 0167 as a migration (#78). Installations that already ran the self-host copy
+  record it as `adopted` instead of running it again.
+
+**How it was tested** on the 0.1.8 test database, upgraded in place:
+
+- `recorded 0167_architecture_snapshots.sql (already applied as selfhost/...)`, then the 0168 copy
+  applied.
+- The monthly job returned 200 with `drift: 0`.
+- `architecture_drift_notice('deadbeef', 2)` gave 1 notice, and a repeat gave 0. It is executable
+  by `service_role` and not by `authenticated`.
+- GET on the job now returns 404.
+- The tab shows the new cards, with no `CRON_SECRET` notice.
+
+**Not published**: as with 0.1.8, the image and chart wait for the owner.
+
 ## 0.1.8 — 2026-12-03 (pre-release)
 
 Upstream through 5094a76 (Architecture & diagrams), with the self-host parts it needs.
