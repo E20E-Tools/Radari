@@ -84,6 +84,12 @@ if [ ! -f .env ]; then
       -e "s#^DB_OWNER_PASSWORD=.*#DB_OWNER_PASSWORD=$dbpass#" \
       -e "s#^DB_APP_PASSWORD=.*#DB_APP_PASSWORD=$(rand 24)#" \
       selfhost.env.example >.env
+  # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+  case "${address:-}" in
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*)
+      setenv TLS_ISSUER internal
+      say "Private address: certificates come from Caddy's own authority (browsers warn until it is trusted; see docs/en/install.md)." ;;
+  esac
   say "Wrote .env for $url. Keep a copy of .env somewhere safe: it holds the keys of this installation."
 else
   say "Using the existing .env (secrets kept)."

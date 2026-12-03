@@ -41,8 +41,10 @@ describe("job schedules", () => {
     expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-04-01T06:07:00Z"))).toBe(true);
     expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-05-01T06:07:00Z"))).toBe(false);
   });
-  test("the superseded request e-mail job is not scheduled", () => {
-    expect(jobs.JOBS.map((j: { name: string }) => j.name)).not.toContain("request-update-email");
+  test("the superseded request e-mail job and the data cleanup are not scheduled", () => {
+    const names = jobs.JOBS.map((j: { name: string }) => j.name);
+    expect(names).not.toContain("request-update-email");
+    expect(names).not.toContain("data-cleanup");
   });
 });
 

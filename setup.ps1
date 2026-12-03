@@ -55,6 +55,11 @@ if (-not (Test-Path .env)) {
   $text = $text -replace '(?m)^APP_SECRET=.*', "APP_SECRET=$(New-Secret 32)"
   $text = $text -replace '(?m)^DB_OWNER_PASSWORD=.*', "DB_OWNER_PASSWORD=$dbpass"
   $text = $text -replace '(?m)^DB_APP_PASSWORD=.*', "DB_APP_PASSWORD=$(New-Secret 24)"
+  if ($Site -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
+    # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+    $text += "TLS_ISSUER=internal`n"
+    Write-Host "Private address: certificates come from Caddy's own authority (see docs/en/install.md)."
+  }
   [System.IO.File]::WriteAllText("$PWD\.env", $text)
   Write-Host "Wrote .env for $url. Keep a copy of .env somewhere safe: it holds the keys of this installation."
 } else {

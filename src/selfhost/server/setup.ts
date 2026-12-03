@@ -5,7 +5,7 @@
  */
 import { timingSafeEqual } from "node:crypto";
 import { adminExists, createFirstAdmin } from "./auth";
-import { clientIp } from "./http";
+import { clientIp, sameSite } from "./http";
 import { hit } from "./rate";
 import { setupCode } from "./tokens";
 
@@ -55,12 +55,7 @@ export async function setupPage(req: Request): Promise<Response> {
     );
   if (req.method === "GET") return form();
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
-  const origin = req.headers.get("origin");
-  if (
-    req.headers.get("sec-fetch-site") === "cross-site" ||
-    (origin !== null && origin !== new URL(req.url).origin)
-  )
-    return new Response("cross-site request refused", { status: 403 });
+  if (!sameSite(req)) return new Response("cross-site request refused", { status: 403 });
   if (!(await hit(`setup:${clientIp(req) ?? "?"}`, 10, 900)) || !(await hit("setup:all", 50, 900)))
     return form("Too many attempts. Wait 15 minutes and try again.");
   const f = new URLSearchParams(await req.text());

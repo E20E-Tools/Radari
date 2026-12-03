@@ -87,10 +87,20 @@ function callerOf(req: Request): Caller {
   return token && token.split(".").length === 3 ? { kind: "token", token } : { kind: "anon" };
 }
 
-function sameSite(req: Request): boolean {
+/**
+ * False when the browser says the request comes from another site. Behind the HTTPS proxy the app
+ * sees http://, so the Origin's host (not its scheme) is compared with the requested host.
+ */
+export function sameSite(req: Request): boolean {
   if (req.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = req.headers.get("origin");
-  return origin === null || origin === new URL(req.url).origin;
+  if (origin === null) return true;
+  try {
+    const o = new URL(origin);
+    return (o.protocol === "https:" || o.protocol === "http:") && o.host === new URL(req.url).host;
+  } catch {
+    return false;
+  }
 }
 
 async function readJson(req: Request): Promise<Record<string, unknown> | null> {

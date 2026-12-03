@@ -45,8 +45,9 @@ No questions: `./setup.sh radar.example.com` (the database password is generated
 4. Open `http://localhost/setup` and create the first administrator with the printed code.
 
 `localhost` runs on plain HTTP and is reachable only from that computer. For colleagues on the same
-network, use the computer's IP address instead (they will see `https://<ip>.sslip.io`, which needs
-the computer to be reachable on ports 80 and 443). If port 80 or 443 is already in use, set
+network, use the computer's IP address instead: the site becomes `https://<ip-with-dashes>.sslip.io`
+with a certificate from Caddy's own authority (the wizard sets `TLS_ISSUER=internal` for private
+addresses), so browsers warn until that authority is trusted (see below). If port 80 or 443 is already in use, set
 `HTTP_PORT` / `HTTPS_PORT` in `.env` and run the wizard again.
 
 ## Closed networks (no Internet access)

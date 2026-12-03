@@ -68,13 +68,12 @@ jobs:
           for j in $(node -e "import('./selfhost/scripts/jobs.mjs').then(m=>console.log(m.JOBS.map(j=>j.name).join(' ')))"); do
             JOB_BASE_URL=http://localhost:3000 node selfhost/scripts/run-job.mjs "$j"
           done
-      - name: Backup, restore test and restore
+      - name: Backup, restore test and restore (in the PostgreSQL 17 image, as in Compose)
         run: |
-          sudo apt-get install -y -q postgresql-client-common postgresql-client || true
-          export BACKUP_DATABASE_URL=$DATABASE_OWNER_URL BACKUP_INCOMING=/tmp/radar/incoming
-          f=$(sh selfhost/backup/backup.sh once backup)
-          sh selfhost/backup/backup.sh once restore-test "$f"
-          sh selfhost/backup/backup.sh once restore "$f"
+          bk() { docker run --rm --network host -v "$PWD/selfhost/backup:/opt/b:ro" -v /tmp/radar:/tmp/radar             -e BACKUP_DATABASE_URL="$DATABASE_OWNER_URL" -e BACKUP_DIR=/tmp/radar/backups -e STORAGE_DIR=/tmp/radar/storage             -e BACKUP_INCOMING=/tmp/radar/incoming postgres:17-alpine sh /opt/b/backup.sh once "$@"; }
+          f=$(bk backup | tail -n 1)
+          bk restore-test "$f"
+          bk restore "$f"
       - if: failure()
         run: tail -100 /tmp/radar/server.log
 

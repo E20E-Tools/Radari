@@ -19,7 +19,8 @@ INCOMING="${BACKUP_INCOMING:-/backup-incoming}"
 STORAGE="${STORAGE_DIR:-/data/storage}"
 KEEP_DAYS="${BACKUP_KEEP_DAYS:-14}"
 HOUR="${BACKUP_HOUR:-2}"
-WORK="${BACKUP_WORK:-/tmp/radar-backup}"
+# Per process: the service loop and a "once" run never share a work folder.
+WORK="${BACKUP_WORK:-/tmp/radar-backup}/$$"
 
 log() { echo "[backup] $(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >&2; }
 # Options before the connection string (some psql builds stop reading options at the first argument).

@@ -3,7 +3,9 @@
 // feature is off answers "skipped" and does nothing. Schedules follow the app's own (vite.config.ts
 // JOB_CRONS, docs/DEPLOYMENT.md section 6); the other feature jobs get a conservative one.
 // request-update-email is left out on purpose: notification-email replaced it, and running both
-// would send duplicate request e-mails (docs/OPEN-ITEMS.md, "Email delivery").
+// would send duplicate request e-mails (docs/OPEN-ITEMS.md, "Email delivery"). data-cleanup is left
+// out too: it permanently deletes data past the retention rules, so an administrator runs it from
+// Settings > System status > Run cleanup (or schedules run-job.mjs data-cleanup deliberately).
 export const JOBS = [
   { name: "health-checks", schedule: "*/5 * * * *" },
   { name: "team-webhooks", schedule: "*/5 * * * *" },
@@ -13,7 +15,6 @@ export const JOBS = [
   { name: "committee-reminders", schedule: "0 7 * * *" },
   { name: "evaluation-reminder", schedule: "13 7 * * *" },
   { name: "lifecycle-refresh", schedule: "41 3 * * *" },
-  { name: "data-cleanup", schedule: "31 2 * * *" },
   { name: "weekly-digest", schedule: "0 6 * * 1" },
   { name: "ai-trends", schedule: "17 5 * * 1" },
   { name: "exit-plan-reminders", schedule: "29 5 * * 1" },
@@ -63,8 +64,12 @@ function fieldMatches(field, value, min, max) {
 }
 
 /** Calls one job on the app; resolves with a one-line result. */
+/** Jobs that exist but are not scheduled; run-job.mjs can still run them on purpose. */
+export const UNSCHEDULED = ["data-cleanup", "request-update-email"];
+
 export async function runJob(name, { base, secret, timeoutMs = 10 * 60_000 }) {
-  if (!JOBS.some((j) => j.name === name)) throw new Error(`unknown job: ${name}`);
+  if (!JOBS.some((j) => j.name === name) && !UNSCHEDULED.includes(name))
+    throw new Error(`unknown job: ${name}`);
   const res = await fetch(`${base.replace(/\/+$/, "")}/api/public/jobs/${name}`, {
     method: "POST",
     headers: { authorization: `Bearer ${secret}` },

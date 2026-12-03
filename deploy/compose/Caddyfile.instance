@@ -39,8 +39,9 @@ https:// {
 }
 
 http:// {
-	# By IP address or localhost (first setup, private networks): plain HTTP.
-	@direct header_regexp Host ^(localhost|[0-9.]+|\[[0-9a-fA-F:]+\])(:[0-9]+)?$
+	# Plain HTTP only for a local trial on this computer (localhost); every other address is
+	# redirected to HTTPS.
+	@direct header_regexp Host ^localhost(:[0-9]+)?$
 	# The router asks which site owns a name (the same question Caddy asks before a certificate).
 	handle /_selfhost/tls/allowed {
 		import app

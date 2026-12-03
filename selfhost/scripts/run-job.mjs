@@ -2,11 +2,11 @@
 // Tech Radar self-hosted: runs one scheduled job and exits (Kubernetes CronJob, cloud schedulers).
 //   node selfhost/scripts/run-job.mjs health-checks
 // Needs JOB_BASE_URL (the app's internal address) and CRON_SECRET (or APP_SECRET).
-import { JOBS, runJob } from "./jobs.mjs";
+import { JOBS, UNSCHEDULED, runJob } from "./jobs.mjs";
 import { derive } from "./lib.mjs";
 
 const name = process.argv[2];
-if (!name || !JOBS.some((j) => j.name === name)) {
+if (!name || !(JOBS.some((j) => j.name === name) || UNSCHEDULED.includes(name))) {
   console.error(`usage: run-job.mjs <job>\njobs: ${JOBS.map((j) => j.name).join(", ")}`);
   process.exit(2);
 }

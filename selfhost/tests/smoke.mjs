@@ -15,6 +15,8 @@ const anon = {
   authorization: "Bearer selfhost-anon",
   apikey: "selfhost-anon",
   "content-type": "application/json",
+  // As a browser on the site sends it: exercises the same-site check behind HTTPS.
+  origin: base,
 };
 let failed = 0;
 
