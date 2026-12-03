@@ -31,3 +31,12 @@ Historical record; never activation authority. Open gates are in [OPEN-ITEMS](..
 
 - The workflow cannot run while GitHub Actions is refused for billing.
 - `GITHUB_DIAGRAMS_TOKEN` is not set.
+
+## Follow-ups (2026-12-03, later)
+
+- The live check found 93 foreign keys: 63 in `public`, 24 in `auth`, 6 in `storage`. The drift check now compares `public` only.
+- The test snapshot stops at migration 0155, so the diagram missed four keys (`request_comments` ×2, `ai_dashboard_panel_pins`, `architecture_snapshots`). The schema stage now also reads the migrations after `SNAPSHOT_MIGRATION`; the diagram matches production.
+- Only PostgreSQL 16 is installed on the Windows machine and the snapshot is dumped by 17, so the snapshot itself was not refreshed (open item).
+- `diagrams-meta.json` holds the "as of" date; it changes only when a hash of the generated sources changes, so the monthly workflow does not open a pull request for a date alone.
+- Drift notice: staged `0168` (`architecture_drift_notice(_key, _count)`, service role only, active subscribed admins, dedupe by the drift-set key, in-app only), called by the monthly job after the snapshot.
+- Advisor review: see SECURITY-AUDIT; no database change needed.

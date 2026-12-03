@@ -1,5 +1,121 @@
 {
-  "tables": 140,
-  "linked_tables": 63,
-  "foreign_keys": 59
+  "tables": 145,
+  "linked_tables": 67,
+  "foreign_keys": 63,
+  "through_migration": 167,
+  "unlinked": {
+    "admin": [
+      "admin_account_action_requests",
+      "admin_activity",
+      "admin_bootstrap",
+      "admin_change_reviews",
+      "admin_credential_requests",
+      "admin_identity_executions",
+      "admin_identity_reconciliations",
+      "admin_identity_rollout"
+    ],
+    "ai": [
+      "ai_account_blocks",
+      "ai_block_history",
+      "ai_provider_settings",
+      "ai_security_events",
+      "ai_trends_requests",
+      "ai_trends_state",
+      "ai_usage",
+      "ai_user_limits"
+    ],
+    "api": [
+      "api_keys",
+      "api_rate_limits"
+    ],
+    "dependency": [
+      "dependency_ingest_nonces",
+      "dependency_monitor_settings"
+    ],
+    "evaluation": [
+      "evaluation_reminder_email_sends",
+      "evaluation_reminder_runs",
+      "evaluation_reminder_settings"
+    ],
+    "exit": [
+      "exit_plan_events",
+      "exit_plan_reminder_runs"
+    ],
+    "lifecycle": [
+      "lifecycle_licence_notice_queue",
+      "lifecycle_state"
+    ],
+    "perm": [
+      "perm_audit",
+      "perm_user_quadrants"
+    ],
+    "radar": [
+      "radar_analytics_salt",
+      "radar_change_events",
+      "radar_config",
+      "radar_event_daily",
+      "radar_event_hourly",
+      "radar_event_limits",
+      "radar_event_visitors",
+      "radar_events",
+      "radar_item_daily",
+      "radar_items_public",
+      "radar_publish_policy",
+      "radar_replace_ops",
+      "radar_search_miss_dismissals",
+      "radar_search_misses",
+      "radar_snapshots"
+    ],
+    "request": [
+      "request_review_cover",
+      "request_review_marks",
+      "request_tracking_settings",
+      "request_update_email_sends"
+    ],
+    "review": [
+      "review_cycle_policy",
+      "review_events"
+    ],
+    "security": [
+      "security_events",
+      "security_events_archive",
+      "security_setting_reviews",
+      "security_viewers"
+    ],
+    "tech": [
+      "tech_feedback",
+      "tech_feedback_salt",
+      "tech_feedback_settings",
+      "tech_feedback_summary_runs"
+    ],
+    "technology": [
+      "technology_access_state",
+      "technology_cybersecurity_grants",
+      "technology_review_receipts",
+      "technology_stewardship"
+    ],
+    "ticket": [
+      "ticket_connector",
+      "ticket_queue"
+    ],
+    "user": [
+      "user_follow_scopes",
+      "user_follows"
+    ],
+    "other": [
+      "assistant_logs",
+      "demo_snapshots",
+      "digest_email_sends",
+      "editor_quadrants",
+      "email_topics",
+      "gov_settings",
+      "governance_policy",
+      "integration_connectors",
+      "notification_preferences",
+      "public_holidays",
+      "quarterly_report_schedule",
+      "saved_views",
+      "team_usage_events"
+    ]
+  }
 }

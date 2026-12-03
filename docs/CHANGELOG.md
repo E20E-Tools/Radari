@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03 — Architecture follow-ups: accurate drift check, history, drift notice (staged 0168)
+
+- Drift check compares only the app's own tables (schema public). Before, the first snapshot would have listed about 30 auth and storage keys as differences.
+- Database diagram now also reads the migrations after the test snapshot (it stopped at 0155), so it matches production: 63 foreign keys, none missing. The snapshot refresh itself waits for PostgreSQL 17 ([open items](OPEN-ITEMS.md)).
+- The tab's "checked against the code on" date comes from `diagrams/diagrams-meta.json`, which moves only when a generated source changes.
+- New in the tab: a list of the tables with no foreign key (grouped by name), a history of the kept snapshots (rows chart and table), and a notice with a link to the jobs list when `CRON_SECRET` is missing.
+- Monthly drift notice to active admins (in-app only, once per distinct set of differences) via staged `supabase/pending/0168_architecture_drift_notice.sql`; the bell links it to the tab. Rehearsed on a disposable database.
+- Supabase security advisor: 271 findings in five groups reviewed and recorded as by design in [SECURITY-AUDIT](SECURITY-AUDIT.md).
+
 ## 2026-12-03 — 0167 applied; snapshot job POST-only
 
 - `0167_architecture_snapshots` applied to production with owner approval and verified: RLS on; `anon` has no access and `authenticated` can only read (admins through the policy); `architecture_catalog()` runs for `service_role` only and lists 182 tables and 93 foreign keys; no advisor finding names the new objects. Moved byte-for-byte to `drizzle/migrations/`, journal entry 167; the rehearsal test reads it from there.

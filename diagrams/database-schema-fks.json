@@ -21,11 +21,25 @@
   "to": "auth.users"
  },
  {
+  "from": "public.ai_dashboard_panel_pins",
+  "columns": [
+   "panel_id"
+  ],
+  "to": "public.ai_dashboard_panels"
+ },
+ {
   "from": "public.ai_suggestion_requests",
   "columns": [
    "suggestion_id"
   ],
   "to": "public.ai_suggestions"
+ },
+ {
+  "from": "public.architecture_snapshots",
+  "columns": [
+   "created_by"
+  ],
+  "to": "auth.users"
  },
  {
   "from": "public.dependency_advisories",
@@ -309,6 +323,20 @@
  },
  {
   "from": "public.request_assignments",
+  "columns": [
+   "request_id"
+  ],
+  "to": "public.technology_requests"
+ },
+ {
+  "from": "public.request_comments",
+  "columns": [
+   "parent_id"
+  ],
+  "to": "public.request_comments"
+ },
+ {
+  "from": "public.request_comments",
   "columns": [
    "request_id"
   ],
