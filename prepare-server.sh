@@ -25,7 +25,14 @@ else
     rhel:*|centos:*|rocky:*|almalinux:*|fedora:*|*:*rhel*|*:*fedora*)
       dnf -y install dnf-plugins-core
       repo=centos; [ "$ID" = fedora ] && repo=fedora
-      dnf config-manager --add-repo "https://download.docker.com/linux/$repo/docker-ce.repo"
+      url="https://download.docker.com/linux/$repo/docker-ce.repo"
+      # dnf5 (Fedora 41 and later) changed the config-manager syntax. (dnf 4 also accepts
+      # "config-manager addrepo --help", so test for dnf5 itself.)
+      if command -v dnf5 >/dev/null 2>&1; then
+        dnf config-manager addrepo --overwrite --from-repofile="$url"
+      else
+        dnf config-manager --add-repo "$url"
+      fi
       dnf -y install docker-ce docker-ce-cli containerd.io docker-compose-plugin
       ;;
     *) say "unsupported system ($ID): install Docker Engine with the Compose plugin yourself"; exit 1 ;;

@@ -15,8 +15,8 @@ restore, updates with rollback, several sites behind the edge router. In 0.1.3 o
 its own Docker Engine (in a container, without systemd): `prepare-server.sh`, `setup.sh`, automatic
 updates from cron, SMB copies, `mount-offsite.sh disk`, several sites. In 0.1.4 on hosts booting
 systemd (Ubuntu 24.04; Rocky Linux 9 with firewalld): install, restart, automatic updates from the
-cron daemon, NFS copies. Not yet run: a public (Let's Encrypt) certificate.
-See [CHANGELOG.md](../../CHANGELOG.md).
+cron daemon, NFS copies. In 0.1.5 Debian 13 and Fedora 45 the same way. Not yet run: a public
+(Let's Encrypt) certificate. See [CHANGELOG.md](../../CHANGELOG.md).
 
 ## Running on a container platform today
 

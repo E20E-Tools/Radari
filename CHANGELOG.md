@@ -1,5 +1,29 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.5 — 2026-12-03 (pre-release)
+
+Debian and Fedora.
+
+**Fixed**
+
+- `prepare-server.sh` stopped on Fedora 41 and later ("Unknown argument --add-repo"): dnf5 adds
+  Docker's repository with `config-manager addrepo`. The script now uses that when dnf5 is present
+  and the earlier syntax on RHEL, Rocky and Alma 8 to 10.
+- Docs: supported systems are those Docker still publishes packages for. Debian 11 (out of support
+  since August 2026, its packages moved to the archive) is replaced by Debian 12+; Fedora 41+; the
+  tested versions are listed.
+
+**How it was tested** (privileged containers booting systemd, each with its own Docker Engine):
+
+- Debian 13 and Fedora 45 (dnf5, firewalld) by the documented steps as a user with sudo:
+  `prepare-server.sh` (Docker, cron, the `docker` group; on Fedora http, https and 443/udp; a second
+  run), `setup.sh`, the smoke test, `update.sh --auto weekly`, a host restart (site back by itself
+  in 6 to 8 seconds) and the smoke test again.
+- The repository part of `prepare-server.sh` on Rocky Linux 8, 9 and 10 (dnf 4) and Fedora; Docker's
+  packages found for Rocky 8 and 10, Debian 12 and 13, Ubuntu 22.04 and 24.04.
+
+Not yet run: a public (Let's Encrypt) certificate; a second disk across a restart.
+
 ## 0.1.4 — 2026-12-03 (pre-release)
 
 First runs on hosts that boot with systemd (Ubuntu 24.04 and Rocky Linux 9 with firewalld), and
