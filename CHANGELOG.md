@@ -12,7 +12,9 @@ First run on Linux (Ubuntu 24.04 with its own Docker Engine) and first SMB off-s
   contains "active"). Under firewalld it now also opens 443/udp (HTTP/3).
 - `mount-offsite.sh`: an app that was already running kept writing to the folder underneath the new
   mount (the system disk), and the check blamed permissions. The script now starts a new app
-  container, checks that the app's test file appears on the mounted disk, and can be run again.
+  container, checks that the app sees the mounted file system (same device number; the host does
+  not read the share, which root may not do on NFS) and can write to it, and can be run again,
+  also from a site moved by `instances.sh migrate`.
 - `instances.sh migrate`: a disk mounted for off-server copies is kept (the site's folder links to
   it); before, copies went to an empty folder on the system disk.
 - The setup wizards use Caddy's own certificates for names under local-only domains (`.localhost`,
@@ -36,13 +38,17 @@ installed by `prepare-server.sh`; no systemd, so a stand-in starts `dockerd`):
   with cron's environment: pre-update backup, build, now on the new release (83 s); `--auto off`
   removes the line.
 - `mount-offsite.sh disk` on an ext4 disk while the app runs, a "Mounted folder" copy that lands on
-  that disk, a second run of the script.
-- `instances.sh migrate one` with that disk mounted (copies still land on it), `create two
-  two.localhost` (internal certificate, HTTPS 200), unknown names refused (421), the smoke test on
-  both sites, the administrator of one cannot sign in on two. A migrate that failed (a test-setup
-  cgroup error) put the single installation back and left the mounted disk untouched.
+  that disk, a second run of the script; an app container started before the mount is detected
+  (different device number) and replaced.
+- `instances.sh migrate one` with that disk mounted (copies still land on it), then
+  `instances.sh create two two.localhost` (internal certificate, HTTPS 200), unknown names refused
+  (421), the smoke test on both sites, the administrator of one cannot sign in on two. A migrate
+  that failed (a test-setup cgroup error) put the single installation back and left the mounted
+  disk untouched.
+- `setup.ps1` (Windows PowerShell 5.1) with Docker replaced by a stand-in: the `.env` it writes for
+  `two.localhost`, `localhost`, a public name, private and public IP addresses, and `-Address`.
 
-Not yet run: a public (Let's Encrypt) certificate, NFS, a systemd host.
+Not yet run: a public (Let's Encrypt) certificate, NFS, firewalld, a systemd host.
 
 ## 0.1.2 — 2026-12-03 (pre-release)
 
