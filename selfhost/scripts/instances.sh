@@ -10,6 +10,8 @@
 #   selfhost/scripts/instances.sh remove NAME [--delete-data]
 #   selfhost/scripts/instances.sh migrate NAME     move an existing single installation into a site
 set -eu
+# Git Bash on Windows would rewrite container paths such as /opt/backup.sh into Windows paths.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/../.."
 root=$(pwd)
 say() { printf '[instances] %s\n' "$*"; }

@@ -6,6 +6,8 @@
 # The first administrator is created in the browser at /setup with the one-time code printed here.
 # Existing secrets in .env are kept on a re-run.
 set -eu
+# Git Bash on Windows would rewrite container paths such as /opt/backup.sh into Windows paths.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")"
 
 say() { printf '%s\n' "$*"; }

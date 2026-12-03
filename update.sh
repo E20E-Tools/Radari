@@ -9,6 +9,8 @@
 # Installations that build their image (RADAR_BUILD=1 in .env, a Git clone) check out the
 # release tag and build it; the others download the published image.
 set -eu
+# Git Bash on Windows would rewrite container paths such as /opt/backup.sh into Windows paths.
+export MSYS_NO_PATHCONV=1
 # Checking out the new release replaces this file while it runs: run from a copy.
 if [ -z "${RADAR_UPDATE_DIR:-}" ]; then
   RADAR_UPDATE_DIR=$(cd "$(dirname "$0")" && pwd)
