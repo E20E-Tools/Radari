@@ -277,8 +277,8 @@ describe("Architecture tab files", () => {
     expect(wf).not.toMatch(/git push[^\n]*\bmain\b/);
   });
 
-  test("staged drift notice SQL is service-role only and in-app only", () => {
-    const sql = readFileSync("supabase/pending/0168_architecture_drift_notice.sql", "utf8");
+  test("drift notice SQL is service-role only and in-app only", () => {
+    const sql = readFileSync("drizzle/migrations/0168_architecture_drift_notice.sql", "utf8");
     expect(sql).toContain(
       "REVOKE ALL ON FUNCTION public.architecture_drift_notice(text, integer) FROM PUBLIC, anon, authenticated;",
     );
