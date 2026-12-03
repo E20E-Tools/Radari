@@ -10,6 +10,16 @@ Core features:
 6. Settings (`/manage`): one searchable area grouped as Overview, Content, Appearance, People & access, Governance, AI, Integrations, System and My preferences. Shared site settings (branding, radar design, navigation) use one Save/Discard bar; sign-in, features, AI and integration cards keep their own Save with reason/approval, and unsaved drafts are protected when you switch section, tab or page. Personal appearance is stored in this browser only.
 7. Clean, modern responsive design in English (left-to-right) with dark/light mode. Legacy `?lang=ar` embed links still open, rendered in English; stored legacy Arabic fields are kept for compatibility.
 
+## How it is built
+
+![Tech Radar system map](diagrams/system-map.svg)
+
+Tech Radar is a TanStack Start app (React 19) on Vercel with Supabase. The browser reads and writes PostgreSQL directly as the signed-in person, so row-level security and definer functions are the real permission checks; the web server adds server functions, scheduled jobs, private files and the optional outside services (AI, email, chat and developer tools).
+
+![Database domains and the keys between them](diagrams/domain-map.svg)
+
+The database's tables fall into eight domains; the radar catalogue is the hub the others point at. More diagrams (request flow, the full schema, complexity hotspots, the code graph) and the notes behind them are in [diagrams/ARCHITECTURE.md](diagrams/ARCHITECTURE.md).
+
 ## V2 — standalone edition
 
 This edition has no Lovable dependency (code, packages, hosting or data): it runs on your own machine (`localhost:8080`) and on Vercel, against its

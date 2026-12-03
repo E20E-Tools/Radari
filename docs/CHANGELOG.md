@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-03 — System map and database domains
+
+- Settings → System health → Architecture & diagrams gains two diagrams drawn with diagram-design in the site's own colours, so they follow dark mode and colour themes: a **system map** (9 parts; PostgreSQL row-level security highlighted as where permissions are enforced) and a **database domain map** (145 tables in eight domains; the radar catalogue is the hub the other domains' keys point at). Domain counts and arrows are read from the generated schema files (`src/lib/schema-domains.ts`); an undrawn link is shown in the card and fails a unit test. The four existing diagrams, viewer and downloads are unchanged.
+- The same diagrams are committed as `diagrams/system-map.*` and `diagrams/domain-map.*`, shown in `diagrams/ARCHITECTURE.md` and in a new "How it is built" section of the README. Refresh with `bun scripts/diagrams/editorial-preview.tsx`; a test fails when the SVGs no longer match the data.
+
 ## 2026-12-03 — Archy portrait
 
 - The chat, floating launcher and contextual help menu now share Archy's cyan-eyed portrait. The launcher responds to page activity and respects reduced motion.
