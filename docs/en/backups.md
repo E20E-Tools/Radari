@@ -63,3 +63,12 @@ sudo selfhost/scripts/mount-offsite.sh disk /dev/sdb1
 The share is mounted at `./offsite-folder` (added to `/etc/fstab` with `nofail`), and the app checks
 that it can write there. Then choose **Mounted folder** under off-server copies. A folder on the same
 disk as the backups is refused: it would not survive the loss of that disk.
+
+- **NFS**: the app writes as user id 1000, and the server usually maps root to nobody
+  (`root_squash`), so this server's root cannot set the owner. On the file server, give the exported
+  folder to user id 1000 (for example `chown 1000 /exports/radar`) or make it writable for it.
+- **At boot** the share is mounted before Docker starts (up to 30 seconds' wait). If it cannot be
+  mounted, the site starts anyway and copies stop with "not mounted" (the administrators get an
+  e-mail). Once the share is back, run the same `mount-offsite.sh` command again.
+- To use another share or disk: `sudo umount offsite-folder`, remove its line from `/etc/fstab`, and
+  run the script with the new one.
