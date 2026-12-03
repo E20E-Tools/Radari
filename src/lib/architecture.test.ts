@@ -7,8 +7,10 @@ import {
   compareForeignKeys,
   configuredServices,
   deploymentInfo,
+  driftKey,
   needsFirstRun,
   SCHEDULED_JOBS,
+  snapshotSummary,
 } from "./architecture.shared";
 import { dispatchDiagramsWorkflow, rebuildTarget } from "./architecture-rebuild.server";
 import { MANAGE_SECTIONS, SETTING_INDEX } from "./manage-sections";
@@ -107,6 +109,70 @@ describe("architecture snapshot", () => {
       onlyLive: ["public.c(a_id)->public.a"],
       onlyDrawn: ["public.old(a_id)->public.a"],
     });
+  });
+
+  test("only keys from schema public are compared; auth and storage keys are not drift", () => {
+    const live = [
+      { from: "public.a", columns: ["u"], to: "auth.users", on_delete: "cascade" },
+      { from: "auth.sessions", columns: ["user_id"], to: "auth.users", on_delete: "cascade" },
+      {
+        from: "storage.objects",
+        columns: ["bucket_id"],
+        to: "storage.buckets",
+        on_delete: "no action",
+      },
+    ];
+    expect(
+      compareForeignKeys(live, [{ from: "public.a", columns: ["u"], to: "auth.users" }]),
+    ).toEqual({
+      onlyLive: [],
+      onlyDrawn: [],
+    });
+  });
+
+  test("the drawn diagram matches the migrations, including the newest tables", () => {
+    const drawn = JSON.parse(readFileSync("diagrams/database-schema-fks.json", "utf8")) as {
+      from: string;
+    }[];
+    const froms = new Set(drawn.map((f) => f.from));
+    for (const t of [
+      "public.request_comments",
+      "public.ai_dashboard_panel_pins",
+      "public.architecture_snapshots",
+    ])
+      expect(froms.has(t)).toBe(true);
+    const stats = JSON.parse(readFileSync("diagrams/database-schema-stats.json", "utf8"));
+    expect(stats.through_migration).toBeGreaterThanOrEqual(167);
+    const drawnTables = new Set(drawn.flatMap((f) => [f.from, (f as { to: string }).to]));
+    const unlinked = Object.values(stats.unlinked as Record<string, string[]>).flat();
+    expect(unlinked.length).toBeGreaterThan(0);
+    for (const name of unlinked) expect(drawnTables.has(`public.${name}`)).toBe(false);
+    const meta = JSON.parse(readFileSync("diagrams/diagrams-meta.json", "utf8"));
+    expect(meta.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  test("drift key is stable, order-free and changes with the set", () => {
+    const a = driftKey({ onlyLive: ["x", "y"], onlyDrawn: ["z"] });
+    expect(a).toMatch(/^[0-9a-f]{8}$/);
+    expect(driftKey({ onlyLive: ["y", "x"], onlyDrawn: ["z"] })).toBe(a);
+    expect(driftKey({ onlyLive: ["x"], onlyDrawn: ["y", "z"] })).not.toBe(a);
+  });
+
+  test("history counts cover schema public only and ignore bad row counts", () => {
+    expect(
+      snapshotSummary({
+        tables: [
+          { schema: "public", name: "a", rows: 10 },
+          { schema: "public", name: "b", rows: Number.NaN },
+          { schema: "auth", name: "users", rows: 99 },
+        ],
+        foreignKeys: [
+          { from: "public.a", columns: ["b"], to: "public.b", on_delete: "cascade" },
+          { from: "auth.x", columns: ["u"], to: "auth.users", on_delete: "cascade" },
+        ],
+      }),
+    ).toEqual({ tables: 2, rows: 10, foreignKeys: 1 });
+    expect(snapshotSummary(null)).toEqual({ tables: 0, rows: 0, foreignKeys: 0 });
   });
 
   test("jobs list comes from the feature registry", () => {
@@ -211,8 +277,27 @@ describe("Architecture tab files", () => {
     expect(wf).not.toMatch(/git push[^\n]*\bmain\b/);
   });
 
-  test("staged snapshot SQL limits access", () => {
-    const sql = readFileSync("supabase/pending/0167_architecture_snapshots.sql", "utf8");
+  test("staged drift notice SQL is service-role only and in-app only", () => {
+    const sql = readFileSync("supabase/pending/0168_architecture_drift_notice.sql", "utf8");
+    expect(sql).toContain(
+      "REVOKE ALL ON FUNCTION public.architecture_drift_notice(text, integer) FROM PUBLIC, anon, authenticated;",
+    );
+    expect(sql).toContain(
+      "GRANT EXECUTE ON FUNCTION public.architecture_drift_notice(text, integer) TO service_role;",
+    );
+    expect(sql).toContain("SET search_path TO 'public', 'pg_temp'");
+    expect(sql).toContain("'not_requested'");
+  });
+
+  test("snapshot job is POST-only like the other jobs", () => {
+    const job = readFileSync("src/routes/api/public/jobs/architecture-snapshot.ts", "utf8");
+    expect(job).toContain("POST: async");
+    expect(job).not.toContain("GET:");
+    expect(job).toContain("authenticateCronRequest(request)");
+  });
+
+  test("snapshot SQL limits access", () => {
+    const sql = readFileSync("drizzle/migrations/0167_architecture_snapshots.sql", "utf8");
     expect(sql).toContain(
       "REVOKE ALL ON FUNCTION public.architecture_catalog() FROM PUBLIC, anon, authenticated;",
     );

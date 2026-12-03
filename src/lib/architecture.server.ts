@@ -1,14 +1,17 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BUILD_ID } from "./build-id";
+import drawnForeignKeys from "../../diagrams/database-schema-fks.json";
 import {
   buildSnapshotData,
+  compareForeignKeys,
   deploymentInfo,
+  driftKey,
   needsFirstRun,
   type ArchitectureSnapshot,
   type SnapshotSource,
 } from "./architecture.shared";
 
-/** Server only. Table and catalog come from supabase/pending/0167 until the owner applies it. */
+/** Server only. Table and catalog come from drizzle/migrations/0167_architecture_snapshots.sql. */
 const TABLE = "architecture_snapshots";
 
 export type SnapshotResult =
@@ -79,4 +82,27 @@ export async function manualSnapshotsLastHour(actor: string): Promise<number | n
 export function missing(error: { code?: string; message?: string } | null): boolean {
   const code = error?.code ?? "";
   return code === "42P01" || code === "42883" || code === "PGRST202" || code === "PGRST205";
+}
+
+/**
+ * After the monthly snapshot: when the live foreign keys of schema public differ from the drawn
+ * diagram, tell active admins in the app. One notice per distinct set of differences (the
+ * database skips a repeated key). Needs supabase/pending/0168; reports "not_installed" until then.
+ */
+export async function notifyDrift(
+  snapshot: Pick<ArchitectureSnapshot, "data">,
+): Promise<{ drift: number; notified: number | "not_installed" | "failed" }> {
+  const drift = compareForeignKeys(snapshot.data.foreignKeys ?? [], drawnForeignKeys);
+  const count = drift.onlyLive.length + drift.onlyDrawn.length;
+  if (count === 0) return { drift: 0, notified: 0 };
+  const db = await admin();
+  const { data, error } = await db.rpc(
+    "architecture_drift_notice" as never,
+    {
+      _key: driftKey(drift),
+      _count: count,
+    } as never,
+  );
+  if (error) return { drift: count, notified: missing(error) ? "not_installed" : "failed" };
+  return { drift: count, notified: Number(data) || 0 };
 }

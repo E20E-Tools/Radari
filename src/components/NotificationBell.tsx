@@ -186,6 +186,15 @@ export function NotificationBell() {
                       >
                         {r.title_en ?? ""}
                       </Link>
+                    ) : r.kind === "architecture" ? (
+                      <Link
+                        to="/manage"
+                        search={{ section: "health", tab: "architecture" }}
+                        onClick={() => markOne(r.id)}
+                        className="hover:underline"
+                      >
+                        {r.title_en ?? ""}
+                      </Link>
                     ) : r.kind === "committee" ? (
                       <Link
                         to="/manage/committee"

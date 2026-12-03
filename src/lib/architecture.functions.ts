@@ -2,13 +2,25 @@ import { createServerFn } from "@tanstack/react-start";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertActiveAdmin } from "./admin-guard";
-import { ARCHITECTURE_LIMITS, type ArchitectureSnapshot } from "./architecture.shared";
+import {
+  ARCHITECTURE_LIMITS,
+  snapshotSummary,
+  type ArchitectureSnapshot,
+} from "./architecture.shared";
 
 export interface ArchitectureView {
-  /** False until supabase/pending/0167_architecture_snapshots.sql is applied. */
+  /** False where migration 0167_architecture_snapshots is not applied (e.g. an older database). */
   installed: boolean;
   latest: ArchitectureSnapshot | null;
-  history: { id: string; created_at: string; source: string }[];
+  /** Newest first; counts are for schema public. */
+  history: {
+    id: string;
+    created_at: string;
+    source: string;
+    tables: number;
+    rows: number;
+    foreignKeys: number;
+  }[];
   deploymentId: string;
   /** Whether "Rebuild code diagrams" can start the GitHub workflow (token present). */
   rebuildAvailable: boolean;
@@ -56,7 +68,12 @@ export const getArchitecture = createServerFn({ method: "GET" })
       ...base,
       installed: true,
       latest: rows[0] ?? null,
-      history: rows.map((r) => ({ id: r.id, created_at: r.created_at, source: r.source })),
+      history: rows.map((r) => ({
+        id: r.id,
+        created_at: r.created_at,
+        source: r.source,
+        ...snapshotSummary(r.data),
+      })),
     };
   });
 

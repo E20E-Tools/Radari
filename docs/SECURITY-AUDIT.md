@@ -50,3 +50,17 @@ reports what is eligible; with `false` it copies rows to the locked `security_ev
 first, then deletes only archived rows. It is not scheduled; running it live needs explicit
 approval. `admin_activity`, `radar_change_events` and the archive are never deleted by it.
 Event and archive tables reject UPDATE, DELETE and TRUNCATE through triggers.
+
+## Supabase security advisor: accepted findings (checked 2026-12-03)
+
+Production showed 271 findings in five groups. Each group was reviewed (the view, the anon functions and the table list one by one; the 208 authenticated functions as a group) and none needs a database change.
+
+| Finding                                      | Count | Why it is by design                                                                                                                                                                             |
+| -------------------------------------------- | ----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RLS enabled, no policy                       |    53 | Service-only tables (queues, settings, salts, logs, integrations): no policy means no browser access at all; the server reads them with the service role.                                       |
+| Security definer view `feature_flags_public` |     1 | Projected public read: it exposes only `key`, `enabled` and `audience` (never `updated_by` or `reason`) and has `security_barrier`. An invoker view would need wider grants on `feature_flags`. |
+| Definer functions `anon` can run             |     8 | Public reads and feature gates (`feature_enabled`, `feature_allowed`, `feature_require*`, `ai_usage_policy`, `radar_config_public`, `radar_item_status_dates`, `radar_relations_public`).       |
+| Definer functions `authenticated` can run    |   208 | The app's permission model: the browser calls definer RPCs that check the caller (`is_active_admin`, roles, feature switches) inside; EXECUTE is granted explicitly per client RPC.             |
+| Leaked-password protection off               |     1 | Dashboard setting for the owner (Authentication → Password security); listed in [open items](OPEN-ITEMS.md).                                                                                    |
+
+Recheck after each migration; a new finding outside these groups needs a reason here or a fix.

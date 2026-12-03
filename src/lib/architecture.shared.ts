@@ -152,16 +152,20 @@ export function needsFirstRun(
 const fkKey = (f: { from: string; columns: string[]; to: string }) =>
   `${f.from}(${f.columns.join(",")})->${f.to}`;
 
+/** The diagram draws the app's own tables (schema public); auth and storage belong to the platform. */
+const drawnSchema = (f: { from: string }) => f.from.startsWith("public.");
+
 /**
  * Compares the live foreign keys with the ones in the generated database diagram
  * (diagrams/database-schema-fks.json), so admins see when the picture is out of date.
+ * Only keys that start in schema public are compared; keys from them to auth.users count.
  */
 export function compareForeignKeys(
   live: CatalogForeignKey[],
   drawn: { from: string; columns: string[]; to: string }[],
 ): { onlyLive: string[]; onlyDrawn: string[] } {
-  const liveKeys = new Set(live.map(fkKey));
-  const drawnKeys = new Set(drawn.map(fkKey));
+  const liveKeys = new Set(live.filter(drawnSchema).map(fkKey));
+  const drawnKeys = new Set(drawn.filter(drawnSchema).map(fkKey));
   return {
     onlyLive: [...liveKeys].filter((k) => !drawnKeys.has(k)).sort(),
     onlyDrawn: [...drawnKeys].filter((k) => !liveKeys.has(k)).sort(),
@@ -170,3 +174,33 @@ export function compareForeignKeys(
 
 /** Rate limits for the two admin buttons (per admin, per hour). */
 export const ARCHITECTURE_LIMITS = { manualPerHour: 6, rebuildPerHour: 3 } as const;
+
+/**
+ * Stable short key for a drift set (FNV-1a), so the monthly notice repeats only when the set
+ * changes: the same differences give the same key and the database skips the duplicate.
+ */
+export function driftKey(drift: { onlyLive: string[]; onlyDrawn: string[] }): string {
+  const text = [...drift.onlyLive.map((k) => `+${k}`), ...drift.onlyDrawn.map((k) => `-${k}`)]
+    .sort()
+    .join("\n");
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, "0");
+}
+
+/** Counts for the history chart: tables, estimated rows and foreign keys in schema public. */
+export function snapshotSummary(data: Partial<SnapshotData> | null | undefined): {
+  tables: number;
+  rows: number;
+  foreignKeys: number;
+} {
+  const tables = (data?.tables ?? []).filter((t) => t.schema === "public");
+  return {
+    tables: tables.length,
+    rows: tables.reduce((n, t) => n + (Number.isFinite(t.rows) ? Math.max(0, t.rows) : 0), 0),
+    foreignKeys: (data?.foreignKeys ?? []).filter(drawnSchema).length,
+  };
+}

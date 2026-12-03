@@ -5,11 +5,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged architecture snapshots (supabase/pending/0167_architecture_snapshots.sql) rehearsed on the
+// Architecture snapshots (drizzle/migrations/0167_architecture_snapshots.sql, applied 2026-12-03) rehearsed on the
 // current schema, inside a rolled-back transaction. Nothing is applied anywhere else.
 // Run alone: bun run test:db:current src/lib/architecture-snapshots.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/0167_architecture_snapshots.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0167_architecture_snapshots.sql", import.meta.url),
   "utf8",
 );
 
@@ -65,7 +65,7 @@ SELECT 'admin-catalog:' || pg_temp.err('SELECT public.architecture_catalog()');
 RESET ROLE;
 ROLLBACK;`;
 
-describe.skipIf(!isolated)("architecture snapshots (staged)", () => {
+describe.skipIf(!isolated)("architecture snapshots (0167)", () => {
   test("service-role catalog, admin-only reads, newest 24 kept, one first run per deployment", async () => {
     const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
       stdin: "pipe",
