@@ -24,6 +24,7 @@ const JOB_CRONS = [
   { path: "/api/public/jobs/usage-discovery", schedule: "11 2 * * 0" }, // weekly, Sunday
   { path: "/api/public/jobs/exit-plan-reminders", schedule: "29 5 * * 1" }, // weekly, Monday
   { path: "/api/public/jobs/quarterly-report", schedule: "7 6 1 1,4,7,10 *" }, // first day of quarter
+  { path: "/api/public/jobs/architecture-snapshot", schedule: "13 3 1 * *" }, // monthly, 1st
 ];
 const vercelCrons = process.env["CRON_SECRET"] ? JOB_CRONS : [];
 

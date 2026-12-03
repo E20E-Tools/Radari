@@ -66,6 +66,7 @@ import { Route as ApiPublicChatSlackRouteImport } from './routes/api/public/chat
 import { Route as ApiPublicChatTeamsRouteImport } from './routes/api/public/chat/teams'
 import { Route as ApiPublicJobsAiMonthlyReviewRouteImport } from './routes/api/public/jobs/ai-monthly-review'
 import { Route as ApiPublicJobsAiTrendsRouteImport } from './routes/api/public/jobs/ai-trends'
+import { Route as ApiPublicJobsArchitectureSnapshotRouteImport } from './routes/api/public/jobs/architecture-snapshot'
 import { Route as ApiPublicJobsCommitteeRemindersRouteImport } from './routes/api/public/jobs/committee-reminders'
 import { Route as ApiPublicJobsDataCleanupRouteImport } from './routes/api/public/jobs/data-cleanup'
 import { Route as ApiPublicJobsEvaluationReminderRouteImport } from './routes/api/public/jobs/evaluation-reminder'
@@ -385,6 +386,12 @@ const ApiPublicJobsAiTrendsRoute = ApiPublicJobsAiTrendsRouteImport.update({
   path: '/api/public/jobs/ai-trends',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicJobsArchitectureSnapshotRoute =
+  ApiPublicJobsArchitectureSnapshotRouteImport.update({
+    id: '/api/public/jobs/architecture-snapshot',
+    path: '/api/public/jobs/architecture-snapshot',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicJobsCommitteeRemindersRoute =
   ApiPublicJobsCommitteeRemindersRouteImport.update({
     id: '/api/public/jobs/committee-reminders',
@@ -560,6 +567,7 @@ export interface FileRoutesByFullPath {
   '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
@@ -638,6 +646,7 @@ export interface FileRoutesByTo {
   '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
@@ -718,6 +727,7 @@ export interface FileRoutesById {
   '/api/public/chat/teams': typeof ApiPublicChatTeamsRoute
   '/api/public/jobs/ai-monthly-review': typeof ApiPublicJobsAiMonthlyReviewRoute
   '/api/public/jobs/ai-trends': typeof ApiPublicJobsAiTrendsRoute
+  '/api/public/jobs/architecture-snapshot': typeof ApiPublicJobsArchitectureSnapshotRoute
   '/api/public/jobs/committee-reminders': typeof ApiPublicJobsCommitteeRemindersRoute
   '/api/public/jobs/data-cleanup': typeof ApiPublicJobsDataCleanupRoute
   '/api/public/jobs/evaluation-reminder': typeof ApiPublicJobsEvaluationReminderRoute
@@ -798,6 +808,7 @@ export interface FileRouteTypes {
     | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
@@ -876,6 +887,7 @@ export interface FileRouteTypes {
     | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
@@ -955,6 +967,7 @@ export interface FileRouteTypes {
     | '/api/public/chat/teams'
     | '/api/public/jobs/ai-monthly-review'
     | '/api/public/jobs/ai-trends'
+    | '/api/public/jobs/architecture-snapshot'
     | '/api/public/jobs/committee-reminders'
     | '/api/public/jobs/data-cleanup'
     | '/api/public/jobs/evaluation-reminder'
@@ -1011,6 +1024,7 @@ export interface RootRouteChildren {
   ApiPublicChatTeamsRoute: typeof ApiPublicChatTeamsRoute
   ApiPublicJobsAiMonthlyReviewRoute: typeof ApiPublicJobsAiMonthlyReviewRoute
   ApiPublicJobsAiTrendsRoute: typeof ApiPublicJobsAiTrendsRoute
+  ApiPublicJobsArchitectureSnapshotRoute: typeof ApiPublicJobsArchitectureSnapshotRoute
   ApiPublicJobsCommitteeRemindersRoute: typeof ApiPublicJobsCommitteeRemindersRoute
   ApiPublicJobsDataCleanupRoute: typeof ApiPublicJobsDataCleanupRoute
   ApiPublicJobsEvaluationReminderRoute: typeof ApiPublicJobsEvaluationReminderRoute
@@ -1433,6 +1447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsAiTrendsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/architecture-snapshot': {
+      id: '/api/public/jobs/architecture-snapshot'
+      path: '/api/public/jobs/architecture-snapshot'
+      fullPath: '/api/public/jobs/architecture-snapshot'
+      preLoaderRoute: typeof ApiPublicJobsArchitectureSnapshotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/jobs/committee-reminders': {
       id: '/api/public/jobs/committee-reminders'
       path: '/api/public/jobs/committee-reminders'
@@ -1684,6 +1705,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicChatTeamsRoute: ApiPublicChatTeamsRoute,
   ApiPublicJobsAiMonthlyReviewRoute: ApiPublicJobsAiMonthlyReviewRoute,
   ApiPublicJobsAiTrendsRoute: ApiPublicJobsAiTrendsRoute,
+  ApiPublicJobsArchitectureSnapshotRoute:
+    ApiPublicJobsArchitectureSnapshotRoute,
   ApiPublicJobsCommitteeRemindersRoute: ApiPublicJobsCommitteeRemindersRoute,
   ApiPublicJobsDataCleanupRoute: ApiPublicJobsDataCleanupRoute,
   ApiPublicJobsEvaluationReminderRoute: ApiPublicJobsEvaluationReminderRoute,

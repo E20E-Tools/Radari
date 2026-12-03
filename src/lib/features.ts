@@ -365,6 +365,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("settings_access", "content", "Settings & menu administration", ["/manage"], {
     core: true,
+    // System health -> Architecture & diagrams (admin-only; snapshot table staged in supabase/pending).
+    serverFns: ["getArchitecture", "refreshArchitecture", "rebuildDiagrams"],
+    jobs: ["/api/public/jobs/architecture-snapshot"],
   }),
   feature(
     "identity_security",

@@ -1,0 +1,415 @@
+[
+ {
+  "from": "public.adopt_clearances",
+  "columns": [
+   "request_id"
+  ],
+  "to": "public.technology_requests"
+ },
+ {
+  "from": "public.adopt_security_reviews",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.adopt_security_reviews",
+  "columns": [
+   "reviewed_by"
+  ],
+  "to": "auth.users"
+ },
+ {
+  "from": "public.ai_suggestion_requests",
+  "columns": [
+   "suggestion_id"
+  ],
+  "to": "public.ai_suggestions"
+ },
+ {
+  "from": "public.dependency_advisories",
+  "columns": [
+   "last_report_id"
+  ],
+  "to": "public.dependency_scan_reports"
+ },
+ {
+  "from": "public.exit_plan_steps",
+  "columns": [
+   "plan_id"
+  ],
+  "to": "public.exit_plans"
+ },
+ {
+  "from": "public.external_references",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.feature_flag_events",
+  "columns": [
+   "key"
+  ],
+  "to": "public.feature_registry"
+ },
+ {
+  "from": "public.feature_flags",
+  "columns": [
+   "key"
+  ],
+  "to": "public.feature_registry"
+ },
+ {
+  "from": "public.gov_actions",
+  "columns": [
+   "decision_id"
+  ],
+  "to": "public.gov_decisions"
+ },
+ {
+  "from": "public.gov_actions",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.gov_items"
+ },
+ {
+  "from": "public.gov_actions",
+  "columns": [
+   "owner_member"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.gov_attendance",
+  "columns": [
+   "meeting_id"
+  ],
+  "to": "public.gov_meetings"
+ },
+ {
+  "from": "public.gov_attendance",
+  "columns": [
+   "member_id"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.gov_circulations",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.gov_items"
+ },
+ {
+  "from": "public.gov_decisions",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.gov_items"
+ },
+ {
+  "from": "public.gov_decisions",
+  "columns": [
+   "meeting_id"
+  ],
+  "to": "public.gov_meetings"
+ },
+ {
+  "from": "public.gov_exceptions",
+  "columns": [
+   "decision_id"
+  ],
+  "to": "public.gov_decisions"
+ },
+ {
+  "from": "public.gov_exceptions",
+  "columns": [
+   "technology_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.gov_items",
+  "columns": [
+   "meeting_id"
+  ],
+  "to": "public.gov_meetings"
+ },
+ {
+  "from": "public.gov_items",
+  "columns": [
+   "presenter_member"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.gov_items",
+  "columns": [
+   "request_id"
+  ],
+  "to": "public.technology_requests"
+ },
+ {
+  "from": "public.gov_items",
+  "columns": [
+   "technology_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.gov_minutes",
+  "columns": [
+   "meeting_id"
+  ],
+  "to": "public.gov_meetings"
+ },
+ {
+  "from": "public.gov_recusals",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.gov_items"
+ },
+ {
+  "from": "public.gov_recusals",
+  "columns": [
+   "member_id"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.gov_targets",
+  "columns": [
+   "owner_member"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.gov_votes",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.gov_items"
+ },
+ {
+  "from": "public.gov_votes",
+  "columns": [
+   "member_id"
+  ],
+  "to": "public.gov_members"
+ },
+ {
+  "from": "public.item_comments",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.item_comments",
+  "columns": [
+   "parent_id"
+  ],
+  "to": "public.item_comments"
+ },
+ {
+  "from": "public.notifications",
+  "columns": [
+   "outbox_id"
+  ],
+  "to": "public.notification_outbox"
+ },
+ {
+  "from": "public.ops_error_daily",
+  "columns": [
+   "group_id"
+  ],
+  "to": "public.ops_error_groups"
+ },
+ {
+  "from": "public.ops_health_checks",
+  "columns": [
+   "service"
+  ],
+  "to": "public.ops_services"
+ },
+ {
+  "from": "public.ops_incidents",
+  "columns": [
+   "service"
+  ],
+  "to": "public.ops_services"
+ },
+ {
+  "from": "public.ops_service_state",
+  "columns": [
+   "service"
+  ],
+  "to": "public.ops_services"
+ },
+ {
+  "from": "public.perm_group_members",
+  "columns": [
+   "group_id"
+  ],
+  "to": "public.perm_groups"
+ },
+ {
+  "from": "public.perm_group_quadrants",
+  "columns": [
+   "group_id"
+  ],
+  "to": "public.perm_groups"
+ },
+ {
+  "from": "public.perm_group_technologies",
+  "columns": [
+   "group_id"
+  ],
+  "to": "public.perm_groups"
+ },
+ {
+  "from": "public.perm_group_technologies",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.perm_service_grants",
+  "columns": [
+   "service_key"
+  ],
+  "to": "public.perm_services"
+ },
+ {
+  "from": "public.perm_user_technologies",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.radar_current_publication",
+  "columns": [
+   "publication_id"
+  ],
+  "to": "public.radar_publications"
+ },
+ {
+  "from": "public.radar_publication_items",
+  "columns": [
+   "publication_id"
+  ],
+  "to": "public.radar_publications"
+ },
+ {
+  "from": "public.request_assignments",
+  "columns": [
+   "request_id"
+  ],
+  "to": "public.technology_requests"
+ },
+ {
+  "from": "public.request_decisions",
+  "columns": [
+   "request_id"
+  ],
+  "to": "public.technology_requests"
+ },
+ {
+  "from": "public.team_usage",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.team_usage",
+  "columns": [
+   "team_id"
+  ],
+  "to": "public.teams"
+ },
+ {
+  "from": "public.tech_assessment_events",
+  "columns": [
+   "assessment_id"
+  ],
+  "to": "public.tech_assessments"
+ },
+ {
+  "from": "public.tech_assessment_scores",
+  "columns": [
+   "assessment_id"
+  ],
+  "to": "public.tech_assessments"
+ },
+ {
+  "from": "public.tech_assessment_scores",
+  "columns": [
+   "criterion_key"
+  ],
+  "to": "public.assessment_criteria"
+ },
+ {
+  "from": "public.tech_assessments",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.technology_lifecycle",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.usage_aliases",
+  "columns": [
+   "item_id"
+  ],
+  "to": "public.radar_items"
+ },
+ {
+  "from": "public.usage_findings",
+  "columns": [
+   "repo_id"
+  ],
+  "to": "public.usage_repos"
+ },
+ {
+  "from": "public.usage_repos",
+  "columns": [
+   "org_id"
+  ],
+  "to": "public.usage_orgs"
+ },
+ {
+  "from": "public.user_roles",
+  "columns": [
+   "user_id"
+  ],
+  "to": "auth.users"
+ },
+ {
+  "from": "public.webhook_deliveries",
+  "columns": [
+   "channel_id"
+  ],
+  "to": "public.webhook_channels"
+ },
+ {
+  "from": "public.webhook_deliveries",
+  "columns": [
+   "queue_id"
+  ],
+  "to": "public.team_webhook_queue"
+ }
+]

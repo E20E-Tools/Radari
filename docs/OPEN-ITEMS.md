@@ -26,6 +26,11 @@ One line per gate that is still open. Details stay in the linked document. Close
 - **Lifecycle data** — applied (`0152`); `lifecycle_data` and `ai_release_notes` on (2026-11-26). Still needed: `CRON_SECRET` for the daily lifecycle schedule (wired 2026-11-26); owner end-of-support notices stay held until `lifecycle_state.delivery_released` is set.
 - **Evaluation reminder email** — in-app reminder is live (hold lifted for it on 2026-11-17); email needs a configured sender and recipient opt-in. [Batch C](archive/IMPROVEMENT-BATCH-C.md)
 
+## Architecture & diagrams (2026-12-03)
+
+- **Live snapshots** — apply `supabase/pending/0167_architecture_snapshots.sql` (owner approval); until then the tab shows the diagrams and a "not installed" notice. The monthly job is wired in `vite.config.ts` and starts once `CRON_SECRET` exists.
+- **Automatic diagram rebuild** — needs GitHub Actions running again (billing), and _Settings → Actions → General → Allow GitHub Actions to create and approve pull requests_. Optional: `GITHUB_DIAGRAMS_TOKEN` in Vercel (fine-grained, Actions: write on this repository only) to enable the Rebuild button. [Details](archive/architecture-diagrams.md)
+
 ## AI
 
 - **AI report and dashboard builder** — applied on hosted (0156), switched on (0157) and deployed (PRs #18–#20 merged), owner approved 2026-11-27. Its Linux browser acceptance passes on CI since #29 (2026-11-28); nothing remains. [Details](archive/ai-view-builder.md)
