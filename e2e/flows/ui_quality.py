@@ -81,6 +81,7 @@ PAGES = [
     ("settings-notifications-channels", "/manage?section=notifications&tab=channels"),
     ("settings-permission-changes", "/manage?section=activity&tab=permissions"),
     ("settings-monitoring", "/manage?section=health&tab=monitoring"),
+    ("settings-architecture", "/manage?section=health&tab=architecture"),
     ("settings-old-link", "/manage?section=appearance"),
     ("whats-new", "/whats-new"),
     ("editions", "/editions"),

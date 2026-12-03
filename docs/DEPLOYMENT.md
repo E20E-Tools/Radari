@@ -133,6 +133,8 @@ Create the environment for the build and the running server. **Browser** values 
 | `ENTRA_CLIENT_SECRET`                                                                                                                         | For Entra SSO         | Microsoft single sign-on                                                        |
 | `GITHUB_TOKEN`, `GITHUB_ADR_TOKEN`, `ADR_ALLOWED_REPOS`, `ADR_ALLOWED_HOSTS`, `GITLAB_TOKEN`, `AZDO_PAT`, `JIRA_API_TOKEN`, `BACKSTAGE_TOKEN` | Optional              | Integrations                                                                    |
 | `SLACK_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL`                                                                                                      | Optional              | Chat notifications                                                              |
+| `GITHUB_DIAGRAMS_TOKEN` (optional `GITHUB_DIAGRAMS_REPO`, `GITHUB_DIAGRAMS_REF`)                                                              | Optional              | Settings → System health → Architecture: start the diagram rebuild workflow     |
+| `RADAR_DEPLOYMENT_ID`, `GIT_COMMIT_SHA`, `RADAR_ENV`, `RADAR_REGION`                                                                          | Optional (own server) | Shown in the architecture snapshot; Vercel sets its own                         |
 | `DEPENDENCY_SCAN_INGEST_SECRET`, `DEPENDENCY_SCAN_REPOSITORY`                                                                                 | Optional              | Dependency monitoring                                                           |
 
 Secrets must live only in the server environment or a secret manager (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Kubernetes Secrets). Never put them in the database, in the repository, or in any `VITE_` variable.
@@ -304,6 +306,7 @@ Some features run on a schedule. Call these with `POST` and the header `Authoriz
 | Webhook delivery (`/api/public/jobs/team-webhooks`)                  | Every few minutes             |
 | Committee reminders (`/api/public/jobs/committee-reminders`)         | Daily                         |
 | Tickets (`/api/public/jobs/ticketing`, if enabled and released)      | Every 5 minutes               |
+| Architecture snapshot (`/api/public/jobs/architecture-snapshot`)     | Monthly, e.g. the 1st         |
 
 Only schedule jobs for features you have switched on in Settings → System → Features.
 
@@ -314,6 +317,7 @@ Example crontab on a scheduler host (keep the secret in a root-only file):
 */5 * * * *  curl -fsS -X POST -H "Authorization: Bearer $(cat /secure/cron-secret)" https://radar.yourcompany.com/api/public/jobs/team-webhooks
 0 7 * * *    curl -fsS -X POST -H "Authorization: Bearer $(cat /secure/cron-secret)" https://radar.yourcompany.com/api/public/jobs/committee-reminders
 0 6 * * 1    curl -fsS -X POST -H "Authorization: Bearer $(cat /secure/cron-secret)" https://radar.yourcompany.com/api/public/jobs/weekly-digest
+13 3 1 * *   curl -fsS -X POST -H "Authorization: Bearer $(cat /secure/cron-secret)" https://radar.yourcompany.com/api/public/jobs/architecture-snapshot
 ```
 
 On Kubernetes use one `CronJob` per line with the same request.

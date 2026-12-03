@@ -35,6 +35,12 @@ export const JOBS: readonly JobInfo[] = [
   { id: "exit-plan-reminders", label: "Exit plan reminders" },
   { id: "usage-discovery", label: "Technology usage discovery (GitHub)" },
   { id: "lifecycle-refresh", label: "Lifecycle data (end of support, advisories, licences)" },
+  {
+    id: "architecture-snapshot",
+    label: "Architecture snapshot (tables, foreign keys, services)",
+    cron: "13 3 1 * *",
+    when: "1st of each month, 06:13 Riyadh",
+  },
 ];
 
 export const JOB_RUN_ACTION = "job.run";

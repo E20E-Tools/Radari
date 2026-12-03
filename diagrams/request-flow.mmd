@@ -1,0 +1,24 @@
+%% One signed-in change to a technology, end to end (hand-drawn from src/; see ARCHITECTURE.md).
+sequenceDiagram
+  autonumber
+  actor U as Editor
+  participant B as Browser app<br/>ItemEditorModal + runSave
+  participant P as Supabase API<br/>PostgREST, caller's JWT
+  participant D as Postgres<br/>RLS + definer RPC
+  participant R as Realtime
+  participant O as Other open tabs
+
+  U->>B: Save
+  B->>B: prepareItemEdit validates the full draft,<br/>keeps the base revision from when the editor opened
+  B->>P: rpc radar_mutate_item(op, item, expected revision, reason)
+  P->>D: call as the signed-in user
+  D->>D: role and quadrant permission,<br/>revision and reason checks
+  alt refused (no permission, stale revision, bad field)
+    D-->>B: error, nothing written
+    B-->>U: message, draft kept
+  else accepted
+    D->>D: write radar_items, append radar_change_events,<br/>trigger refreshes radar_items_public
+    D-->>B: new revision
+    D->>R: row change
+    R-->>O: payload applied (500 ms refetch fallback)
+  end

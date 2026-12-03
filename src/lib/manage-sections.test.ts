@@ -77,7 +77,7 @@ describe("Settings structure (rebuilt 1 Dec 2026)", () => {
     expect(tabsOf(admin, "committee")).toEqual(["committee", "compliance"]);
     expect(tabsOf(admin, "ai")).toEqual(["provider", "tools"]);
     expect(tabsOf(admin, "notifications")).toEqual(["email", "channels"]);
-    expect(tabsOf(admin, "health")).toEqual(["status", "monitoring", "features"]);
+    expect(tabsOf(admin, "health")).toEqual(["status", "monitoring", "features", "architecture"]);
     expect(tabsOf(admin, "activity")).toEqual([
       "log",
       "reports",

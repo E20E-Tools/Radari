@@ -1,0 +1,41 @@
+%% Tech Radar containers as deployed on 2026-12-03 (hand-drawn from code and settings; see ARCHITECTURE.md).
+flowchart LR
+  visitor(["Visitor<br/>public radar, embeds, reports"])
+  member(["Signed-in member<br/>editor, reviewer, committee, admin"])
+  scheduler(["Scheduler<br/>Vercel Cron once CRON_SECRET exists,<br/>or any cron / Kubernetes CronJob"])
+
+  subgraph app["Tech Radar on Vercel"]
+    spa["Browser app<br/>React 19, TanStack Router, Tailwind v4"]
+    server["Web server<br/>TanStack Start on Nitro (Node.js functions)<br/>SSR + CSP nonce, server functions,<br/>/api/v1, /api/public/jobs/*, /embed, /brand/*"]
+  end
+
+  subgraph supa["Supabase"]
+    db[("PostgreSQL<br/>RLS on every table,<br/>definer RPCs for writes")]
+    auth["Auth<br/>password, Entra SSO, admin MFA"]
+    storage["Storage (private)<br/>branding, request-attachments"]
+    realtime["Realtime<br/>live radar per audience"]
+  end
+
+  subgraph ext["External services (optional, each behind its own switch)"]
+    ai["AI providers<br/>Groq / OpenRouter / OpenAI"]
+    mail["Resend email"]
+    chat["Slack / Microsoft Teams"]
+    dev["GitHub / GitLab / Azure DevOps /<br/>Jira / Backstage"]
+    life["endoflife.date / OSV"]
+  end
+
+  visitor -->|HTTPS| spa
+  member -->|HTTPS| spa
+  spa -->|server functions, REST + JWT| server
+  spa -->|reads and RPCs as the user| db
+  spa -->|sign-in, session| auth
+  spa -.->|WSS| realtime
+  server -->|as caller with RLS, or service role for jobs| db
+  server -->|live admin session check| auth
+  server -->|logo, signed links| storage
+  scheduler -->|POST + Bearer CRON_SECRET| server
+  server -->|deadline + budget| ai
+  server --> mail
+  server --> chat
+  server -->|host allowlist| dev
+  server -->|daily refresh| life
