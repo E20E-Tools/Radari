@@ -9,5 +9,14 @@ if (!process.env.APP_SECRET) {
   process.exit(1);
 }
 const site = (process.env.SITE_URL || "").replace(/\/+$/, "");
-console.log(`Setup code: ${setupCode(process.env.APP_SECRET)}`);
-if (site) console.log(`Open ${site}/setup to create the first administrator.`);
+// Once an administrator exists the page is closed: say so instead of printing a code.
+const done = await fetch(`http://127.0.0.1:${process.env.PORT || 3000}/setup`)
+  .then((r) => r.text())
+  .then((t) => t.includes("Setup is complete"))
+  .catch(() => false);
+if (done) {
+  console.log(`An administrator already exists. Sign in at ${site || "the site"}/auth.`);
+} else {
+  console.log(`Setup code: ${setupCode(process.env.APP_SECRET)}`);
+  if (site) console.log(`Open ${site}/setup to create the first administrator.`);
+}
