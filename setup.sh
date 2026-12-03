@@ -53,10 +53,21 @@ site_url() {
   esac
 }
 
+# A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+private_issuer() {
+  case "$1" in
+    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*)
+      setenv TLS_ISSUER internal
+      say "Private address: certificates come from Caddy's own authority (browsers warn until it is trusted; see docs/en/install.md)." ;;
+  esac
+}
+
 if [ "$only_address" = 1 ]; then
   [ -f .env ] || die "no .env here: run ./setup.sh first"
   url=$(site_url "$address") || die "enter a domain name such as radar.example.com, an IP address or localhost"
   setenv SITE_URL "$url"
+  private_issuer "$address"
+  docker compose up -d caddy
   docker compose up -d app
   say "The site address is now $url. Server administration can also change it, with a DNS check."
   exit 0
@@ -84,18 +95,14 @@ if [ ! -f .env ]; then
       -e "s#^DB_OWNER_PASSWORD=.*#DB_OWNER_PASSWORD=$dbpass#" \
       -e "s#^DB_APP_PASSWORD=.*#DB_APP_PASSWORD=$(rand 24)#" \
       selfhost.env.example >.env
-  # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
-  case "${address:-}" in
-    10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*)
-      setenv TLS_ISSUER internal
-      say "Private address: certificates come from Caddy's own authority (browsers warn until it is trusted; see docs/en/install.md)." ;;
-  esac
+  private_issuer "${address:-}"
   say "Wrote .env for $url. Keep a copy of .env somewhere safe: it holds the keys of this installation."
 else
   say "Using the existing .env (secrets kept)."
   if [ -n "$address" ]; then
     url=$(site_url "$address") || die "enter a domain name such as radar.example.com, an IP address or localhost"
     setenv SITE_URL "$url"
+    private_issuer "$address"
   fi
 fi
 

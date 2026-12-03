@@ -9,17 +9,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0 }
+        # A private upstream needs a token with read access to it (repository secret SYNC_TOKEN).
+        with: { fetch-depth: 0, token: "${{ secrets.SYNC_TOKEN || github.token }}" }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.4" }
       - name: Merge upstream and run the checks
         id: sync
-        env: { SYNC_TOKEN: "${{ secrets.SYNC_TOKEN }}" }
         run: |
-          # A private upstream needs a token with read access to it (repository secret SYNC_TOKEN).
-          if [ -n "$SYNC_TOKEN" ]; then
-            git config --global url."https://x-access-token:${SYNC_TOKEN}@github.com/".insteadOf "https://github.com/"
-          fi
           git config user.name "tech-radar-selfhost sync"
           git config user.email "noreply@github.com"
           selfhost/scripts/upstream-sync.sh | tee /tmp/sync.log

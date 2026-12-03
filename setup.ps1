@@ -28,6 +28,14 @@ function Set-EnvValue([string]$key, [string]$value) {
   [System.IO.File]::WriteAllText("$PWD\.env", (($lines -join "`n") + "`n"))
 }
 
+function Set-PrivateIssuer([string]$a) {
+  # A private IP address cannot get a public certificate: use Caddy's own certificate authority.
+  if ($a -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') {
+    Set-EnvValue "TLS_ISSUER" "internal"
+    Write-Host "Private address: certificates come from Caddy's own authority (see docs/en/install.md)."
+  }
+}
+
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) { Fail "Docker Desktop is not installed: https://docs.docker.com/desktop/" }
 docker compose version | Out-Null
 if ($LASTEXITCODE -ne 0) { Fail "Docker Compose v2 is required (Docker Desktop includes it)." }
@@ -35,7 +43,8 @@ if ($LASTEXITCODE -ne 0) { Fail "Docker Compose v2 is required (Docker Desktop i
 if ($Address) {
   if (-not (Test-Path .env)) { Fail "no .env here: run .\setup.ps1 first" }
   Set-EnvValue "SITE_URL" (Get-SiteUrl $Address)
-  docker compose up -d app
+  Set-PrivateIssuer $Address
+  docker compose up -d caddy app
   exit 0
 }
 
@@ -64,7 +73,7 @@ if (-not (Test-Path .env)) {
   Write-Host "Wrote .env for $url. Keep a copy of .env somewhere safe: it holds the keys of this installation."
 } else {
   Write-Host "Using the existing .env (secrets kept)."
-  if ($Site) { Set-EnvValue "SITE_URL" (Get-SiteUrl $Site) }
+  if ($Site) { Set-EnvValue "SITE_URL" (Get-SiteUrl $Site); Set-PrivateIssuer $Site }
 }
 
 $build = (Get-Content .env) -match '^RADAR_BUILD=1'
