@@ -65,6 +65,10 @@ function preloadEntryStaticImports(): Plugin {
   };
 }
 
+// Self-host: the client ignores these; they only satisfy the app's start-up checks.
+process.env["VITE_SUPABASE_URL"] ||= "https://selfhost.invalid";
+process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||= "selfhost-anon";
+
 // Opaque per-build identifier for the new-version notice (src/lib/build-id.ts); not sensitive.
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -83,7 +87,7 @@ export default defineConfig(({ command }) => ({
       },
     }),
     ...(command === "build"
-      ? [nitro({ vercel: { config: { version: 3, crons: vercelCrons } } })]
+      ? [nitro({ preset: "node-server", vercel: { config: { version: 3, crons: vercelCrons } } })]
       : []),
     viteReact(),
     preloadEntryStaticImports(),
@@ -139,7 +143,11 @@ export default defineConfig(({ command }) => ({
   },
   css: { transformer: "lightningcss" },
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Self-host: supabase-js is replaced by the in-app backend client (src/selfhost/client).
+      "@supabase/supabase-js": fileURLToPath(new URL("./src/selfhost/client/index.ts", import.meta.url)),
+    },
     dedupe: [
       "react",
       "react-dom",

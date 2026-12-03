@@ -1,0 +1,6 @@
+{
+  "comment": "The upstream schema snapshot a new installation starts from, and the last upstream migration it already contains. Updated by selfhost/scripts/upstream-sync.sh.",
+  "snapshot": "supabase/tests/schema-current.sql",
+  "referenceData": "supabase/tests/reference-data.sql",
+  "through": "0155"
+}

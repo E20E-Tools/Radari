@@ -1,0 +1,166 @@
+/**
+ * Tech Radar self-hosted: copies of backups on another machine. S3 / SFTP / WebDAV / SMB run
+ * through the rclone binary in the app image, as a child process that gets only its own
+ * configuration in its environment (never the app's), arguments without a shell, and
+ * passwords in rclone's obscured form. "folder" copies to a mounted folder (NFS or a second disk,
+ * see selfhost/scripts/mount-offsite.sh) and refuses a folder on the backups' own disk.
+ */
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { copyFile, mkdir, stat } from "node:fs/promises";
+import { join } from "node:path";
+import { db } from "./db";
+import { decrypt, encrypt } from "./tokens";
+import { backupDir, getSetting, putSetting } from "./ops";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Kind = "s3" | "sftp" | "webdav" | "smb" | "folder";
+interface Offsite {
+  type: Kind;
+  path: string;
+  // s3
+  endpoint?: string;
+  region?: string;
+  bucket?: string;
+  accessKey?: string;
+  secretKey?: string; // sealed
+  // sftp / webdav / smb
+  host?: string;
+  port?: string;
+  user?: string;
+  password?: string; // sealed
+  url?: string;
+  knownHosts?: string;
+  fingerprint?: string;
+}
+
+const SECRET_FIELDS = ["secretKey", "password"] as const;
+
+export async function offsiteSummary() {
+  const o = await getSetting<Offsite>("offsite").catch(() => null);
+  if (!o) return { configured: false };
+  const out: Record<string, unknown> = { configured: true };
+  for (const [k, v] of Object.entries(o)) if (!(SECRET_FIELDS as readonly string[]).includes(k)) out[k] = v;
+  return out;
+}
+
+function fingerprintOf(o: Offsite) {
+  const { secretKey: _s, password: _p, ...rest } = o;
+  return createHash("sha256").update(JSON.stringify(rest)).digest("hex").slice(0, 16);
+}
+
+export async function saveOffsite(body: Record<string, any>) {
+  if (body["type"] === "none") {
+    await db().unsafe(`delete from selfhost.settings where key = 'offsite'`);
+    return { ok: true };
+  }
+  const type = body["type"] as Kind;
+  if (!["s3", "sftp", "webdav", "smb", "folder"].includes(type)) return { error: "Choose a destination type." };
+  const prev = (await getSetting<Offsite>("offsite")) ?? ({} as Offsite);
+  const o: Offsite = { type, path: String(body["path"] ?? "tech-radar-backups").replace(/^\/+/, "") };
+  for (const k of ["endpoint", "region", "bucket", "accessKey", "host", "port", "user", "url", "knownHosts"] as const) {
+    if (typeof body[k] === "string" && body[k]) o[k] = body[k].trim();
+  }
+  for (const k of SECRET_FIELDS) {
+    if (typeof body[k] === "string" && body[k]) o[k] = encrypt("settings", body[k]);
+    else if (prev.type === type && prev[k]) o[k] = prev[k];
+  }
+  if (type === "folder") {
+    const dir = offsiteDir();
+    const [a, b] = await Promise.all([stat(dir).catch(() => null), stat(backupDir()).catch(() => null)]);
+    if (!a) return { error: `The folder ${dir} is not mounted. Run selfhost/scripts/mount-offsite.sh on the server first.` };
+    if (b && a.dev === b.dev) return { error: "That folder is on the same disk as the backups; choose another disk or server." };
+  }
+  const fp = fingerprintOf(o);
+  o.fingerprint = fp;
+  if (prev.fingerprint !== fp) await db().unsafe(`update selfhost.backups set offsite_status = null, offsite_at = null`);
+  await putSetting("offsite", o);
+  return { ok: true };
+}
+
+const offsiteDir = () => process.env["OFFSITE_DIR"] ?? "/offsite";
+
+function run(args: string[], env: Record<string, string>, input?: string): Promise<{ code: number; out: string }> {
+  return new Promise((resolve) => {
+    const p = spawn(process.env["RCLONE_BIN"] ?? "rclone", args, {
+      env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: "/tmp", ...env },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let out = "";
+    p.stdout.on("data", (d) => (out += d));
+    p.stderr.on("data", (d) => (out += d));
+    p.on("error", (e) => resolve({ code: 127, out: e.message }));
+    p.on("close", (code) => resolve({ code: code ?? 1, out: out.slice(-2000) }));
+    if (input !== undefined) p.stdin.end(input);
+    else p.stdin.end();
+  });
+}
+
+async function obscure(secret: string): Promise<string> {
+  const r = await run(["obscure", "-"], {}, secret);
+  if (r.code !== 0) throw new Error("rclone is not available");
+  return r.out.trim();
+}
+
+async function rcloneEnv(o: Offsite): Promise<Record<string, string>> {
+  const e: Record<string, string> = { RCLONE_CONFIG_OFFSITE_TYPE: o.type };
+  const set = (k: string, v: string | undefined) => {
+    if (v) e[`RCLONE_CONFIG_OFFSITE_${k}`] = v;
+  };
+  if (o.type === "s3") {
+    set("PROVIDER", o.endpoint ? "Other" : "AWS");
+    set("ENDPOINT", o.endpoint);
+    set("REGION", o.region);
+    set("ACCESS_KEY_ID", o.accessKey);
+    set("SECRET_ACCESS_KEY", o.secretKey ? decrypt("settings", o.secretKey) : undefined);
+    set("NO_CHECK_BUCKET", "true");
+  } else if (o.type === "sftp" || o.type === "smb") {
+    set("HOST", o.host);
+    set("PORT", o.port);
+    set("USER", o.user);
+    set("PASS", o.password ? await obscure(decrypt("settings", o.password)) : undefined);
+    if (o.type === "sftp" && o.knownHosts) {
+      const file = join("/tmp", `known_hosts_${o.fingerprint ?? "x"}`);
+      await (await import("node:fs/promises")).writeFile(file, o.knownHosts + "\n", { mode: 0o600 });
+      set("KNOWN_HOSTS_FILE", file);
+    }
+  } else if (o.type === "webdav") {
+    set("URL", o.url);
+    set("VENDOR", "other");
+    set("USER", o.user);
+    set("PASS", o.password ? await obscure(decrypt("settings", o.password)) : undefined);
+  }
+  return e;
+}
+
+/** Copies one backup (or every backup not yet copied) to the configured destination. */
+export async function runOffsiteCopy(file?: string | null): Promise<void> {
+  const o = await getSetting<Offsite>("offsite");
+  if (!o) return;
+  const rows = (await db().unsafe(
+    file
+      ? `select file from selfhost.backups where status = 'ok' and file = $1`
+      : `select file from selfhost.backups where status = 'ok' and offsite_status is distinct from 'copied' order by created_at limit 20`,
+    file ? [file] : [],
+  )) as unknown as { file: string }[];
+  for (const r of rows) {
+    const src = join(backupDir(), r.file);
+    let result: { code: number; out: string };
+    if (o.type === "folder") {
+      try {
+        await mkdir(join(offsiteDir(), o.path), { recursive: true });
+        await copyFile(src, join(offsiteDir(), o.path, r.file));
+        result = { code: 0, out: "" };
+      } catch (e) {
+        result = { code: 1, out: e instanceof Error ? e.message : String(e) };
+      }
+    } else {
+      const dest = o.type === "s3" ? `offsite:${o.bucket}/${o.path}/${r.file}` : `offsite:${o.path}/${r.file}`;
+      result = await run(["copyto", "--retries", "3", "--low-level-retries", "5", src, dest], await rcloneEnv(o));
+    }
+    await db().unsafe(
+      `update selfhost.backups set offsite_status = $2, offsite_at = now(), detail = case when $2 = 'failed' then $3 else detail end where file = $1`,
+      [r.file, result.code === 0 ? "copied" : "failed", result.out.slice(0, 500)],
+    );
+  }
+}

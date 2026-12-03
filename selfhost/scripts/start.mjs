@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// Tech Radar self-hosted: container / service entry point.
+// Derives the app's environment, brings the database up to date (unless MIGRATE_ON_START=false),
+// then starts the built server (.output/server/index.mjs).
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { derivedEnv } from "./lib.mjs";
+import { migrate } from "./migrate.mjs";
+
+const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+Object.assign(process.env, derivedEnv(process.env));
+
+if (process.env.MIGRATE_ON_START !== "false") {
+  if (!process.env.DATABASE_OWNER_URL) {
+    console.error("[start] DATABASE_OWNER_URL is not set; set MIGRATE_ON_START=false if migrations run elsewhere.");
+    process.exit(1);
+  }
+  try {
+    await migrate({});
+  } catch (e) {
+    console.error(`[start] database migration failed: ${e.message}`);
+    process.exit(1);
+  }
+}
+// The owner connection is only for migrations; the server never sees it.
+delete process.env.DATABASE_OWNER_URL;
+
+const server = join(root, ".output/server/index.mjs");
+if (!existsSync(server)) {
+  console.error("[start] .output/server/index.mjs is missing: build first (bun run build).");
+  process.exit(1);
+}
+console.log(`[start] Tech Radar ${process.env.SELFHOST_VERSION || "dev"} on port ${process.env.PORT} (${process.env.SITE_URL})`);
+await import(pathToFileURL(server).href);
