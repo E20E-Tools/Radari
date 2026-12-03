@@ -13,7 +13,6 @@ kind="${1:-}"; source="${2:-}"
 [ -n "$source" ] || die "usage: mount-offsite.sh nfs HOST:/PATH | disk /dev/DEVICE"
 target="$(pwd)/offsite-folder"
 mkdir -p "$target"
-mountpoint -q "$target" && die "$target is already mounted"
 case "$kind" in
   nfs)
     command -v mount.nfs >/dev/null 2>&1 || die "install the NFS client first (nfs-common or nfs-utils)"
@@ -27,14 +26,22 @@ case "$kind" in
   *) die "the first argument is nfs or disk" ;;
 esac
 grep -qF " $target " /etc/fstab || printf '%s\n' "$line" >>/etc/fstab
-mount "$target" || die "mounting failed; check the share and /etc/fstab"
+if mountpoint -q "$target"; then
+  say "$target is already mounted; checking it again"
+else
+  mount "$target" || die "mounting failed; check the share and /etc/fstab"
+fi
 # The app runs as user 1000, group 0.
 chown 1000:0 "$target" && chmod 2770 "$target"
 docker_root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
 if [ "$(stat -c %d "$target")" = "$(stat -c %d "$docker_root" 2>/dev/null)" ]; then
   say "warning: this folder is on the same disk as the backups; it does not protect against losing that disk"
 fi
-docker compose up -d app >/dev/null
-docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/.write-test','ok');require('fs').unlinkSync('/offsite/.write-test')" ||
+# A running container keeps seeing the folder as it was before the mount: start a new one.
+docker compose up -d --force-recreate app >/dev/null 2>&1 || die "restarting the app failed: docker compose logs app"
+probe=".write-test-$$"
+docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/$probe','ok')" ||
   die "the app cannot write to the folder (check the share's permissions for user id 1000)"
+[ -f "$target/$probe" ] || die "the app writes somewhere else than $target (restart Docker and run this again)"
+rm -f "$target/$probe"
 say "mounted $source at $target; choose \"Mounted folder\" in Server administration > Backups"
