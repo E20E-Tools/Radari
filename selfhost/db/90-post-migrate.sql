@@ -123,3 +123,11 @@ CREATE TABLE IF NOT EXISTS selfhost.alerts_sent (
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA selfhost TO :app_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA selfhost TO :app_role;
 REVOKE ALL ON SCHEMA selfhost FROM anon, authenticated, service_role, PUBLIC;
+
+-- Settings singleton that the snapshot's seed statement cannot recreate (its source table was
+-- removed later); the app reads it with a default but saves with UPDATE, so the row must exist.
+DO $$ BEGIN
+  IF to_regclass('public.ai_user_limits') IS NOT NULL THEN
+    INSERT INTO public.ai_user_limits(id) VALUES (true) ON CONFLICT DO NOTHING;
+  END IF;
+END $$;

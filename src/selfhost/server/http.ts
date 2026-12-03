@@ -7,6 +7,7 @@
 import type { Caller, QuerySpec } from "../shared/spec";
 import { SELFHOST_PREFIX } from "../shared/spec";
 import { authOp, verifyLink } from "./auth";
+import { logFailure } from "./debug";
 import { runQuery } from "./execute";
 import { realtimeStream } from "./realtime";
 import { serveSigned, servePublic, storageOp } from "./storage";
@@ -23,14 +24,24 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** Visitor address of a request that went through normalizeRequest. */
 export function clientIp(req: Request): string | undefined {
-  const hops = Number(process.env["TRUST_PROXY_HOPS"] ?? 0);
-  const xff = req.headers.get("x-forwarded-for");
-  if (hops > 0 && xff) {
-    const list = xff.split(",").map((s) => s.trim()).filter(Boolean);
-    return list[Math.max(0, list.length - hops)];
-  }
+  // Set by normalizeRequest; any client-sent copy is removed first.
   return req.headers.get("x-selfhost-peer") ?? undefined;
+}
+
+/** Visitor address from X-Forwarded-For, counting TRUST_PROXY_HOPS proxies from the right. */
+function forwardedAddress(req: Request, hops: number): string | undefined {
+  const list = (req.headers.get("x-forwarded-for") ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  if (list.length < hops) return undefined;
+  return list[list.length - hops];
+}
+
+/** The TCP peer address the Node server saw (srvx exposes it as `request.ip`). */
+function peerAddress(req: Request): string | undefined {
+  const ip = (req as Request & { ip?: unknown }).ip;
+  if (typeof ip !== "string" || !ip) return undefined;
+  return ip.startsWith("::ffff:") ? ip.slice(7) : ip;
 }
 
 /** Rebuilds the request with the public scheme/host and the trusted visitor address. */
@@ -39,8 +50,13 @@ export function normalizeRequest(req: Request): Request {
   headers.delete("cf-connecting-ip");
   headers.delete("x-vercel-forwarded-for");
   headers.delete("x-real-ip");
-  const ip = clientIp(req);
-  if (ip) headers.set("cf-connecting-ip", ip);
+  headers.delete("x-selfhost-peer");
+  const hops = Number(process.env["TRUST_PROXY_HOPS"] ?? 0);
+  const ip = hops > 0 ? forwardedAddress(req, hops) : peerAddress(req);
+  if (ip) {
+    headers.set("cf-connecting-ip", ip);
+    headers.set("x-selfhost-peer", ip);
+  }
   const url = new URL(req.url);
   if (Number(process.env["TRUST_PROXY_HOPS"] ?? 0) > 0) {
     const proto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
@@ -48,7 +64,6 @@ export function normalizeRequest(req: Request): Request {
     const host = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
     if (host && /^[a-z0-9.\-:[\]]+$/i.test(host)) url.host = host;
   }
-  if (url.href === req.url && !ip) return req;
   const init: RequestInit & { duplex?: string } = { method: req.method, headers, redirect: req.redirect, signal: req.signal };
   if (req.method !== "GET" && req.method !== "HEAD") {
     init.body = req.body;
@@ -116,6 +131,7 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
     const spec = await readJson(req);
     if (!spec) return json({ data: null, error: { message: "Invalid request body", code: "PGRST102" }, count: null, status: 400, statusText: "" }, 400);
     const r = await runQuery(spec as unknown as QuerySpec, caller);
+    logFailure("query", `http ${caller.kind} ${String(spec["kind"])} ${String(spec["table"] ?? spec["fn"] ?? "")}`, r);
     return json(r, 200);
   }
   if (sub.startsWith("auth/")) {
@@ -125,6 +141,7 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
     if (op.startsWith("admin/")) return json({ data: null, error: "Not allowed", status: 403 }, 403);
     const ip = clientIp(req);
     const r = await authOp(op, body, caller, ip ? { ip } : {});
+    logFailure("auth", `http ${caller.kind} ${op}`, r);
     return json(r, 200);
   }
   if (sub.startsWith("storage/")) {
@@ -145,6 +162,7 @@ export async function selfhostFetch(req: Request): Promise<Response | null> {
     const body = await readJson(req);
     if (!body) return json({ data: null, error: "Invalid request body", status: 400 }, 400);
     const r = await storageOp(op, body, caller);
+    logFailure("storage", `http ${caller.kind} ${op}`, r);
     if (op === "download") {
       if (r.error || !(r.data instanceof Blob)) return json(r, r.status || 404);
       return new Response(r.data, {

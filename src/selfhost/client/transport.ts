@@ -38,18 +38,42 @@ function backend(): Backend {
   return b;
 }
 
-export function createTransport(apiKey: string): Transport {
-  const service = !isBrowser && !!apiKey && apiKey === process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  const callerFor = (token: string | undefined): Caller =>
-    service ? { kind: "service" } : token && token !== apiKey ? { kind: "token", token } : { kind: "anon" };
+/** URL the server-side fetch wrapper answers in-process (src/selfhost/server/register.ts). */
+export const CAPTURE_URL = "http://selfhost.internal/_selfhost/capture";
+
+type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
+
+export function createTransport(apiKey: string, customFetch?: FetchLike): Transport {
+  const serviceKey = isBrowser ? undefined : process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  const service = !!serviceKey && apiKey === serviceKey;
+  const callerOf = (bearer: string | undefined): Caller =>
+    bearer && serviceKey && bearer === serviceKey
+      ? { kind: "service" }
+      : bearer && bearer !== apiKey
+        ? { kind: "token", token: bearer }
+        : service
+          ? { kind: "service" }
+          : { kind: "anon" };
 
   if (!isBrowser) {
+    // supabase-js lets the app wrap fetch to change headers (for example to send a user's token).
+    // Run the wrapper once against an in-process capture URL so its final Authorization header
+    // decides who the request runs as, as it would against a real API.
+    const callerFor = async (token: string | undefined): Promise<Caller> => {
+      if (!customFetch) return callerOf(token);
+      const r = await customFetch(CAPTURE_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token ?? apiKey}`, apikey: apiKey },
+      });
+      const auth = r.headers.get("x-selfhost-authorization") ?? "";
+      return callerOf(auth.startsWith("Bearer ") ? auth.slice(7) : undefined);
+    };
     return {
       isService: service,
-      query: (spec, token) => backend().query(spec, callerFor(token)),
-      auth: (op, body, token, asService) =>
-        backend().auth(op, body, asService && service ? { kind: "service" } : callerFor(token), {}),
-      storage: (op, body, token, file) => backend().storage(op, body, callerFor(token), file),
+      query: async (spec, token) => backend().query(spec, await callerFor(token)),
+      auth: async (op, body, token, asService) =>
+        backend().auth(op, body, asService && service ? { kind: "service" } : await callerFor(token), {}),
+      storage: async (op, body, token, file) => backend().storage(op, body, await callerFor(token), file),
     };
   }
 

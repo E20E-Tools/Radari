@@ -2,5 +2,16 @@
   "comment": "The upstream schema snapshot a new installation starts from, and the last upstream migration it already contains. Updated by selfhost/scripts/upstream-sync.sh.",
   "snapshot": "supabase/tests/schema-current.sql",
   "referenceData": "supabase/tests/reference-data.sql",
-  "through": "0155"
+  "through": "0155",
+  "seedTables": [
+    "feature_flags",
+    "committee_settings",
+    "lifecycle_state",
+    "quarterly_report_schedule",
+    "ticket_connector",
+    "tech_feedback_salt",
+    "ai_user_limits",
+    "ai_model_prices",
+    "ai_price_versions"
+  ]
 }

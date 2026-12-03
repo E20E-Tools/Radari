@@ -128,8 +128,10 @@ export async function loadCatalog(sql: Sql): Promise<Catalog> {
              select u.nm from unnest(p.proargnames, coalesce(p.proargmodes::text[],
                array_fill('i'::text, array[cardinality(p.proargnames)]))) u(nm, md)
               where u.md in ('i','b','v'))::text[] end as argnames,
-           array(select format_type(t, null) from unnest(p.proargtypes) t)::text[] as argtypes,
-           array(select ty.typcategory::text from unnest(p.proargtypes) t join pg_type ty on ty.oid = t)::text[] as argcats,
+           array(select format_type(t.oid, null) from unnest(p.proargtypes::oid[]) with ordinality t(oid, n)
+                  order by t.n)::text[] as argtypes,
+           array(select (select ty.typcategory::text from pg_type ty where ty.oid = t.oid)
+                   from unnest(p.proargtypes::oid[]) with ordinality t(oid, n) order by t.n)::text[] as argcats,
            p.pronargs::int as nargs, p.pronargdefaults::int as ndefaults, p.proretset as retset,
            format_type(p.prorettype, null) as rettype, rt.typtype::text as rettyptype,
            coalesce(p.prokind::text, 'f') as retkind

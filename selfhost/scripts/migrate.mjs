@@ -15,6 +15,39 @@ import postgres from "postgres";
 const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const log = (m) => console.log(`[migrate] ${m}`);
 
+/** Top-level statements of a migration starting where `re` matches (function bodies and comments ignored). */
+function topLevelStatements(text, re) {
+  const body = text.replace(/--[^\n]*/g, "").replace(/\$([A-Za-z_]*)\$[\s\S]*?\$\1\$/g, "''");
+  const out = [];
+  for (const m of body.matchAll(re)) {
+    // The statement ends at the first semicolon outside a quoted string.
+    let quoted = false;
+    for (let i = m.index; i < body.length; i++) {
+      if (body[i] === "'") quoted = !quoted;
+      else if (body[i] === ";" && !quoted) {
+        out.push(body.slice(m.index, i + 1));
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * INSERT/UPDATE statements that write one of `tables`. Used once, on a new database, to replay the
+ * seed rows of migrations already contained in the schema snapshot.
+ */
+export function seedStatements(text, tables) {
+  if (!tables.length) return [];
+  const names = tables.map((t) => t.replace(/[^a-z_]/g, "")).join("|");
+  return topLevelStatements(text, new RegExp(String.raw`\b(?:insert\s+into|update)\s+(?:public\.)?(?:${names})\b`, "gi"));
+}
+
+/** DROP/CREATE POLICY statements on storage.objects (the snapshot holds the public schema only). */
+export function storagePolicyStatements(text) {
+  return topLevelStatements(text, /\b(?:drop|create)\s+policy\b/gi).filter((s) => /\bon\s+storage\.objects\b/i.test(s));
+}
+
 export function portableSnapshot(sql, serverVersionNum) {
   if (serverVersionNum >= 170000) return sql;
   // A snapshot dumped by PostgreSQL 17 on 16: drop the 17-only session setting and MAINTAIN privilege.
@@ -94,6 +127,38 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
         await tx.unsafe(snap);
         await tx.unsafe("SELECT pg_catalog.set_config('search_path', 'public', false)");
         await tx.unsafe(readFileSync(join(root, baseline.referenceData), "utf8"));
+        // Seed rows the baseline migrations insert that the reference data does not carry
+        // (settings singletons, default feature switches). Each runs in a savepoint; a statement
+        // that no longer applies to the snapshot (for example a duplicate row) is skipped.
+        let seeded = 0;
+        for (const f of upstream.filter((f) => f.slice(0, 4) <= baseline.through)) {
+          for (const stmt of seedStatements(readFileSync(join(dir, f), "utf8"), baseline.seedTables ?? [])) {
+            try {
+              await tx.savepoint((sp) => sp.unsafe(stmt));
+              seeded++;
+            } catch {
+              /* skipped: see comment above */
+            }
+          }
+        }
+        log(`seeded ${seeded} default rows from the baseline migrations`);
+        let policies = 0;
+        for (const f of upstream.filter((f) => f.slice(0, 4) <= baseline.through))
+          for (const stmt of storagePolicyStatements(readFileSync(join(dir, f), "utf8"))) {
+            await tx.unsafe(stmt);
+            policies++;
+          }
+        log(`applied ${policies} file-storage policy statements from the baseline migrations`);
+        // The app treats a service without a switch row as off. A new installation starts with
+        // every switch the registry marks default-on, so the radar is usable at once; the
+        // administrator changes them in Settings > System health > Features.
+        const sw = await tx.unsafe(
+          `insert into public.feature_flags(key, enabled, audience, reason)
+           select key, default_on, 'everyone', 'Self-hosted installation default'
+             from public.feature_registry where not core
+           on conflict (key) do nothing`,
+        );
+        log(`set ${sw.count} feature switches to their registry defaults`);
         for (const f of upstream.filter((f) => f.slice(0, 4) <= baseline.through))
           await tx`insert into selfhost.migrations(name, source) values (${f}, 'baseline') on conflict do nothing`;
       });

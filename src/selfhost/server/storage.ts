@@ -7,7 +7,7 @@ import { mkdir, readFile, rename, rm, writeFile, copyFile } from "node:fs/promis
 import { join } from "node:path";
 import type { AuthReply } from "../client/transport";
 import type { Caller } from "../shared/spec";
-import { db } from "./db";
+import { asService } from "./db";
 import { asIdentity, identify, pgError } from "./execute";
 import { readSignedValue, signValue } from "./tokens";
 import { SELFHOST_PREFIX } from "../shared/spec";
@@ -42,7 +42,7 @@ export async function storageOp(op: string, body: Record<string, unknown>, calle
     if (op === "upload") {
       const name = body["path"];
       if (!validName(name) || !file) return err(400, "Invalid key");
-      const [b] = await db().unsafe(`select file_size_limit, allowed_mime_types from storage.buckets where id = $1`, [bucket]);
+      const [b] = await asService((tx) => tx.unsafe(`select file_size_limit, allowed_mime_types from storage.buckets where id = $1`, [bucket]));
       if (!b) return err(404, "Bucket not found");
       const type = String(body["contentType"] ?? file.type ?? "application/octet-stream").split(";")[0]!.trim();
       const limit = (b as any).file_size_limit as number | null;
@@ -170,7 +170,8 @@ function contentDisposition(kind: "inline" | "attachment", name: string) {
 export async function serveSigned(url: URL): Promise<Response> {
   const t = readSignedValue<{ b: string; n: string; exp: number; d: number | string }>("file-link", url.searchParams.get("token") ?? "");
   if (!t || t.exp * 1000 < Date.now()) return new Response("Link expired", { status: 400 });
-  const [r] = await db().unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [t.b, t.n]);
+  // The signed token is the permission; the row is read with the service role.
+  const [r] = await asService((tx) => tx.unsafe(`select id, metadata from storage.objects where bucket_id = $1 and name = $2`, [t.b, t.n]));
   if (!r) return new Response("Not found", { status: 404 });
   const bytes = await readFile(fileOf(t.b, (r as any).id));
   const name = typeof t.d === "string" ? t.d : t.n.split("/").pop()!;
@@ -188,9 +189,11 @@ export async function serveSigned(url: URL): Promise<Response> {
 /** GET /_selfhost/v1/storage/public/<bucket>/<path> — only for buckets marked public. */
 export async function servePublic(bucket: string, name: string): Promise<Response> {
   if (!validBucket(bucket) || !validName(name)) return new Response("Not found", { status: 404 });
-  const [r] = await db().unsafe(
-    `select o.id, o.metadata from storage.objects o join storage.buckets b on b.id = o.bucket_id where b.public and o.bucket_id = $1 and o.name = $2`,
-    [bucket, name],
+  const [r] = await asService((tx) =>
+    tx.unsafe(
+      `select o.id, o.metadata from storage.objects o join storage.buckets b on b.id = o.bucket_id where b.public and o.bucket_id = $1 and o.name = $2`,
+      [bucket, name],
+    ),
   );
   if (!r) return new Response("Not found", { status: 404 });
   return new Response(await readFile(fileOf(bucket, (r as any).id)), {

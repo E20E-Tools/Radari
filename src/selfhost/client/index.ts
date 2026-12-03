@@ -34,7 +34,8 @@ class SelfhostClient {
     private readonly apiKey: string,
     options: Options = {},
   ) {
-    this.t = createTransport(apiKey);
+    const customFetch = typeof options.global?.fetch === "function" ? (options.global.fetch as Parameters<typeof createTransport>[1]) : undefined;
+    this.t = createTransport(apiKey, customFetch);
     this.schemaName = options.db?.schema ?? "public";
     const header = options.global?.headers?.["Authorization"] ?? options.global?.headers?.["authorization"];
     const headerToken = header?.startsWith("Bearer ") ? header.slice(7) : undefined;
