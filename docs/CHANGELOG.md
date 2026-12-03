@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 — Committee workspace
+
+- Updated the committee rail, meeting highlights and boardroom scorecard to use shared day and night colors.
+
 ## 2026-12-03 — Tayfi navigation and color consistency
 
 - Unified workspace, dropdown and mobile drawer colors in light and dark mode. Adjusted header branding and the tracking board surfaces.
