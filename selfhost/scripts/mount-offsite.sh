@@ -50,6 +50,14 @@ fi
 command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload 2>/dev/null || true
 if mountpoint -q "$target"; then
   say "$target is already mounted; checking it again"
+  # Mounted by an earlier version: put the marker in the folder under the mount, reached through a
+  # non-recursive bind of the parent folder (it does not include the mount itself).
+  under=$(mktemp -d)
+  if mount --bind "$(dirname "$target")" "$under" 2>/dev/null; then
+    : >"$under/$(basename "$target")/.not-mounted" 2>/dev/null || true
+    umount "$under"
+  fi
+  rmdir "$under"
 else
   # Seen by the app only when the share is not mounted over the folder (offsite.ts checks it).
   : >"$target/.not-mounted"
