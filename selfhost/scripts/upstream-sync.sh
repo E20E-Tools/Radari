@@ -31,6 +31,10 @@ say "merging $ref ($(git rev-parse --short "$before")) into $branch"
 # Files this repository replaces keep its version (the upstream originals stay in upstream).
 OURS="README.md .gitattributes"
 if ! git merge --no-ff --no-edit -m "Upstream sync: merge $ref ($(git rev-parse --short "$before"))" "$ref"; then
+  # Upstream workflows this repository removed stay removed even when upstream edits them.
+  for f in .github/workflows/staging-smoke.yml; do
+    if git diff --name-only --diff-filter=U | grep -qx "$f"; then git rm --quiet -- "$f"; fi
+  done
   for f in $OURS; do
     if git diff --name-only --diff-filter=U | grep -qx "$f"; then git checkout --ours -- "$f" && git add -- "$f"; fi
   done
@@ -61,6 +65,7 @@ done
 git add selfhost/db/baseline.json
 git diff --cached --quiet || git commit --quiet -m "Upstream sync: baseline through migration $through"
 
+if [ "${SYNC_CHECKS:-1}" = 0 ]; then say "checks skipped (SYNC_CHECKS=0)"; exit 0; fi
 say "running checks"
 bun install --frozen-lockfile --ignore-scripts >/dev/null
 bun run typecheck
