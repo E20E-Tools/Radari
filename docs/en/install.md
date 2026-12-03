@@ -11,7 +11,7 @@ Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / Alma 8+, Fedora; amd64 or a
 ```sh
 git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
 cd /opt/tech-radar
-git checkout 0.1.0              # a release tag
+git checkout 0.1.1              # a release tag
 sudo ./prepare-server.sh        # installs Docker Engine + Compose, opens 80/443 when a firewall is on
 ./setup.sh                      # asks for the site address and the database password
 ```

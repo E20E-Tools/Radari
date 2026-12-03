@@ -8,6 +8,7 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "./db";
 import { decrypt, encrypt } from "./tokens";
@@ -111,8 +112,15 @@ function run(
   input?: string,
 ): Promise<{ code: number; out: string }> {
   return new Promise((resolve) => {
-    const p = spawn(process.env["RCLONE_BIN"] ?? "rclone", args, {
-      env: { PATH: process.env["PATH"] ?? "/usr/bin:/bin", HOME: "/tmp", ...env },
+    // No configuration file (everything comes from the environment) and no notices, so the
+    // stored failure detail is the error itself.
+    const p = spawn(process.env["RCLONE_BIN"] ?? "rclone", ["--config", "", "-q", ...args], {
+      env: {
+        PATH: process.env["PATH"] ?? "/usr/bin:/bin",
+        HOME: tmpdir(),
+        ...(process.env["SystemRoot"] ? { SystemRoot: process.env["SystemRoot"] } : {}),
+        ...env,
+      },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let out = "";
@@ -149,7 +157,7 @@ async function rcloneEnv(o: Offsite): Promise<Record<string, string>> {
     set("USER", o.user);
     set("PASS", o.password ? await obscure(decrypt("settings", o.password)) : undefined);
     if (o.type === "sftp" && o.knownHosts) {
-      const file = join("/tmp", `known_hosts_${o.fingerprint ?? "x"}`);
+      const file = join(tmpdir(), `known_hosts_${o.fingerprint ?? "x"}`);
       await (
         await import("node:fs/promises")
       ).writeFile(file, o.knownHosts + "\n", { mode: 0o600 });
@@ -194,8 +202,8 @@ export async function runOffsiteCopy(file?: string | null): Promise<void> {
       );
     }
     await db().unsafe(
-      `update selfhost.backups set offsite_status = $2, offsite_at = now(), detail = case when $2 = 'failed' then $3 else detail end where file = $1`,
-      [r.file, result.code === 0 ? "copied" : "failed", result.out.slice(0, 500)],
+      `update selfhost.backups set offsite_status = $2, offsite_at = now(), detail = case when $2 = 'failed' then $3 else null end where file = $1`,
+      [r.file, result.code === 0 ? "copied" : "failed", result.out.trim().slice(-500)],
     );
   }
 }

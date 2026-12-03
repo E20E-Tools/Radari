@@ -9,7 +9,7 @@ The app is the same Tech Radar. This repository adds a small backend inside the 
 tools around it. The app's code comes unchanged from upstream through a repeatable sync
 ([docs/en/upstream-sync.md](docs/en/upstream-sync.md)).
 
-> **Status: pre-release (0.1.0).** [CHANGELOG.md](CHANGELOG.md) lists what was tested by running it
+> **Status: pre-release (0.1.x).** [CHANGELOG.md](CHANGELOG.md) lists what was tested by running it
 > and what was only checked. No container image is published yet: the setup wizard builds the image
 > from this folder (a few minutes on the first run).
 

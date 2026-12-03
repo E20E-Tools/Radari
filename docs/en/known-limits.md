@@ -1,4 +1,4 @@
-# Known limits (0.1.0)
+# Known limits (0.1.x)
 
 - **No published image yet.** The setup wizard builds the image from the folder (`RADAR_BUILD=1`),
   and `update.sh` builds each release from its Git tag. Publishing images (`publish.yml`) needs

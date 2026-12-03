@@ -1,5 +1,35 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.1 — 2026-12-03 (pre-release)
+
+Mail, off-server copies and certificate renewal, tested by running them (still without Docker).
+
+**Fixed**
+
+- Mail settings saved in Server administration now take effect at once; before, the server kept
+  using the previous SMTP settings until it restarted (a corrected password still failed).
+- Server alerts are no longer marked as sent when mail is not set up or sending fails; they are
+  tried again on the next check (every ten minutes), and still sent at most once a day.
+- Off-server copies: the stored error is rclone's error itself (no configuration-file notices),
+  an old error no longer stays next to a later successful copy, and the SFTP known-hosts file and
+  rclone's home folder use the system's temporary folder (Windows without containers).
+- Docs: how to fill in the SFTP host key (it is optional, and checked only when given).
+
+**How it was tested** (Windows 11, PostgreSQL 16, the built app server):
+
+- SMTP: a local SMTP server with authentication. Wrong password refused, corrected password works
+  without a restart, panel test message, password-recovery link, the app's own mail (with an
+  attachment) through the Resend bridge, alerts for "no recent backup" and "off-server copy failed",
+  retry after a failed send, once a day.
+- Off-server copies through the admin API: rclone 1.76 SFTP, WebDAV and S3 servers. The copies are
+  byte-identical (sha256), a known-hosts list is enforced (a wrong key is refused), a wrong password
+  fails with a readable error, and no secret appears in the status.
+- Certificate renewal: the Caddy start script removes the certificate listed by the panel, and Caddy
+  (2.11, internal issuer) issues a new one (new serial number) after it is stopped through its admin
+  API. The app's request over the admin socket (a Unix socket in the container) could not run on
+  Windows.
+- Still not run: anything under Docker, SMB copies, a real public (ACME) certificate.
+
 ## 0.1.0 — 2026-12-03 (pre-release)
 
 First self-hosted edition, based on Tech Radar `6d09117` (upstream main, migrations through 0166).

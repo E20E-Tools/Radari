@@ -10,7 +10,16 @@ import { status } from "./ops";
 
 let started = false;
 
-async function alertOnce(kind: string, subject: string, text: string) {
+/** Sends one alert kind at most once a day; an alert that could not be sent is tried again. */
+export async function alertOnce(kind: string, subject: string, text: string): Promise<boolean> {
+  if (!mailConfigured()) return false;
+  const admins = (await asService((tx) =>
+    tx.unsafe(
+      `select u.email from auth.users u join public.user_roles r on r.user_id = u.id
+      where r.role = 'admin' and u.email is not null and (u.banned_until is null or u.banned_until < now())`,
+    ),
+  )) as unknown as { email: string }[];
+  if (!admins.length) return false;
   const sql = db();
   const [r] = await sql.unsafe(
     `insert into selfhost.alerts_sent(kind, sent_at) values ($1, now())
@@ -18,19 +27,19 @@ async function alertOnce(kind: string, subject: string, text: string) {
      returning kind`,
     [kind],
   );
-  if (!r || !mailConfigured()) return;
-  const admins = (await asService((tx) =>
-    tx.unsafe(
-      `select u.email from auth.users u join public.user_roles r on r.user_id = u.id
-      where r.role = 'admin' and u.email is not null and (u.banned_until is null or u.banned_until < now())`,
-    ),
-  )) as unknown as { email: string }[];
-  if (!admins.length) return;
-  await sendMail({
-    to: admins.map((a) => a.email),
-    subject: `Tech Radar server: ${subject}`,
-    text,
-  }).catch(() => undefined);
+  if (!r) return false;
+  try {
+    await sendMail({
+      to: [...new Set(admins.map((a) => a.email))],
+      subject: `Tech Radar server: ${subject}`,
+      text,
+    });
+    return true;
+  } catch (e) {
+    await sql.unsafe(`delete from selfhost.alerts_sent where kind = $1`, [kind]).catch(() => 0);
+    console.error("[selfhost] alert mail failed:", e instanceof Error ? e.message : e);
+    return false;
+  }
 }
 
 export async function tick() {
