@@ -34,9 +34,12 @@ else
   say "Docker installed"
 fi
 
-if command -v ufw >/dev/null 2>&1 && ufw status | grep -q active; then
+# "Status: inactive" also contains "active": match the whole line.
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -q '^Status: active'; then
   ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+  say "firewall (ufw): opened 80 and 443"
 elif command -v firewall-cmd >/dev/null 2>&1 && firewall-cmd --state >/dev/null 2>&1; then
-  firewall-cmd --permanent --add-service=http --add-service=https && firewall-cmd --reload
+  firewall-cmd --permanent --add-service=http --add-service=https --add-port=443/udp && firewall-cmd --reload
+  say "firewall (firewalld): opened 80 and 443"
 fi
 say "ready: now run ./setup.sh your.domain.name"
