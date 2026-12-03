@@ -23,7 +23,9 @@ order="nofail,x-systemd.before=docker.service,x-systemd.mount-timeout=30"
 case "$kind" in
   nfs)
     command -v mount.nfs >/dev/null 2>&1 || die "install the NFS client first (nfs-common or nfs-utils)"
-    line="$source $target nfs defaults,_netdev,$order 0 0" ;;
+    # soft: when the file server is gone, a copy fails after about 30 seconds (timeo is in tenths
+    # of a second, three tries) instead of waiting forever; a failed copy is retried later.
+    line="$source $target nfs defaults,_netdev,soft,timeo=100,retrans=2,$order 0 0" ;;
   disk)
     [ -b "$source" ] || die "$source is not a disk device"
     fstype=$(blkid -o value -s TYPE "$source" 2>/dev/null || true)

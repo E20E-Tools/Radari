@@ -99,6 +99,22 @@ const offsiteDir = () => process.env["OFFSITE_DIR"] ?? "/offsite";
  * a share that did not mount at boot leaves the empty folder under it, on the system disk. */
 async function folderProblem(): Promise<string | null> {
   const dir = offsiteDir();
+  // A file server that is gone can keep file calls waiting: answer after 20 seconds regardless.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<string>((resolve) => {
+    timer = setTimeout(
+      () => resolve(`The off-server share at ${dir} does not answer; check the file server.`),
+      20_000,
+    );
+  });
+  try {
+    return await Promise.race([late, checkFolder(dir)]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkFolder(dir: string): Promise<string | null> {
   const [a, b, unmounted] = await Promise.all([
     stat(dir).catch(() => null),
     stat(backupDir()).catch(() => null),
