@@ -1,14 +1,14 @@
 # Platforms
 
-| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                               |
-| ----------------------------------------------- | ----------------- | ----------------------- | ------------------------------------- |
-| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service         |
-| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service         |
-| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                              |
-| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own |
+| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                                  |
+| ----------------------------------------------- | ----------------- | ----------------------- | ---------------------------------------- |
+| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service            |
+| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service            |
+| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                                 |
+| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own    |
 | Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | The cluster's tools ([helm.md](helm.md)) |
-| OpenShift                                       | Not packaged yet  | Route                   | CronJob (planned)                     |
-| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups       |
+| OpenShift                                       | Not packaged yet  | Route                   | CronJob (planned)                        |
+| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups          |
 
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
 restore, updates with rollback, several sites behind the edge router. In 0.1.3 on Ubuntu 24.04 with

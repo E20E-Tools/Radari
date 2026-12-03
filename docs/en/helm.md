@@ -32,14 +32,14 @@ private registry), or load it into the nodes.
 
 ## What it creates
 
-| Object                                         | Purpose                                                  |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| Deployment `<release>`                         | The site (port 3000); brings the database up to date     |
-| Deployment `<release>-cron`                    | Scheduled jobs, the same list as the compose `cron`      |
-| StatefulSet `<release>-postgres` + volume      | PostgreSQL 17 (`postgres.enabled=false` for your own)    |
-| Volume `<release>-storage`                     | Uploaded files (kept on uninstall)                       |
-| Secret `<release>`                             | Keys and passwords, generated once (kept on uninstall)   |
-| Service, Ingress (optional)                    | `ingress.enabled`, `ingress.host`, `ingress.tls`         |
+| Object                                    | Purpose                                                |
+| ----------------------------------------- | ------------------------------------------------------ |
+| Deployment `<release>`                    | The site (port 3000); brings the database up to date   |
+| Deployment `<release>-cron`               | Scheduled jobs, the same list as the compose `cron`    |
+| StatefulSet `<release>-postgres` + volume | PostgreSQL 17 (`postgres.enabled=false` for your own)  |
+| Volume `<release>-storage`                | Uploaded files (kept on uninstall)                     |
+| Secret `<release>`                        | Keys and passwords, generated once (kept on uninstall) |
+| Service, Ingress (optional)               | `ingress.enabled`, `ingress.host`, `ingress.tls`       |
 
 The pods run as user 1000, group 0 (the database as its own user 70) with no added privileges.
 
