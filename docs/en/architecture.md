@@ -51,7 +51,8 @@ The app's own diagrams (system, request flow, database schema, complexity) are i
 health > Architecture & diagrams, as upstream draws them; they arrive with each upstream sync.
 
 - **Snapshots**: the `architecture-snapshot` job (monthly, `13 3 1 * *`, from the `cron` service)
-  records the live table and foreign-key counts, keeping the newest 24. The table and its
+  records the live table and foreign-key counts, keeping the newest 24, and tells active admins in
+  the app when the database diagram no longer matches the live database (once per difference). The table and its
   service-role-only catalog function come from `selfhost/db/migrations/`.
 - **Deployment**: shown as `selfhost-<release>-<commit>` (the commit the image was built from:
   `setup.sh`, `update.sh` and publishing pass it to the build) and `self-hosted (<platform>)`. Set

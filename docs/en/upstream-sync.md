@@ -60,4 +60,5 @@ adopted early: copy it to `selfhost/db/migrations/<date>-<name>.sql`, written so
 (`IF NOT EXISTS`, `CREATE OR REPLACE`, `DROP POLICY IF EXISTS`), and map the upstream file name to
 it in `selfhost/db/adopted.json`. When upstream later adds the migration (with any number), an
 installation that already has the self-host copy records it as `adopted` instead of running it. The
-architecture snapshots table (upstream 0167) came in this way in 0.1.8.
+architecture snapshots table (upstream 0167) came in this way in 0.1.8, and the architecture drift
+notice (0168) in 0.1.9.
