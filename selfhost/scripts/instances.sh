@@ -154,6 +154,13 @@ case "$cmd" in
     project=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' "$root/.env" | tail -n 1)
     cp "$root/.env" "$d/.env"
     instance_env "$name" "$d/.env" "${project:-tech-radar}"
+    # A disk or share mounted for off-server copies (mount-offsite.sh) stays where it is; the site
+    # uses it through a link instead of an empty folder on the system disk.
+    if mountpoint -q "$root/offsite-folder" 2>/dev/null; then
+      rmdir "$d/offsite-folder" 2>/dev/null || true
+      ln -s "$root/offsite-folder" "$d/offsite-folder"
+      say "off-server copies keep using the disk mounted at $root/offsite-folder"
+    fi
     (cd "$root" && docker compose down)
     if (cd "$d" && ./setup.sh) && gateway_up; then
       mv "$root/.env" "$root/.env.moved-to-instances-$name"
