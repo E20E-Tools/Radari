@@ -14,7 +14,8 @@ kind="${1:-}"; source="${2:-}"
 target="$(pwd)/offsite-folder"
 mkdir -p "$target"
 # In a site moved by instances.sh migrate, offsite-folder links to the mounted folder.
-target=$(cd "$target" && pwd -P)
+# readlink, not cd: root may not enter an NFS share (root_squash).
+target=$(readlink -f "$target")
 case "$kind" in
   nfs)
     command -v mount.nfs >/dev/null 2>&1 || die "install the NFS client first (nfs-common or nfs-utils)"
