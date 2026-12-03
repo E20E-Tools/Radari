@@ -32,7 +32,10 @@ Upstream through 42fad6b: Architecture & diagrams follow-ups (#77, #78, #79).
 - GET on the job now returns 404.
 - The tab shows the new cards, with no `CRON_SECRET` notice.
 
-**Not published**: as with 0.1.8, the image and chart wait for the owner.
+**Published** (by hand, GitHub Actions being unavailable; private): `ghcr.io/e20e-tools/tech-radar-selfhost:0.1.9`
+and `:latest` (amd64 and arm64, built from the tag as `publish.yml` does, with the commit as the
+deployment identity) and the chart `oci://ghcr.io/e20e-tools/charts/tech-radar` 0.1.9. 0.1.8 is not
+published: 0.1.9 contains it.
 
 ## 0.1.8 — 2026-12-03 (pre-release)
 

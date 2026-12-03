@@ -14,7 +14,7 @@ helm registry login ghcr.io -u YOUR-GITHUB-USER          # paste the token when 
 kubectl create namespace tech-radar
 kubectl -n tech-radar create secret docker-registry ghcr-pull --docker-server=ghcr.io \
   --docker-username=YOUR-GITHUB-USER --docker-password=THE-TOKEN
-helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar --version 0.1.7 \
+helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar --version 0.1.9 \
   -n tech-radar --set 'imagePullSecrets[0].name=ghcr-pull' \
   --set siteUrl=https://radar.example.com \
   --set ingress.enabled=true --set ingress.host=radar.example.com \
