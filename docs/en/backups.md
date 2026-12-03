@@ -69,6 +69,8 @@ disk as the backups is refused: it would not survive the loss of that disk.
   folder to user id 1000 (for example `chown 1000 /exports/radar`) or make it writable for it.
 - **At boot** the share is mounted before Docker starts (up to 30 seconds' wait). If it cannot be
   mounted, the site starts anyway and copies stop with "not mounted" (the administrators get an
-  e-mail). Once the share is back, run the same `mount-offsite.sh` command again.
+  e-mail). Once the share is back, run the same `mount-offsite.sh` command again. A second disk set
+  up before 0.1.6 waits up to 90 seconds and may report a permission error instead of "not mounted":
+  run its `mount-offsite.sh disk` command once more to update it.
 - To use another share or disk: `sudo umount offsite-folder`, remove its line from `/etc/fstab`, and
   run the script with the new one.

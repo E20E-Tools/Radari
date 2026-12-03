@@ -31,7 +31,8 @@ case "$kind" in
     fstype=$(blkid -o value -s TYPE "$source" 2>/dev/null || true)
     [ -n "$fstype" ] || die "$source has no file system (format it first, for example: mkfs.ext4 $source)"
     uuid=$(blkid -o value -s UUID "$source")
-    line="UUID=$uuid $target $fstype defaults,$order 0 2" ;;
+    # A missing disk delays Docker (and the site) by at most 30 seconds at boot, not systemd's 90.
+    line="UUID=$uuid $target $fstype defaults,$order,x-systemd.device-timeout=30 0 2" ;;
   *) die "the first argument is nfs or disk" ;;
 esac
 existing=$(awk -v t="$target" '$2 == t { print $1 }' /etc/fstab | head -n 1)
@@ -54,12 +55,15 @@ if mountpoint -q "$target"; then
   # non-recursive bind of the parent folder (it does not include the mount itself).
   under=$(mktemp -d)
   if mount --bind "$(dirname "$target")" "$under" 2>/dev/null; then
+    chmod 755 "$under/$(basename "$target")" 2>/dev/null || true
     : >"$under/$(basename "$target")/.not-mounted" 2>/dev/null || true
     umount "$under"
   fi
   rmdir "$under"
 else
   # Seen by the app only when the share is not mounted over the folder (offsite.ts checks it).
+  # The app (user 1000) must be able to look inside: setup.sh created the folder under umask 077.
+  chmod 755 "$target"
   : >"$target/.not-mounted"
   mount "$target" || die "mounting failed; check the share and /etc/fstab"
 fi
