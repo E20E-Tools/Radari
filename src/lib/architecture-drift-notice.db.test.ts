@@ -5,11 +5,11 @@ const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Staged drift notice (supabase/pending/0168_architecture_drift_notice.sql) rehearsed on the current
-// schema, inside a rolled-back transaction. Nothing is applied anywhere else.
+// Drift notice (drizzle/migrations/0168_architecture_drift_notice.sql, applied 2026-12-03) rehearsed on the current
+// test snapshot, inside a rolled-back transaction.
 // Run alone: bun run test:db:current src/lib/architecture-drift-notice.db.test.ts
 const staged = readFileSync(
-  new URL("../../supabase/pending/0168_architecture_drift_notice.sql", import.meta.url),
+  new URL("../../drizzle/migrations/0168_architecture_drift_notice.sql", import.meta.url),
   "utf8",
 );
 
@@ -57,7 +57,7 @@ SELECT 'admin-call:' || pg_temp.err($q$SELECT public.architecture_drift_notice('
 RESET ROLE;
 ROLLBACK;`;
 
-describe.skipIf(!isolated)("architecture drift notice (staged 0168)", () => {
+describe.skipIf(!isolated)("architecture drift notice (0168)", () => {
   test("service role only; active subscribed admins once per drift set; in-app only", async () => {
     const p = Bun.spawn(["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
       stdin: "pipe",

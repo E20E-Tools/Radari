@@ -87,7 +87,7 @@ export function missing(error: { code?: string; message?: string } | null): bool
 /**
  * After the monthly snapshot: when the live foreign keys of schema public differ from the drawn
  * diagram, tell active admins in the app. One notice per distinct set of differences (the
- * database skips a repeated key). Needs supabase/pending/0168; reports "not_installed" until then.
+ * database skips a repeated key). Needs migration 0168; reports "not_installed" where it is missing.
  */
 export async function notifyDrift(
   snapshot: Pick<ArchitectureSnapshot, "data">,

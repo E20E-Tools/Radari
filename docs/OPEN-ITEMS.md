@@ -29,7 +29,7 @@ One line per gate that is still open. Details stay in the linked document. Close
 ## Architecture & diagrams (2026-12-03)
 
 - **Live snapshots** — `0167` applied (2026-12-03); the first snapshot is taken when an admin opens the tab. Still needed: `CRON_SECRET` for the monthly job (wired in `vite.config.ts`).
-- **Drift notice** — apply `supabase/pending/0168_architecture_drift_notice.sql` (owner approval); until then the monthly job reports `not_installed` for the notice and the tab still shows the differences.
+- **Drift notice** — `0168` applied (2026-12-03); it runs with the monthly job once `CRON_SECRET` exists.
 - **Test snapshot refresh** — `supabase/tests/schema-current.sql` stops at migration 0155. Refresh it on PostgreSQL 17 (`bun run test:db:current:snapshot`), and convert the rehearsal tests that re-apply 0156-0167 to check the installed state; the diagram already reads the later migrations.
 - **Automatic diagram rebuild** — needs GitHub Actions running again (billing), and _Settings → Actions → General → Allow GitHub Actions to create and approve pull requests_. Optional: `GITHUB_DIAGRAMS_TOKEN` in Vercel (fine-grained, Actions: write on this repository only) to enable the Rebuild button. [Details](archive/architecture-diagrams.md)
 
