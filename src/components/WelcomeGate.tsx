@@ -1,3 +1,4 @@
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { LogIn, UserRound } from "lucide-react";
@@ -70,13 +71,13 @@ export function EntryScreen({ onGuest = () => undefined }: { onGuest?: () => voi
     <HomeScreenLayout
       screen="entry"
       builtins={{
-        "entry-logo": settings.logo ? (
-          <img
+        "entry-logo": (
+          <SiteBrandLogo
             src={settings.logo}
             alt={settings.title}
-            className="mx-auto h-auto w-[14.2rem] max-w-full shrink-0 object-contain sm:w-[20.25rem]"
+            className="mx-auto h-auto w-[16rem] mb-4 max-w-full shrink-0 object-contain sm:mb-6 sm:w-[23rem]"
           />
-        ) : null,
+        ),
         "entry-title": (
           <span className="crt-entry-title font-brand max-w-full break-words text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
             {titleProps.title || settings.title}

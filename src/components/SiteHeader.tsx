@@ -1,3 +1,4 @@
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { useEffect, useRef, useState } from "react";
 import { showsNotificationsEntry } from "@/lib/manage-sections";
 import { useMyServiceLevels } from "@/lib/perm-services";
@@ -351,12 +352,12 @@ export function SiteHeader() {
   const hasHelp = true; // About remains available alongside optional Help services.
 
   // Logo and the title/tagline column share one height so the two stay in proportion.
-  const brandHeight = scrolled ? "h-8 sm:h-[44px]" : "h-8 min-[400px]:h-9 sm:h-[54px]";
+  const brandHeight = scrolled ? "h-10 sm:h-[54px]" : "h-10 min-[400px]:h-11 sm:h-[68px]";
   // On phones the title column may grow to two clamped lines instead of being cut off by the
   // fixed logo height; from sm up it keeps the fixed height and a one-line ellipsis.
   const brandMinHeight = scrolled
-    ? "min-h-8 sm:h-[44px]"
-    : "min-h-8 min-[400px]:min-h-9 sm:h-[54px]";
+    ? "min-h-10 sm:min-h-[54px]"
+    : "min-h-10 min-[400px]:min-h-11 sm:min-h-[68px]";
   const titleColumnHeight = scrolled ? "sm:h-[44px]" : "sm:h-[54px]";
 
   const brand = (compact = false) => (
@@ -365,21 +366,19 @@ export function SiteHeader() {
       onClick={() => setMobileOpen(false)}
       className={
         compact
-          ? "flex w-full min-w-0 flex-col items-start gap-1.5"
-          : `flex min-w-0 items-center gap-2 ${brandMinHeight}`
+          ? "flex w-full min-w-0 flex-col items-start gap-3"
+          : `flex min-w-0 items-center gap-3 sm:gap-6 ${brandMinHeight}`
       }
     >
-      {settings.logo && (
-        <img
-          src={settings.logo}
-          alt=""
-          className={
-            compact
-              ? "brand-logo-motion h-[42px] w-auto max-w-[120px] shrink-0 object-contain"
-              : `brand-logo-motion w-auto max-w-[64px] shrink-0 object-contain min-[400px]:max-w-[96px] transition-[height] duration-200 sm:max-w-[168px] ${brandHeight}`
-          }
-        />
-      )}
+      <SiteBrandLogo
+        src={settings.logo}
+        compactOnSmall={!compact}
+        className={
+          compact
+            ? "brand-logo-motion h-[50px] w-auto max-w-[145px] shrink-0 object-contain"
+            : `brand-logo-motion w-auto max-w-[64px] shrink-0 object-contain min-[400px]:max-w-[96px] transition-[height] duration-200 sm:max-w-[204px] ${brandHeight}`
+        }
+      />
       <span
         className={
           compact

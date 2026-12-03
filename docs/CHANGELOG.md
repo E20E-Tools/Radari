@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 — Archy portrait
+
+- The chat, floating launcher and contextual help menu now share Archy's cyan-eyed portrait. The launcher responds to page activity and respects reduced motion.
+
 ## 2026-12-03 — 0168 applied
 
 - `0168_architecture_drift_notice` applied to production with owner approval and verified: `architecture_drift_notice(text, integer)` is a definer function with `search_path=public, pg_temp`, runnable by `service_role` only (not `anon` or `authenticated`); no notice was sent; the security advisor still shows the same 271 accepted findings and none for it. Moved byte-for-byte to `drizzle/migrations/`, journal entry 168.
