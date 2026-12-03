@@ -82,19 +82,8 @@ export async function saveOffsite(body: Record<string, any>) {
     else if (prev.type === type && prev[k]) o[k] = prev[k];
   }
   if (type === "folder") {
-    const dir = offsiteDir();
-    const [a, b] = await Promise.all([
-      stat(dir).catch(() => null),
-      stat(backupDir()).catch(() => null),
-    ]);
-    if (!a)
-      return {
-        error: `The folder ${dir} is not mounted. Run selfhost/scripts/mount-offsite.sh on the server first.`,
-      };
-    if (b && a.dev === b.dev)
-      return {
-        error: "That folder is on the same disk as the backups; choose another disk or server.",
-      };
+    const problem = await folderProblem();
+    if (problem) return { error: problem };
   }
   const fp = fingerprintOf(o);
   o.fingerprint = fp;
@@ -105,6 +94,26 @@ export async function saveOffsite(body: Record<string, any>) {
 }
 
 const offsiteDir = () => process.env["OFFSITE_DIR"] ?? "/offsite";
+
+/** Why the mounted folder cannot take copies now, or null. Checked when saving and before each copy:
+ * a share that did not mount at boot leaves the empty folder under it, on the system disk. */
+async function folderProblem(): Promise<string | null> {
+  const dir = offsiteDir();
+  const [a, b, unmounted] = await Promise.all([
+    stat(dir).catch(() => null),
+    stat(backupDir()).catch(() => null),
+    // mount-offsite.sh leaves this file in the folder under the mount: seen only when unmounted.
+    stat(join(dir, ".not-mounted")).then(
+      () => true,
+      () => false,
+    ),
+  ]);
+  if (!a || unmounted)
+    return `The off-server disk or share is not mounted at ${dir}. Mount it (sudo mount -a), then run selfhost/scripts/mount-offsite.sh on the server.`;
+  if (b && a.dev === b.dev)
+    return "That folder is on the same disk as the backups; choose another disk or server.";
+  return null;
+}
 
 function run(
   args: string[],
@@ -187,6 +196,8 @@ export async function runOffsiteCopy(file?: string | null): Promise<void> {
     let result: { code: number; out: string };
     if (o.type === "folder") {
       try {
+        const problem = await folderProblem();
+        if (problem) throw new Error(problem);
         await mkdir(join(offsiteDir(), o.path), { recursive: true });
         await copyFile(src, join(offsiteDir(), o.path, r.file));
         result = { code: 0, out: "" };
