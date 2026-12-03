@@ -40,7 +40,7 @@ that every scheduled job has a route.
 
 **Not published**: the 0.1.8 image and chart wait for the owner. Until then installations that
 download the image stay on 0.1.7 (`update.sh` reports that it could not download 0.1.8 and changes
-nothing); installations that build (`RADAR_BUILD=1`) update from the tag.
+nothing); installations that build (`RADAR_BUILD=1`) update from the tag. The Helm chart in the registry stays at 0.1.7.
 
 ## 0.1.7 — 2026-12-03 (pre-release)
 
