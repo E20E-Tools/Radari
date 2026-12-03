@@ -16,7 +16,7 @@ Four upstream files carry small self-host changes; a sync that changes them need
 - `vite.config.ts`: the alias of `@supabase/supabase-js` to `src/selfhost/client`.
 - `src/server.ts`: hands `/_selfhost/*` requests to the self-host backend.
 - `package.json` / `bun.lock`: `postgres` moves to dependencies, `nodemailer` (+ types) is added.
-  On a conflict take upstream's files, then run `bun add postgres nodemailer` and
+  On a conflict take upstream's files, then run `bun add postgres nodemailer@^10` and
   `bun add -d @types/nodemailer`.
 
 ## Running a sync
@@ -35,7 +35,13 @@ and run the smoke test on a test installation:
 SMOKE_URL=https://test-radar.example.com SMOKE_ADMIN_FILE=admin.txt node selfhost/tests/smoke.mjs
 ```
 
-The `Upstream sync` workflow does the same every Monday and opens the pull request.
+The `Upstream sync` workflow does the same every Monday and opens the pull request. While the
+upstream repository is private, the workflow needs a repository secret `SYNC_TOKEN`: a fine-grained
+token with read access to `E20E-Tools/tech-radar-v2` and write access to contents and pull requests
+of this repository. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
+
+An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
+it removed.
 
 ## Database changes from upstream
 

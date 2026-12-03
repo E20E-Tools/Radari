@@ -2,13 +2,17 @@
 
 | Platform                                        | Status in 0.1.0    | Address and HTTPS       | Backups                               |
 | ----------------------------------------------- | ------------------ | ----------------------- | ------------------------------------- |
-| Linux server, Docker Compose                    | Supported          | Admin panel (Caddy)     | Admin panel, `backup` service         |
-| Windows / Mac, Docker Desktop                   | Supported (trial)  | `localhost` or sslip.io | Admin panel, `backup` service         |
-| Several sites on one server                     | Supported          | Admin panel, per site   | Per site                              |
-| Own Node.js + PostgreSQL                        | Supported (manual) | Your proxy              | `backup.sh` as a service, or your own |
+| Linux server, Docker Compose                    | Preview (1)        | Admin panel (Caddy)     | Admin panel, `backup` service         |
+| Windows / Mac, Docker Desktop                   | Preview (1), trial | `localhost` or sslip.io | Admin panel, `backup` service         |
+| Several sites on one server                     | Preview (1)        | Admin panel, per site   | Per site                              |
+| Own Node.js + PostgreSQL                        | Tested (manual)    | Your proxy              | `backup.sh` as a service, or your own |
 | Kubernetes / Rancher (Helm)                     | Not packaged yet   | Ingress + cert-manager  | CronJob (planned)                     |
 | OpenShift                                       | Not packaged yet   | Route                   | CronJob (planned)                     |
 | AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet   | The provider            | The provider's database backups       |
+
+(1) Built and checked, but not yet run end to end under Docker for 0.1.0 (see
+[CHANGELOG.md](../../CHANGELOG.md)). The parts underneath (app, backups, Caddy, edge router) were
+run directly on the test machine.
 
 ## Running on a container platform today
 

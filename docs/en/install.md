@@ -16,6 +16,10 @@ sudo ./prepare-server.sh        # installs Docker Engine + Compose, opens 80/443
 ./setup.sh                      # asks for the site address and the database password
 ```
 
+While this repository is private, `git clone` needs a GitHub account with access (a personal
+access token with read access, or an SSH key); automatic updates (`update.sh --auto`) use the same
+credentials, so store them for the user that runs the updates.
+
 The wizard asks two questions:
 
 1. **Site address**: a domain name whose DNS record points at the server (`radar.example.com`), or

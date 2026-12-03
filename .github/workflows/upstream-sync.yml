@@ -14,7 +14,12 @@ jobs:
         with: { bun-version: "1.4.4" }
       - name: Merge upstream and run the checks
         id: sync
+        env: { SYNC_TOKEN: "${{ secrets.SYNC_TOKEN }}" }
         run: |
+          # A private upstream needs a token with read access to it (repository secret SYNC_TOKEN).
+          if [ -n "$SYNC_TOKEN" ]; then
+            git config --global url."https://x-access-token:${SYNC_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
           git config user.name "tech-radar-selfhost sync"
           git config user.email "noreply@github.com"
           selfhost/scripts/upstream-sync.sh | tee /tmp/sync.log

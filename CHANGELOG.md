@@ -36,4 +36,15 @@ workflows were not run):
 - Checked without running: `docker-compose.yml` (validated by Docker Compose 5.8), the Caddyfiles
   (validated by Caddy), shell scripts (syntax), `setup.ps1` (parsed). Not run: the Docker image
   build, Compose itself, `setup.sh`/`update.sh`/`instances.sh` end to end (no Docker engine on the
-  test machine), `prepare-server.sh` on a Linux server.
+  test machine), `prepare-server.sh` on a Linux server, certificate renewal from the panel, a real
+  public certificate (ACME through sslip.io or a domain), off-server copies to S3/SFTP/SMB/WebDAV,
+  SMTP delivery and alert mails (the mail code was checked only with nodemailer's JSON transport).
+- Fixed during testing: browser requests behind HTTPS were refused as cross-site (the app compared
+  the `https://` origin with its internal `http://` address); verified afterwards through Caddy
+  over HTTPS, where a cross-site request is still refused. An address saved in the panel no longer
+  hides a later `setup.sh --address` change.
+- The upstream sync was rehearsed against a synthetic upstream change (README edit, edit to a
+  workflow this repository removed, new migration, regenerated snapshot).
+- `bun audit --audit-level=moderate` reports four findings in transitive development packages
+  (cross-spawn, minimatch); upstream Tech Radar reports the same four. The mail library was updated
+  to nodemailer 10.

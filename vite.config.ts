@@ -146,7 +146,9 @@ export default defineConfig(({ command }) => ({
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
       // Self-host: supabase-js is replaced by the in-app backend client (src/selfhost/client).
-      "@supabase/supabase-js": fileURLToPath(new URL("./src/selfhost/client/index.ts", import.meta.url)),
+      "@supabase/supabase-js": fileURLToPath(
+        new URL("./src/selfhost/client/index.ts", import.meta.url),
+      ),
     },
     dedupe: [
       "react",

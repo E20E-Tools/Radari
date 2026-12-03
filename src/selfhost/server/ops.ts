@@ -53,6 +53,8 @@ const MAIL_KEYS = [
 ] as const;
 /** Keys set in the environment at start win over the panel (shown as locked). */
 const envLocked = new Set<string>(MAIL_KEYS.filter((k) => !!process.env[k]));
+/** SITE_URL from .env as the server started (before a saved address replaces it). */
+const BOOT_SITE_URL = process.env["SITE_URL"] ?? "";
 
 /** Applies settings saved in the panel to this process (called at start and after a save). */
 export async function applySavedSettings() {
@@ -70,8 +72,18 @@ export async function applySavedSettings() {
     process.env["RESEND_API_KEY"] ||= "selfhost-smtp-bridge";
     process.env["COMMITTEE_FROM_EMAIL"] ||= process.env["SMTP_FROM"] ?? "";
   }
-  const addr = await getSetting<{ current: string }>("address").catch(() => null);
-  if (addr?.current && platform() === "compose") process.env["SITE_URL"] = addr.current;
+  const addr = await getSetting<{ current: string; env?: string; previous?: string[] }>(
+    "address",
+  ).catch(() => null);
+  if (addr?.current && platform() === "compose") {
+    if (addr.env !== undefined && BOOT_SITE_URL && addr.env !== BOOT_SITE_URL) {
+      // .env changed after the address was saved (setup.sh --address): the new .env value wins.
+      const previous = [
+        ...new Set([addr.current, ...(addr.previous ?? [])].filter((x) => x !== BOOT_SITE_URL)),
+      ].slice(0, 5);
+      await putSetting("address", { current: BOOT_SITE_URL, previous, env: BOOT_SITE_URL });
+    } else process.env["SITE_URL"] = addr.current;
+  }
 }
 
 // ------------------------------------------------------------------ address / TLS
@@ -391,13 +403,18 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
     const a = await addresses();
     const target = `${next.protocol}//${next.host}`;
     if (body["stage"] === "pending") {
-      await putSetting("address", { ...a, pending: target });
+      const saved = await getSetting<{ env?: string }>("address");
+      await putSetting("address", {
+        ...a,
+        pending: target,
+        ...(saved?.env !== undefined ? { env: saved.env } : {}),
+      });
       return json({ ok: true, pending: target });
     }
     const previous = [
       ...new Set([a.current, ...a.previous].filter((x) => x && x !== target)),
     ].slice(0, 5);
-    await putSetting("address", { current: target, previous });
+    await putSetting("address", { current: target, previous, env: BOOT_SITE_URL });
     process.env["SITE_URL"] = target;
     return json({ ok: true, current: target, ips });
   }
