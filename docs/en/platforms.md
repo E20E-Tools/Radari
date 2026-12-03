@@ -13,8 +13,10 @@
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
 restore, updates with rollback, several sites behind the edge router. In 0.1.3 on Ubuntu 24.04 with
 its own Docker Engine (in a container, without systemd): `prepare-server.sh`, `setup.sh`, automatic
-updates from cron, SMB copies, `mount-offsite.sh disk`, several sites. Not yet run: a public
-(Let's Encrypt) certificate, NFS. See [CHANGELOG.md](../../CHANGELOG.md).
+updates from cron, SMB copies, `mount-offsite.sh disk`, several sites. In 0.1.4 on hosts booting
+systemd (Ubuntu 24.04; Rocky Linux 9 with firewalld): install, restart, automatic updates from the
+cron daemon, NFS copies. Not yet run: a public (Let's Encrypt) certificate.
+See [CHANGELOG.md](../../CHANGELOG.md).
 
 ## Running on a container platform today
 
