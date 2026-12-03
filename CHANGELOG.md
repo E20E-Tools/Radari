@@ -47,5 +47,4 @@ workflows were not run):
   workflow this repository removed, new migration, regenerated snapshot).
 - `bun audit --audit-level=moderate` reports four findings in cross-spawn and minimatch,
   which build tools pull in and the built server does not contain; upstream Tech Radar reports the
-  same four. The mail library was updated
-  to nodemailer 10.
+  same four. The mail library was updated to nodemailer 10.
