@@ -1,0 +1,21 @@
+# Never in the image or the build context: secrets, local data, build output, Git history.
+.env
+.env.*
+!.env.example
+**/data.sql
+backups/
+backup-incoming/
+offsite-folder/
+instances/
+.git
+.github
+node_modules
+.output
+.nitro
+.tanstack
+.vinxi
+dist
+coverage
+playwright-report
+test-results
+*.log

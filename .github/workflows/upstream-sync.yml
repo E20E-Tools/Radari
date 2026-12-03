@@ -1,0 +1,28 @@
+# Tech Radar self-hosted: weekly pull request with the newest Tech Radar code (or on demand).
+name: Upstream sync
+on:
+  schedule: [{ cron: "23 5 * * 1" }]
+  workflow_dispatch:
+permissions: { contents: write, pull-requests: write }
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # A private upstream needs a token with read access to it (repository secret SYNC_TOKEN).
+        with: { fetch-depth: 0, token: "${{ secrets.SYNC_TOKEN || github.token }}" }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.4" }
+      - name: Merge upstream and run the checks
+        id: sync
+        run: |
+          git config user.name "tech-radar-selfhost sync"
+          git config user.email "noreply@github.com"
+          selfhost/scripts/upstream-sync.sh | tee /tmp/sync.log
+          echo "branch=$(git branch --show-current)" >>"$GITHUB_OUTPUT"
+      - name: Open the pull request
+        if: steps.sync.outputs.branch != 'main'
+        env: { GH_TOKEN: "${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}" }
+        run: |
+          git push -u origin "${{ steps.sync.outputs.branch }}"
+          gh pr create --fill --base main --body "Automatic upstream sync. Checks run by the workflow: typecheck, unit tests, migrations, build. Run the self-host smoke test before merging."

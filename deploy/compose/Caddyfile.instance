@@ -1,0 +1,55 @@
+# Tech Radar self-hosted: HTTPS for one site of several on one server (selfhost/scripts/instances.sh).
+# The edge router (deploy/gateway/router.mjs) passes connections here behind a PROXY protocol line.
+# Certificates are requested on demand, only for the addresses the app's admin panel lists
+# (/_selfhost/tls/allowed), so changing the site address needs no restart.
+{
+	admin unix//control/admin.sock|0660
+	# With TLS_ISSUER=internal, do not try to add Caddy's own root certificate to a trust store.
+	skip_install_trust
+	servers {
+		listener_wrappers {
+			proxy_protocol {
+				timeout 5s
+				allow 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fd00::/8
+			}
+			tls
+		}
+		# The router forwards TCP only (no HTTP/3).
+		protocols h1 h2
+	}
+	on_demand_tls {
+		ask http://app:3000/_selfhost/tls/allowed
+	}
+}
+
+(app) {
+	encode zstd gzip
+	# Caddy replaces any client-sent X-Forwarded-For with the visitor's address, and the app trusts
+	# exactly this one hop (TRUST_PROXY_HOPS=1).
+	reverse_proxy app:3000
+}
+
+https:// {
+	tls {
+		on_demand
+		# TLS_ISSUER=internal: Caddy's own certificate authority (closed networks, tests).
+		issuer {$TLS_ISSUER:acme}
+	}
+	import app
+}
+
+http:// {
+	# Plain HTTP only for a local trial on this computer (localhost); every other address is
+	# redirected to HTTPS.
+	@direct header_regexp Host ^localhost(:[0-9]+)?$
+	# The router asks which site owns a name (the same question Caddy asks before a certificate).
+	handle /_selfhost/tls/allowed {
+		import app
+	}
+	handle @direct {
+		import app
+	}
+	handle {
+		redir https://{host}{uri} 308
+	}
+}

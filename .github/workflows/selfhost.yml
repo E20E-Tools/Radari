@@ -1,0 +1,100 @@
+# Tech Radar self-hosted: checks of the self-host layer (the upstream app's own checks are in ci.yml).
+name: Self-host
+on:
+  pull_request:
+  push: { branches: [main] }
+permissions: { contents: read }
+concurrency:
+  group: selfhost-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scripts:
+    name: Scripts and configuration
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Shell scripts
+        run: |
+          sudo apt-get install -y -q shellcheck dash
+          files="setup.sh update.sh prepare-server.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh"
+          for f in $files; do dash -n "$f"; done
+          shellcheck -S warning $files
+      - name: Compose file
+        run: |
+          sed -e 's/^APP_SECRET=.*/APP_SECRET=ci0123456789abcdef0123456789abcdef/' -e 's/^DB_OWNER_PASSWORD=.*/DB_OWNER_PASSWORD=ci-owner-pass/' \
+              -e 's/^DB_APP_PASSWORD=.*/DB_APP_PASSWORD=ci-app-pass/' selfhost.env.example >.env
+          docker compose config --quiet
+      - name: Caddyfile
+        run: docker run --rm -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+  native:
+    name: Native run (PostgreSQL 17, smoke test, backups)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_PASSWORD: ci-owner-pass, POSTGRES_DB: radar }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      APP_SECRET: ci0123456789abcdef0123456789abcdef
+      DATABASE_OWNER_URL: postgres://postgres:ci-owner-pass@localhost:5432/radar
+      DATABASE_URL: postgres://radar_app:ci-app-pass@localhost:5432/radar
+      SITE_URL: http://localhost:3000
+      STORAGE_DIR: /tmp/radar/storage
+      BACKUP_DIR: /tmp/radar/backups
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.4" }
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run typecheck
+      - run: bun test --preload ./scripts/unit-network-guard.ts src/selfhost/
+      - run: env -u VERCEL bun run build
+      - name: Start
+        run: |
+          mkdir -p /tmp/radar/storage /tmp/radar/backups
+          nohup node selfhost/scripts/start.mjs >/tmp/radar/server.log 2>&1 &
+          for i in $(seq 1 90); do curl -fs http://localhost:3000/_selfhost/v1/health && break; sleep 2; done
+      - name: Smoke test
+        run: |
+          export CRON_SECRET=$(node -e "import('./selfhost/scripts/lib.mjs').then(m=>console.log(m.derivedEnv(process.env).CRON_SECRET))")
+          SMOKE_URL=http://localhost:3000 SMOKE_SETUP=1 SMOKE_ADMIN_FILE=/tmp/radar/admin.txt node selfhost/tests/smoke.mjs
+      - name: Every scheduled job
+        run: |
+          for j in $(node -e "import('./selfhost/scripts/jobs.mjs').then(m=>console.log(m.JOBS.map(j=>j.name).join(' ')))"); do
+            JOB_BASE_URL=http://localhost:3000 node selfhost/scripts/run-job.mjs "$j"
+          done
+      - name: Backup, restore test and restore (in the PostgreSQL 17 image, as in Compose)
+        run: |
+          bk() { docker run --rm --network host -v "$PWD/selfhost/backup:/opt/b:ro" -v /tmp/radar:/tmp/radar             -e BACKUP_DATABASE_URL="$DATABASE_OWNER_URL" -e BACKUP_DIR=/tmp/radar/backups -e STORAGE_DIR=/tmp/radar/storage             -e BACKUP_INCOMING=/tmp/radar/incoming postgres:17-alpine sh /opt/b/backup.sh once "$@"; }
+          f=$(bk backup | tail -n 1)
+          bk restore-test "$f"
+          bk restore "$f"
+      - if: failure()
+        run: tail -100 /tmp/radar/server.log
+
+  image:
+    name: Image and Docker Compose
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Install with the setup wizard (built from this commit, internal certificates)
+        run: |
+          printf 'TLS_ISSUER=internal\n' >>selfhost.env.example
+          RADAR_BUILD=1 ./setup.sh localhost | tee /tmp/setup.log
+          grep -q 'Setup code:' /tmp/setup.log
+      - name: Smoke test through Caddy
+        run: |
+          set -a; . ./.env; set +a
+          SMOKE_URL=http://localhost SMOKE_SETUP=1 SMOKE_ADMIN_FILE=/tmp/admin.txt node selfhost/tests/smoke.mjs
+      - name: Backup service
+        run: |
+          f=$(docker compose exec -T backup sh /opt/backup.sh once backup | tail -n 1)
+          docker compose exec -T backup sh /opt/backup.sh once restore-test "$f"
+      - if: failure()
+        run: docker compose logs --tail 100

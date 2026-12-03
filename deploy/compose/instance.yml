@@ -1,0 +1,26 @@
+# Tech Radar self-hosted: Compose override for one site of several on one server.
+# selfhost/scripts/instances.sh sets COMPOSE_FILE=docker-compose.yml:deploy/compose/instance.yml in
+# the site's .env. Needs Docker Compose 2.24.4 or newer (!reset).
+services:
+  caddy:
+    # No published ports: the edge router reaches this Caddy over the site's edge network.
+    ports: !reset []
+    volumes:
+      - ./deploy/compose/Caddyfile.instance:/etc/caddy/Caddyfile:ro
+    networks:
+      default:
+      edge:
+        aliases: ["${EDGE_ALIAS:?set by instances.sh}"]
+  app:
+    deploy:
+      resources:
+        limits: { cpus: "${INSTANCE_CPUS:-2}", memory: "${INSTANCE_MEMORY:-2g}" }
+  db:
+    deploy:
+      resources:
+        limits: { cpus: "${INSTANCE_CPUS:-2}", memory: "${INSTANCE_DB_MEMORY:-1g}" }
+
+networks:
+  edge:
+    name: ${EDGE_NETWORK:?set by instances.sh}
+    external: true

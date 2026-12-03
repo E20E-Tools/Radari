@@ -1,0 +1,40 @@
+#!/bin/sh
+# Tech Radar self-hosted: mounts an NFS share or a second disk at ./offsite-folder, where the
+# "Mounted folder" off-server copy (Server administration > Backups) writes. Run once, as root:
+#   sudo selfhost/scripts/mount-offsite.sh nfs fileserver.example.com:/exports/radar
+#   sudo selfhost/scripts/mount-offsite.sh disk /dev/sdb1
+# The mount is added to /etc/fstab with "nofail" (the server still starts without it).
+set -eu
+cd "$(dirname "$0")/../.."
+say() { printf '[offsite] %s\n' "$*"; }
+die() { say "Error: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "run as root (sudo)"
+kind="${1:-}"; source="${2:-}"
+[ -n "$source" ] || die "usage: mount-offsite.sh nfs HOST:/PATH | disk /dev/DEVICE"
+target="$(pwd)/offsite-folder"
+mkdir -p "$target"
+mountpoint -q "$target" && die "$target is already mounted"
+case "$kind" in
+  nfs)
+    command -v mount.nfs >/dev/null 2>&1 || die "install the NFS client first (nfs-common or nfs-utils)"
+    line="$source $target nfs defaults,nofail,_netdev 0 0" ;;
+  disk)
+    [ -b "$source" ] || die "$source is not a disk device"
+    fstype=$(blkid -o value -s TYPE "$source" 2>/dev/null || true)
+    [ -n "$fstype" ] || die "$source has no file system (format it first, for example: mkfs.ext4 $source)"
+    uuid=$(blkid -o value -s UUID "$source")
+    line="UUID=$uuid $target $fstype defaults,nofail 0 2" ;;
+  *) die "the first argument is nfs or disk" ;;
+esac
+grep -qF " $target " /etc/fstab || printf '%s\n' "$line" >>/etc/fstab
+mount "$target" || die "mounting failed; check the share and /etc/fstab"
+# The app runs as user 1000, group 0.
+chown 1000:0 "$target" && chmod 2770 "$target"
+docker_root=$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || echo /var/lib/docker)
+if [ "$(stat -c %d "$target")" = "$(stat -c %d "$docker_root" 2>/dev/null)" ]; then
+  say "warning: this folder is on the same disk as the backups; it does not protect against losing that disk"
+fi
+docker compose up -d app >/dev/null
+docker compose exec -T app node -e "require('fs').writeFileSync('/offsite/.write-test','ok');require('fs').unlinkSync('/offsite/.write-test')" ||
+  die "the app cannot write to the folder (check the share's permissions for user id 1000)"
+say "mounted $source at $target; choose \"Mounted folder\" in Server administration > Backups"

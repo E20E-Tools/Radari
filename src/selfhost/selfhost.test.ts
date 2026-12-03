@@ -1,0 +1,109 @@
+// Tech Radar self-hosted: unit tests for the parts of the self-host layer that need no database.
+// The database paths are covered by selfhost/tests/smoke.mjs against a running installation.
+import { describe, expect, test } from "bun:test";
+
+process.env["APP_SECRET"] ??= "unit-test-secret-0123456789abcdefghijklmnop";
+
+// @ts-expect-error plain JavaScript module without types
+const lib = await import("../../selfhost/scripts/lib.mjs");
+// @ts-expect-error plain JavaScript module without types
+const jobs = await import("../../selfhost/scripts/jobs.mjs");
+// @ts-expect-error plain JavaScript module without types
+const migrate = await import("../../selfhost/scripts/migrate.mjs");
+const tokens = await import("./server/tokens");
+const compile = await import("./server/compile");
+const http = await import("./server/http");
+
+describe("setup code", () => {
+  test("the wizard's script and the server derive the same code", () => {
+    expect(lib.setupCode(process.env["APP_SECRET"])).toBe(tokens.setupCode());
+    expect(tokens.setupCode()).toMatch(/^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/);
+  });
+  test("derived environment never leaves the cron secret empty", () => {
+    const env = lib.derivedEnv({ APP_SECRET: process.env["APP_SECRET"] });
+    expect(env.CRON_SECRET.length).toBeGreaterThan(20);
+    expect(env.SUPABASE_SERVICE_ROLE_KEY).not.toBe(env.SUPABASE_PUBLISHABLE_KEY);
+    expect(() => lib.derivedEnv({ APP_SECRET: "short" })).toThrow();
+  });
+});
+
+describe("job schedules", () => {
+  const at = (iso: string) => new Date(iso);
+  test("every schedule parses", () => {
+    for (const job of jobs.JOBS)
+      expect(() => jobs.cronMatches(job.schedule, new Date())).not.toThrow();
+  });
+  test("steps, lists and fixed values", () => {
+    expect(jobs.cronMatches("*/5 * * * *", at("2026-12-03T10:15:00Z"))).toBe(true);
+    expect(jobs.cronMatches("*/5 * * * *", at("2026-12-03T10:16:00Z"))).toBe(false);
+    expect(jobs.cronMatches("0 6 * * 1", at("2026-11-30T06:00:00Z"))).toBe(true); // a Monday
+    expect(jobs.cronMatches("0 6 * * 1", at("2026-12-01T06:00:00Z"))).toBe(false);
+    expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-04-01T06:07:00Z"))).toBe(true);
+    expect(jobs.cronMatches("7 6 1 1,4,7,10 *", at("2027-05-01T06:07:00Z"))).toBe(false);
+  });
+  test("the superseded request e-mail job and the data cleanup are not scheduled", () => {
+    const names = jobs.JOBS.map((j: { name: string }) => j.name);
+    expect(names).not.toContain("request-update-email");
+    expect(names).not.toContain("data-cleanup");
+  });
+});
+
+describe("fresh-install statements from migrations", () => {
+  const sql = `-- comment with INSERT INTO public.feature_flags
+INSERT INTO public.feature_flags (key, enabled) VALUES ('a', true) ON CONFLICT DO NOTHING;
+CREATE FUNCTION f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN INSERT INTO public.feature_flags VALUES ('x'); END $$;
+UPDATE public.committee_settings SET x = 'semi;colon' WHERE id = 1;
+INSERT INTO public.other_table VALUES (1);
+DROP POLICY IF EXISTS "p" ON storage.objects;
+CREATE POLICY "p" ON storage.objects FOR SELECT USING (bucket_id = 'b');
+CREATE POLICY "q" ON public.t FOR SELECT USING (true);`;
+  test("seed statements: only the listed tables, never inside function bodies", () => {
+    const got = migrate.seedStatements(sql, ["feature_flags", "committee_settings"]);
+    expect(got).toHaveLength(2);
+    expect(got[0]).toContain("VALUES ('a', true)");
+    expect(got[1]).toContain("'semi;colon'");
+  });
+  test("storage policy statements", () => {
+    const got = migrate.storagePolicyStatements(sql);
+    expect(got).toHaveLength(2);
+    expect(got.every((s: string) => s.includes("storage.objects"))).toBe(true);
+  });
+});
+
+describe("query compiler helpers", () => {
+  test("select strings with embeds and casts", () => {
+    const nodes = compile.parseSelect("id,data,owner:profiles!owner_id(name),total::text");
+    expect(nodes.map((n) => n.type)).toEqual(["col", "col", "embed", "col"]);
+  });
+  test("identifiers are quoted", () => {
+    expect(compile.q('we"ird')).toBe('"we""ird"');
+  });
+  test("top-level split keeps nested parentheses", () => {
+    expect(compile.splitTop("a,b(c,d),e")).toEqual(["a", "b(c,d)", "e"]);
+  });
+});
+
+describe("visitor address", () => {
+  test("client-sent address headers are replaced by the real peer", () => {
+    delete process.env["TRUST_PROXY_HOPS"];
+    const req = new Request("http://localhost/x", {
+      headers: {
+        "x-selfhost-peer": "203.0.113.9",
+        "cf-connecting-ip": "203.0.113.9",
+        "x-forwarded-for": "198.51.100.1",
+      },
+    });
+    Object.defineProperty(req, "ip", { value: "::ffff:127.0.0.1" });
+    const out = http.normalizeRequest(req);
+    expect(http.clientIp(out)).toBe("127.0.0.1");
+    expect(out.headers.get("cf-connecting-ip")).toBe("127.0.0.1");
+  });
+  test("behind one trusted proxy the right-most forwarded address counts", () => {
+    process.env["TRUST_PROXY_HOPS"] = "1";
+    const req = new Request("http://localhost/x", {
+      headers: { "x-forwarded-for": "198.51.100.1, 192.0.2.44" },
+    });
+    expect(http.clientIp(http.normalizeRequest(req))).toBe("192.0.2.44");
+    delete process.env["TRUST_PROXY_HOPS"];
+  });
+});

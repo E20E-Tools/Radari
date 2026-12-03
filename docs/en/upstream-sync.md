@@ -1,0 +1,51 @@
+# Upstream sync
+
+The app's code comes from [Tech Radar](https://github.com/E20E-Tools/tech-radar-v2) (`upstream`).
+This repository never edits the app's files; everything self-host lives in its own places:
+
+| Path                                                                                                          | What                                       |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `src/selfhost/`                                                                                               | Backend and the Supabase-compatible client |
+| `selfhost/`                                                                                                   | Database setup, scripts, backup, tests     |
+| `deploy/`                                                                                                     | Caddy, Compose overrides, edge router      |
+| `Dockerfile`, `docker-compose.yml`, `*.sh`, `setup.ps1`, `selfhost.env.example`                               | Installation                               |
+| `docs/en/`, `README.md`, `CHANGELOG.md`, `.github/workflows/selfhost.yml`, `publish.yml`, `upstream-sync.yml` | Docs and CI                                |
+
+Four upstream files carry small self-host changes; a sync that changes them needs a look:
+
+- `vite.config.ts`: the alias of `@supabase/supabase-js` to `src/selfhost/client`.
+- `src/server.ts`: hands `/_selfhost/*` requests to the self-host backend.
+- `package.json` / `bun.lock`: `postgres` moves to dependencies, `nodemailer` (+ types) is added.
+  On a conflict take upstream's files, then run `bun add postgres nodemailer@^10` and
+  `bun add -d @types/nodemailer`.
+
+## Running a sync
+
+```sh
+selfhost/scripts/upstream-sync.sh            # or: upstream-sync.sh <upstream ref>
+```
+
+It creates `upstream-sync/<date>` from `main`, merges upstream (keeping this repository's
+`README.md` and `.gitattributes`), points `selfhost/db/baseline.json` at the last migration the
+upstream schema snapshot contains, removes upstream workflows that reach the hosted service, and runs
+typecheck, unit tests, the migration check and the build. Then push the branch, open a pull request,
+and run the smoke test on a test installation:
+
+```sh
+SMOKE_URL=https://test-radar.example.com SMOKE_ADMIN_FILE=admin.txt node selfhost/tests/smoke.mjs
+```
+
+The `Upstream sync` workflow does the same every Monday and opens the pull request. While the
+upstream repository is private, the workflow needs a repository secret `SYNC_TOKEN`: a fine-grained
+token with read access to `E20E-Tools/tech-radar-v2` and write access to contents and pull requests
+of this repository. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
+
+An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
+it removed.
+
+## Database changes from upstream
+
+Upstream migrations are applied as they are, in order, on start. A migration that uses something
+only Supabase has (a schema, role or extension the self-host bootstrap does not create) fails the
+start with its name: add what it needs to `selfhost/db/00-bootstrap.sql` (or a file in
+`selfhost/db/migrations/`) in the sync pull request.
