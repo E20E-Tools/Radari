@@ -211,6 +211,13 @@ describe("Architecture tab files", () => {
     expect(wf).not.toMatch(/git push[^\n]*\bmain\b/);
   });
 
+  test("snapshot job is POST-only like the other jobs", () => {
+    const job = readFileSync("src/routes/api/public/jobs/architecture-snapshot.ts", "utf8");
+    expect(job).toContain("POST: async");
+    expect(job).not.toContain("GET:");
+    expect(job).toContain("authenticateCronRequest(request)");
+  });
+
   test("staged snapshot SQL limits access", () => {
     const sql = readFileSync("supabase/pending/0167_architecture_snapshots.sql", "utf8");
     expect(sql).toContain(
