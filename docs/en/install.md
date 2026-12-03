@@ -5,8 +5,11 @@ the database, uploaded files and two weeks of backups.
 
 ## A Linux server
 
-Supported: Ubuntu 22.04+, Debian 11+, RHEL / Rocky / Alma 8+, Fedora; amd64 or arm64. Ports 80 and
-443 must reach the server (open them in the cloud provider's firewall or security group too).
+Supported: Ubuntu 22.04+, Debian 12+, RHEL / Rocky / Alma 8+, Fedora 41+; amd64 or arm64 (the
+systems Docker still publishes packages for). Installed and run in tests: Ubuntu 24.04, Debian 13,
+Rocky Linux 9, Fedora 45; Docker's packages found for Ubuntu 22.04, Debian 12, Rocky 8 and 10.
+Ports 80 and 443 must reach the server (open them in the cloud provider's firewall or security
+group too).
 
 As a user with sudo rights (not root):
 
