@@ -13,12 +13,15 @@
 
 ARG NODE_VERSION=22
 
-FROM oven/bun:1 AS bun
+FROM --platform=$BUILDPLATFORM oven/bun:1 AS bun
 # Off-server backup copies (SFTP, SMB, WebDAV, S3, a mounted folder): the app runs rclone itself.
 FROM rclone/rclone:1.71 AS rclone
 
 # ---------- build ----------
-FROM node:${NODE_VERSION}-bookworm-slim AS build
+# Runs on the build machine's own architecture: its output is JavaScript and empty folders, the
+# same for amd64 and arm64, so an arm64 image needs no slow emulated build (only the runtime and
+# rclone stages below are per architecture).
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-bookworm-slim AS build
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 ENV CI=1
