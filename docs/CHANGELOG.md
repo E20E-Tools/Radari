@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-03 — Tayfi navigation and color consistency
+
+- Unified workspace, dropdown and mobile drawer colors in light and dark mode. Adjusted header branding and the tracking board surfaces.
+
 ## 2026-12-03 — Full-width Tayfi workspace
 
 - Applied the Hub canvas, warm panels and charcoal navigation across Radar routes. The embed retains its independent layout.

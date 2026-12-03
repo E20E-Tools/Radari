@@ -20,56 +20,103 @@
 
   :root[data-color-theme="hub"]:has([data-tayfi-workspace]) .design-bg { display: none; }
 
-  :root[data-color-theme="hub"]:not(.dark) [data-tayfi-workspace] {
-    --background: #ece6db;
-    --foreground: #201f1c;
-    --card: #fffaf2;
-    --card-foreground: #201f1c;
-    --popover: #fffaf2;
-    --popover-foreground: #201f1c;
-    --primary: #51401b;
-    --primary-foreground: #fffdf7;
-    --secondary: #eee6d7;
-    --secondary-foreground: #292720;
-    --muted: #f1eadd;
-    --muted-foreground: #5c564b;
-    --accent: #f8d353;
-    --accent-foreground: #24221b;
-    --border: #cec4b3;
-    --input: #938776;
-    --ring: #7b652b;
+  /* Radix renders menus, sheets and dialogs under body, outside the workspace.
+     Put the same color roles on their common ancestor. */
+  :root[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
+    --background: #f3f2ed;
+    --foreground: #1c2924;
+    --card: #fffefa;
+    --card-foreground: var(--foreground);
+    --popover: #fffefa;
+    --popover-foreground: var(--foreground);
+    --primary: #164b3b;
+    --primary-foreground: #ffffff;
+    --secondary: #e8ebe4;
+    --secondary-foreground: #253a30;
+    --muted: #eeefe9;
+    --muted-foreground: #53605a;
+    --accent: #e0eee5;
+    --accent-foreground: #153e30;
+    --border: #cfd5cb;
+    --input: #87968d;
+    --ring: #247053;
+    --tayfi-shadow: 0 3px 12px #1c32200b;
+    --tayfi-menu-shadow: 0 12px 34px #172e2329;
     background: var(--background);
     color: var(--foreground);
   }
-  :root[data-color-theme="hub"]:not(.dark) [data-tayfi-workspace] {
+  :root.dark[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
+    --background: #19211f;
+    --foreground: #f0f2eb;
+    --card: #232e2a;
+    --popover: #28352f;
+    --primary: #acdabd;
+    --primary-foreground: #152b1f;
+    --secondary: #35433c;
+    --secondary-foreground: #e4eae3;
+    --muted: #2e3a33;
+    --muted-foreground: #bdc8bd;
+    --accent: #3a5042;
+    --accent-foreground: #f1f7ed;
+    --border: #49594e;
+    --input: #7c8e81;
+    --ring: #a2d7ae;
+    --tayfi-shadow: none;
+    --tayfi-menu-shadow: 0 12px 34px #0005;
+  }
+  :root[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
+    & .app-shell, & #main-content > .crt-scope { background: var(--background); }
+    & #main-content > .crt-scope > :is(.crt-radar-bg,.crt-radar-scrim) { display: none; }
     & .site-header {
-      --background: #272622;
-      --foreground: #fffaf1;
-      --muted-foreground: #e0d9cd;
-      --primary: #f8d353;
-      --primary-foreground: #24221b;
-      --accent: #464239;
-      --accent-foreground: #fffaf1;
-      color: var(--foreground);
-      background: var(--background);
-      border-color: #48443d;
+      color: var(--foreground); background: var(--card);
+      border-bottom: 1px solid var(--border); box-shadow: var(--tayfi-shadow);
     }
     & .site-header .brand-logo-motion {
-      background: #fffaf2;
-      border-radius: 12px;
+      background: transparent; border-radius: 0; box-shadow: none;
     }
-    & .site-header :is(button, a[aria-current="page"]) { border-radius: 999px; }
-    & .site-header a[aria-current="page"] { color: #24221b; background: #f8d353; }
-    & #main-content :is(.bg-card.rounded-lg,.bg-card.rounded-xl,.bg-card.rounded-2xl,.crt-panel,.login-card) {
-      color: var(--card-foreground);
-      background: linear-gradient(140deg,#fffdf8,#f8f2e6);
-      border: 1px solid #d4cbbd;
-      border-radius: 22px;
-      box-shadow: inset 0 1px #fff, 0 10px 28px -23px #35291085;
+    & .site-header .brand-title-motion {
+      color: var(--foreground); font-size: clamp(1rem,1.5vw,1.4rem);
+      line-height: 1.15; letter-spacing: -.025em;
     }
-    & #main-content > .crt-scope { background: var(--background); }
-    & #main-content > .crt-scope > :is(.crt-radar-bg,.crt-radar-scrim) { display: none; }
-    & #main-content > .crt-scope .crt-panel .bg-primary { background: #f8d353; color: #24221b; }
-    & > footer { color: var(--muted-foreground); background: var(--background); }
+    & .site-header-tagline { color: var(--muted-foreground); }
+    & .site-header nav[aria-label="Main navigation"] {
+      border: 1px solid var(--border); border-radius: 14px;
+      background: var(--muted); padding: 3px; gap: 2px;
+    }
+    & .site-header .radar-nav-control { color: var(--foreground); border-radius: 10px; box-shadow: none; }
+    & .site-header .radar-nav-control:is(:hover,[data-state="open"]) { background: var(--accent); color: var(--accent-foreground); }
+    & .site-header .radar-nav-control:is([aria-current="page"],[data-status="active"]) { background: var(--primary); color: var(--primary-foreground); }
+    & :is([role="menu"],[role="dialog"]:has([href="/"] .brand-logo-motion)) {
+      color: var(--popover-foreground); background: var(--popover);
+      border: 1px solid var(--border); box-shadow: var(--tayfi-menu-shadow); backdrop-filter: none;
+    }
+    & [role="menu"] { border-radius: 16px; padding: 8px; }
+    & [role="menuitem"] { border-radius: 9px; }
+    & [role="menuitem"]:is(:focus,[data-highlighted]) { background: var(--accent); color: var(--accent-foreground); }
+    & [role="dialog"] nav a:hover { background: var(--accent); }
+    & #main-content .bg-card, & #main-content :is(.crt-panel,.login-card) {
+      background-color: var(--card); color: var(--card-foreground);
+      box-shadow: var(--tayfi-shadow);
+    }
+    & #main-content :is(.bg-card.rounded-xl,.bg-card.rounded-2xl,.crt-panel,.login-card) {
+      border-radius: 16px; border-color: var(--border);
+    }
+    & #main-content :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]),textarea,select):not([type="hidden"]) {
+      color: var(--foreground);
+    }
+    & #main-content .radar-filter-control:not([data-ring])[aria-pressed="true"] {
+      background: var(--accent); color: var(--accent-foreground);
+      border-color: var(--ring); box-shadow: none;
+    }
+    & [role="dialog"]:has(.brand-logo-motion) a:has(.brand-logo-motion) {
+      flex-direction: row; align-items: center; gap: 16px; padding-inline-end: 24px;
+    }
+    & [role="dialog"]:has(.brand-logo-motion) .brand-title-motion { font-size: 1.15rem; }
+    & #main-content .rounded-xl.bg-card\/40:has(li) { background-color: var(--muted); }
+    & #main-content li.rounded-lg.bg-background\/60 { background-color: var(--card); }
+    & [role="menu"] :focus-visible, & [role="dialog"] nav :focus-visible {
+      outline: 2px solid var(--ring); outline-offset: -2px;
+    }
+    & > footer { color: var(--muted-foreground); }
   }
 }
