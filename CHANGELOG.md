@@ -1,5 +1,46 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.6 — 2026-12-03 (pre-release)
+
+Certificates, the arm64 image and a second disk across a restart.
+
+**Fixed**
+
+- Off-server copies to a second disk: when the disk was not mounted and the installing user was not
+  user id 1000 (for example a second user on an Ubuntu cloud server, where `ubuntu` is 1000), the
+  copy failed with "EACCES: permission denied" instead of "not mounted". `setup.sh` creates
+  `offsite-folder` readable only by its owner, so the app could not see the `.not-mounted` marker.
+  `mount-offsite.sh` now opens the folder under the mount point to the app, and the app treats a
+  folder it may not look into as not mounted.
+- A missing second disk delayed Docker, and the site, by systemd's 90 seconds at boot (172 seconds
+  until the site answered in the test). The fstab line now waits at most 30 seconds, as for NFS
+  (41 seconds in the same test). Existing installations: run the `mount-offsite.sh disk` command
+  once more.
+- The image's build stage now runs on the build machine's architecture: its output is JavaScript,
+  identical for amd64 and arm64. Building the arm64 image under emulation took about 35 minutes; it
+  now takes about a minute. Only Node.js and rclone come per architecture.
+
+**How it was tested**
+
+- Certificates against Pebble (Let's Encrypt's ACME test server) on the compose network, with the
+  site name pointing at Caddy, using a copy of the Caddyfile whose only change is the ACME directory:
+  certificate requested on the first visit through a real TLS-ALPN-01 challenge, and through HTTP-01
+  on port 80 (past the HTTP-to-HTTPS redirect); the chain verifies against Pebble's root; a name
+  that is not the site's gets no certificate and Pebble receives no order for it; **Renew
+  certificate** in Server administration gives a new certificate (new serial) about 4 seconds after
+  Caddy restarts; with 5-minute certificates Caddy renewed three times by itself while the site kept
+  answering.
+- The arm64 image (QEMU in Docker Desktop): `process.arch` arm64, rclone for aarch64, the smoke test
+  on a new installation (all checks), built both the old way and with the new build stage.
+- A second disk on Ubuntu 24.04 booting systemd with udev: `mount-offsite.sh disk` (fstab by UUID),
+  a copy to the disk, host restarts. In this test machine systemd does not follow devices (Docker
+  Desktop's kernel makes it see "wsl", a container), so the disk never mounts at boot there: that run
+  covers the disk-missing path (site back, copies stop with "not mounted", the same command mounts
+  it again and the next copy succeeds). Mounting at boot on a real server is not yet run.
+
+Not yet run: a real Let's Encrypt certificate on a public server; a second disk mounted at boot on a
+real server.
+
 ## 0.1.5 — 2026-12-03 (pre-release)
 
 Debian and Fedora.
