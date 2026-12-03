@@ -50,9 +50,12 @@ function refreshInstances() {
   if (m === instancesMtime) return;
   instancesMtime = m;
   const list = loadJson(file, []);
-  instances = Array.isArray(list) ? list.filter((i) => i && /^[a-z0-9-]+$/.test(i.name) && i.target) : [];
+  instances = Array.isArray(list)
+    ? list.filter((i) => i && /^[a-z0-9-]+$/.test(i.name) && i.target)
+    : [];
   // Names of removed sites are released.
-  for (const [name, r] of Object.entries(routes)) if (!instances.some((i) => i.name === r.instance)) delete routes[name];
+  for (const [name, r] of Object.entries(routes))
+    if (!instances.some((i) => i.name === r.instance)) delete routes[name];
   log(`sites: ${instances.map((i) => i.name).join(", ") || "none"}`);
 }
 refreshInstances();
@@ -60,10 +63,13 @@ setInterval(refreshInstances, 5000).unref();
 
 async function approves(instance, name) {
   try {
-    const r = await fetch(`http://${instance.target}:${instance.httpPort ?? TARGET_HTTP}/_selfhost/tls/allowed?domain=${encodeURIComponent(name)}`, {
-      signal: AbortSignal.timeout(3000),
-      redirect: "manual",
-    });
+    const r = await fetch(
+      `http://${instance.target}:${instance.httpPort ?? TARGET_HTTP}/_selfhost/tls/allowed?domain=${encodeURIComponent(name)}`,
+      {
+        signal: AbortSignal.timeout(3000),
+        redirect: "manual",
+      },
+    );
     return r.status === 200;
   } catch {
     return false;
@@ -94,14 +100,16 @@ async function resolve(name) {
       delete routes[name];
       saveRoutes();
     }
-    if (yes.length > 1) log(`${name} is claimed by ${yes.map((i) => i.name).join(" and ")}: refused`);
+    if (yes.length > 1)
+      log(`${name} is claimed by ${yes.map((i) => i.name).join(" and ")}: refused`);
     return undefined;
   })().finally(() => pending.delete(name));
   pending.set(name, p);
   return p;
 }
 
-const validName = (n) => typeof n === "string" && n.length <= 253 && /^[a-z0-9.-]+$/.test(n) && !n.startsWith(".");
+const validName = (n) =>
+  typeof n === "string" && n.length <= 253 && /^[a-z0-9.-]+$/.test(n) && !n.startsWith(".");
 
 /** SNI from a TLS ClientHello; undefined when incomplete, null when there is none. */
 export function sniFrom(buf) {
@@ -127,7 +135,8 @@ export function sniFrom(buf) {
     p += 4;
     if (type === 0x0000 && p + 5 <= buf.length) {
       const nameLen = buf.readUInt16BE(p + 3);
-      if (buf[p + 2] === 0 && p + 5 + nameLen <= buf.length) return buf.toString("latin1", p + 5, p + 5 + nameLen).toLowerCase();
+      if (buf[p + 2] === 0 && p + 5 + nameLen <= buf.length)
+        return buf.toString("latin1", p + 5, p + 5 + nameLen).toLowerCase();
       return null;
     }
     p += len;
@@ -165,17 +174,24 @@ function serve(port, parse, targetPort, kind) {
       sock.pause();
       const site = validName(name) ? await resolve(name) : undefined;
       if (!site) {
-        if (kind === "http") sock.end("HTTP/1.1 421 Misdirected Request\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+        if (kind === "http")
+          sock.end(
+            "HTTP/1.1 421 Misdirected Request\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+          );
         else sock.destroy();
         return;
       }
-      const up = connect((kind === "http" ? site.httpPort : site.httpsPort) ?? targetPort, site.target, () => {
-        sock.setTimeout(0);
-        up.write(proxyLine(sock));
-        up.write(buf);
-        sock.pipe(up).pipe(sock);
-        sock.resume();
-      });
+      const up = connect(
+        (kind === "http" ? site.httpPort : site.httpsPort) ?? targetPort,
+        site.target,
+        () => {
+          sock.setTimeout(0);
+          up.write(proxyLine(sock));
+          up.write(buf);
+          sock.pipe(up).pipe(sock);
+          sock.resume();
+        },
+      );
       up.on("error", () => sock.destroy());
       sock.on("error", () => up.destroy());
       sock.on("close", () => up.destroy());
