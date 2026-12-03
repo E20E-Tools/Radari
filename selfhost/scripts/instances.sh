@@ -10,6 +10,8 @@
 #   selfhost/scripts/instances.sh remove NAME [--delete-data]
 #   selfhost/scripts/instances.sh migrate NAME     move an existing single installation into a site
 set -eu
+# Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
+export MSYS2_ARG_CONV_EXCL="/opt/"
 cd "$(dirname "$0")/../.."
 root=$(pwd)
 say() { printf '[instances] %s\n' "$*"; }
@@ -83,6 +85,7 @@ new_site() { # new_site NAME -> clones this release into instances/NAME
 instance_env() { # instance_env NAME FILE: the settings that make a site independent
   setenv_in "$2" COMPOSE_PROJECT_NAME "${3:-radar-$1}"
   setenv_in "$2" COMPOSE_FILE "docker-compose.yml:deploy/compose/instance.yml"
+  setenv_in "$2" COMPOSE_PATH_SEPARATOR ":" # Compose on Windows splits COMPOSE_FILE at ";" otherwise
   setenv_in "$2" EDGE_NETWORK "radar-edge-$1"
   setenv_in "$2" EDGE_ALIAS "radar-$1-caddy"
   docker network inspect "radar-edge-$1" >/dev/null 2>&1 || docker network create --internal "radar-edge-$1" >/dev/null
@@ -156,7 +159,7 @@ case "$cmd" in
       mv "$root/.env" "$root/.env.moved-to-instances-$name"
       say "the installation now runs as site $name"
     else
-      rm -f "$d/.env"
+      rm -rf "$d" # the fresh clone; the installation itself is untouched
       (cd "$root" && docker compose up -d)
       die "the site did not start; the single installation is running again"
     fi

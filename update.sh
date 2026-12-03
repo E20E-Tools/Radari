@@ -9,7 +9,18 @@
 # Installations that build their image (RADAR_BUILD=1 in .env, a Git clone) check out the
 # release tag and build it; the others download the published image.
 set -eu
-cd "$(dirname "$0")"
+# Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
+export MSYS2_ARG_CONV_EXCL="/opt/"
+# Checking out the new release replaces this file while it runs: run from a copy.
+if [ -z "${RADAR_UPDATE_DIR:-}" ]; then
+  RADAR_UPDATE_DIR=$(cd "$(dirname "$0")" && pwd)
+  export RADAR_UPDATE_DIR
+  copy=$(mktemp)
+  cp "$0" "$copy"
+  exec sh "$copy" "$@"
+fi
+trap 'rm -f "$0"' EXIT
+cd "$RADAR_UPDATE_DIR"
 here=$(pwd)
 say() { printf '[update] %s\n' "$*"; }
 die() { say "Error: $*" >&2; exit 1; }
@@ -70,7 +81,10 @@ healthy() {
   i=0
   until docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; do
     i=$((i + 1))
-    [ "$i" -gt 120 ] && return 1
+    [ "$i" -gt 90 ] && return 1
+    # A start-up error makes the container restart over and over: no need to wait longer.
+    restarts=$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -q app)" 2>/dev/null || echo 0)
+    [ "${restarts:-0}" -ge 3 ] && return 1
     sleep 2
   done
 }

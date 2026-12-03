@@ -6,6 +6,8 @@
 # The first administrator is created in the browser at /setup with the one-time code printed here.
 # Existing secrets in .env are kept on a re-run.
 set -eu
+# Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
+export MSYS2_ARG_CONV_EXCL="/opt/"
 cd "$(dirname "$0")"
 
 say() { printf '%s\n' "$*"; }
@@ -124,7 +126,12 @@ say "Waiting for Tech Radar to start..."
 i=0
 until docker compose exec -T app node -e "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" >/dev/null 2>&1; do
   i=$((i + 1))
-  [ "$i" -gt 120 ] && die "Tech Radar did not start. See: docker compose logs app"
+  # A start-up error makes the container restart over and over: show why instead of waiting.
+  restarts=$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -q app)" 2>/dev/null || echo 0)
+  if [ "$i" -gt 90 ] || [ "${restarts:-0}" -ge 3 ]; then
+    docker compose logs --tail 15 app >&2 || true
+    die "Tech Radar did not start (the lines above say why). Full log: docker compose logs app"
+  fi
   sleep 2
 done
 say ""
