@@ -22,7 +22,7 @@ FROM node:${NODE_VERSION}-bookworm-slim AS build
 COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /app
 ENV CI=1
-COPY package.json bun.lock ./
+COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile --ignore-scripts
 COPY . .
 # Never inherit a VERCEL flag: it would switch Nitro to the Vercel preset.
