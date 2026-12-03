@@ -1,0 +1,109 @@
+# Tech Radar Helm values. Every key is optional unless marked REQUIRED.
+# Quick start (the keys and database passwords are generated and kept across upgrades):
+#
+#   helm upgrade --install tech-radar ./deploy/helm/tech-radar -n tech-radar --create-namespace \
+#     --set siteUrl=https://radar.example.com \
+#     --set ingress.enabled=true --set ingress.host=radar.example.com
+#
+# Then print the setup code and create the first administrator at <siteUrl>/setup (see NOTES).
+# Guide: docs/en/helm.md
+
+# -- REQUIRED. The address people open in the browser (no trailing slash).
+siteUrl: "http://tech-radar.local"
+
+image:
+  repository: ghcr.io/e20e-tools/tech-radar-selfhost
+  # -- Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+# -- Needed while the image is private, e.g. [{name: ghcr-pull}]. See docs/en/helm.md.
+imagePullSecrets: []
+
+secrets:
+  # -- false = use secrets.existingSecret instead (keys listed in docs/en/helm.md).
+  create: true
+  existingSecret: ""
+  # Leave empty to generate random values on first install; they are kept on upgrades.
+  # Passwords: letters and digits only (they go into connection URLs).
+  # -- Root key: signs sessions and derives the other keys. Never change it after installing.
+  appSecret: ""
+  dbOwnerPassword: ""
+  dbAppPassword: ""
+
+# Outgoing mail. When set here, the Mail form in Server administration is locked.
+smtp:
+  host: ""
+  port: ""
+  user: ""
+  password: ""
+  from: ""
+
+# AI providers (optional).
+ai:
+  openaiApiKey: ""
+  groqApiKey: ""
+  openrouterApiKey: ""
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  # -- e.g. nginx, traefik. Empty = the cluster default.
+  className: ""
+  host: ""
+  # -- Serve HTTPS. With cert-manager add its issuer annotation below.
+  tls: false
+  # -- Defaults to <release>-tls.
+  tlsSecretName: ""
+  annotations: {}
+    # cert-manager.io/cluster-issuer: letsencrypt
+
+# -- Reverse-proxy hops in front of the app that add X-Forwarded-For (the ingress controller = 1).
+trustProxyHops: 1
+
+# Uploaded files.
+storage:
+  size: 5Gi
+  storageClass: ""
+  # -- ReadWriteOnce allows one app pod; several replicas need ReadWriteMany.
+  accessMode: ReadWriteOnce
+  # -- Use an existing PVC instead of creating one.
+  existingClaim: ""
+
+replicaCount: 1
+
+# Built-in PostgreSQL 17 (a StatefulSet with its own volume).
+postgres:
+  enabled: true
+  image: postgres:17-alpine
+  storage:
+    size: 10Gi
+    storageClass: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+# Your own PostgreSQL 16 or 17 with pgcrypto (when postgres.enabled=false). The owner user creates
+# the schema and the app's own login role (radar_app).
+externalDatabase:
+  host: ""
+  port: 5432
+  database: radar
+  ownerUser: radar_owner
+  # -- "require" for managed databases.
+  ssl: ""
+
+# Scheduled jobs: one small pod that calls each job on the app when it is due (UTC).
+cron:
+  enabled: true
+
+resources:
+  requests: { cpu: 100m, memory: 384Mi }
+  limits: { memory: 1536Mi }
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

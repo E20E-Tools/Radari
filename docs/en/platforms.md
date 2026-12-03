@@ -1,14 +1,14 @@
 # Platforms
 
-| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                               |
-| ----------------------------------------------- | ----------------- | ----------------------- | ------------------------------------- |
-| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service         |
-| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service         |
-| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                              |
-| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own |
-| Kubernetes / Rancher (Helm)                     | Not packaged yet  | Ingress + cert-manager  | CronJob (planned)                     |
-| OpenShift                                       | Not packaged yet  | Route                   | CronJob (planned)                     |
-| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups       |
+| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                                  |
+| ----------------------------------------------- | ----------------- | ----------------------- | ---------------------------------------- |
+| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service            |
+| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service            |
+| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                                 |
+| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own    |
+| Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | The cluster's tools ([helm.md](helm.md)) |
+| OpenShift                                       | Not packaged yet  | Route                   | CronJob (planned)                        |
+| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups          |
 
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
 restore, updates with rollback, several sites behind the edge router. In 0.1.3 on Ubuntu 24.04 with
@@ -19,6 +19,9 @@ cron daemon, NFS copies. In 0.1.5 Debian 13 and Fedora 45 the same way. In 0.1.6
 from a local ACME test server (Pebble, Let's Encrypt's test server) and the arm64 image (under
 emulation). Not yet run: a real Let's Encrypt certificate on a public server. See
 [CHANGELOG.md](../../CHANGELOG.md).
+
+(2) In 0.1.7 on K3s (in a container, with the image loaded into the cluster): install, the smoke
+test, ingress, pods deleted, `helm upgrade`, scheduled jobs. Not yet on Rancher or a cloud cluster.
 
 ## Running on a container platform today
 

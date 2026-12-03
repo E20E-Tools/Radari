@@ -17,7 +17,7 @@ As a user with sudo rights (not root):
 sudo mkdir /opt/tech-radar && sudo chown "$USER" /opt/tech-radar
 git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
 cd /opt/tech-radar
-git checkout 0.1.6              # a release tag
+git checkout 0.1.7              # a release tag
 sudo ./prepare-server.sh        # Docker Engine + Compose, cron, opens 80/443 when a firewall is on,
                                 # adds you to the docker group
 newgrp docker                   # or log out and back in, once
