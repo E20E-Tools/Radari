@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Images only from the site and its storage
+
+- CSP `img-src` is now `'self' data: blob:` plus the backend storage origin, instead of any https site (review S-4).
+- The Home Builder saves an image only if it is a branding image or a file from the site's storage, and shows the reason next to the field. Layouts saved earlier still load; an older outside image shows its alt text instead of a blocked image.
+
 ## 2026-12-04 — Top bar fits at 1024 px
 
 - At 1024–1279 px the top-bar links and the separator use slightly less padding, so the account button no longer pushes the page sideways (the UI quality gate caught it at 1024 px). Wider screens are unchanged.
