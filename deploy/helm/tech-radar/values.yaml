@@ -77,6 +77,7 @@ replicaCount: 1
 # Built-in PostgreSQL 17 (a StatefulSet with its own volume).
 postgres:
   enabled: true
+  # -- With openshift.enabled the default becomes postgres:17 (Debian: supports random user ids).
   image: postgres:17-alpine
   storage:
     size: 10Gi
@@ -98,6 +99,36 @@ externalDatabase:
 # Scheduled jobs: one small pod that calls each job on the app when it is due (UTC).
 cron:
   enabled: true
+  # -- Time zone of the backup CronJob schedule. "UTC" works everywhere (named zones need the
+  # API server's tzdata).
+  timeZone: "UTC"
+
+# Backups (built-in or external PostgreSQL): a daily CronJob writes one .tar file (database dump +
+# uploaded files) to its own volume, keeps backup.keepDays days, and runs a restore test into a
+# scratch database every Sunday. The history shows in Server administration. Back up now:
+#   kubectl -n <namespace> create job --from=cronjob/<release>-backup backup-now
+backup:
+  enabled: true
+  # -- Daily, 02:00 in cron.timeZone.
+  schedule: "0 2 * * *"
+  keepDays: 14
+  # -- A backup right before every helm upgrade (the database is migrated during the upgrade).
+  beforeUpgrade: true
+  storage:
+    size: 20Gi
+    storageClass: ""
+
+# Red Hat OpenShift / OKD: random user ids (restricted-v2), the Debian postgres image, and a Route
+# instead of an Ingress.
+openshift:
+  enabled: false
+  route:
+    enabled: true
+    # -- Empty = <release>-<namespace>.<the cluster's apps domain>.
+    host: ""
+    # -- Edge TLS with the router's certificate; HTTP redirects to HTTPS.
+    tls: true
+    annotations: {}
 
 resources:
   requests: { cpu: 100m, memory: 384Mi }

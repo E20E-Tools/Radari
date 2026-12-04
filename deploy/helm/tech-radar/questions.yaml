@@ -1,0 +1,133 @@
+# Rancher Apps & Marketplace install form.
+questions:
+  - variable: siteUrl
+    label: Site address
+    description: "Address people open in the browser, e.g. https://radar.example.com (no trailing slash)"
+    type: string
+    required: true
+    default: "https://radar.example.com"
+    group: General
+
+  - variable: ingress.enabled
+    label: Expose with an Ingress
+    type: boolean
+    default: false
+    show_subquestion_if: true
+    group: Access
+    subquestions:
+      - variable: ingress.host
+        label: Host name
+        description: Must match the site address, e.g. radar.example.com
+        type: hostname
+        default: ""
+      - variable: ingress.className
+        label: Ingress class
+        description: Empty = the cluster default (RKE2 ships nginx)
+        type: string
+        default: ""
+      - variable: ingress.tls
+        label: HTTPS
+        type: boolean
+        default: false
+      - variable: ingress.annotations.cert-manager\.io/cluster-issuer
+        label: cert-manager ClusterIssuer
+        description: Optional, e.g. letsencrypt
+        type: string
+        default: ""
+
+  - variable: storage.size
+    label: Uploads volume size
+    type: string
+    default: 5Gi
+    group: Storage
+  - variable: postgres.storage.size
+    label: Database volume size
+    type: string
+    default: 10Gi
+    group: Storage
+  - variable: backup.storage.size
+    label: Backups volume size
+    type: string
+    default: 20Gi
+    group: Storage
+  - variable: storage.storageClass
+    label: Storage class (uploads)
+    description: Empty = the cluster default
+    type: storageclass
+    default: ""
+    group: Storage
+  - variable: postgres.storage.storageClass
+    label: Storage class (database)
+    type: storageclass
+    default: ""
+    group: Storage
+  - variable: backup.storage.storageClass
+    label: Storage class (backups)
+    type: storageclass
+    default: ""
+    group: Storage
+
+  - variable: backup.enabled
+    label: Daily backups
+    type: boolean
+    default: true
+    show_subquestion_if: true
+    group: Backups
+    subquestions:
+      - variable: backup.schedule
+        label: Schedule (cron, UTC)
+        type: string
+        default: "0 2 * * *"
+      - variable: backup.keepDays
+        label: Keep daily backups (days)
+        type: int
+        min: 1
+        default: 14
+
+  - variable: smtp.host
+    label: SMTP server
+    description: Optional. Needed for password-reset and notification e-mails. Can also be set later in Server administration.
+    type: string
+    default: ""
+    group: E-mail
+  - variable: smtp.port
+    label: SMTP port
+    type: string
+    default: "587"
+    show_if: "smtp.host!="
+    group: E-mail
+  - variable: smtp.user
+    label: SMTP user
+    type: string
+    default: ""
+    show_if: "smtp.host!="
+    group: E-mail
+  - variable: smtp.password
+    label: SMTP password
+    type: password
+    default: ""
+    show_if: "smtp.host!="
+    group: E-mail
+  - variable: smtp.from
+    label: From address
+    type: string
+    default: ""
+    show_if: "smtp.host!="
+    group: E-mail
+
+  - variable: ai.openaiApiKey
+    label: OpenAI API key
+    description: Optional. AI features can also be configured later.
+    type: password
+    default: ""
+    group: AI
+  - variable: ai.groqApiKey
+    label: Groq API key
+    type: password
+    default: ""
+    group: AI
+  - variable: ai.openrouterApiKey
+    label: OpenRouter API key
+    type: password
+    default: ""
+    group: AI

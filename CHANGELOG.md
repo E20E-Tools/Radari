@@ -1,5 +1,40 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.11 — 2026-12-04 (pre-release)
+
+Kubernetes, Rancher and OpenShift, following EA-Hub self-host's chart.
+
+**Added**
+
+- Backups on Kubernetes: a daily CronJob runs the same `backup.sh` as Docker (new `scheduled` mode:
+  retention and the Sunday restore test) into its own `<release>-backups` volume, so Server
+  administration lists every backup. A pre-upgrade hook takes a backup before each
+  `helm upgrade`. Values: `backup.enabled`, `backup.schedule`, `backup.keepDays`,
+  `backup.beforeUpgrade`, `backup.storage.*`, `cron.timeZone`.
+- `deploy/kubernetes/restore.sh FILE`: stops the site, restores a backup (restore test and a
+  pre-restore copy first) and starts it again.
+- OpenShift: `openshift.enabled` (no fixed user ids for restricted-v2, the Debian `postgres:17`
+  image, a Route with edge TLS). The installer takes `--target openshift`, recognises an
+  OpenShift cluster by itself and offers a host in the cluster's apps domain.
+- Rancher: an install form (`questions.yaml`), `app-readme.md` and catalog annotations.
+- `values.schema.json`: wrong values (an address with a path, passwords with symbols) stop the
+  install with a clear message.
+- `helm test`: a pod that checks `/_selfhost/v1/health`.
+- Plain manifests for clusters without Helm: `deploy/kubernetes/tech-radar.yaml` (rendered by
+  `render.sh`; CI checks it is current), `namespace.yaml`, `secret.example.yaml`.
+- `selfhost/scripts/publish-chart.sh` and Publish workflow jobs: the chart to
+  `oci://ghcr.io/e20e-tools/charts/tech-radar` and to a classic Helm repository on GitHub Pages
+  (for Rancher repositories and `helm repo add`).
+
+**Fixed**
+
+- `backup.sh` had raw control characters (carriage returns) in two `tr`/`printf` calls; they are
+  now written as `\r` and `\n`.
+
+**Tested** (details in [helm.md](docs/en/helm.md#tested)): K3s 1.34 (upgrade from 0.1.10, backups,
+restore test, pre-upgrade backup, `helm test`, `restore.sh`, plain manifests), OpenShift emulated
+with random user ids, Rancher 2.12 install and upgrade through its Apps API.
+
 ## 0.1.10 — 2026-12-04 (pre-release)
 
 The installation follows EA-Hub self-host's way (the reference for this family of self-hosted

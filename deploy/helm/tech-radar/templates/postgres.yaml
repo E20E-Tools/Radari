@@ -36,17 +36,19 @@ spec:
         app.kubernetes.io/component: database
     spec:
       securityContext:
-        # postgres:17-alpine's own user (70): starting as root and switching user hangs on some
-        # clusters (K3s).
         runAsNonRoot: true
+        {{- if not .Values.openshift.enabled }}
+        # postgres:17-alpine's own user (70): starting as root and switching user hangs on some
+        # clusters (K3s). OpenShift assigns a random user instead.
         runAsUser: 70
         runAsGroup: 70
         fsGroup: 70
+        {{- end }}
         seccompProfile:
           type: RuntimeDefault
       containers:
         - name: postgres
-          image: {{ .Values.postgres.image }}
+          image: {{ include "tech-radar.postgresImage" . }}
           ports:
             - name: postgres
               containerPort: 5432

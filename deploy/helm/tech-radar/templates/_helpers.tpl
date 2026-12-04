@@ -71,7 +71,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
   value: {{ required "siteUrl is required" .Values.siteUrl | trimSuffix "/" | quote }}
 # The admin panel leaves the address, HTTPS and backups to the cluster.
 - name: RADAR_PLATFORM
-  value: kubernetes
+  value: {{ if .Values.openshift.enabled }}openshift{{ else }}kubernetes{{ end }}
 - name: TRUST_PROXY_HOPS
   value: {{ .Values.trustProxyHops | quote }}
 - name: SMTP_HOST
@@ -88,12 +88,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{ include "tech-radar.secretEnv" (dict "root" . "name" "OPENROUTER_API_KEY" "key" "openrouter-api-key" "optional" true) }}
 {{- end -}}
 
-{{/* The image runs as user 1000, group 0 (also under random user ids). */}}
+{{/* The image runs as user 1000, group 0 (also under random user ids). OpenShift assigns the user
+     and group itself (restricted-v2): setting them there would be refused. */}}
 {{- define "tech-radar.podSecurity" -}}
 runAsNonRoot: true
+{{- if not .Values.openshift.enabled }}
 runAsUser: 1000
 runAsGroup: 0
 fsGroup: 0
+{{- end }}
 seccompProfile:
   type: RuntimeDefault
 {{- end -}}
@@ -102,6 +105,103 @@ seccompProfile:
 allowPrivilegeEscalation: false
 capabilities:
   drop: ["ALL"]
+{{- end -}}
+
+{{/* OpenShift runs pods under a random user id: the Debian postgres image supports that
+     (nss_wrapper); the Alpine default is swapped for it in OpenShift mode. */}}
+{{- define "tech-radar.postgresImage" -}}
+{{- if and .Values.openshift.enabled (eq .Values.postgres.image "postgres:17-alpine") -}}postgres:17{{- else -}}{{ .Values.postgres.image }}{{- end -}}
+{{- end -}}
+
+{{/*
+The backups volume is also mounted (read-only, unused) in the web pod when there is one replica, so
+it is bound at install: with WaitForFirstConsumer storage (local-path, K3s, kind, most CSI) it would
+stay Pending until the first backup, and `helm install --wait` (Rancher's default) would time out.
+*/}}
+{{- define "tech-radar.backupsInWeb" -}}
+{{- if and .Values.backup.enabled (eq (int .Values.replicaCount) 1) -}}true{{- end -}}
+{{- end -}}
+
+{{/* Pod spec of a backup run: shared by the daily CronJob and the pre-upgrade hook.
+     .task: "scheduled" (daily backup, retention, Sunday restore test) or "once pre-update". */}}
+{{- define "tech-radar.backupJobSpec" -}}
+backoffLimit: 1
+template:
+  metadata:
+    labels:
+      {{- include "tech-radar.selector" . | nindent 6 }}
+      app.kubernetes.io/component: backup
+  spec:
+    restartPolicy: Never
+    securityContext:
+      {{- if not .Values.openshift.enabled }}
+      # The postgres image's own user (70), as the database pod.
+      runAsNonRoot: true
+      runAsUser: 70
+      runAsGroup: 70
+      fsGroup: 70
+      {{- else }}
+      runAsNonRoot: true
+      {{- end }}
+      seccompProfile:
+        type: RuntimeDefault
+    {{- if or (eq .Values.storage.accessMode "ReadWriteOnce") (include "tech-radar.backupsInWeb" .) }}
+    # The uploads volume is ReadWriteOnce, or the web pod holds the backups volume: run next to it.
+    affinity:
+      podAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                {{- include "tech-radar.selector" . | nindent 16 }}
+                app.kubernetes.io/component: web
+    {{- end }}
+    {{- with .Values.imagePullSecrets }}
+    imagePullSecrets:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    containers:
+      - name: backup
+        image: {{ include "tech-radar.postgresImage" . }}
+        command: ["/bin/sh", "/opt/backup/backup.sh", {{ if eq .task "scheduled" }}"scheduled"{{ else }}"once", "pre-update"{{ end }}]
+        env:
+          {{- include "tech-radar.secretEnv" (dict "root" . "name" "DB_OWNER_PASSWORD" "key" "db-owner-password") | nindent 10 }}
+          - name: BACKUP_DATABASE_URL
+            value: "postgres://{{ include "tech-radar.ownerUser" . }}:$(DB_OWNER_PASSWORD)@{{ include "tech-radar.dbAddress" . }}{{ if and (not .Values.postgres.enabled) .Values.externalDatabase.ssl }}?sslmode={{ .Values.externalDatabase.ssl }}{{ end }}"
+          - name: BACKUP_KEEP_DAYS
+            value: {{ .Values.backup.keepDays | quote }}
+          # Writable places for a non-root user (the compose service uses its own volumes).
+          - name: BACKUP_INCOMING
+            value: /tmp/incoming
+          - name: BACKUP_WORK
+            value: /tmp/work
+        volumeMounts:
+          - name: script
+            mountPath: /opt/backup
+          - name: backups
+            mountPath: /backups
+          - name: storage
+            mountPath: /data/storage
+            readOnly: true
+          - name: tmp
+            mountPath: /tmp
+        securityContext:
+          {{- include "tech-radar.containerSecurity" . | nindent 10 }}
+        resources:
+          requests: { cpu: 50m, memory: 128Mi }
+          limits: { memory: 1Gi }
+    volumes:
+      - name: script
+        configMap:
+          name: {{ include "tech-radar.fullname" . }}-backup
+      - name: backups
+        persistentVolumeClaim:
+          claimName: {{ include "tech-radar.fullname" . }}-backups
+      - name: storage
+        persistentVolumeClaim:
+          claimName: {{ .Values.storage.existingClaim | default (printf "%s-storage" (include "tech-radar.fullname" .)) }}
+      - name: tmp
+        emptyDir: {}
 {{- end -}}
 
 {{/* Secret value: from values.yaml, else the one already in the cluster, else random. */}}

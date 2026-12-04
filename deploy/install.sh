@@ -5,9 +5,10 @@
 #
 #   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | sudo bash
 #   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target openshift
 #
 # Options:
-#   --target T        docker | kubernetes | rancher (asked when not given)
+#   --target T        docker | kubernetes | rancher | openshift (asked when not given)
 #   --address A       the site's domain (or the server's IP on Docker)
 #   --namespace N     Kubernetes namespace (default tech-radar)
 #   --release R       Helm release name (default tech-radar)
@@ -59,7 +60,7 @@ fail() { printf '\n\033[31mx %s\033[0m\n' "$*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --target) TARGET=${2:?--target needs docker, kubernetes or rancher}; shift ;;
+    --target) TARGET=${2:?--target needs docker, kubernetes, rancher or openshift}; shift ;;
     --address) ADDRESS=${2:?--address needs a domain or IP}; shift ;;
     --namespace) NAMESPACE=${2:?--namespace needs a name}; shift ;;
     --release) RELEASE=${2:?--release needs a name}; shift ;;
@@ -158,6 +159,7 @@ if [ -z "$TARGET" ]; then
     bold "Where should Tech Radar run?"
     info "1) docker      this server (Docker Compose, HTTPS included)"
     info "2) kubernetes  the cluster kubectl points to (also Rancher clusters)"
+    info "3) openshift   an OpenShift / OKD cluster"
     ask TARGET "Choice" "$guess"
   fi
 fi
@@ -165,9 +167,10 @@ case "$TARGET" in
   1|docker|compose|server) TARGET=docker ;;
   2|kubernetes|k8s|helm) TARGET=kubernetes ;;
   rancher) TARGET=rancher ;;
-  openshift|okd|aws|ecs|azure|aca|gcp|google|cloudrun)
-    fail "$TARGET is not supported by this installer yet: use docker or kubernetes (see docs/en/platforms.md)." ;;
-  *) fail "Unknown target: $TARGET (docker, kubernetes or rancher)" ;;
+  3|openshift|okd) TARGET=openshift ;;
+  aws|ecs|azure|aca|gcp|google|cloudrun)
+    fail "$TARGET is not supported by this installer yet: use docker, kubernetes or openshift (see docs/en/platforms.md)." ;;
+  *) fail "Unknown target: $TARGET (docker, kubernetes, rancher or openshift)" ;;
 esac
 
 # ================================================================ Docker (own server)
@@ -334,9 +337,10 @@ kubernetes_target() {
   kubectl version --request-timeout=15s >/dev/null 2>&1 ||
     fail "kubectl cannot reach a cluster. Point it at yours (KUBECONFIG, or kubectl config use-context …), then run this again."
   ok "Connected: $(kubectl config current-context 2>/dev/null || echo 'in-cluster')"
-  if kubectl api-resources --api-group=route.openshift.io -o name 2>/dev/null | grep '^routes' >/dev/null; then
-    fail "This is an OpenShift cluster: the installer does not support OpenShift yet (see docs/en/platforms.md)."
-  fi
+  local openshift=0
+  if kubectl api-resources --api-group=route.openshift.io -o name 2>/dev/null | grep '^routes' >/dev/null; then openshift=1; fi
+  if [ "$TARGET" = openshift ] && [ "$openshift" = 0 ]; then fail "This cluster is not OpenShift (no Routes): use --target kubernetes."; fi
+  if [ "$openshift" = 1 ] && [ "$TARGET" != openshift ]; then info "This is an OpenShift cluster: installing for OpenShift."; TARGET=openshift; fi
   if kubectl get namespace cattle-system >/dev/null 2>&1; then info "Rancher manages this cluster: the release shows in Rancher under Apps → Installed Apps."; fi
 
   if [ -z "$NAMESPACE" ]; then ask NAMESPACE "Namespace" "tech-radar"; fi
@@ -394,31 +398,44 @@ $NAMESPACE picks them up"
   # ------------------------------------------------ new installation
   bold "3. Settings"
   local sets=() url=""
-  info "The domain name of the site (its DNS must point at your ingress controller)."
-  info "Empty: no ingress; open it with kubectl port-forward."
-  [ -n "$ADDRESS" ] || ask ADDRESS "Site address" ""
-  ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
-  if [ -n "$ADDRESS" ]; then
-    local classes issuers issuer=""
-    classes=$(kubectl get ingressclass -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ')
-    [ -n "$classes" ] || warn "No ingress controller found (no IngressClass): install one (ingress-nginx, Traefik), or the address will not answer."
-    issuers=$(kubectl get clusterissuers.cert-manager.io -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ' || true)
-    if [ -n "$issuers" ]; then
-      info "cert-manager issuers: $issuers(type none for no HTTPS)"
-      ask issuer "Issuer for the HTTPS certificate" "${issuers%% *}"
-      [ "$issuer" = none ] && issuer=""
-    else
-      warn "cert-manager is not installed: the site starts on HTTP. HTTPS: install cert-manager, then run this again, or set it in your ingress."
-    fi
-    sets+=(--set ingress.enabled=true --set "ingress.host=$ADDRESS")
-    if [ -n "$issuer" ]; then
-      sets+=(--set ingress.tls=true --set-string "ingress.annotations.cert-manager\.io/cluster-issuer=$issuer")
-      url="https://$ADDRESS"
-    else url="http://$ADDRESS"; fi
+  if [ "$TARGET" = openshift ]; then
+    # A Route with the router's certificate (edge TLS); the default host is in the apps domain.
+    local apps def=""
+    apps=$(kubectl get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}' 2>/dev/null || true)
+    [ -z "$apps" ] || def="$full-$NAMESPACE.$apps"
+    info "The site's host name (the Route's host). Default: the cluster's apps domain."
+    [ -n "$ADDRESS" ] || ask ADDRESS "Site address" "$def"
+    ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
+    [ -n "$ADDRESS" ] || fail "A site address is needed on OpenShift: give one with --address."
+    url="https://$ADDRESS"
+    sets+=(--set openshift.enabled=true --set "openshift.route.host=$ADDRESS" --set "siteUrl=$url")
   else
-    url="http://localhost:8080"
+    info "The domain name of the site (its DNS must point at your ingress controller)."
+    info "Empty: no ingress; open it with kubectl port-forward."
+    [ -n "$ADDRESS" ] || ask ADDRESS "Site address" ""
+    ADDRESS=$(printf '%s' "$ADDRESS" | sed -E 's#^https?://##; s#/.*$##')
+    if [ -n "$ADDRESS" ]; then
+      local classes issuers issuer=""
+      classes=$(kubectl get ingressclass -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ')
+      [ -n "$classes" ] || warn "No ingress controller found (no IngressClass): install one (ingress-nginx, Traefik), or the address will not answer."
+      issuers=$(kubectl get clusterissuers.cert-manager.io -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ' || true)
+      if [ -n "$issuers" ]; then
+        info "cert-manager issuers: $issuers(type none for no HTTPS)"
+        ask issuer "Issuer for the HTTPS certificate" "${issuers%% *}"
+        [ "$issuer" = none ] && issuer=""
+      else
+        warn "cert-manager is not installed: the site starts on HTTP. HTTPS: install cert-manager, then run this again, or set it in your ingress."
+      fi
+      sets+=(--set ingress.enabled=true --set "ingress.host=$ADDRESS")
+      if [ -n "$issuer" ]; then
+        sets+=(--set ingress.tls=true --set-string "ingress.annotations.cert-manager\.io/cluster-issuer=$issuer")
+        url="https://$ADDRESS"
+      else url="http://$ADDRESS"; fi
+    else
+      url="http://localhost:8080"
+    fi
+    sets+=(--set "siteUrl=$url")
   fi
-  sets+=(--set "siteUrl=$url")
   if ! kubectl get storageclass -o jsonpath='{range .items[*]}{.metadata.annotations.storageclass\.kubernetes\.io/is-default-class}{"\n"}{end}' 2>/dev/null | grep true >/dev/null; then
     warn "No default StorageClass: the volumes may stay Pending. Set one, or add --set storage.storageClass=… with helm later."
   fi
@@ -442,5 +459,5 @@ $NAMESPACE picks them up"
 
 case "$TARGET" in
   docker) docker_target ;;
-  kubernetes|rancher) kubernetes_target ;;
+  kubernetes|rancher|openshift) kubernetes_target ;;
 esac

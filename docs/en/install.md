@@ -24,7 +24,7 @@ irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy
 
 | Option (`install.sh`) | `install.ps1` | Environment       | What it does                                                              |
 | --------------------- | ------------- | ----------------- | ------------------------------------------------------------------------- |
-| `--target T`          |               | `RADAR_TARGET`    | `docker`, `kubernetes` or `rancher` (asked when not given)                |
+| `--target T`          |               | `RADAR_TARGET`    | `docker`, `kubernetes`, `rancher` or `openshift` (asked when not given)   |
 | `--address A`         | `-Address A`  | `RADAR_ADDRESS`   | The site's domain (or the server's IP on Docker)                          |
 | `--version V`         | `-Version V`  | `RADAR_VERSION`   | A release such as `0.1.10` (default: the newest)                          |
 | `--dir D`             | `-Dir D`      | `RADAR_DIR`       | Docker: the folder (default `/opt/tech-radar`, Windows `~	ech-radar`)      |

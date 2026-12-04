@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Tech Radar Helm values",
+  "type": "object",
+  "required": ["siteUrl", "image", "secrets", "postgres", "storage"],
+  "properties": {
+    "siteUrl": {
+      "type": "string",
+      "pattern": "^https?://[^/\\s]+$",
+      "description": "Address people open in the browser, e.g. https://radar.example.com (no trailing slash)"
+    },
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string" },
+        "pullPolicy": { "type": "string", "enum": ["Always", "IfNotPresent", "Never"] }
+      }
+    },
+    "imagePullSecrets": { "type": "array", "items": { "type": "object", "required": ["name"] } },
+    "secrets": {
+      "type": "object",
+      "properties": {
+        "create": { "type": "boolean" },
+        "existingSecret": { "type": "string" },
+        "appSecret": { "type": "string", "anyOf": [{ "maxLength": 0 }, { "minLength": 32 }] },
+        "dbOwnerPassword": { "type": "string", "pattern": "^[A-Za-z0-9]*$" },
+        "dbAppPassword": { "type": "string", "pattern": "^[A-Za-z0-9]*$" }
+      }
+    },
+    "smtp": {
+      "type": "object",
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": ["string", "integer"], "pattern": "^[0-9]*$" },
+        "user": { "type": "string" },
+        "password": { "type": "string" },
+        "from": { "type": "string" }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "properties": {
+        "openaiApiKey": { "type": "string" },
+        "groqApiKey": { "type": "string" },
+        "openrouterApiKey": { "type": "string" }
+      }
+    },
+    "service": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer"] },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "className": { "type": "string" },
+        "host": { "type": "string", "pattern": "^$|^[A-Za-z0-9.-]+$" },
+        "tls": { "type": "boolean" },
+        "tlsSecretName": { "type": "string" },
+        "annotations": { "type": "object" }
+      }
+    },
+    "trustProxyHops": { "type": "integer", "minimum": 0 },
+    "storage": {
+      "type": "object",
+      "properties": {
+        "size": { "type": "string" },
+        "storageClass": { "type": "string" },
+        "accessMode": { "type": "string", "enum": ["ReadWriteOnce", "ReadWriteMany", "ReadWriteOncePod"] },
+        "existingClaim": { "type": "string" }
+      }
+    },
+    "replicaCount": { "type": "integer", "minimum": 0 },
+    "postgres": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "image": { "type": "string", "minLength": 1 },
+        "storage": {
+          "type": "object",
+          "properties": { "size": { "type": "string" }, "storageClass": { "type": "string" } }
+        },
+        "resources": { "type": "object" }
+      }
+    },
+    "externalDatabase": {
+      "type": "object",
+      "properties": {
+        "host": { "type": "string" },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "database": { "type": "string" },
+        "ownerUser": { "type": "string" },
+        "ssl": { "type": "string", "enum": ["", "disable", "allow", "prefer", "require", "verify-ca", "verify-full"] }
+      }
+    },
+    "cron": {
+      "type": "object",
+      "properties": { "enabled": { "type": "boolean" }, "timeZone": { "type": "string" } }
+    },
+    "backup": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "string", "minLength": 9 },
+        "keepDays": { "type": "integer", "minimum": 1 },
+        "beforeUpgrade": { "type": "boolean" },
+        "storage": {
+          "type": "object",
+          "properties": { "size": { "type": "string" }, "storageClass": { "type": "string" } }
+        }
+      }
+    },
+    "openshift": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "route": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "host": { "type": "string", "pattern": "^$|^[A-Za-z0-9.-]+$" },
+            "tls": { "type": "boolean" },
+            "annotations": { "type": "object" }
+          }
+        }
+      }
+    },
+    "resources": { "type": "object" },
+    "podAnnotations": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array" },
+    "affinity": { "type": "object" }
+  }
+}

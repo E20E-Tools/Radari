@@ -10,6 +10,9 @@ tmp=$(mktemp)
 sed "s/^RADAR_VERSION=.*/RADAR_VERSION=$v/" selfhost.env.example >"$tmp" && cat "$tmp" >selfhost.env.example
 rm -f "$tmp"
 chart=deploy/helm/tech-radar/Chart.yaml
-sed -e "s/^version: .*/version: $v/" -e "s/^appVersion: .*/appVersion: \"$v\"/" "$chart" >"$tmp" && cat "$tmp" >"$chart"
+sed -e "s/^version: .*/version: $v/" -e "s/^appVersion: .*/appVersion: \"$v\"/" \
+  -e "s#tech-radar-selfhost:[0-9][0-9A-Za-z.-]*\$#tech-radar-selfhost:$v#" "$chart" >"$tmp" && cat "$tmp" >"$chart"
 rm -f "$tmp"
+# The plain Kubernetes manifests carry the version too.
+if command -v helm >/dev/null 2>&1; then bash deploy/kubernetes/render.sh; else echo "helm not found: run deploy/kubernetes/render.sh before committing" >&2; fi
 echo "version $v: now commit, then: git tag $v && git push origin $v"

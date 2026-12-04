@@ -1,0 +1,68 @@
+{{- if .Values.backup.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tech-radar.fullname" . }}-backup
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+data:
+  # The same file as selfhost/backup/backup.sh (a unit test checks they match).
+  backup.sh: |
+    {{- .Files.Get "files/backup.sh" | nindent 4 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "tech-radar.fullname" . }}-backups
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with .Values.backup.storage.storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.backup.storage.size }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "tech-radar.fullname" . }}-backup
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  {{- with .Values.cron.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      {{- include "tech-radar.backupJobSpec" (merge (dict "task" "scheduled") .) | nindent 6 }}
+{{- /* A backup right before every helm upgrade, once the backups volume exists (from the release
+       that added it): the new script and volume are not there yet during the first such upgrade. */}}
+{{- $pvc := lookup "v1" "PersistentVolumeClaim" .Release.Namespace (printf "%s-backups" (include "tech-radar.fullname" .)) }}
+{{- $cm := lookup "v1" "ConfigMap" .Release.Namespace (printf "%s-backup" (include "tech-radar.fullname" .)) }}
+{{- if and .Values.backup.beforeUpgrade $pvc $cm }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "tech-radar.fullname" . }}-backup-before-upgrade
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+    app.kubernetes.io/component: backup
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation
+spec:
+  {{- include "tech-radar.backupJobSpec" (merge (dict "task" "pre-update") .) | nindent 2 }}
+{{- end }}
+{{- end }}

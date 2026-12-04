@@ -47,6 +47,12 @@ spec:
           volumeMounts:
             - name: storage
               mountPath: /data/storage
+            {{- if include "tech-radar.backupsInWeb" . }}
+            # Not used by the app: mounted so the volume binds at install (see _helpers.tpl).
+            - name: backups
+              mountPath: /backups
+              readOnly: true
+            {{- end }}
           # The first start creates the database schema: give it time before liveness counts.
           startupProbe:
             httpGet: { path: /_selfhost/v1/health, port: http }
@@ -69,6 +75,11 @@ spec:
         - name: storage
           persistentVolumeClaim:
             claimName: {{ .Values.storage.existingClaim | default (printf "%s-storage" (include "tech-radar.fullname" .)) }}
+        {{- if include "tech-radar.backupsInWeb" . }}
+        - name: backups
+          persistentVolumeClaim:
+            claimName: {{ include "tech-radar.fullname" . }}-backups
+        {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

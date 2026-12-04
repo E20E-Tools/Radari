@@ -74,3 +74,18 @@ disk as the backups is refused: it would not survive the loss of that disk.
   run its `mount-offsite.sh disk` command once more to update it.
 - To use another share or disk: `sudo umount offsite-folder`, remove its line from `/etc/fstab`, and
   run the script with the new one.
+
+## On Kubernetes
+
+The chart runs the same `backup.sh` as a daily CronJob into the `<release>-backups` volume, with the
+same retention and Sunday restore test, plus a backup before every `helm upgrade`. Server
+administration lists them; taking, restoring and deleting backups there is for Docker only.
+
+```sh
+# Back up now
+kubectl -n tech-radar create job --from=cronjob/tech-radar-backup backup-now
+# Restore (stops the site for a few minutes; takes a pre-restore backup first)
+deploy/kubernetes/restore.sh radar-20261204-020000-daily.tar -n tech-radar -r tech-radar
+```
+
+Copying a file out and the other settings: [helm.md](helm.md#backups).

@@ -46,6 +46,9 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main
 
 # The Kubernetes cluster kubectl points to (also Rancher clusters)
 curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+
+# OpenShift / OKD
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target openshift
 ```
 
 **Windows** (Docker Desktop, in PowerShell; it offers to install Docker Desktop when it is missing):
@@ -74,9 +77,10 @@ and backups themselves: see the **[platform comparison](docs/en/platforms.md)**.
 | [Several sites on one server](#several-sites-on-one-server) | Separate radars (own address, data) on one Docker server | [multiple-sites.md](docs/en/multiple-sites.md)             |
 | [Windows or Mac](#2-a-windows-or-mac-computer)              | A trial or a small team on Docker Desktop                | [install.md](docs/en/install.md#a-windows-or-mac-computer) |
 | [Helm](#3-kubernetes-with-helm)                             | Any Kubernetes cluster (k3s, AKS, EKS, GKE, on-premises) | [helm.md](docs/en/helm.md)                                 |
-| [Rancher](#4-rancher)                                       | Clusters managed by Rancher                              | [helm.md](docs/en/helm.md)                                 |
+| [Rancher](#4-rancher)                                       | Clusters managed by Rancher                              | [helm.md](docs/en/helm.md#rancher)                         |
+| OpenShift / OKD                                             | Red Hat clusters (a Route, random user ids)              | [helm.md](docs/en/helm.md#openshift)                       |
 | [Without containers](#5-without-containers)                 | Your own PostgreSQL and Node.js                          | [install.md](docs/en/install.md#without-containers)        |
-| OpenShift, AWS ECS, Azure Container Apps, Google Cloud Run  | Not packaged yet: the image runs there by hand           | [platforms.md](docs/en/platforms.md)                       |
+| AWS ECS, Azure Container Apps, Google Cloud Run             | Not packaged yet: the image runs there by hand           | [platforms.md](docs/en/platforms.md)                       |
 
 ---
 
@@ -169,13 +173,17 @@ While the image and chart packages are private, sign in first (`helm registry lo
 token with `read:packages`) and add a pull secret: see [helm.md](docs/en/helm.md). Then open
 `https://radar.example.com/setup` and create the admin account with the setup code.
 Secrets you do not set are generated on the first install and **kept** on every upgrade and
-uninstall. Full guide (values, external database, backups): [helm.md](docs/en/helm.md).
+uninstall. A daily backup CronJob, a backup before every upgrade, and `deploy/kubernetes/restore.sh`
+are included. Without Helm: `deploy/kubernetes/tech-radar.yaml`. Full guide (values, external
+database, backups, OpenShift): [helm.md](docs/en/helm.md).
 
 ## 4. Rancher
 
 Run the one-command installer with `--target kubernetes` in Rancher's **kubectl shell** (or any
 terminal whose kubectl points at the cluster). It detects Rancher, and the release shows under
-**Apps → Installed Apps**. To update, run the installer again.
+**Apps → Installed Apps**. To update, run the installer again. Or add the chart under **Apps →
+Repositories** and install it from **Apps → Charts** with Rancher's form:
+[helm.md](docs/en/helm.md#rancher).
 
 ## 5. Without containers
 

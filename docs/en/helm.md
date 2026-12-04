@@ -1,14 +1,15 @@
-# Kubernetes and Rancher (Helm)
+# Kubernetes, Rancher and OpenShift (Helm)
 
-The chart in `deploy/helm/tech-radar` runs the site, its PostgreSQL 17 (or your own) and the
-scheduled jobs. The address and HTTPS come from your ingress (and cert-manager), backups from your
-cluster's tools.
+The chart in `deploy/helm/tech-radar` runs the site, its PostgreSQL 17 (or your own), the scheduled
+jobs and daily backups. The address and HTTPS come from your ingress (and cert-manager), or from a
+Route on OpenShift.
 
 ## Install
 
 The one-command installer does these steps for you (it installs kubectl and helm when missing, asks
 the address and the cert-manager issuer, and updates the release when run again):
-`curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes`.
+`curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes`
+(`--target openshift` on OpenShift; it also notices an OpenShift cluster by itself).
 
 The chart and the image are published to GitHub Container Registry. While those packages are
 private, log in with a token that has `read:packages` and give the cluster the same access with a
@@ -19,7 +20,7 @@ helm registry login ghcr.io -u YOUR-GITHUB-USER          # paste the token when 
 kubectl create namespace tech-radar
 kubectl -n tech-radar create secret docker-registry ghcr-pull --docker-server=ghcr.io \
   --docker-username=YOUR-GITHUB-USER --docker-password=THE-TOKEN
-helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar --version 0.1.9 \
+helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar --version 0.1.11 \
   -n tech-radar --set 'imagePullSecrets[0].name=ghcr-pull' \
   --set siteUrl=https://radar.example.com \
   --set ingress.enabled=true --set ingress.host=radar.example.com \
@@ -49,9 +50,13 @@ your own registry, push the image there and set `image.repository`.
 | StatefulSet `<release>-postgres` + volume | PostgreSQL 17 (`postgres.enabled=false` for your own)  |
 | Volume `<release>-storage`                | Uploaded files (kept on uninstall)                     |
 | Secret `<release>`                        | Keys and passwords, generated once (kept on uninstall) |
+| CronJob `<release>-backup` + volume       | Daily backups into `<release>-backups` (kept)          |
+| Job `<release>-backup-before-upgrade`     | A backup before each `helm upgrade` (a hook)           |
 | Service, Ingress (optional)               | `ingress.enabled`, `ingress.host`, `ingress.tls`       |
+| Route (OpenShift)                         | `openshift.enabled`, `openshift.route.host`            |
 
-The pods run as user 1000, group 0 (the database as its own user 70) with no added privileges.
+The pods run as user 1000, group 0 (the database and backups as user 70) with no added privileges.
+On OpenShift the chart sets no user ids: the cluster assigns them (restricted-v2).
 
 ## Settings
 
@@ -72,17 +77,76 @@ All keys are in [values.yaml](../../deploy/helm/tech-radar/values.yaml). The mai
 ## Updates
 
 Run the same `helm upgrade --install` command with the new `--version` (or from a checkout of the
-new release tag) and your values; the site brings the database up to date when it starts. Take a
-backup first.
+new release tag) and your values, or `--reset-then-reuse-values` to keep them; the site brings the
+database up to date when it starts. From 0.1.11 on, the upgrade takes a backup first (a pre-upgrade
+hook; the first upgrade from 0.1.10 or older has no backup volume yet, so take one by hand).
 
 ## Backups
 
-On Kubernetes the admin panel leaves backups to the cluster. Back up:
+A CronJob (`backup.schedule`, default 02:00 in `cron.timeZone`, UTC) writes one `.tar` file (the
+database dump and the uploaded files) to the `<release>-backups` volume, keeps daily copies
+`backup.keepDays` days, and every Sunday restores the newest one into a scratch database to prove it
+works. It is the same `backup.sh` as on Docker, so Server administration lists every backup and its
+result. Pre-upgrade copies stay until you delete them. Back up now:
 
-- the database: `pg_dump` as `radar_owner` (for example a CronJob, or your managed database's
-  backups), or the PostgreSQL volume with your snapshot tool (Velero, the storage's snapshots);
-- the `<release>-storage` volume (uploaded files);
-- the Secret `<release>` (without `app-secret`, sessions and saved keys cannot be read).
+```sh
+kubectl -n tech-radar create job --from=cronjob/tech-radar-backup backup-now
+```
+
+Copy a backup out of the cluster (the web pod mounts the volume read-only at `/backups` when
+`replicaCount` is 1):
+
+```sh
+kubectl -n tech-radar get pods -l app.kubernetes.io/component=web
+kubectl -n tech-radar cp <that-pod>:/backups/<file>.tar ./<file>.tar -c app
+```
+
+Also keep a copy of the Secret `<release>` (without `app-secret`, sessions and saved keys cannot be
+read) and, for disaster recovery, snapshot the volumes with your cluster's tools (Velero, the
+storage's snapshots). `backup.enabled=false` turns the CronJob and the hook off.
+
+To restore, see [backups.md](backups.md#on-kubernetes).
+
+## Rancher
+
+The chart carries a Rancher form (`questions.yaml`): site address, ingress, storage, backups, mail
+and AI keys. Two ways:
+
+- **Installer**: run the one-command installer in Rancher's **kubectl shell**. The release shows
+  under **Apps → Installed Apps**.
+- **Apps → Repositories → Create**: target **OCI repository**, URL
+  `oci://ghcr.io/e20e-tools/charts/tech-radar` (Rancher 2.9 or newer; while the package is private
+  add a registry secret), or **HTTP(s) URL to an index** `https://e20e-tools.github.io/tech-radar-selfhost`
+  when the classic Helm repository is enabled. Then **Apps → Charts → Tech Radar → Install** shows
+  the form.
+
+## OpenShift
+
+`--set openshift.enabled=true` gives the pods no fixed user ids (OpenShift's restricted-v2 assigns
+them), uses the Debian `postgres:17` image (it runs under any user id), and replaces the Ingress
+with a Route (edge TLS with the router's certificate, HTTP redirected to HTTPS):
+
+```sh
+helm upgrade --install tech-radar oci://ghcr.io/e20e-tools/charts/tech-radar -n tech-radar --create-namespace \
+  --set openshift.enabled=true --set openshift.route.host=radar.apps.example.com \
+  --set siteUrl=https://radar.apps.example.com
+```
+
+The installer finds the cluster's apps domain and offers `<release>-<namespace>.<apps domain>`.
+
+## Without Helm (plain manifests)
+
+`deploy/kubernetes/tech-radar.yaml` is the chart rendered with its defaults (regenerated by
+`deploy/kubernetes/render.sh`). It expects a Secret you create:
+
+```sh
+kubectl apply -f deploy/kubernetes/namespace.yaml
+cp deploy/kubernetes/secret.example.yaml my-secret.yaml   # outside the repository; replace every CHANGE_ME
+kubectl apply -f my-secret.yaml
+kubectl apply -n tech-radar -f deploy/kubernetes/tech-radar.yaml
+```
+
+Edit `SITE_URL` and the Ingress host in the file first. Helm is easier to update.
 
 ## Tested
 
@@ -92,3 +156,15 @@ and database pods deleted, `helm upgrade` (the Secret unchanged, the administrat
 scheduled jobs running. Not yet run: Rancher's Apps page, a cloud cluster, `postgres.enabled=false`
 with an external database, `secrets.create=false`. After publishing: the chart installed from
 `oci://ghcr.io/e20e-tools/charts/tech-radar` on a new K3s cluster, the smoke test passed.
+
+In 0.1.11 on K3s 1.34: upgrade from the 0.1.10 chart (no pre-upgrade backup yet, the backups volume
+created and bound), a backup from the CronJob (listed in `selfhost.backups`), a second run the same
+day (skipped), the restore test in the cluster, a second upgrade (the pre-upgrade backup taken),
+`helm test`, a backup copied out byte for byte, `restore.sh` (a table and a file added after the
+backup were gone, the pre-restore copy taken, the site back). OpenShift mode with every pod under a
+random user id (1000680000, as restricted-v2 assigns) and a Route resource: the site, the health
+test and a backup with the Debian `postgres:17` image. The plain manifests with a hand-made Secret:
+the site and a backup. On Rancher 2.12 (its own cluster): the chart repository added as a
+ClusterRepo, the form (`questions.yaml`) and readme read through Rancher's catalog API, an install
+and an upgrade through Rancher's Apps API (Rancher's `global` values pass the schema), a backup and
+the pre-upgrade backup. Not run on a real OpenShift cluster or a cloud cluster.
