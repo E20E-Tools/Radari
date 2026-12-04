@@ -43,6 +43,7 @@ export function pageCsp(
     // Web fonts are served by the site itself (public/fonts/), so no font origin is allowed.
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
+    // https: stays open on purpose: Home builder image blocks accept any https URL (home-layout.ts).
     "img-src 'self' data: blob: https:",
     `connect-src 'self' blob: data: ${backendConnectSources(backendUrl)}`,
     embed ? "frame-ancestors *" : "frame-ancestors 'none'",

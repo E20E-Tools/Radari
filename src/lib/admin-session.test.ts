@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { confirmLiveSession } from "./admin-session";
 
 // Review 2026-11-27 L3: an admin whose session was revoked loses admin access at once.
@@ -73,5 +73,50 @@ describe("wiring", () => {
     const live = src.indexOf("confirmLiveSession(db, ctx)");
     expect(dbCheck).toBeGreaterThan(0);
     expect(live).toBeGreaterThan(dbCheck);
+  });
+
+  // Review 2026-12-04 S-5: an admin-only server action must use admin-guard (live session + audited
+  // denial). The remaining direct calls answer "is this person also an admin?" for a wider check or a
+  // UI flag, and are listed here on purpose so a new bare admin gate fails this test.
+  test("bare is_active_admin calls stay limited to the reviewed places", () => {
+    const allowed: Record<string, number> = {
+      "src/lib/admin-guard.ts": 1,
+      "src/lib/ai-architecture.functions.ts": 1, // committee member or admin
+      "src/lib/features.server.ts": 2, // feature audience
+      "src/lib/gov.functions.ts": 1, // committee access summary
+      "src/lib/monitoring.functions.ts": 1, // UI flag; writes are checked in the database
+      "src/lib/quarterly-report.functions.ts": 1, // admin or editor
+      "src/lib/security-audit.functions.ts": 1, // UI flag; writes are checked in the database
+    };
+    const found: Record<string, number> = {};
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = `${dir}/${e.name}`;
+        if (e.isDirectory()) walk(p);
+        else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) {
+          const n = (readFileSync(p, "utf8").match(/\(\s*[\w.]*,?\s*"is_active_admin"/g) ?? [])
+            .length;
+          if (n) found[p] = n;
+        }
+      }
+    };
+    walk("src/lib");
+    walk("src/routes");
+    expect(found).toEqual(allowed);
+  });
+
+  test("every scheduled job route is POST-only (server.ts turns Vercel Cron's GET into POST)", () => {
+    const dir = "src/routes/api/public/jobs";
+    for (const f of readdirSync(dir)) {
+      const src = readFileSync(`${dir}/${f}`, "utf8");
+      expect(src, f).toContain("POST: async");
+      expect(src, f).not.toMatch(/\bGET:/);
+    }
+  });
+
+  test("password-reset links never come from request headers", () => {
+    const src = readFileSync("src/lib/credentials.server.ts", "utf8");
+    expect(src).not.toContain("getRequestHeaders");
+    expect(src).toContain("passwordResetRedirect()");
   });
 });

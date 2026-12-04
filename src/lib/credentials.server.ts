@@ -1,7 +1,7 @@
 import { safeDbMessage } from "./safe-db-error";
 import { typedRpc } from "./typed-rpc";
 import { sendPasswordReset } from "./email-sender.server";
-import { getRequestHeaders } from "@tanstack/react-start/server";
+import { passwordResetRedirect } from "./site-url";
 import { maskEmail, type CredentialAction } from "@/lib/credential-guard";
 import {
   authorizeIdentityMutation,
@@ -13,19 +13,6 @@ type AdminClient = Awaited<typeof import("@/integrations/supabase/client.server"
 
 async function admin(): Promise<AdminClient> {
   return (await import("@/integrations/supabase/client.server")).supabaseAdmin;
-}
-
-function origin(): string {
-  try {
-    const h = new Headers(getRequestHeaders() as HeadersInit);
-    const o = h.get("origin");
-    if (o && /^https?:\/\//.test(o)) return o;
-    const host = h.get("x-forwarded-host") ?? h.get("host");
-    if (host) return `https://${host}`;
-  } catch {
-    /* fall through */
-  }
-  return "";
 }
 
 export async function auditCredential(
@@ -94,8 +81,8 @@ export async function sendResetEmail(userId: string, permit?: IdentityPermit): P
   const { data } = await db.auth.admin.getUserById(userId);
   const email = data?.user?.email;
   if (!email) return false;
-  const base = origin();
-  return sendPasswordReset({ email, userId }, base ? `${base}/reset-password` : undefined);
+  // The configured site address, never the request's Origin/Host (same as the public reset flow).
+  return sendPasswordReset({ email, userId }, passwordResetRedirect());
 }
 
 /** Applies an approved or direct email change, audits it, revokes sessions and notifies the user. */

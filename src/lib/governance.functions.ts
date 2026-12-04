@@ -100,10 +100,8 @@ export const listReviewers = createServerFn({ method: "GET" })
 export const getGitSyncStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth, featureGuard("git_sync")])
   .handler(async ({ context }) => {
-    const { data: admin } = await typedRpc(context.supabase, "is_active_admin", {
-      _user_id: context.userId,
-    });
-    if (!admin) throw new Error("Forbidden");
+    const { isActiveAdminCaller } = await import("./admin-guard");
+    if (!(await isActiveAdminCaller(context, "git_sync"))) throw new Error("Forbidden");
     const { data } = await context.supabase
       .from("governance_policy")
       .select("git_sync_mode, allow_static_sync_secret")

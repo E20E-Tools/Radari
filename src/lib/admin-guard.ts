@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Server-side admin check via `has_role` as the calling user (RLS applies). Throws "Admins only". */
+/** Same check as `assertActiveAdmin` with a generic audit target. Throws "Admins only". */
 export async function assertAdmin(ctx: {
   supabase: unknown;
   userId: string;

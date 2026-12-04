@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Security hardening
+
+- Admin-only actions that checked the role directly (weekly digest preview/test, AI owner suggestion, AI consistency check, executive briefing, request triage, Git sync status) now use the shared admin guard, so a revoked session is refused at once and denials are audited. A unit test lists the remaining direct role checks.
+- Admin-sent password-reset links use the configured site address instead of request headers. The help booklet download fetches from the site address, not the request's Host.
+- The emergency sign-in MFA step is rate-limited per account. Six job routes lost their unused GET handlers; every job route is POST-only (tested).
+- CSP `img-src` keeps `https:` because Home builder image blocks accept any https URL; noted in the code.
+
 ## 2026-12-04 — Formatting gate restored
 
 - Formatted the seven files from the Tayfi changes that failed `bun run format:check`, so `bun run check` passes on main again. No behaviour change.

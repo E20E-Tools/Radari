@@ -135,6 +135,9 @@ export const recoverySignIn = createServerFn({ method: "POST" })
 export const recoveryMfaPassed = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    // Each call writes an audit row, so a signed-in account cannot flood the emergency sign-in log.
+    const { requireAuthRate } = await import("./auth-rate.server");
+    await requireAuthRate(context.userId, "auth:recoveryMfaPassed");
     const aal = (context.claims as { aal?: string }).aal;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await log(

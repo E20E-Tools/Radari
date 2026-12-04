@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { featureGuard } from "./features.functions";
 import { requireAuthRate } from "./auth-rate.server";
+import { isActiveAdminCaller } from "./admin-guard";
 import { typedRpc } from "./typed-rpc";
 import type { ToolResult } from "./ai-tools";
 import type { RadarItem } from "./radar-types";
@@ -404,7 +405,7 @@ export const aiOwnerSuggestion = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<FactsResult<OwnerFacts, OwnerAdvice>> => {
     await requireAuthRate(context.userId, "ai:aiOwnerSuggestion");
     // Owners are assigned by admins (technology_owner_set); only they see who did what.
-    if (!(await rpcTrue(context, "is_active_admin"))) return deny("Admins only.");
+    if (!(await isActiveAdminCaller(context, "ai_owner_suggestion"))) return deny("Admins only.");
     const db = context.supabase;
     const { loadRadarContext, itemFacts, runTool } = await import("./ai-tools.server");
     const ctx = await loadRadarContext(db);
