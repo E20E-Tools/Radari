@@ -1,0 +1,429 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "10317532892827016551"
+    }
+  },
+  "parameters": {
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]",
+      "metadata": {
+        "description": "Location for all resources."
+      }
+    },
+    "name": {
+      "type": "string",
+      "defaultValue": "techradar",
+      "minLength": 3,
+      "maxLength": 12,
+      "metadata": {
+        "description": "Short name used as a prefix for resource names (lowercase letters and digits)."
+      }
+    },
+    "image": {
+      "type": "string",
+      "defaultValue": "ghcr.io/e20e-tools/tech-radar-selfhost:0.1.11",
+      "metadata": {
+        "description": "Container image of Tech Radar."
+      }
+    },
+    "appSecret": {
+      "type": "securestring",
+      "minLength": 32,
+      "metadata": {
+        "description": "Root key of the site (APP_SECRET, 32+ characters). Never change it after the first start."
+      }
+    },
+    "dbOwnerPassword": {
+      "type": "securestring",
+      "minLength": 16,
+      "metadata": {
+        "description": "Password of the PostgreSQL administrator (the database owner): 16+ characters with upper- and lowercase letters and digits or symbols."
+      }
+    },
+    "dbAppPassword": {
+      "type": "securestring",
+      "minLength": 16,
+      "metadata": {
+        "description": "Password of the site's own database login role (radar_app), 16+ characters."
+      }
+    },
+    "registryUser": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Only for a private image: the registry user and a token with read access (e.g. ghcr.io, read:packages). Empty = a public image."
+      }
+    },
+    "registryPassword": {
+      "type": "securestring",
+      "defaultValue": ""
+    },
+    "postgresSku": {
+      "type": "string",
+      "defaultValue": "Standard_B1ms",
+      "metadata": {
+        "description": "PostgreSQL compute tier and size."
+      }
+    },
+    "postgresTier": {
+      "type": "string",
+      "defaultValue": "Burstable"
+    },
+    "siteUrl": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Your own address (https://radar.example.com) once a custom domain is bound; empty = the generated address."
+      }
+    },
+    "maxReplicas": {
+      "type": "int",
+      "defaultValue": 3,
+      "minValue": 1,
+      "maxValue": 6,
+      "metadata": {
+        "description": "Site replicas (uploaded files are on Azure Files, shared by all of them)."
+      }
+    }
+  },
+  "variables": {
+    "suffix": "[uniqueString(resourceGroup().id)]",
+    "pgAdmin": "radaradmin",
+    "registryServer": "[split(parameters('image'), '/')[0]]",
+    "privateImage": "[not(empty(parameters('registryUser')))]",
+    "dbHost": "[format('{0}.postgres.database.azure.com', format('{0}-pg-{1}', parameters('name'), variables('suffix')))]",
+    "registries": "[if(variables('privateImage'), createArray(createObject('server', variables('registryServer'), 'username', parameters('registryUser'), 'passwordSecretRef', 'registry-password')), createArray())]",
+    "registrySecrets": "[if(variables('privateImage'), createArray(createObject('name', 'registry-password', 'value', parameters('registryPassword'))), createArray())]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.OperationalInsights/workspaces",
+      "apiVersion": "2023-09-01",
+      "name": "[format('{0}-logs-{1}', parameters('name'), variables('suffix'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "sku": {
+          "name": "PerGB2018"
+        },
+        "retentionInDays": 30
+      }
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[format('{0}-env', parameters('name'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "appLogsConfiguration": {
+          "destination": "log-analytics",
+          "logAnalyticsConfiguration": {
+            "customerId": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('name'), variables('suffix'))), '2023-09-01').customerId]",
+            "sharedKey": "[listKeys(resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('name'), variables('suffix'))), '2023-09-01').primarySharedKey]"
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', format('{0}-logs-{1}', parameters('name'), variables('suffix')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers",
+      "apiVersion": "2024-08-01",
+      "name": "[format('{0}-pg-{1}', parameters('name'), variables('suffix'))]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "[parameters('postgresSku')]",
+        "tier": "[parameters('postgresTier')]"
+      },
+      "properties": {
+        "version": "17",
+        "administratorLogin": "[variables('pgAdmin')]",
+        "administratorLoginPassword": "[parameters('dbOwnerPassword')]",
+        "storage": {
+          "storageSizeGB": 32
+        },
+        "backup": {
+          "backupRetentionDays": 14,
+          "geoRedundantBackup": "Disabled"
+        },
+        "highAvailability": {
+          "mode": "Disabled"
+        }
+      }
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/configurations",
+      "apiVersion": "2024-08-01",
+      "name": "[format('{0}/{1}', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'azure.extensions')]",
+      "properties": {
+        "value": "PGCRYPTO",
+        "source": "user-override"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-pg-{1}', parameters('name'), variables('suffix')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/databases",
+      "apiVersion": "2024-08-01",
+      "name": "[format('{0}/{1}', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'radar')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-pg-{1}', parameters('name'), variables('suffix')))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/configurations', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'azure.extensions')]"
+      ]
+    },
+    {
+      "type": "Microsoft.DBforPostgreSQL/flexibleServers/firewallRules",
+      "apiVersion": "2024-08-01",
+      "name": "[format('{0}/{1}', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'AllowAzureServices')]",
+      "properties": {
+        "startIpAddress": "0.0.0.0",
+        "endIpAddress": "0.0.0.0"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-pg-{1}', parameters('name'), variables('suffix')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts",
+      "apiVersion": "2023-05-01",
+      "name": "[toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "Standard_LRS"
+      },
+      "kind": "StorageV2",
+      "properties": {
+        "minimumTlsVersion": "TLS1_2",
+        "allowBlobPublicAccess": false
+      }
+    },
+    {
+      "type": "Microsoft.Storage/storageAccounts/fileServices/shares",
+      "apiVersion": "2023-05-01",
+      "name": "[format('{0}/default/uploads', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8))))]",
+      "properties": {
+        "shareQuota": 5
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Storage/storageAccounts', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8))))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/managedEnvironments/storages",
+      "apiVersion": "2024-03-01",
+      "name": "[format('{0}/{1}', format('{0}-env', parameters('name')), 'uploads')]",
+      "properties": {
+        "azureFile": {
+          "accountName": "[toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))]",
+          "accountKey": "[listKeys(resourceId('Microsoft.Storage/storageAccounts', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))), '2023-05-01').keys[0].value]",
+          "shareName": "uploads",
+          "accessMode": "ReadWrite"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name')))]",
+        "[resourceId('Microsoft.Storage/storageAccounts/fileServices/shares', split(format('{0}/default/uploads', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))), '/')[0], split(format('{0}/default/uploads', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))), '/')[1], split(format('{0}/default/uploads', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8)))), '/')[2])]",
+        "[resourceId('Microsoft.Storage/storageAccounts', toLower(format('{0}files{1}', take(parameters('name'), 8), take(variables('suffix'), 8))))]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[parameters('name')]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name')))]",
+        "configuration": {
+          "ingress": {
+            "external": true,
+            "targetPort": 3000,
+            "transport": "auto",
+            "allowInsecure": false
+          },
+          "registries": "[variables('registries')]",
+          "secrets": "[concat(createArray(createObject('name', 'app-secret', 'value', parameters('appSecret')), createObject('name', 'db-owner-password', 'value', parameters('dbOwnerPassword')), createObject('name', 'db-app-password', 'value', parameters('dbAppPassword'))), variables('registrySecrets'))]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "tech-radar",
+              "image": "[parameters('image')]",
+              "resources": {
+                "cpu": "[json('1.0')]",
+                "memory": "2Gi"
+              },
+              "env": [
+                {
+                  "name": "SITE_URL",
+                  "value": "[if(empty(parameters('siteUrl')), format('https://{0}.{1}', parameters('name'), reference(resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name'))), '2024-03-01').defaultDomain), parameters('siteUrl'))]"
+                },
+                {
+                  "name": "RADAR_PLATFORM",
+                  "value": "aca"
+                },
+                {
+                  "name": "DB_HOST",
+                  "value": "[variables('dbHost')]"
+                },
+                {
+                  "name": "DB_NAME",
+                  "value": "radar"
+                },
+                {
+                  "name": "DB_OWNER_USER",
+                  "value": "[variables('pgAdmin')]"
+                },
+                {
+                  "name": "DATABASE_SSL",
+                  "value": "require"
+                },
+                {
+                  "name": "APP_SECRET",
+                  "secretRef": "app-secret"
+                },
+                {
+                  "name": "DB_OWNER_PASSWORD",
+                  "secretRef": "db-owner-password"
+                },
+                {
+                  "name": "DB_APP_PASSWORD",
+                  "secretRef": "db-app-password"
+                },
+                {
+                  "name": "TRUST_PROXY_HOPS",
+                  "value": "1"
+                }
+              ],
+              "volumeMounts": [
+                {
+                  "volumeName": "uploads",
+                  "mountPath": "/data/storage"
+                }
+              ],
+              "probes": [
+                {
+                  "type": "Liveness",
+                  "httpGet": {
+                    "path": "/_selfhost/v1/health",
+                    "port": 3000
+                  },
+                  "periodSeconds": 30
+                },
+                {
+                  "type": "Readiness",
+                  "httpGet": {
+                    "path": "/_selfhost/v1/health",
+                    "port": 3000
+                  },
+                  "periodSeconds": 10
+                },
+                {
+                  "type": "Startup",
+                  "httpGet": {
+                    "path": "/_selfhost/v1/health",
+                    "port": 3000
+                  },
+                  "periodSeconds": 10,
+                  "failureThreshold": 30
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": "[parameters('maxReplicas')]"
+          },
+          "volumes": [
+            {
+              "name": "uploads",
+              "storageType": "AzureFile",
+              "storageName": "uploads",
+              "mountOptions": "uid=1000,gid=0,dir_mode=0775,file_mode=0664"
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name')))]",
+        "[resourceId('Microsoft.App/managedEnvironments/storages', format('{0}-env', parameters('name')), 'uploads')]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers', format('{0}-pg-{1}', parameters('name'), variables('suffix')))]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/firewallRules', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'AllowAzureServices')]",
+        "[resourceId('Microsoft.DBforPostgreSQL/flexibleServers/databases', format('{0}-pg-{1}', parameters('name'), variables('suffix')), 'radar')]"
+      ]
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "[format('{0}-jobs', parameters('name'))]",
+      "location": "[parameters('location')]",
+      "properties": {
+        "managedEnvironmentId": "[resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name')))]",
+        "configuration": {
+          "registries": "[variables('registries')]",
+          "secrets": "[concat(createArray(createObject('name', 'app-secret', 'value', parameters('appSecret'))), variables('registrySecrets'))]"
+        },
+        "template": {
+          "containers": [
+            {
+              "name": "jobs",
+              "image": "[parameters('image')]",
+              "command": [
+                "node",
+                "selfhost/scripts/cron.mjs"
+              ],
+              "resources": {
+                "cpu": "[json('0.25')]",
+                "memory": "0.5Gi"
+              },
+              "env": [
+                {
+                  "name": "JOB_BASE_URL",
+                  "value": "[format('https://{0}.{1}', parameters('name'), reference(resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name'))), '2024-03-01').defaultDomain)]"
+                },
+                {
+                  "name": "APP_SECRET",
+                  "secretRef": "app-secret"
+                }
+              ]
+            }
+          ],
+          "scale": {
+            "minReplicas": 1,
+            "maxReplicas": 1
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.App/containerApps', parameters('name'))]",
+        "[resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name')))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "url": {
+      "type": "string",
+      "metadata": {
+        "description": "The site: /setup creates the first administrator; then sign in at /auth."
+      },
+      "value": "[if(empty(parameters('siteUrl')), format('https://{0}.{1}', parameters('name'), reference(resourceId('Microsoft.App/managedEnvironments', format('{0}-env', parameters('name'))), '2024-03-01').defaultDomain), parameters('siteUrl'))]"
+    },
+    "postgresServer": {
+      "type": "string",
+      "value": "[variables('dbHost')]"
+    },
+    "setupCode": {
+      "type": "string",
+      "metadata": {
+        "description": "Prints the one-time setup code for <url>/setup (Azure CLI or Cloud Shell)."
+      },
+      "value": "[format('az containerapp exec -g {0} -n {1} --command \"node selfhost/scripts/setup-code.mjs\"', resourceGroup().name, parameters('name'))]"
+    }
+  }
+}

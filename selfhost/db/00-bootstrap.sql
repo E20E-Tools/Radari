@@ -6,12 +6,32 @@
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN BYPASSRLS; END IF;
+  -- A managed database's owner (RDS, Cloud SQL, Azure) may not grant BYPASSRLS: the role is then
+  -- created without it and 90-post-migrate.sql gives it an allow-all policy on each RLS table.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND (rolsuper OR rolbypassrls)) THEN
+      CREATE ROLE service_role NOLOGIN BYPASSRLS;
+    ELSE
+      CREATE ROLE service_role NOLOGIN;
+    END IF;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticator') THEN CREATE ROLE authenticator NOLOGIN NOINHERIT; END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_admin') THEN CREATE ROLE supabase_admin NOLOGIN; END IF;
   -- Upstream migrations name Supabase's migration role (for example ALTER DEFAULT PRIVILEGES FOR
   -- ROLE postgres). The Compose database's owner is radar_owner, so that role may not exist.
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN CREATE ROLE postgres NOLOGIN; END IF;
+  -- ALTER DEFAULT PRIVILEGES FOR ROLE postgres needs membership in it. A superuser has it; a
+  -- managed database's owner that created the role above (with ADMIN) takes it here. Where neither
+  -- applies, use the provider's "postgres" user as the owner (externalDatabase.ownerUser).
+  IF current_user <> 'postgres'
+     AND NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND rolsuper)
+     AND NOT pg_has_role(current_user, 'postgres', 'SET') THEN
+    BEGIN
+      EXECUTE format('GRANT postgres TO %I WITH INHERIT TRUE, SET TRUE', current_user);
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'the owner is not a member of role postgres; some migrations may fail';
+    END;
+  END IF;
 END $$;
 GRANT anon, authenticated, service_role TO authenticator;
 

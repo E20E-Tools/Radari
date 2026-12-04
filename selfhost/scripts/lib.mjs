@@ -31,6 +31,26 @@ export function deploymentEnv(env) {
 }
 
 /**
+ * DATABASE_URL and DATABASE_OWNER_URL built from parts, for platforms that inject each secret as
+ * its own variable (ECS, Container Apps, Cloud Run): DB_HOST, DB_PORT (5432), DB_NAME (radar),
+ * DB_APP_PASSWORD (the app's login role radar_app), DB_OWNER_USER (radar_owner),
+ * DB_OWNER_PASSWORD. Passwords are URL-encoded (managed-database passwords may hold punctuation).
+ * URLs already set are kept.
+ */
+export function databaseEnv(env) {
+  const host = env.DB_HOST?.trim();
+  if (!host) return {};
+  const enc = encodeURIComponent;
+  const at = `${host}:${env.DB_PORT || "5432"}/${env.DB_NAME || "radar"}`;
+  const out = {};
+  if (!env.DATABASE_URL && env.DB_APP_PASSWORD)
+    out.DATABASE_URL = `postgres://radar_app:${enc(env.DB_APP_PASSWORD)}@${at}`;
+  if (!env.DATABASE_OWNER_URL && env.DB_OWNER_PASSWORD)
+    out.DATABASE_OWNER_URL = `postgres://${enc(env.DB_OWNER_USER || "radar_owner")}:${enc(env.DB_OWNER_PASSWORD)}@${at}`;
+  return out;
+}
+
+/**
  * Environment the app expects, derived from the few values an installation sets
  * (APP_SECRET, DATABASE_URL, SITE_URL). Values already set are kept.
  */
@@ -53,6 +73,7 @@ export function derivedEnv(env) {
     CLIENT_IP_SOURCE: "cloudflare",
     SITE_URL: (env.SITE_URL || `http://localhost:${port}`).replace(/\/+$/, ""),
     RADAR_PLATFORM: env.RADAR_PLATFORM || "compose",
+    ...databaseEnv(env),
   };
   return out;
 }

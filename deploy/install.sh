@@ -6,9 +6,11 @@
 #   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | sudo bash
 #   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
 #   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target openshift
+#   AWS / Azure / Google:  … | bash -s -- --target aws (or azure, gcp), best from the provider's Cloud Shell
 #
 # Options:
-#   --target T        docker | kubernetes | rancher | openshift (asked when not given)
+#   --target T        docker | kubernetes | rancher | openshift | aws | azure | gcp (asked when
+#                     not given; the cloud targets create billable resources after you confirm)
 #   --address A       the site's domain (or the server's IP on Docker)
 #   --namespace N     Kubernetes namespace (default tech-radar)
 #   --release R       Helm release name (default tech-radar)
@@ -27,7 +29,10 @@
 #   -h, --help        this help
 #
 # Every answer can also come from the environment: RADAR_TARGET, RADAR_ADDRESS, RADAR_NAMESPACE,
-# RADAR_RELEASE, RADAR_VERSION, RADAR_DIR, RADAR_FROM, RADAR_YES=1.
+# RADAR_RELEASE, RADAR_VERSION, RADAR_DIR, RADAR_FROM, RADAR_YES=1. Cloud targets: RADAR_STACK
+# (AWS), RADAR_RESOURCE_GROUP, RADAR_APP_NAME (Azure), RADAR_PROJECT, RADAR_REGION (Google Cloud);
+# for a private image RADAR_REGISTRY_CREDENTIALS_ARN (AWS) or RADAR_REGISTRY_USER and
+# RADAR_REGISTRY_PASSWORD (Azure).
 set -euo pipefail
 
 REPO=E20E-Tools/tech-radar-selfhost
@@ -60,7 +65,7 @@ fail() { printf '\n\033[31mx %s\033[0m\n' "$*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --target) TARGET=${2:?--target needs docker, kubernetes, rancher or openshift}; shift ;;
+    --target) TARGET=${2:?--target needs docker, kubernetes, rancher, openshift, aws, azure or gcp}; shift ;;
     --address) ADDRESS=${2:?--address needs a domain or IP}; shift ;;
     --namespace) NAMESPACE=${2:?--namespace needs a name}; shift ;;
     --release) RELEASE=${2:?--release needs a name}; shift ;;
@@ -73,7 +78,7 @@ while [ $# -gt 0 ]; do
     --purge) PURGE=1 ;;
     --yes|-y) YES=1 ;;
     --check) CHECK=1 ;;
-    -h|--help) sed -n '2,29p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
+    -h|--help) sed -n '2,35p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//' || true; exit 0 ;;
     *) fail "Unknown option: $1 (see --help)" ;;
   esac
   shift
@@ -160,6 +165,9 @@ if [ -z "$TARGET" ]; then
     info "1) docker      this server (Docker Compose, HTTPS included)"
     info "2) kubernetes  the cluster kubectl points to (also Rancher clusters)"
     info "3) openshift   an OpenShift / OKD cluster"
+    info "4) aws         AWS ECS on Fargate (CloudFormation)"
+    info "5) azure       Azure Container Apps"
+    info "6) gcp         Google Cloud Run (Terraform)"
     ask TARGET "Choice" "$guess"
   fi
 fi
@@ -168,9 +176,10 @@ case "$TARGET" in
   2|kubernetes|k8s|helm) TARGET=kubernetes ;;
   rancher) TARGET=rancher ;;
   3|openshift|okd) TARGET=openshift ;;
-  aws|ecs|azure|aca|gcp|google|cloudrun)
-    fail "$TARGET is not supported by this installer yet: use docker, kubernetes or openshift (see docs/en/platforms.md)." ;;
-  *) fail "Unknown target: $TARGET (docker, kubernetes, rancher or openshift)" ;;
+  4|aws|ecs) TARGET=aws ;;
+  5|azure|aca) TARGET=azure ;;
+  6|gcp|google|cloudrun) TARGET=gcp ;;
+  *) fail "Unknown target: $TARGET (docker, kubernetes, rancher, openshift, aws, azure or gcp)" ;;
 esac
 
 # ================================================================ Docker (own server)
@@ -457,7 +466,328 @@ $NAMESPACE picks them up"
   info "Run this installer again later to update Tech Radar."
 }
 
+# ================================================================ cloud services
+# The installer never asks for cloud credentials: the provider's CLI signs in itself (its own
+# login command, in your terminal or browser). In the provider's Cloud Shell the CLI is there
+# and signed in already. Nothing is created before you confirm the billable resources.
+TERRAFORM_VERSION=1.17.2
+STATE=${RADAR_STATE_DIR:-$HOME/.tech-radar}
+IMAGE_REPO=ghcr.io/e20e-tools/tech-radar-selfhost
+
+secret() { openssl rand -hex "${1:-32}" 2>/dev/null || head -c "${1:-32}" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+release_file() { # release_file <path in the repository> <local file>
+  if [ -n "$FROM" ]; then cp "$FROM/$1" "$2"
+  else curl -fsSL "https://raw.githubusercontent.com/$REPO/$TAG/$1" -o "$2" || fail "Could not download $1 of $TAG."; fi
+}
+use_tools_dir() { case ":$PATH:" in *":$TOOLS:"*) ;; *) PATH="$TOOLS:$PATH" ;; esac; mkdir -p "$TOOLS"; }
+billable() { # billable "what is created" — shown, then confirmed, before anything is created
+  bold "This creates billable resources in your account"
+  local line
+  while IFS= read -r line; do info "- $line"; done <<<"$1"
+  info "The provider bills them until you delete them (deploy/cloud/README.md, Deleting)."
+  confirm "Create them now?" || fail "Stopped: nothing was created."
+}
+signed_in() { # signed_in "check command" "login command" "name"
+  if eval "$1" >/dev/null 2>&1; then ok "$3: signed in"; return; fi
+  [ "$CHECK" = 1 ] && { info "would ask you to sign in: $2"; return; }
+  [ "$YES" = 1 ] && fail "$3: not signed in. Run: $2 (or use the provider's Cloud Shell), then run this again."
+  info "$3: not signed in. The provider's own sign-in starts now ($2)."
+  eval "$2" <"$TTY" || fail "Sign-in did not finish."
+  eval "$1" >/dev/null 2>&1 || fail "$3: still not signed in."
+}
+
+# ------------------------------------------------ AWS (ECS on Fargate, CloudFormation)
+aws_uninstall() { # aws_uninstall stack status template
+  local stack=$1 status=$2 tpl=$3 efs db protect
+  [ -n "$status" ] || fail "No stack $stack in $AWS_REGION (another name: RADAR_STACK)."
+  case "$status" in *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;; esac
+  res() { aws cloudformation describe-stack-resources --stack-name "$stack" --logical-resource-id "$1" \
+    --query 'StackResources[0].PhysicalResourceId' --output text 2>/dev/null || true; }
+  efs=$(res Files); db=$(res Database)
+  if [ "$PURGE" = 1 ]; then
+    confirm_removal "The stack $stack: the site, load balancer, CloudFront, NAT gateway and the database
+Then what the template keeps on purpose: the final database snapshot and the EFS file system ${efs:-} (uploads)"
+  else
+    confirm_removal "The stack $stack: the site, load balancer, CloudFront, NAT gateway and the database server
+Kept by the template: a final snapshot of the database and the EFS file system ${efs:-} (uploads)"
+  fi
+  protect=$(aws cloudformation describe-stacks --stack-name "$stack" \
+    --query "Stacks[0].Parameters[?ParameterKey=='DatabaseDeletionProtection'].ParameterValue" --output text 2>/dev/null || true)
+  if [ "$protect" = true ]; then
+    info "Turning off the database's deletion protection first"
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --no-fail-on-empty-changeset --parameter-overrides DatabaseDeletionProtection=false
+  fi
+  run aws cloudformation delete-stack --stack-name "$stack"
+  run aws cloudformation wait stack-delete-complete --stack-name "$stack"
+  rm -f "$tpl"
+  if [ "$PURGE" = 1 ]; then
+    if [ -n "$efs" ] && [ "$efs" != None ]; then run aws efs delete-file-system --file-system-id "$efs"; fi
+    if [ -n "$db" ] && [ "$db" != None ]; then
+      local snap
+      for snap in $(aws rds describe-db-snapshots --db-instance-identifier "$db" --snapshot-type manual \
+          --query 'DBSnapshots[].DBSnapshotIdentifier' --output text 2>/dev/null); do
+        run aws rds delete-db-snapshot --db-snapshot-identifier "$snap" >/dev/null
+      done
+    fi
+    [ "$CHECK" = 1 ] || ok "Tech Radar and its data are removed from $AWS_REGION."
+  else
+    [ "$CHECK" = 1 ] || ok "Tech Radar is removed. Kept: the database snapshot (RDS → Snapshots) and the EFS file system $efs; delete them too: --uninstall --purge"
+  fi
+}
+
+aws_target() {
+  use_tools_dir
+  bold "1. AWS CLI"
+  if have aws; then ok "aws found"
+  elif [ "$CHECK" = 1 ]; then info "would install the AWS CLI into $HOME/.local/aws-cli"
+  else
+    [ "$(uname -s)" = Linux ] || fail "Install the AWS CLI (https://aws.amazon.com/cli/), or use AWS CloudShell, then run this again."
+    have unzip || fail "unzip is needed to install the AWS CLI: install it (apt install unzip), then run this again."
+    local tmp; tmp=$(mktemp -d)
+    info "Installing the AWS CLI into $HOME/.local/aws-cli (from awscli.amazonaws.com)"
+    curl -fsSL -o "$tmp/awscli.zip" "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip"
+    unzip -q "$tmp/awscli.zip" -d "$tmp"
+    "$tmp/aws/install" -i "$HOME/.local/aws-cli" -b "$TOOLS" --update >/dev/null
+    rm -rf "$tmp"; ok "aws installed"
+  fi
+  signed_in "aws sts get-caller-identity" "aws configure" "AWS"
+  local region
+  region=$(aws configure get region 2>/dev/null || true); region=${AWS_REGION:-${AWS_DEFAULT_REGION:-$region}}
+  [ -n "$region" ] || ask region "AWS region" "eu-central-1"
+  export AWS_REGION=$region
+  local stack=${RADAR_STACK:-tech-radar} tpl; tpl=$(mktemp)
+  release_file deploy/cloud/aws/tech-radar.cfn.yaml "$tpl"
+
+  local status
+  status=$(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true)
+  if [ "$UNINSTALL" = 1 ]; then aws_uninstall "$stack" "$status" "$tpl"; return; fi
+  case "$status" in
+    ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED)
+      fail "The stack $stack is $status (a failed first creation): delete it (deploy/cloud/README.md), then run this again." ;;
+    *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;;
+  esac
+  local params=("Image=$IMAGE_REPO:$VERSION")
+  # A private image: a Secrets Manager secret with the registry user and token (you create it).
+  [ -n "${RADAR_REGISTRY_CREDENTIALS_ARN:-}" ] && params+=("RegistryCredentialsArn=$RADAR_REGISTRY_CREDENTIALS_ARN")
+  if [ -n "$status" ]; then
+    bold "2. Tech Radar runs in the stack $stack ($region): updating it"
+    # The release's template with the new image; every other parameter keeps its value, and the
+    # secrets stay in Secrets Manager. The site brings the database up to date when it starts.
+    confirm "Update to $VERSION?" || fail "Stopped."
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --no-fail-on-empty-changeset --parameter-overrides "${params[@]}"
+  else
+    bold "2. Settings"
+    local free=n
+    ask free "Is this account on the AWS Free plan (small database, 1-day backups)? y/n" "n"
+    case "$free" in [yY]*) params+=(DbInstanceClass=db.t4g.micro DbBackupRetentionDays=1) ;; esac
+    [ "$CHECK" = 1 ] || billable "A VPC with a NAT gateway, an Application Load Balancer and CloudFront (HTTPS)
+ECS on Fargate (the site and a small scheduled-jobs task), RDS PostgreSQL 17, EFS (uploads), Secrets Manager
+Region $region, stack $stack: 15 to 25 minutes"
+    run aws cloudformation deploy --stack-name "$stack" --template-file "$tpl" --capabilities CAPABILITY_IAM \
+      --parameter-overrides "${params[@]}"
+  fi
+  rm -f "$tpl"
+  [ "$CHECK" = 1 ] && return
+  local url setup
+  url=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='Url'].OutputValue" --output text)
+  setup=$(aws cloudformation describe-stacks --stack-name "$stack" --query "Stacks[0].Outputs[?OutputKey=='SetupCode'].OutputValue" --output text)
+  ok "Tech Radar $VERSION is running: $url"
+  if have node && [ -n "$setup" ] && [ "$setup" != None ]; then
+    printf '\033[1mCreate the admin account: open %s/setup\033[0m\n' "$url"
+    info "Setup code: $(eval "$setup" 2>/dev/null || echo "run: $setup")"
+  else
+    info "Setup code for $url/setup (run in AWS CloudShell): $setup"
+  fi
+  info "Run this installer again later to update Tech Radar."
+}
+
+# ------------------------------------------------ Azure (Container Apps)
+azure_target() {
+  use_tools_dir
+  bold "1. Azure CLI"
+  if have az; then ok "az found"
+  elif [ "$CHECK" = 1 ]; then info "would install the Azure CLI into $HOME/.local/azure-cli"
+  else
+    have python3 || fail "Install the Azure CLI (https://aka.ms/installazurecli), or use Azure Cloud Shell, then run this again."
+    info "Installing the Azure CLI into $HOME/.local/azure-cli (from PyPI, a few minutes)"
+    python3 -m venv "$HOME/.local/azure-cli" || fail "python3 venv is missing (apt install python3-venv), or install the Azure CLI yourself."
+    "$HOME/.local/azure-cli/bin/pip" install -q azure-cli
+    ln -sf "$HOME/.local/azure-cli/bin/az" "$TOOLS/az"; ok "az installed"
+  fi
+  signed_in "az account show" "az login --use-device-code" "Azure"
+  # The containerapp commands come from an az extension: installed when needed, without asking.
+  export AZURE_EXTENSION_USE_DYNAMIC_INSTALL=yes_without_prompt
+  local rg=${RADAR_RESOURCE_GROUP:-} name=${RADAR_APP_NAME:-techradar}
+  [ -n "$rg" ] || ask rg "Resource group" "tech-radar-rg"
+  local image="$IMAGE_REPO:$VERSION"
+
+  if [ "$UNINSTALL" = 1 ]; then
+    az group show -n "$rg" >/dev/null 2>&1 || fail "No resource group $rg (another one: RADAR_RESOURCE_GROUP)."
+    if [ "$PURGE" = 1 ]; then
+      confirm_removal "The resource group $rg and everything in it: the site, its jobs app, the PostgreSQL
+server with the data, the storage account with the uploads"
+      run az group delete -n "$rg" --yes
+      [ "$CHECK" = 1 ] || { rm -f "$STATE/azure-$rg.env"; ok "Tech Radar and its data are removed ($rg)."; }
+    else
+      confirm_removal "The apps $name and $name-jobs and their environment $name-env
+Kept: the PostgreSQL server (still billed: az postgres flexible-server stop pauses it) and the
+storage account with the uploads; installing again in $rg picks them up"
+      run az containerapp delete -n "$name-jobs" -g "$rg" --yes -o none
+      run az containerapp delete -n "$name" -g "$rg" --yes -o none
+      run az containerapp env delete -n "$name-env" -g "$rg" --yes -o none
+      [ "$CHECK" = 1 ] || ok "Tech Radar is removed; the database and the uploads stay in $rg. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
+
+  if az containerapp show -n "$name" -g "$rg" >/dev/null 2>&1; then
+    bold "2. Tech Radar runs in $rg: updating it"
+    # Only the image of the site and of its jobs app: the secrets and the database stay.
+    confirm "Update to $VERSION?" || fail "Stopped."
+    run az containerapp update -n "$name" -g "$rg" --image "$image" -o none
+    run az containerapp update -n "$name-jobs" -g "$rg" --image "$image" -o none
+  else
+    bold "2. Settings"
+    local location
+    location=$(az group show -n "$rg" --query location -o tsv 2>/dev/null || true)
+    [ -n "$location" ] || ask location "Azure region" "westeurope"
+    [ "$CHECK" = 1 ] || billable "Container Apps environment, the Tech Radar app and a small scheduled-jobs app
+Azure Database for PostgreSQL Flexible Server 17 (Burstable B1ms)
+A storage account with a file share (uploads), Log Analytics
+Resource group $rg in $location: about 10 minutes"
+    # The keys are generated here and kept in a file only you can read: the root key must never
+    # change, and Azure does not show secure parameters again. Installed here before (--uninstall
+    # kept the data): the same keys.
+    mkdir -p "$STATE"; chmod 700 "$STATE"
+    local keep="$STATE/azure-$rg.env"
+    if [ "$CHECK" = 1 ]; then : # nothing is written in check mode
+    elif [ ! -f "$keep" ]; then
+      # Azure wants upper- and lowercase letters and digits in the administrator password.
+      ( umask 077
+        printf 'APP_SECRET=%s\nDB_OWNER_PASSWORD=Tr%s9\nDB_APP_PASSWORD=%s\n' \
+          "$(secret 32)" "$(secret 20)" "$(secret 24)" >"$keep" )
+    fi
+    local APP_SECRET="" DB_OWNER_PASSWORD="" DB_APP_PASSWORD=""
+    # shellcheck disable=SC1090
+    [ -f "$keep" ] && . "$keep"
+    local tpl extra=(); tpl=$(mktemp)
+    # A private image: the registry user and a token with read access (you supply them).
+    [ -n "${RADAR_REGISTRY_USER:-}" ] && extra+=("registryUser=$RADAR_REGISTRY_USER" "registryPassword=${RADAR_REGISTRY_PASSWORD:-}")
+    release_file deploy/cloud/azure/azuredeploy.json "$tpl"
+    run az group create -n "$rg" -l "$location" -o none
+    run az deployment group create -g "$rg" -n main --template-file "$tpl" -o none -p \
+      "name=$name" "image=$image" "appSecret=$APP_SECRET" "dbOwnerPassword=$DB_OWNER_PASSWORD" \
+      "dbAppPassword=$DB_APP_PASSWORD" ${extra[@]+"${extra[@]}"}
+    rm -f "$tpl"
+    [ "$CHECK" = 1 ] || info "The keys and passwords are in $keep (only you can read it): keep a copy."
+  fi
+  [ "$CHECK" = 1 ] && return
+  local url
+  url=$(az deployment group show -g "$rg" -n main --query properties.outputs.url.value -o tsv 2>/dev/null || true)
+  ok "Tech Radar $VERSION is running${url:+: $url}"
+  printf '\033[1mCreate the admin account: open %s/setup\033[0m\n' "${url:-the site}"
+  info "Setup code: az containerapp exec -g $rg -n $name --command \"node selfhost/scripts/setup-code.mjs\""
+  info "Run this installer again later to update Tech Radar."
+}
+
+# ------------------------------------------------ Google Cloud (Cloud Run, Terraform)
+gcp_target() {
+  use_tools_dir
+  bold "1. Tools"
+  if have gcloud; then ok "gcloud found"
+  elif [ "$CHECK" = 1 ]; then info "would install the Google Cloud CLI into $HOME/.local/google-cloud-sdk"
+  else
+    local os arch; read -r os arch <<<"$(platform)"
+    [ "$arch" = amd64 ] && arch=x86_64; [ "$arch" = arm64 ] && arch=arm
+    info "Installing the Google Cloud CLI into $HOME/.local/google-cloud-sdk (from dl.google.com)"
+    curl -fsSL "https://dl.google.com/dl/cloudsdk/channels/rapid/downloads/google-cloud-cli-$os-$arch.tar.gz" | tar -xz -C "$HOME/.local"
+    ln -sf "$HOME/.local/google-cloud-sdk/bin/gcloud" "$TOOLS/gcloud"; ok "gcloud installed"
+  fi
+  if have terraform; then ok "terraform found"
+  elif [ "$CHECK" = 1 ]; then info "would install terraform $TERRAFORM_VERSION into $TOOLS"
+  else
+    have unzip || fail "unzip is needed to install terraform: install it (apt install unzip), then run this again."
+    local os arch tmp f; read -r os arch <<<"$(platform)"; tmp=$(mktemp -d)
+    f="terraform_${TERRAFORM_VERSION}_${os}_${arch}.zip"
+    curl -fsSL -o "$tmp/$f" "https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION/$f"
+    curl -fsSL -o "$tmp/sums" "https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION/terraform_${TERRAFORM_VERSION}_SHA256SUMS"
+    [ "$(sha256_of "$tmp/$f")" = "$(grep " $f\$" "$tmp/sums" | cut -d' ' -f1)" ] || { rm -rf "$tmp"; fail "terraform: the download does not match its checksum."; }
+    unzip -q -o "$tmp/$f" terraform -d "$TOOLS"; rm -rf "$tmp"; ok "terraform installed"
+  fi
+  signed_in "gcloud auth print-access-token" "gcloud auth login --no-launch-browser" "Google Cloud"
+  signed_in "gcloud auth application-default print-access-token" "gcloud auth application-default login --no-launch-browser" "Terraform's Google credentials"
+  local project=${RADAR_PROJECT:-} region=${RADAR_REGION:-} name=tech-radar
+  [ -n "$project" ] || project=$(gcloud config get-value project 2>/dev/null || true)
+  ask project "Google Cloud project" "$project"
+  [ -n "$project" ] || fail "A project is needed: give one with RADAR_PROJECT."
+  [ -n "$region" ] || ask region "Region" "europe-west1"
+  # Terraform keeps what it created in this folder: the next run updates from it.
+  local work="$STATE/gcp-$project"
+  if [ "$CHECK" = 1 ]; then info "would keep Terraform's state in $work"
+  else mkdir -p "$work"; chmod 700 "$STATE"; release_file deploy/cloud/gcp/main.tf "$work/main.tf"; fi
+  local vars=(-var "project=$project" -var "region=$region" -var "image_tag=$VERSION")
+  if [ "$UNINSTALL" = 1 ]; then
+    local g=(--project "$project" --quiet)
+    if [ "$PURGE" = 1 ]; then
+      [ -f "$work/terraform.tfstate" ] ||
+        fail "Deleting the data needs the Terraform folder of the installation ($work), on the computer that installed it."
+      confirm_removal "Everything Terraform created in $project: Cloud Run, the scheduled jobs, the Cloud SQL
+database with the data, the uploads bucket ($project-$name-uploads), the secrets"
+      # The database is protected against deletion, and a bucket with files is not deleted.
+      run gcloud sql instances patch "$name-sql" --no-deletion-protection "${g[@]}"
+      run gcloud storage rm -r "gs://$project-$name-uploads/**" "${g[@]}" || true
+      run terraform -chdir="$work" init -input=false >/dev/null
+      run terraform -chdir="$work" destroy -input=false -auto-approve "${vars[@]}"
+      [ "$CHECK" = 1 ] || { rm -rf "$work"; ok "Tech Radar and its data are removed from $project."; }
+    else
+      gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1 ||
+        fail "Tech Radar does not run in $project ($region)."
+      confirm_removal "The Cloud Run service $name and its scheduled jobs
+Kept: the Cloud SQL database (still billed), the uploads bucket and the secrets; installing again picks them up"
+      local job
+      for job in $(gcloud scheduler jobs list --location "$region" "${g[@]}" --format='value(ID)' 2>/dev/null | grep "^$name-"); do
+        run gcloud scheduler jobs delete "$job" --location "$region" "${g[@]}"
+      done
+      run gcloud run services delete "$name" --region "$region" "${g[@]}"
+      [ "$CHECK" = 1 ] || ok "Tech Radar is removed; the database and the uploads stay in $project. Delete them too: --uninstall --purge"
+    fi
+    return
+  fi
+  if [ -f "$work/terraform.tfstate" ]; then
+    bold "2. Tech Radar runs in $project ($region): updating it"
+    confirm "Update to $VERSION?" || fail "Stopped."
+  elif gcloud run services describe "$name" --region "$region" --project "$project" >/dev/null 2>&1; then
+    # Installed from another computer (its Terraform folder is not here): only the image moves.
+    bold "2. Tech Radar runs in $project ($region), installed from elsewhere: updating its image"
+    confirm "Update to $VERSION?" || fail "Stopped."
+    local cur; cur=$(gcloud run services describe "$name" --region "$region" --project "$project" --format='value(spec.template.spec.containers[0].image)')
+    run gcloud run services update "$name" --region "$region" --project "$project" --image "${cur%:*}:$VERSION" --quiet
+    [ "$CHECK" = 1 ] || ok "Tech Radar $VERSION is running. Keep updating from the computer that has $work, or from here."
+    return
+  else
+    [ "$CHECK" = 1 ] || billable "Cloud Run (the site), Cloud SQL PostgreSQL 17 (db-custom-1-3840)
+A Cloud Storage bucket (uploads), Secret Manager, 17 Cloud Scheduler jobs, an Artifact Registry mirror
+Project $project, region $region: about 15 minutes"
+  fi
+  run terraform -chdir="$work" init -input=false -upgrade >/dev/null
+  run terraform -chdir="$work" apply -input=false -auto-approve "${vars[@]}"
+  [ "$CHECK" = 1 ] && return
+  local url
+  url=$(terraform -chdir="$work" output -raw url)
+  ok "Tech Radar $VERSION is running: $url"
+  printf '\033[1mCreate the admin account: open %s/setup\033[0m\n' "$url"
+  info "Setup code: $(terraform -chdir="$work" output -raw setup_code)"
+  info "Keep $work: Terraform updates Tech Radar from it. Run this installer again later to update."
+}
+
 case "$TARGET" in
   docker) docker_target ;;
   kubernetes|rancher|openshift) kubernetes_target ;;
+  aws|azure|gcp)
+    # The first release whose image reads the database address and passwords as separate
+    # variables and runs on a managed database (no superuser).
+    version_ge "$VERSION" 0.1.12 || fail "The cloud targets need Tech Radar 0.1.12 or newer (this is $VERSION)."
+    "${TARGET}_target" ;;
 esac

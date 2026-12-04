@@ -137,8 +137,10 @@ if [ "${RADAR_BUILD:-}" = 1 ] || grep -q '^RADAR_BUILD=1' .env; then
   setenv RADAR_BUILD 1
   docker compose build app
 elif ! docker compose pull --quiet app 2>/dev/null; then
-  img=$(docker compose config --images app 2>/dev/null | head -n 1)
-  if [ -n "$img" ] && docker image inspect "$img" >/dev/null 2>&1; then
+  # The app image as docker-compose.yml names it (x-app-image).
+  img=$(sed -n 's/^RADAR_IMAGE=//p' .env | tail -n 1)
+  img="${img:-ghcr.io/e20e-tools/tech-radar-selfhost}:${version:-latest}"
+  if docker image inspect "$img" >/dev/null 2>&1; then
     # Loaded already, e.g. from an offline bundle (selfhost/airgap/load.sh).
     say "The image could not be downloaded; using $img, already on this server."
   elif [ -f Dockerfile ]; then

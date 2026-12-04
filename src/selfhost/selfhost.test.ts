@@ -230,3 +230,40 @@ describe("metrics", () => {
     delete process.env["METRICS_TOKEN"];
   });
 });
+
+describe("cloud templates (deploy/cloud)", () => {
+  const read = (p: string) => readFileSync(new URL(`../../deploy/cloud/${p}`, import.meta.url), "utf8");
+  test("Cloud Scheduler runs exactly the jobs of jobs.mjs, at the same times", () => {
+    const tf = read("gcp/main.tf");
+    const block = tf.slice(tf.indexOf("jobs = {"), tf.indexOf("}", tf.indexOf("jobs = {")));
+    const listed = [...block.matchAll(/"([a-z-]+)"\s*=\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
+    expect(listed).toEqual(jobs.JOBS.map((j: { name: string; schedule: string }) => [j.name, j.schedule]));
+  });
+  test("the setup-code one-liners derive the same code as the site", () => {
+    const secret = "cloud-template-secret-0123456789abcdefghij";
+    const scripts = [
+      read("aws/tech-radar.cfn.yaml").match(/node -e '([^']+)'/)?.[1],
+      read("gcp/main.tf").match(/node -e '([^']+)'/)?.[1]?.replaceAll('\\"', '"'),
+    ];
+    for (const script of scripts) {
+      expect(script).toBeTruthy();
+      const r = Bun.spawnSync(["node", "-e", script!], { stdin: Buffer.from(`${secret}\n`) });
+      expect(r.stdout.toString().trim()).toBe(lib.setupCode(secret));
+    }
+  });
+  test("database URLs from parts: encoded passwords, URLs already set are kept", () => {
+    const env = lib.databaseEnv({
+      DB_HOST: "db.example.internal",
+      DB_APP_PASSWORD: "app pass/1",
+      DB_OWNER_USER: "postgres",
+      DB_OWNER_PASSWORD: "p@ss:w#rd",
+    });
+    expect(env.DATABASE_URL).toBe("postgres://radar_app:app%20pass%2F1@db.example.internal:5432/radar");
+    expect(env.DATABASE_OWNER_URL).toBe(
+      "postgres://postgres:p%40ss%3Aw%23rd@db.example.internal:5432/radar",
+    );
+    expect(new URL(env.DATABASE_OWNER_URL).password).toBe("p%40ss%3Aw%23rd");
+    expect(lib.databaseEnv({ DB_HOST: "h", DB_APP_PASSWORD: "x", DATABASE_URL: "postgres://k" })).toEqual({});
+    expect(lib.databaseEnv({ DATABASE_URL: "postgres://k" })).toEqual({});
+  });
+});

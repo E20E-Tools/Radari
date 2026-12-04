@@ -115,7 +115,11 @@ spec:
             description: A site pod has used more than the configured threshold for 15 minutes.
         {{- if .Values.backup.enabled }}
         - alert: TechRadarNoRecentBackup
-          expr: time() - max(radar_backup_last_success_timestamp_seconds{ {{- $ns -}} }) > 2 * 86400
+          # A new installation has no backup yet (0): it counts once the site has run for 2 days.
+          expr: >-
+            time() - max(radar_backup_last_success_timestamp_seconds{ {{- $ns -}} }) > 2 * 86400
+            and on() (max(radar_backup_last_success_timestamp_seconds{ {{- $ns -}} }) > 0
+            or max(process_uptime_seconds{ {{- $ns -}} }) > 2 * 86400)
           for: 1h
           labels: { severity: warning }
           annotations:

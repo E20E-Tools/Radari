@@ -11,6 +11,8 @@
 # never printed. On Kubernetes, see docs/en/helm.md (Secrets).
 set -eu
 cd "$(dirname "$0")/../.."
+# Several sites on one server keep their settings in instances/<name>/.env.
+[ -d instances/.gateway ] && [ ! -f .env ] && { echo "this server runs several sites: rotate each site's secrets by hand (docs/en/multiple-sites.md)"; exit 1; }
 [ -f .env ] || { echo ".env not found: run this from the Tech Radar folder after ./setup.sh"; exit 1; }
 WHAT=${1:-}
 case "$WHAT" in app-db | owner | metrics | all) ;; *) echo "usage: rotate-secrets.sh app-db|owner|metrics|all"; exit 2 ;; esac
