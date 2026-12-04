@@ -31,7 +31,8 @@ data:
     #
     #   backup.sh            run the service loop
     #   backup.sh once KIND  run one task now (backup | restore-test | restore FILE | ...), for scripts
-    #   backup.sh scheduled  one daily backup with retention and the Sunday restore test (Kubernetes)
+    #   backup.sh scheduled  the daily backup with retention and the Sunday restore test, or a manual
+    #                        backup when today's exists (Kubernetes)
     set -eu
     
     DB_URL="${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL (the database owner connection) is required}"
@@ -236,11 +237,17 @@ data:
     }
     
     if [ "${1:-}" = "scheduled" ]; then
-      # Kubernetes CronJob: today's daily backup (skipped if one exists), retention, Sunday restore test.
+      # Kubernetes CronJob: today's daily backup, retention and the Sunday restore test. Run again the
+      # same day (kubectl create job --from=cronjob/...), it takes a manual backup instead.
       wait_db
+      today="select count(*) from selfhost.backups where kind = 'daily' and status = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'"
+      if [ "$(q -c "$today")" != 0 ]; then
+        make_backup manual >/dev/null
+        exit $?
+      fi
       HOUR=0
       daily
-      [ "$(q -c "select count(*) from selfhost.backups where kind = 'daily' and status = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'")" != 0 ]
+      [ "$(q -c "$today")" != 0 ]
       exit $?
     fi
     
@@ -272,8 +279,6 @@ data:
       daily || log "daily backup check failed"
       sleep "${BACKUP_POLL_SECONDS:-10}"
     done
-    
-
 ---
 # Source: tech-radar/templates/backup.yaml
 apiVersion: v1
@@ -293,7 +298,6 @@ spec:
   resources:
     requests:
       storage: 20Gi
-
 ---
 # Source: tech-radar/templates/service-ingress-pvc.yaml
 apiVersion: v1
@@ -313,7 +317,6 @@ spec:
   resources:
     requests:
       storage: 5Gi
-
 ---
 # Source: tech-radar/templates/postgres.yaml
 apiVersion: v1
@@ -336,7 +339,6 @@ spec:
     - name: postgres
       port: 5432
       targetPort: postgres
-
 ---
 # Source: tech-radar/templates/service-ingress-pvc.yaml
 apiVersion: v1
@@ -359,7 +361,6 @@ spec:
     - name: http
       port: 80
       targetPort: http
-
 ---
 # Source: tech-radar/templates/deployment.yaml
 apiVersion: apps/v1
@@ -505,7 +506,6 @@ spec:
         - name: backups
           persistentVolumeClaim:
             claimName: tech-radar-backups
-
 ---
 # Source: tech-radar/templates/deployment.yaml
 # Scheduled jobs: the same list and schedules as the compose "cron" service (selfhost/scripts/jobs.mjs).
@@ -565,7 +565,6 @@ spec:
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 256Mi }
-
 ---
 # Source: tech-radar/templates/postgres.yaml
 apiVersion: apps/v1
@@ -656,7 +655,6 @@ spec:
         resources:
           requests:
             storage: 10Gi
-
 ---
 # Source: tech-radar/templates/backup.yaml
 apiVersion: batch/v1
@@ -695,7 +693,7 @@ spec:
             fsGroup: 70
             seccompProfile:
               type: RuntimeDefault
-          # The uploads volume is ReadWriteOnce, or the web pod holds the backups volume: run next to it.
+          # Next to the pod that holds the backups volume (or the ReadWriteOnce uploads volume).
           affinity:
             podAffinity:
               requiredDuringSchedulingIgnoredDuringExecution:
@@ -753,7 +751,6 @@ spec:
                 claimName: tech-radar-storage
             - name: tmp
               emptyDir: {}
-
 ---
 # Source: tech-radar/templates/service-ingress-pvc.yaml
 apiVersion: networking.k8s.io/v1

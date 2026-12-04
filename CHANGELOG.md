@@ -7,9 +7,10 @@ Kubernetes, Rancher and OpenShift, following EA-Hub self-host's chart.
 **Added**
 
 - Backups on Kubernetes: a daily CronJob runs the same `backup.sh` as Docker (new `scheduled` mode:
-  retention and the Sunday restore test) into its own `<release>-backups` volume, so Server
-  administration lists every backup. A pre-upgrade hook takes a backup before each
-  `helm upgrade`. Values: `backup.enabled`, `backup.schedule`, `backup.keepDays`,
+  retention and the Sunday restore test; run again the same day, a manual backup) into its own
+  `<release>-backups` volume, so Server administration lists every backup. A pre-upgrade hook
+  takes a backup before each `helm upgrade`. The volume is held by the web pod (or by the cron
+  pod when `replicaCount` is not 1), so `helm --wait` does not wait for the first backup. Values: `backup.enabled`, `backup.schedule`, `backup.keepDays`,
   `backup.beforeUpgrade`, `backup.storage.*`, `cron.timeZone`.
 - `deploy/kubernetes/restore.sh FILE`: stops the site, restores a backup (restore test and a
   pre-restore copy first) and starts it again.

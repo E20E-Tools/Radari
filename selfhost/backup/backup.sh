@@ -11,7 +11,8 @@
 #
 #   backup.sh            run the service loop
 #   backup.sh once KIND  run one task now (backup | restore-test | restore FILE | ...), for scripts
-#   backup.sh scheduled  one daily backup with retention and the Sunday restore test (Kubernetes)
+#   backup.sh scheduled  the daily backup with retention and the Sunday restore test, or a manual
+#                        backup when today's exists (Kubernetes)
 set -eu
 
 DB_URL="${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL (the database owner connection) is required}"
@@ -216,11 +217,17 @@ daily() {
 }
 
 if [ "${1:-}" = "scheduled" ]; then
-  # Kubernetes CronJob: today's daily backup (skipped if one exists), retention, Sunday restore test.
+  # Kubernetes CronJob: today's daily backup, retention and the Sunday restore test. Run again the
+  # same day (kubectl create job --from=cronjob/...), it takes a manual backup instead.
   wait_db
+  today="select count(*) from selfhost.backups where kind = 'daily' and status = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'"
+  if [ "$(q -c "$today")" != 0 ]; then
+    make_backup manual >/dev/null
+    exit $?
+  fi
   HOUR=0
   daily
-  [ "$(q -c "select count(*) from selfhost.backups where kind = 'daily' and status = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'")" != 0 ]
+  [ "$(q -c "$today")" != 0 ]
   exit $?
 fi
 

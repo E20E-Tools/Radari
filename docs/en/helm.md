@@ -93,12 +93,14 @@ result. Pre-upgrade copies stay until you delete them. Back up now:
 kubectl -n tech-radar create job --from=cronjob/tech-radar-backup backup-now
 ```
 
+Run on the same day as the daily backup, that job takes a manual backup (kept until you delete it).
+
 Copy a backup out of the cluster (the web pod mounts the volume read-only at `/backups` when
-`replicaCount` is 1):
+`replicaCount` is 1; the image has no shell or `tar`, so `kubectl cp` does not work):
 
 ```sh
-kubectl -n tech-radar get pods -l app.kubernetes.io/component=web
-kubectl -n tech-radar cp <that-pod>:/backups/<file>.tar ./<file>.tar -c app
+kubectl -n tech-radar exec deploy/tech-radar -c app -- node -e \
+  "require('fs').createReadStream('/backups/' + process.argv[1]).pipe(process.stdout)" FILE.tar > FILE.tar
 ```
 
 Also keep a copy of the Secret `<release>` (without `app-secret`, sessions and saved keys cannot be
@@ -159,7 +161,7 @@ with an external database, `secrets.create=false`. After publishing: the chart i
 
 In 0.1.11 on K3s 1.34: upgrade from the 0.1.10 chart (no pre-upgrade backup yet, the backups volume
 created and bound), a backup from the CronJob (listed in `selfhost.backups`), a second run the same
-day (skipped), the restore test in the cluster, a second upgrade (the pre-upgrade backup taken),
+day (a manual backup), the restore test in the cluster, a second upgrade (the pre-upgrade backup taken),
 `helm test`, a backup copied out byte for byte, `restore.sh` (a table and a file added after the
 backup were gone, the pre-restore copy taken, the site back). OpenShift mode with every pod under a
 random user id (1000680000, as restricted-v2 assigns) and a Route resource: the site, the health
@@ -167,4 +169,5 @@ test and a backup with the Debian `postgres:17` image. The plain manifests with 
 the site and a backup. On Rancher 2.12 (its own cluster): the chart repository added as a
 ClusterRepo, the form (`questions.yaml`) and readme read through Rancher's catalog API, an install
 and an upgrade through Rancher's Apps API (Rancher's `global` values pass the schema), a backup and
-the pre-upgrade backup. Not run on a real OpenShift cluster or a cloud cluster.
+the pre-upgrade backup. Not run: a real OpenShift cluster (nor `restore.sh` in OpenShift mode), a
+cloud cluster.

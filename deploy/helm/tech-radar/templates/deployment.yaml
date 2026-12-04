@@ -133,11 +133,24 @@ spec:
             {{- include "tech-radar.secretEnv" (dict "root" . "name" "APP_SECRET" "key" "app-secret") | nindent 12 }}
             - name: JOB_BASE_URL
               value: "http://{{ include "tech-radar.fullname" . }}:{{ .Values.service.port }}"
+          {{- if eq (include "tech-radar.backupsHolder" .) "cron" }}
+          # Not used: mounted so the backups volume binds at install (see _helpers.tpl).
+          volumeMounts:
+            - name: backups
+              mountPath: /backups
+              readOnly: true
+          {{- end }}
           securityContext:
             {{- include "tech-radar.containerSecurity" . | nindent 12 }}
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 256Mi }
+      {{- if eq (include "tech-radar.backupsHolder" .) "cron" }}
+      volumes:
+        - name: backups
+          persistentVolumeClaim:
+            claimName: {{ include "tech-radar.fullname" . }}-backups
+      {{- end }}
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

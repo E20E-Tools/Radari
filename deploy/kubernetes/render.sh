@@ -15,6 +15,8 @@ cd "$(dirname "$0")/../.."
     --set siteUrl=http://tech-radar.local \
     --set ingress.enabled=true --set ingress.host=tech-radar.local \
     --set secrets.create=false --set secrets.existingSecret=tech-radar \
-    --set backup.beforeUpgrade=false
+    --set backup.beforeUpgrade=false |
+    # Helm 3 and 4 differ only in blank lines before "---": drop them so both give the same file.
+    awk '/^[[:space:]]*$/ { blank = blank $0 "\n"; next } /^---/ { blank = "" } { printf "%s", blank; blank = ""; print }'
 } >deploy/kubernetes/tech-radar.yaml
 echo "wrote deploy/kubernetes/tech-radar.yaml"

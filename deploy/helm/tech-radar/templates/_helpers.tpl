@@ -114,12 +114,18 @@ capabilities:
 {{- end -}}
 
 {{/*
-The backups volume is also mounted (read-only, unused) in the web pod when there is one replica, so
-it is bound at install: with WaitForFirstConsumer storage (local-path, K3s, kind, most CSI) it would
-stay Pending until the first backup, and `helm install --wait` (Rancher's default) would time out.
+The backups volume is also mounted (read-only, unused) in a long-running pod, so it is bound at
+install: with WaitForFirstConsumer storage (local-path, K3s, kind, most CSI) it would stay Pending
+until the first backup, and `helm install --wait` (Rancher's default) would time out. That pod is
+the web pod with one replica, else the single cron pod. Backup jobs run on its node.
 */}}
+{{- define "tech-radar.backupsHolder" -}}
+{{- if .Values.backup.enabled -}}
+{{- if eq (int .Values.replicaCount) 1 -}}web{{- else if .Values.cron.enabled -}}cron{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- define "tech-radar.backupsInWeb" -}}
-{{- if and .Values.backup.enabled (eq (int .Values.replicaCount) 1) -}}true{{- end -}}
+{{- if eq (include "tech-radar.backupsHolder" .) "web" -}}true{{- end -}}
 {{- end -}}
 
 {{/* Pod spec of a backup run: shared by the daily CronJob and the pre-upgrade hook.
@@ -145,8 +151,12 @@ template:
       {{- end }}
       seccompProfile:
         type: RuntimeDefault
-    {{- if or (eq .Values.storage.accessMode "ReadWriteOnce") (include "tech-radar.backupsInWeb" .) }}
-    # The uploads volume is ReadWriteOnce, or the web pod holds the backups volume: run next to it.
+    {{- $near := include "tech-radar.backupsHolder" . }}
+    {{- if and (not $near) (eq .Values.storage.accessMode "ReadWriteOnce") (gt (int .Values.replicaCount) 0) }}
+    {{- $near = "web" }}
+    {{- end }}
+    {{- if $near }}
+    # Next to the pod that holds the backups volume (or the ReadWriteOnce uploads volume).
     affinity:
       podAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
@@ -154,7 +164,7 @@ template:
             labelSelector:
               matchLabels:
                 {{- include "tech-radar.selector" . | nindent 16 }}
-                app.kubernetes.io/component: web
+                app.kubernetes.io/component: {{ $near }}
     {{- end }}
     {{- with .Values.imagePullSecrets }}
     imagePullSecrets:

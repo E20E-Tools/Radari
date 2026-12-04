@@ -1,15 +1,15 @@
 # Platforms
 
-| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                                  |
-| ----------------------------------------------- | ----------------- | ----------------------- | ---------------------------------------- |
-| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service            |
-| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service            |
-| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                                 |
-| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own    |
-| Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | CronJob ([helm.md](helm.md#backups))     |
-| OpenShift (Helm, `openshift.enabled`)           | Tested (3)        | Route                   | CronJob ([helm.md](helm.md#openshift))   |
-| Kubernetes without Helm (plain manifests)       | Tested (2)        | Ingress                 | CronJob                                  |
-| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups          |
+| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                                |
+| ----------------------------------------------- | ----------------- | ----------------------- | -------------------------------------- |
+| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service          |
+| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service          |
+| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                               |
+| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own  |
+| Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | CronJob ([helm.md](helm.md#backups))   |
+| OpenShift (Helm, `openshift.enabled`)           | Tested (3)        | Route                   | CronJob ([helm.md](helm.md#openshift)) |
+| Kubernetes without Helm (plain manifests)       | Tested (2)        | Ingress                 | CronJob                                |
+| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups        |
 
 The one-command installer (`deploy/install.sh`, `deploy/install.ps1` on Windows) covers the
 Linux server, Windows (Docker Desktop), Kubernetes / Rancher and OpenShift rows (on a Mac, run `./setup.sh`): it installs what is missing, asks only

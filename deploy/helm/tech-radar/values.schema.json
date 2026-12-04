@@ -6,8 +6,8 @@
   "properties": {
     "siteUrl": {
       "type": "string",
-      "pattern": "^https?://[^/\\s]+$",
-      "description": "Address people open in the browser, e.g. https://radar.example.com (no trailing slash)"
+      "pattern": "^https?://[^/\\s]+/?$",
+      "description": "Address people open in the browser, e.g. https://radar.example.com (a trailing slash is removed)"
     },
     "image": {
       "type": "object",
