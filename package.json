@@ -35,11 +35,12 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
+    "cross-spawn": "7.1.0",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.4"
+      "minimatch": "11.0.10"
     }
   },
   "dependencies": {

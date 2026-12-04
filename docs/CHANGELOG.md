@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Dependency advisories
+
+- Cleared the critical and high `bun audit` advisories in development tools: `cross-spawn` 7.1.0 (eslint) and `minimatch` 11.0.10 (typescript-eslint). One low KaTeX advisory remains, accepted until the next mermaid upgrade (docs/DEPENDENCY-AUDIT.md).
+
 ## 2026-12-04 — One "today" on every screen
 
 - Sixteen screens (dashboard, My week, reviews, table, timeline, lifecycle, exit plans, committee helpers, health scores and others) worked out "today" from the UTC day while the server and database use Riyadh. Between 21:00 and midnight UTC they disagreed about what was due or overdue. They now use `riyadhToday()`; a unit test stops new UTC "today" checks in screens. Download file names keep the UTC date.
