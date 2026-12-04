@@ -36,6 +36,13 @@ Kubernetes, Rancher and OpenShift, following EA-Hub self-host's chart.
 restore test, pre-upgrade backup, `helm test`, `restore.sh`, plain manifests), OpenShift emulated
 with random user ids, Rancher 2.12 install and upgrade through its Apps API.
 
+**Published** (by the Publish workflow on the tag): the image
+`ghcr.io/e20e-tools/tech-radar-selfhost:0.1.11` and `:latest` (amd64, arm64), the chart
+`oci://ghcr.io/e20e-tools/charts/tech-radar` 0.1.11, and the Helm repository
+`https://e20e-tools.github.io/tech-radar-selfhost` (GitHub Pages). Checked after publishing: the
+image reports 0.1.11, `helm repo add` and `helm pull` give the chart with its Rancher form, and the
+releases API returns 0.1.11 to the installer.
+
 ## 0.1.10 — 2026-12-04 (pre-release)
 
 The installation follows EA-Hub self-host's way (the reference for this family of self-hosted
