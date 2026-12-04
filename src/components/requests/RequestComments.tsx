@@ -17,7 +17,7 @@ import { fieldClass } from "./request-ui";
 
 // The table and functions are staged (supabase/pending/request_comments.sql), so they are not in
 // the generated types yet; calls go through these untyped handles.
-const table = () => supabase.from("request_comments" as never);
+const table = () => supabase.from("request_comments");
 const rpc = (fn: string, args: Record<string, unknown>) =>
   (
     supabase.rpc as unknown as (

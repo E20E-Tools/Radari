@@ -22,12 +22,9 @@ export const Route = createFileRoute("/api/public/jobs/notification-email")({
           if (!emailConfigured()) return Response.json({ skipped: "not_configured" });
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notificationEmailText } = await import("@/lib/email-center");
-          const { data, error } = await supabaseAdmin.rpc(
-            "notification_email_claim" as never,
-            {
-              _limit: 25,
-            } as never,
-          );
+          const { data, error } = await supabaseAdmin.rpc("notification_email_claim", {
+            _limit: 25,
+          });
           if (error) return Response.json({ error: "claim_failed" }, { status: 503 });
           const rows = (data ?? []) as unknown as {
             id: number;
@@ -51,13 +48,10 @@ export const Route = createFileRoute("/api/public/jobs/notification-email")({
             const r = email
               ? await sendEmail({ to: [email], subject: msg.subject, text: msg.text })
               : { ok: false };
-            await supabaseAdmin.rpc(
-              "notification_email_done" as never,
-              {
-                _id: n.id,
-                _ok: r.ok,
-              } as never,
-            );
+            await supabaseAdmin.rpc("notification_email_done", {
+              _id: n.id,
+              _ok: r.ok,
+            });
             if (r.ok) sent++;
           }
           return Response.json({ claimed: rows.length, sent });

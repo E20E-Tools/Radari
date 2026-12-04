@@ -64,7 +64,7 @@ function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: C
     queryFn: async () => {
       const [clr, stew, changes] = await Promise.all([
         supabase
-          .from("adopt_clearances" as never)
+          .from("adopt_clearances")
           .select("approved_at,used_at,used_by,note")
           .eq("item_id", item.id),
         supabase

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Database types regenerated
+
+- `src/integrations/supabase/types.ts` regenerated from a throwaway local database with every migration (through 0168), never the hosted one (review L-5). 99 tables and functions were added; none were removed. The newer generator also lists computed fields and marks NOT NULL JSON columns as non-null.
+- 23 `as never` casts on table names, function names and their arguments are gone, so these calls are type-checked again. `member_activity_stats` keeps its cast because no migration creates it. Saving categories or settings now refuses an empty value instead of sending null to a NOT NULL column.
+
 ## 2026-12-04 — Images only from the site and its storage
 
 - CSP `img-src` is now `'self' data: blob:` plus the backend storage origin, instead of any https site (review S-4).

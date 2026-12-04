@@ -30,7 +30,7 @@ async function run(request: Request): Promise<Response> {
     if (!emailConfigured())
       return Response.json({ success: true, skipped: "email_not_configured" });
     const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
-    const { data: list, error } = await db.rpc("quarterly_report_schedule_recipients" as never);
+    const { data: list, error } = await db.rpc("quarterly_report_schedule_recipients");
     if (error)
       return Response.json({
         success: true,
@@ -53,7 +53,7 @@ async function run(request: Request): Promise<Response> {
         kind: "quarterly_report",
         payload: {},
         processed_at: new Date().toISOString(),
-      } as never)
+      })
       .select("id");
     if (!claimed?.length) return Response.json({ success: true, skipped: "already_sent" });
     const giveBack = () => db.from("notification_outbox").delete().eq("event_key", key);

@@ -55,7 +55,7 @@ export const getArchitecture = createServerFn({ method: "GET" })
       return { ...base, installed: false, latest: null, history: [] };
     const db: SupabaseClient = context.supabase;
     const { data, error } = await db
-      .from("architecture_snapshots" as never)
+      .from("architecture_snapshots")
       .select(COLUMNS)
       .order("created_at", { ascending: false })
       .limit(24);

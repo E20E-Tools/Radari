@@ -9,7 +9,7 @@ import { RINGS, type RingId } from "@/lib/radar-types";
 import { Button } from "@/components/ui/button";
 
 type Scopes = { quadrants: string[]; rings: RingId[] };
-const table = () => supabase.from("user_follow_scopes" as never);
+const table = () => supabase.from("user_follow_scopes");
 
 /** Follow whole sections or rings: any change to a technology in them notifies you (in-app). */
 export function FollowScopes() {
@@ -46,7 +46,7 @@ export function FollowScopes() {
       quadrants: draft.quadrants,
       rings: draft.rings,
       updated_at: new Date().toISOString(),
-    } as never);
+    });
     setBusy(false);
     if (error) {
       toast.error(tx("Could not save what you follow."));
