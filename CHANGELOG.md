@@ -58,11 +58,13 @@ apps), with Tech Radar's names, scripts and data kept.
   - `-Uninstall` kept the volumes; `-Uninstall -Purge` copied the backup out and removed the
     volumes and the folder.
 - shellcheck (latest) is clean on every changed script; `dash -n` on the sh scripts.
-- Not yet run:
-  - The real `curl … | sudo bash` one-liner against the published tag.
-  - An update of a 0.1.9 installation through the installer.
-
-  Both run right after the tag; the results are in the next entry.
+- After the tag, on a fresh Ubuntu 24.04 host booting systemd, from the published files on `main`:
+  - 0.1.9 installed by hand (`git clone`, `checkout 0.1.9`, `setup.sh`), then
+    `curl …/deploy/install.sh | bash -s -- --yes` updated it to 0.1.10 (`[update] now running
+    0.1.10`, health ok).
+  - `--uninstall --purge` through the one-liner removed it and copied the backups out.
+  - A fresh one-liner install (`RADAR_ADDRESS=localhost`) installed 0.1.10, printed the setup code,
+    and returned health ok.
 
 ## 0.1.9 — 2026-12-03 (pre-release)
 
