@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { guardFeatureRoute, useFeatures } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
@@ -78,7 +79,7 @@ function WorkbenchPage() {
   const catLabel = useCategoryLabel();
   const { user, isAdmin, canEdit } = useAuth();
   const qc = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const [f, setF] = useState<DashboardFilters>(() => ({ ...EMPTY_FILTERS, ...preset }));
   const set = <K extends keyof DashboardFilters>(k: K, v: DashboardFilters[K]) =>
     setF((p) => ({ ...p, [k]: v }));

@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownUp, GitCompareArrows } from "lucide-react";
@@ -44,7 +45,7 @@ export function TechTable({ items }: { items: RadarItem[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- value depends only on label
     [items, sort, label],
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const head = (c: Col, text: string) => (
     <th
       scope="col"

@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import type { GovBoard } from "@/lib/gov.functions";
 import type { Tone } from "./ui";
 
@@ -29,7 +30,7 @@ export const fmt = (v: string | null | undefined, withTime = false) =>
       ).format(new Date(v))
     : "—";
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+export const todayIso = () => riyadhToday();
 
 /** Member and technology names for display (ids never shown on their own). */
 export function useNames(board: GovBoard) {

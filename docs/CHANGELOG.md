@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — One "today" on every screen
+
+- Sixteen screens (dashboard, My week, reviews, table, timeline, lifecycle, exit plans, committee helpers, health scores and others) worked out "today" from the UTC day while the server and database use Riyadh. Between 21:00 and midnight UTC they disagreed about what was due or overdue. They now use `riyadhToday()`; a unit test stops new UTC "today" checks in screens. Download file names keep the UTC date.
+
 ## 2026-12-04 — Security hardening
 
 - Admin-only actions that checked the role directly (weekly digest preview/test, AI owner suggestion, AI consistency check, executive briefing, request triage, Git sync status) now use the shared admin guard, so a revoked session is refused at once and denials are audited. A unit test lists the remaining direct role checks.

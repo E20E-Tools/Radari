@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { FeatureGate, guardFeatureRoute, useFeature } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { AdminMfaRequired } from "@/components/AdminMfaRequired";
@@ -60,7 +61,7 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 function DashboardPage() {
   const { items } = useRadarStore();
   const { isAdmin } = useAuth();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const kpis = useMemo(() => computeKpis(items, today), [items, today]);
   const overdue = useMemo(
     () =>

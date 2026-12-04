@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -130,7 +131,7 @@ export function TechJourney({ item }: { item: RadarItem }) {
   const { events, changes } = useJourneyEvents(item);
   const merged = journeyFromChanges(item.history ?? [], changes);
   const label = (r: RingId) => t(`ring.${r}` as never);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const stages = buildJourney(
     merged.history,
     [...events, ...merged.events],

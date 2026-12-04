@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Clock, LogIn, LogOut } from "lucide-react";
 import { snapshotAt } from "@/lib/snapshot";
@@ -41,7 +42,7 @@ export function TimelineView() {
   const { t, tx, fmtDate } = useI18n();
   const [quadrants, setQuadrants] = useState<string[]>([]);
   const [q, setQ] = useState("");
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [today] = useState(() => riyadhToday());
   const ring = (r: RingId) => t(`ring.${r}` as never);
 
   const changes = useMemo(() => {

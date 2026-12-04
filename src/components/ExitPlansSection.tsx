@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useQuery } from "@tanstack/react-query";
 import { FileDown, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -63,7 +64,7 @@ export function ExitPlansSection() {
   if (q.isError)
     return <p className="text-sm text-destructive">{tx("Exit plans could not be loaded.")}</p>;
   if (!q.data) return <p className="text-sm text-muted-foreground">{tx("Loading…")}</p>;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const plans = buildExitPlans(
     items,
     q.data.stew,

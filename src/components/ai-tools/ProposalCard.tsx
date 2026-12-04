@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, ExternalLink, FilePlus2, Lock, PencilLine, Trash2 } from "lucide-react";
@@ -90,7 +91,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const current = items.find((i) => i.id === p.itemId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const legacy = p.access?.legacyEditor ?? null;
   const cap = p.access?.capability;
   const changes = p.action === "edit" ? fieldChanges(p, current, today) : [];

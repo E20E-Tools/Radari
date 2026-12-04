@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { createFileRoute } from "@tanstack/react-router";
@@ -72,7 +73,7 @@ function ReviewsPage() {
       ? policy.data.items.some((c) => c.itemId === id && c.metadata)
       : policy.data?.installed === false && canEdit;
   const qc = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const [filter, setFilter] = useState<ReviewFilter>(Route.useSearch().filter ?? "all");
   const [month, setMonth] = useState(today.slice(0, 7));
   const [editing, setEditing] = useState<ReviewRow | null>(null);

@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +15,7 @@ export function ReviewCoverCard() {
   const save = useServerFn(setReviewCover);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["review-cover"], queryFn: () => load() });
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const [f, setF] = useState({ backupId: "", startsOn: today, endsOn: today, note: "" });
   const [busy, setBusy] = useState(false);
   useEffect(() => {
