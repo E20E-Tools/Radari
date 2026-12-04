@@ -116,11 +116,15 @@ and AI keys. Two ways:
 
 - **Installer**: run the one-command installer in Rancher's **kubectl shell**. The release shows
   under **Apps → Installed Apps**.
-- **Apps → Repositories → Create**: target **OCI repository**, URL
-  `oci://ghcr.io/e20e-tools/charts/tech-radar` (Rancher 2.9 or newer; while the package is private
-  add a registry secret), or **HTTP(s) URL to an index** `https://e20e-tools.github.io/tech-radar-selfhost`
-  when the classic Helm repository is enabled. Then **Apps → Charts → Tech Radar → Install** shows
-  the form.
+- **Apps → Repositories → Create**: target **HTTP(s) URL to an index**,
+  `https://e20e-tools.github.io/tech-radar-selfhost` (the classic Helm repository, public), or
+  **OCI repository** `oci://ghcr.io/e20e-tools/charts/tech-radar` (Rancher 2.9 or newer; while the
+  package is private add a registry secret). Then **Apps → Charts → Tech Radar → Install** shows
+  the form. While the image is private, the namespace still needs the pull secret above
+  (`imagePullSecrets`).
+
+Outside Rancher the same repository works with `helm repo add tech-radar
+https://e20e-tools.github.io/tech-radar-selfhost`.
 
 ## OpenShift
 
