@@ -10,12 +10,13 @@ site's own Caddy, which holds the site's certificates. So each site's address ch
 "New SSL certificate" in Server administration work exactly as on a single installation.
 
 ```sh
-selfhost/scripts/instances.sh create sales radar-sales.example.com
+selfhost/scripts/instances.sh create sales --address radar-sales.example.com
 selfhost/scripts/instances.sh create hr    radar-hr.example.com --cpus 1 --memory 1g
 selfhost/scripts/instances.sh list
 selfhost/scripts/instances.sh update sales          # backup, update, rollback on failure
 selfhost/scripts/instances.sh backup hr
-selfhost/scripts/instances.sh stop hr | start hr
+selfhost/scripts/instances.sh stop hr | start hr | restart hr
+selfhost/scripts/instances.sh logs hr app           # the last lines of a service's log
 selfhost/scripts/instances.sh remove hr             # asks for the name; --delete-data also deletes its volumes
 ```
 

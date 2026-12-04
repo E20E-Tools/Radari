@@ -10,6 +10,10 @@
 | OpenShift                                       | Not packaged yet  | Route                   | CronJob (planned)                        |
 | AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups          |
 
+The one-command installer (`deploy/install.sh`, `deploy/install.ps1` on Windows) covers the
+Linux server, Windows (Docker Desktop) and Kubernetes / Rancher rows (on a Mac, run `./setup.sh`): it installs what is missing, asks only
+that platform's questions, and updates the installation when run again ([install.md](install.md#one-command)).
+
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
 restore, updates with rollback, several sites behind the edge router. In 0.1.3 on Ubuntu 24.04 with
 its own Docker Engine (in a container, without systemd): `prepare-server.sh`, `setup.sh`, automatic

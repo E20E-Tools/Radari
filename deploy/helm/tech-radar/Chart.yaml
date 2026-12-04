@@ -3,9 +3,9 @@ name: tech-radar
 description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase or Vercel
 type: application
 # Chart version: set by selfhost/scripts/set-version.sh with the release.
-version: 0.1.9
+version: 0.1.10
 # Default image tag (ghcr.io/e20e-tools/tech-radar-selfhost:<appVersion>).
-appVersion: "0.1.9"
+appVersion: "0.1.10"
 keywords: [tech-radar, technology-radar, postgres]
 home: https://github.com/E20E-Tools/tech-radar-selfhost
 sources: [https://github.com/E20E-Tools/tech-radar-selfhost]

@@ -18,9 +18,11 @@ jobs:
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash
-          files="setup.sh update.sh prepare-server.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh"
+          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh"
+          bash_files="prepare-server.sh deploy/install.sh"
           for f in $files; do dash -n "$f"; done
-          shellcheck -S warning $files
+          for f in $bash_files; do bash -n "$f"; done
+          shellcheck -S warning $files $bash_files
       - name: Compose file
         run: |
           sed -e 's/^APP_SECRET=.*/APP_SECRET=ci0123456789abcdef0123456789abcdef/' -e 's/^DB_OWNER_PASSWORD=.*/DB_OWNER_PASSWORD=ci-owner-pass/' \

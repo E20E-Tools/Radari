@@ -3,12 +3,16 @@
 #   ./update.sh                  the newest release
 #   ./update.sh 1.2.0            a given version
 #   ./update.sh --yes            no question
+#   ./update.sh --version 1.2.0  a given version (same as the first form; deploy/install.sh uses it)
+#   ./update.sh --check          show what would be updated, change nothing
 #   ./update.sh --auto weekly    install an automatic update (weekly | daily | off), same safety steps
 # Steps: back up, switch the version, start, check health; on failure go back to the previous
 # version and restore the pre-update backup (the database may already have been migrated forward).
 # Installations that build their image (RADAR_BUILD=1 in .env, a Git clone) check out the
 # release tag and build it; the others download the published image.
 set -eu
+# Docker Compose reads RADAR_VERSION from the environment before .env: only .env may choose it.
+unset RADAR_VERSION
 # Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
 export MSYS2_ARG_CONV_EXCL="/opt/"
 # Checking out the new release replaces this file while it runs: run from a copy.
@@ -26,17 +30,21 @@ say() { printf '[update] %s\n' "$*"; }
 die() { say "Error: $*" >&2; exit 1; }
 
 yes=0
+check=0
 target=""
 auto=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes|-y) yes=1; shift ;;
+    --check) check=1; shift ;;
+    --version) target="${2:-}"; [ $# -ge 2 ] || die "--version needs a release such as 0.1.9"; shift 2 ;;
     --auto) auto="${2:-}"; [ $# -ge 2 ] || die "--auto needs weekly, daily or off"; shift 2 ;;
     -*) die "unknown option $1" ;;
     *) target="$1"; shift ;;
   esac
 done
 [ -f .env ] || die "no .env here: run ./setup.sh first"
+target=${target#v}
 
 if [ -n "$auto" ]; then
   tag="# tech-radar-update $here"
@@ -83,6 +91,11 @@ else
 fi
 
 if [ "$current" = "$target" ] && [ "$target" != latest ]; then say "already on $target"; exit 0; fi
+if [ "$check" = 1 ]; then
+  how="download the published image"; [ "$building" = 1 ] && how="check out the tag $target and build the image"
+  say "would update from $current to $target: back up, $how, start it, check its health (on failure: back to $current and restore the backup)"
+  exit 0
+fi
 if [ "$yes" = 0 ]; then
   printf 'Update Tech Radar from %s to %s? A backup is made first. [y/N] ' "$current" "$target"
   read -r answer || true
