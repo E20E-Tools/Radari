@@ -16,7 +16,8 @@ export function SiteBrandLogo({
   compactOnSmall?: boolean;
 }) {
   const { theme } = useTheme();
-  if (src && !src.split(/[?#]/, 1)[0]?.endsWith("/brand/logo-mwpcwolx-8ae438.png")) return <img src={src} alt={alt} className={className} />;
+  if (src && !src.split(/[?#]/, 1)[0]?.endsWith("/brand/logo-mwpcwolx-8ae438.png"))
+    return <img src={src} alt={alt} className={className} />;
   return (
     <picture className="contents">
       {compactOnSmall && <source media="(max-width: 399px)" srcSet={tayfiIcon} />}

@@ -261,7 +261,10 @@ function RootComponent() {
                   {!embed && <DeferredFonts />}
                   {!embed && <TableStackLabels />}
                   {!embed && <DesignBackground />}
-                  <div data-tayfi-workspace={embed ? undefined : ""} className="app-shell relative z-[1] flex min-h-screen flex-col bg-background">
+                  <div
+                    data-tayfi-workspace={embed ? undefined : ""}
+                    className="app-shell relative z-[1] flex min-h-screen flex-col bg-background"
+                  >
                     {!embed && <SkipLink />}
                     {!embed && <KeyboardShortcuts />}
                     <div className="print:hidden">

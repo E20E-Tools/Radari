@@ -1812,18 +1812,42 @@ body:has(.archy-dock) #main-content {
 @media (prefers-reduced-motion: no-preference) {
   .archy-portrait[data-move]:not([data-move="Idle"]) {
     transform-origin: 50% 83%;
-    animation: archy-portrait-move var(--pace, .78s) ease-in-out infinite alternate;
+    animation: archy-portrait-move var(--pace, 0.78s) ease-in-out infinite alternate;
   }
-  .archy-portrait[data-move="Wave"] { --lean: -8deg; --pace: .48s; }
-  .archy-portrait[data-move="Think"] { --lean: 6deg; --pace: 1.6s; }
-  .archy-portrait[data-move="Study"] { --lean: -4deg; --rise: 3%; --pace: 1.2s; }
-  .archy-portrait[data-move="Exercise"] { --rise: 6%; --pace: .4s; }
-  .archy-portrait[data-move="Sport"] { --lean: 8deg; --rise: -6%; --pace: .45s; }
-  .archy-portrait[data-move="Hop"] { --rise: -15%; --pace: .36s; }
+  .archy-portrait[data-move="Wave"] {
+    --lean: -8deg;
+    --pace: 0.48s;
+  }
+  .archy-portrait[data-move="Think"] {
+    --lean: 6deg;
+    --pace: 1.6s;
+  }
+  .archy-portrait[data-move="Study"] {
+    --lean: -4deg;
+    --rise: 3%;
+    --pace: 1.2s;
+  }
+  .archy-portrait[data-move="Exercise"] {
+    --rise: 6%;
+    --pace: 0.4s;
+  }
+  .archy-portrait[data-move="Sport"] {
+    --lean: 8deg;
+    --rise: -6%;
+    --pace: 0.45s;
+  }
+  .archy-portrait[data-move="Hop"] {
+    --rise: -15%;
+    --pace: 0.36s;
+  }
 }
 @keyframes archy-portrait-move {
-  from { transform: translateY(0) rotate(0); }
-  to { transform: translateY(var(--rise, 0%)) rotate(var(--lean, 0deg)); }
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(var(--rise, 0%)) rotate(var(--lean, 0deg));
+  }
 }
 .archy-float {
   animation: archy-float 3.5s ease-in-out infinite;

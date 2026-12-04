@@ -25,7 +25,13 @@ export function AskArchyMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" size="sm" variant="outline" className={`print:hidden ${className}`}>
-            <img src={archyPortrait} alt="" width={22} height={22} className="size-[22px] shrink-0 object-contain" />
+            <img
+              src={archyPortrait}
+              alt=""
+              width={22}
+              height={22}
+              className="size-[22px] shrink-0 object-contain"
+            />
             {tx("Ask Archy")}
           </Button>
         </DropdownMenuTrigger>

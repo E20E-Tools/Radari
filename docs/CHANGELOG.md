@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Formatting gate restored
+
+- Formatted the seven files from the Tayfi changes that failed `bun run format:check`, so `bun run check` passes on main again. No behaviour change.
+
 ## 2026-12-03 — Committee workspace
 
 - Updated the committee rail, meeting highlights and boardroom scorecard to use shared day and night colors.

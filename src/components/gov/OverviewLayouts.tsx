@@ -365,7 +365,10 @@ export function BoardroomOverview({ board }: { board: GovBoard }) {
         </section>
 
         <aside aria-label="Scoreboard" className="space-y-4">
-          <section aria-labelledby="br-score" className="rounded-3xl border border-border bg-card p-6 text-card-foreground">
+          <section
+            aria-labelledby="br-score"
+            className="rounded-3xl border border-border bg-card p-6 text-card-foreground"
+          >
             <h2 id="br-score" className="text-sm font-semibold text-muted-foreground">
               Scoreboard
             </h2>

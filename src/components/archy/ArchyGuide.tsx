@@ -168,7 +168,10 @@ export function ArchyGuide({ open, onToggle }: Props) {
   useEffect(() => {
     if (anim === "Idle" || anim === "Think") return;
     const move = ARCHY_MOVES[anim as ArchyMove];
-    const timer = setTimeout(() => setAnim("Idle"), move?.ms ?? (anim === "Wave" ? WAVE_FALLBACK_MS : 2300));
+    const timer = setTimeout(
+      () => setAnim("Idle"),
+      move?.ms ?? (anim === "Wave" ? WAVE_FALLBACK_MS : 2300),
+    );
     return () => clearTimeout(timer);
   }, [anim]);
 
