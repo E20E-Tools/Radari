@@ -18,8 +18,8 @@ jobs:
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash
-          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh"
-          bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh"
+          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh"
+          bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh selfhost/airgap/build-bundle.sh selfhost/airgap/load.sh"
           for f in $files; do dash -n "$f"; done
           for f in $bash_files; do bash -n "$f"; done
           shellcheck -S warning $files $bash_files
@@ -45,6 +45,30 @@ jobs:
           bash deploy/kubernetes/render.sh
           git diff --exit-code deploy/kubernetes/tech-radar.yaml ||
             { echo "::error::deploy/kubernetes/tech-radar.yaml is stale: run deploy/kubernetes/render.sh"; exit 1; }
+
+  cloud:
+    name: Cloud templates (offline checks, nothing is deployed)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: AWS CloudFormation (cfn-lint)
+        run: |
+          pip install -q cfn-lint
+          cfn-lint deploy/cloud/aws/tech-radar.cfn.yaml
+      - name: Azure Bicep compiles to the committed azuredeploy.json
+        run: |
+          az bicep install
+          az bicep build -f deploy/cloud/azure/main.bicep --stdout >/tmp/built.json
+          jq -S 'del(.metadata)' /tmp/built.json >/tmp/a.json
+          jq -S 'del(.metadata)' deploy/cloud/azure/azuredeploy.json >/tmp/b.json
+          diff -u /tmp/b.json /tmp/a.json ||
+            { echo "::error::deploy/cloud/azure/azuredeploy.json is stale: run az bicep build -f deploy/cloud/azure/main.bicep"; exit 1; }
+      - name: Google Cloud Terraform (fmt, validate)
+        run: |
+          docker run --rm -v "$PWD/deploy/cloud/gcp:/w" -w /w hashicorp/terraform:1.9 fmt -check
+          docker run --rm -v "$PWD/deploy/cloud/gcp:/w" -w /w hashicorp/terraform:1.9 init -backend=false -input=false >/dev/null
+          docker run --rm -v "$PWD/deploy/cloud/gcp:/w" -w /w hashicorp/terraform:1.9 validate
 
   native:
     name: Native run (PostgreSQL 17, smoke test, backups)

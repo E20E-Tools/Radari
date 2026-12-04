@@ -13,6 +13,12 @@ chart=deploy/helm/tech-radar/Chart.yaml
 sed -e "s/^version: .*/version: $v/" -e "s/^appVersion: .*/appVersion: \"$v\"/" \
   -e "s#tech-radar-selfhost:[0-9][0-9A-Za-z.-]*\$#tech-radar-selfhost:$v#" "$chart" >"$tmp" && cat "$tmp" >"$chart"
 rm -f "$tmp"
+# The cloud templates' default image (azuredeploy.json is main.bicep compiled; CI compares them
+# without the build metadata).
+for f in deploy/cloud/aws/tech-radar.cfn.yaml deploy/cloud/azure/main.bicep deploy/cloud/azure/azuredeploy.json; do
+  sed "s#tech-radar-selfhost:[0-9][0-9]*\.[0-9][0-9A-Za-z.-]*#tech-radar-selfhost:$v#" "$f" >"$tmp" && cat "$tmp" >"$f"
+done
+sed "/^variable \"image_tag\"/,/^}/s/default = \"[^\"]*\"/default = \"$v\"/" deploy/cloud/gcp/main.tf >"$tmp" && cat "$tmp" >deploy/cloud/gcp/main.tf
 # The GitOps examples pin the chart version.
 for f in deploy/gitops/argocd/*.yaml deploy/gitops/fleet/*/fleet.yaml; do
   sed -e "s/^\( *targetRevision: \)[0-9][0-9A-Za-z.-]*\( #.*\)\$/\1$v\2/" \

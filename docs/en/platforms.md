@@ -9,10 +9,10 @@
 | Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | CronJob ([helm.md](helm.md#backups))   |
 | OpenShift (Helm, `openshift.enabled`)           | Tested (3)        | Route                   | CronJob ([helm.md](helm.md#openshift)) |
 | Kubernetes without Helm (plain manifests)       | Tested (2)        | Ingress                 | CronJob                                |
-| AWS ECS, Azure Container Apps, Google Cloud Run | Not packaged yet  | The provider            | The provider's database backups        |
+| AWS ECS, Azure Container Apps, Google Cloud Run | Templates (4)     | The provider            | The provider's database backups        |
 
 The one-command installer (`deploy/install.sh`, `deploy/install.ps1` on Windows) covers the
-Linux server, Windows (Docker Desktop), Kubernetes / Rancher and OpenShift rows (on a Mac, run `./setup.sh`): it installs what is missing, asks only
+Linux server, Windows (Docker Desktop), Kubernetes / Rancher and OpenShift rows (on a Mac, run `./setup.sh`), and from 0.1.12 the cloud row: it installs what is missing, asks only
 that platform's questions, and updates the installation when run again ([install.md](install.md#one-command)).
 
 (1) Run end to end on Docker Desktop (Linux containers) in 0.1.2: install wizards, backups and
@@ -32,6 +32,12 @@ API). Not yet on a cloud cluster.
 
 (3) In 0.1.11 emulated on K3s: every pod under a random user id, as OpenShift's restricted-v2
 assigns, and a Route resource. Not yet on a real OpenShift cluster.
+
+(4) From 0.1.12 a template per cloud in [`deploy/cloud`](../../deploy/cloud/README.md)
+(CloudFormation, Bicep, Terraform), checked offline in CI, plus `install.sh --target aws|azure|gcp`.
+**None has been deployed on a live account yet.** What they rely on was tested locally: a
+managed-style PostgreSQL whose owner is not a superuser, and the database address and passwords
+given as separate variables (`DB_HOST`, `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, ...).
 
 ## Running on a container platform today
 
