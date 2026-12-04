@@ -391,6 +391,9 @@
  */
 
 @theme inline {
+  /* Tailwind's shadow-lg at 7% instead of 10%: soft depth, borders do the separating. */
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);

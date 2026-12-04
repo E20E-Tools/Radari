@@ -403,10 +403,7 @@ function TechnologiesPage() {
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-foreground">
                 <span
                   className="size-2.5 rounded-full"
-                  style={{
-                    backgroundColor: RING_COLOR_VAR[r],
-                    boxShadow: `0 0 8px ${RING_COLOR_VAR[r]}`,
-                  }}
+                  style={{ backgroundColor: RING_COLOR_VAR[r] }}
                 />
                 {t(ringKey(r))} <span className="text-muted-foreground">({list.length})</span>
               </h2>

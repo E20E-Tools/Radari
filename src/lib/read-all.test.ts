@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
 import { READ_PAGE, readAll } from "./read-all";
 
 const table = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -42,4 +43,26 @@ describe("readAll", () => {
     expect(r.error).toBe("boom");
     expect(r.data).toHaveLength(READ_PAGE);
   });
+});
+
+// One request returns at most 1000 rows; larger reads go through readAll (review L-2).
+test("no single request asks for more than 1000 rows", () => {
+  const offenders: string[] = [];
+  const walk = (dir: string) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(p);
+      else if (/\.tsx?$/.test(e.name) && !/\.test\.tsx?$/.test(e.name)) {
+        readFileSync(p, "utf8")
+          .split("\n")
+          .forEach((line, i) => {
+            if (/^\s*(\*|\/\/)/.test(line)) return;
+            const m = line.match(/\.limit\((\d[\d_]*)\)/);
+            if (m && Number(m[1].replace(/_/g, "")) > READ_PAGE) offenders.push(`${p}:${i + 1}`);
+          });
+      }
+    }
+  };
+  walk("src");
+  expect(offenders).toEqual([]);
 });

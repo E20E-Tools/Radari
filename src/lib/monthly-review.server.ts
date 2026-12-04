@@ -11,6 +11,7 @@ import {
   reviewPrompt,
   type RingReview,
 } from "@/lib/ai-insights";
+import { readAll } from "./read-all";
 
 /** Budget owner for scheduled runs (not a real account). */
 export const SYSTEM_USER = "00000000-0000-0000-0000-000000000000";
@@ -75,7 +76,10 @@ export async function runMonthlyReview(
   results: { kind: Kind; lang: Lang; status: string; message?: string }[];
 }> {
   const period = periodOf(o.now ?? new Date());
-  const { data: rows } = await db.from("radar_items_public").select("id, data").limit(2000);
+  const { data: rows } = await readAll(
+    (from, to) => db.from("radar_items_public").select("id, data").order("id").range(from, to),
+    2000,
+  );
   const items = ((rows ?? []) as { id: string; data: never }[])
     .map((r) => normalizeItem(r.id, r.data))
     .filter((i): i is NonNullable<typeof i> => !!i)

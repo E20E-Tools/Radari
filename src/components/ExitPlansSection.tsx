@@ -17,6 +17,7 @@ import {
   type PlanStewardship,
   type PlanUsage,
 } from "@/lib/exit-plans";
+import { printReportHtml } from "@/lib/print-report";
 
 const STATUS: Record<ExitStatus, { label: string; tone: string }> = {
   overdue: { label: "Past retirement date", tone: "bg-destructive/15 text-destructive" },
@@ -119,20 +120,8 @@ export function ExitPlansSection() {
                   "html",
                   `Exit plans — ${today}`,
                 );
-                const w = window.open("", "_blank");
-                if (!w) {
+                if (!printReportHtml(content))
                   toast.error(tx("Allow pop-ups for this site to print or save as PDF."));
-                  return;
-                }
-                w.document.write(
-                  content.replace(
-                    "<body>",
-                    "<style>body{font:12px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}</style><body>",
-                  ),
-                );
-                w.document.close();
-                w.focus();
-                w.print();
               }}
             >
               <Printer className="size-4" aria-hidden="true" />

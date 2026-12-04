@@ -40,7 +40,8 @@
      Put the same rules on their common ancestor. */
   body:has([data-tayfi-workspace]) {
     --tayfi-shadow: 0 3px 12px #1c32200b;
-    --tayfi-menu-shadow: 0 12px 34px #172e2329;
+    /* Light shadows stay below 8% alpha; borders carry the separation. */
+    --tayfi-menu-shadow: 0 12px 34px #172e2312;
     background: var(--background);
     color: var(--foreground);
   }

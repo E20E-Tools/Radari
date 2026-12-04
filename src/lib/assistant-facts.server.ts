@@ -3,6 +3,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { AI_LIMITS } from "@/lib/limits";
 import { normalizeItem, type AssistantItem } from "./assistant-context";
 import { attachFacts, type FactSources } from "./assistant-facts";
+import { readAll } from "./read-all";
 
 /**
  * Loads the technologies the asking user may see, with their page-visible facts.
@@ -36,13 +37,17 @@ export async function loadAssistantItems(
       )
       .limit(limit),
     supabase.rpc("radar_item_status_dates"),
-    supabase
-      .from("radar_change_events")
-      .select(
-        "item_id, created_at, operation, reason, source, from_ring:before->>ring, to_ring:after->>ring",
-      )
-      .order("id", { ascending: false })
-      .limit(2000),
+    readAll(
+      (from, to) =>
+        supabase
+          .from("radar_change_events")
+          .select(
+            "item_id, created_at, operation, reason, source, from_ring:before->>ring, to_ring:after->>ring",
+          )
+          .order("id", { ascending: false })
+          .range(from, to),
+      2000,
+    ),
     supabase
       .from("tech_assessments")
       .select("item_id, weighted_score, status, updated_at")

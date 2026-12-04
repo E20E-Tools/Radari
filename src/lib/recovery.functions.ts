@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
-import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { trustedClientIp } from "@/lib/analytics";
 import { hashApiKey } from "@/lib/api-keys";
@@ -47,23 +46,9 @@ export const recoverySignIn = createServerFn({ method: "POST" })
     const admin = supabaseAdmin as unknown as Admin;
     const ip = requestIp();
     const salt = new Date().toISOString().slice(0, 10);
-    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-    const pub = createClient(process.env["SUPABASE_URL"]!, key, {
-      auth: { persistSession: false, autoRefreshToken: false, storage: undefined },
-      global: {
-        fetch: (input, init) => {
-          const h = new Headers(init?.headers);
-          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`)
-            h.delete("Authorization");
-          h.set("apikey", key);
-          return fetch(input, {
-            ...init,
-            headers: h,
-            signal: init?.signal ?? AbortSignal.timeout(10_000),
-          });
-        },
-      },
-    });
+    // Fresh per request: the sign-in session lives only in this client's memory.
+    const { publicClient } = await import("./public-api.server");
+    const pub = publicClient();
     return runRecovery(
       {
         hit: async (scope) => {

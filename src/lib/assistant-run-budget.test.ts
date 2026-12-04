@@ -23,7 +23,7 @@ function builder(table: string) {
           ? [{ key: "categories", value: [{ id: "tools", name: "Tools" }] }]
           : [{ id: "00000000-0000-4000-8000-000000000001" }];
   const q: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "limit", "order", "update"]) q[m] = () => q;
+  for (const m of ["select", "eq", "limit", "order", "update", "range"]) q[m] = () => q;
   q["in"] = () => {
     if (table === "radar_config" && S.configThrows) throw new Error("synthetic config failure");
     return q;

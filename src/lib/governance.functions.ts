@@ -6,6 +6,7 @@ import { requireAuthRate } from "./auth-rate.server";
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { actSchema, policySchema, DEFAULT_POLICY, type GovernancePolicy } from "./governance";
+import { readAll } from "./read-all";
 
 export interface Assignment {
   request_id: string;
@@ -31,11 +32,15 @@ export const getGovernance = createServerFn({ method: "GET" })
     const [pol, asg, dec] = await Promise.all([
       sb.from("governance_policy").select("*").maybeSingle(),
       sb.from("request_assignments").select("request_id,stage,reviewer_id,assigned_at"),
-      sb
-        .from("request_decisions")
-        .select("id,request_id,round,stage,action,actor_id,reason,created_at")
-        .order("id", { ascending: true })
-        .limit(5000),
+      readAll(
+        (from, to) =>
+          sb
+            .from("request_decisions")
+            .select("id,request_id,round,stage,action,actor_id,reason,created_at")
+            .order("id", { ascending: true })
+            .range(from, to),
+        5000,
+      ),
     ]);
     for (const r of [pol, asg, dec]) if (r.error) throw dbError(r.error.message);
     return {

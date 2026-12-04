@@ -34,6 +34,7 @@ import {
   type RequestDraftSuggestion,
 } from "./ai-architecture";
 import { riyadhToday } from "./riyadh-date";
+import { readAll } from "./read-all";
 
 /**
  * AI architecture assistants. Same rules as ai-tools/ai-work (docs/agents/ai.md root-19b/19c):
@@ -160,7 +161,15 @@ export const aiImpactAnalysis = createServerFn({ method: "POST" })
         .eq("item_id", item.id)
         .order("created_at", { ascending: false })
         .limit(30),
-      db.from("technology_stewardship").select("item_id,relations").limit(2000),
+      readAll(
+        (from, to) =>
+          db
+            .from("technology_stewardship")
+            .select("item_id,relations")
+            .order("item_id")
+            .range(from, to),
+        2000,
+      ),
     ]);
     const facts = impactFacts({
       item: item as RadarItem & { ring: ImpactFacts["fromRing"] },
@@ -419,10 +428,15 @@ export const aiOwnerSuggestion = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .limit(200),
       db.from("technology_requests").select("user_id").eq("item_id", item.id).limit(100),
-      db
-        .from("technology_stewardship")
-        .select("item_id,owner_user_id,owner_team,relations")
-        .limit(2000),
+      readAll(
+        (from, to) =>
+          db
+            .from("technology_stewardship")
+            .select("item_id,owner_user_id,owner_team,relations")
+            .order("item_id")
+            .range(from, to),
+        2000,
+      ),
       db.from("team_usage").select("team_id").eq("item_id", item.id).limit(100),
       typedRpc(db, "team_owners_admin"),
     ]);

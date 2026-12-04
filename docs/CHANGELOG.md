@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 — Review leftovers
+
+- Softer depth: menu and `shadow-lg` shadows drop to 7% alpha in light mode (borders carry the separation), and the decorative glow on the ring dots of the Technologies columns is gone.
+- One z-index scale (1, 10, 20–30, 40, 50, 60, 100) is documented in the interface rules and enforced by a test.
+- Seven more reads that asked for 2,000–10,000 rows in one request now read in pages of 1,000 (AI architecture tools, assistant facts, request decisions, member activity, monthly review); a test stops new single requests over 1,000 rows.
+- Shared code: one print helper for HTML reports, and the sitemap and emergency sign-in use the existing public Supabase client instead of their own copies.
+- Not changed: radar label sizes (they are in radar drawing units and feed label fitting and the home visual tests).
+
 ## 2026-12-04 — Tayfi for every colour theme
 
 - The Tayfi workspace (calm canvas, card header, pill navigation, menus, 16px section cards) now applies with every colour theme, not only Hub. Colours come from the chosen theme.

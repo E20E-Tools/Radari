@@ -9,7 +9,7 @@ function fakeClient(tables: Record<string, Result>, rpc: Result = { data: [], er
     calls.push(table);
     const result = tables[table] ?? { data: null, error: { message: "permission denied" } };
     const chain: Record<string, unknown> = {};
-    for (const m of ["select", "limit", "order", "eq"]) chain[m] = () => chain;
+    for (const m of ["select", "limit", "order", "eq", "range"]) chain[m] = () => chain;
     chain["then"] = (ok: (r: Result) => unknown) => Promise.resolve(result).then(ok);
     return chain;
   };
