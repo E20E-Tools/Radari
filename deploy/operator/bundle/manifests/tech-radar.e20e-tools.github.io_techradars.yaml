@@ -1,0 +1,52 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: techradars.tech-radar.e20e-tools.github.io
+spec:
+  group: tech-radar.e20e-tools.github.io
+  names:
+    kind: TechRadar
+    listKind: TechRadarList
+    plural: techradars
+    singular: techradar
+  scope: Namespaced
+  versions:
+    - name: v1alpha1
+      served: true
+      storage: true
+      subresources:
+        status: {}
+      additionalPrinterColumns:
+        - name: URL
+          type: string
+          jsonPath: .spec.siteUrl
+        - name: Deployed
+          type: string
+          jsonPath: .status.conditions[?(@.type=="Deployed")].status
+        - name: Age
+          type: date
+          jsonPath: .metadata.creationTimestamp
+      schema:
+        openAPIV3Schema:
+          type: object
+          description: A Tech Radar installation. The spec holds the values of the tech-radar Helm chart.
+          properties:
+            apiVersion:
+              type: string
+            kind:
+              type: string
+            metadata:
+              type: object
+            spec:
+              type: object
+              description: Values of the tech-radar Helm chart (validated by its values.schema.json).
+              x-kubernetes-preserve-unknown-fields: true
+              required: [siteUrl]
+              properties:
+                siteUrl:
+                  type: string
+                  description: Public address of the site, e.g. https://radar.example.com
+            status:
+              type: object
+              x-kubernetes-preserve-unknown-fields: true

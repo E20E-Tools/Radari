@@ -44,6 +44,29 @@ yourself. A backup restores into any installation, but the sign-in sessions and 
 The admin panel only queues these tasks; the `backup` service carries them out, so the web app
 never has access to Docker or to the backup folder.
 
+## Encrypted off-server copies
+
+With a public key configured, every off-server copy leaves encrypted as `FILE.tar.enc`
+(X25519 + AES-256-GCM), so a leaked bucket or share holds nothing readable. The backups on the
+server stay plain, so restore tests and restores from Server administration keep working.
+
+```sh
+# Once: make a key pair (any machine with Node.js, or the app container)
+docker compose exec app node selfhost/scripts/backup-crypt.mjs keygen
+```
+
+Keep the **private** key offline (a password manager, a safe): without it the copies cannot be
+read. Put only the **public** key (`tech-radar-backup-pub:...`) in `.env` as `BACKUP_PUBLIC_KEY`, then
+`docker compose up -d` (Kubernetes: `backup.encryption.publicKey`). New copies are encrypted from
+then on; copies already made stay as they are.
+
+To restore from an encrypted copy, decrypt it, then upload the `.tar` in Server administration >
+Backups (or restore it from the command line):
+
+```sh
+BACKUP_PRIVATE_KEY='tech-radar-backup-key:...' node selfhost/scripts/backup-crypt.mjs decrypt radar-20261203-020000-daily.tar.enc
+```
+
 ## From the command line
 
 ```sh

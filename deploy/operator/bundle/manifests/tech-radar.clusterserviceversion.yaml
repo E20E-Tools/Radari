@@ -1,0 +1,362 @@
+---
+# Tech Radar operator bundle. selfhost/scripts/set-version.sh keeps the version, name,
+# containerImage and the manager image equal to the release.
+apiVersion: operators.coreos.com/v1alpha1
+kind: ClusterServiceVersion
+metadata:
+  name: tech-radar.v0.1.11
+  namespace: placeholder
+  annotations:
+    alm-examples: |-
+      [
+        {
+          "apiVersion": "tech-radar.e20e-tools.github.io/v1alpha1",
+          "kind": "TechRadar",
+          "metadata": {
+            "name": "tech-radar"
+          },
+          "spec": {
+            "siteUrl": "https://radar.example.com",
+            "openshift": {
+              "enabled": false
+            }
+          }
+        }
+      ]
+    capabilities: Seamless Upgrades
+    categories: Developer Tools,Application Runtime
+    containerImage: ghcr.io/e20e-tools/tech-radar-operator:0.1.11
+    createdAt: "2026-12-05T00:00:00Z"
+    description: Self-hosted Tech Radar (technology radar, requests and governance) with its own PostgreSQL, backups and monitoring.
+    repository: https://github.com/E20E-Tools/tech-radar-selfhost
+    support: E20E-Tools
+    operators.operatorframework.io/builder: operator-sdk-v1.42.3
+    operators.operatorframework.io/project_layout: helm.sdk.operatorframework.io/v1
+    features.operators.openshift.io/disconnected: "false"
+    features.operators.openshift.io/fips-compliant: "false"
+    features.operators.openshift.io/proxy-aware: "false"
+    features.operators.openshift.io/tls-profiles: "false"
+    features.operators.openshift.io/token-auth-aws: "false"
+    features.operators.openshift.io/token-auth-azure: "false"
+    features.operators.openshift.io/token-auth-gcp: "false"
+    features.operators.openshift.io/cnf: "false"
+    features.operators.openshift.io/cni: "false"
+    features.operators.openshift.io/csi: "false"
+spec:
+  displayName: Tech Radar
+  description: |
+    Tech Radar is a technology radar with requests, assessments and committee governance that runs
+    entirely on your cluster with its own PostgreSQL: no external services are needed.
+
+    The operator installs and keeps up to date the Tech Radar Helm chart. Each `TechRadar` resource
+    is one installation; its `spec` holds the chart values
+    ([values reference](https://github.com/E20E-Tools/tech-radar-selfhost/blob/main/deploy/helm/tech-radar/values.yaml)).
+
+    ### What gets deployed
+    * the Tech Radar site (the database is brought up to date automatically on start) and its scheduled jobs
+    * PostgreSQL 17 (or an external database with `postgres.enabled: false`)
+    * daily backups with a weekly restore test, a backup before each upgrade, optional encrypted
+      off-server copies, metrics, alerts and a Grafana dashboard
+    * on OpenShift (`openshift.enabled: true`): random user ids and a Route with edge TLS
+
+    ### Quick start
+    ```yaml
+    apiVersion: tech-radar.e20e-tools.github.io/v1alpha1
+    kind: TechRadar
+    metadata:
+      name: tech-radar
+    spec:
+      siteUrl: https://radar.example.com
+      ingress:
+        enabled: true
+        host: radar.example.com
+    ```
+    Keys and passwords are generated into the Secret `tech-radar`. When the site is ready, print the
+    one-time setup code with
+    `kubectl exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs` and open `<siteUrl>/setup`
+    to create the first administrator. Do not put passwords in the `spec` (it is stored in plain
+    text): use `secrets.create: false` with `secrets.existingSecret` for a Secret you manage yourself.
+
+    ### Prerequisites
+    * a default StorageClass: the database, uploaded files and backups use PersistentVolumeClaims
+    * to reach the site from outside: an Ingress controller (`ingress.enabled: true`) or, on OpenShift,
+      the Route (`openshift.enabled: true`)
+    * optional: the Prometheus Operator for `metrics.enabled: true`
+
+    Documentation: https://e20e-tools.github.io/tech-radar-selfhost/docs/
+  version: 0.1.11
+  minKubeVersion: 1.25.0
+  maturity: alpha
+  provider:
+    name: E20E-Tools
+    url: https://github.com/E20E-Tools
+  maintainers:
+    - name: E20E-Tools
+      email: 334293529+e20etools@users.noreply.github.com
+  links:
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+    - name: Documentation
+      url: https://e20e-tools.github.io/tech-radar-selfhost/docs/
+  keywords:
+    - tech-radar
+    - technology radar
+    - architecture
+    - postgresql
+    - self-hosted
+  icon:
+    - base64data: iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAATfklEQVR4nO2ZZ5SW1bXH/+ecp79temEKU+ggRQREQAZEpUQxBkFjbIho0KAxV4KJuTEGY4ySYomAiAGjRI0ELIDRUASkCkNnZGBgep+3P+/Tzrkf9GatSAK5a2G+3Pl9P2ft/Xv22c9Z+wDddNNNN91000033XTTTTfddNPN/zfI17Xx1sf6IJY0kJvWgj+tyqO3zm7vb/jpZFnGBCZhAKUkCwQKBGzOSbvnkeOeRzc7jrqxquHuY317LOF67uXgqUb0mv3x1xXmxRcQfv927N/8IQQYLhvWjBOn8gcFQ2SuqtPrIUQRBKjmZ/BcDs8VgAAoAyijIIRw7tF626brUpa6THOPHnH00RDcQd+hQ0HHLr/Y4V5cAR3vzUHlx2tAmIyEqWi5+c7d/gB5hFH0dGwOM+EiGXfh2iJp2zzmecImQshMIgFVoz5fQEIwU4ERUOB57IxtKc9QrXyFnWxOubaFwaOvALnIEi6aAEYJPrgvE5JM4XIllJ5u/Vw3yH2ey+VkzEUs4ibMpNjhOHQjF+wACGnigljgriq4l0uJd6lE+RRFxdhgumzkFBnQfKpj29pSIvd4zLWiEc4Jpj39OepaExcr7IsnYMP8EhAvBcdTjPRQ/BlNF/MciyMWcRGPYTMX6rNyKHdLvPZ4UgkEQWQZQhAIzwV3bRA7CVfNMpgXv4rCXaDpZGxOkYFgpg7X019QAn0XcCdi+tPSUXzb+osVNujF2KTmtZkgTMe1LzTDUKIPELj3JqMOOlstNxohzzEje6bnJNdL1E0mk0DpyHGYsbIDN61qx8zXw1ByesFJARLjSSKc94RkzDBNLGs4Fffa6+Pgduw+s+vkdwd8byd8aZng2+dcjLAB/BsVILbfCkctALgLwiQQngKnCuRUK8jYVQCAtXemQ1UcgMqjFcVaBy6yzQRHypKfpaF+j+Vkx6xR143Cka1/Qr9Rt0Mfd+45btlwMwI9LgESldjy2haEuzyDebFnJMrnZReo0ANGs6TnTbdT5h49lIfB39/x97XP3D8cD9x5FQCAEoBwD1zLhBo7CTLm1f+7ALF9Nk5WnYDf0NHa1oIDp+J4fl0D9p9xMKSY4Ce3l2LUJbkoLBuKzrZG7H5/P1yuKsxtWCnLuI5A2u660vYBI4pXF/fSowj6XAwfHXvlwVfdb07qhUikE8WlIyGNfQW1q0ejqDCEzyrPYvFbzXjjkzsYwlUK0or4scc3hI4ea35RUcX0zFxVlrTgqvLRM+ck2k86Jb0LUVNzCKUDLsGpg7tw+HQcb2zqxNs7IvAxYPH9RZgwLAMFPQqRSCaRk90TZOwfLiwgvOF2nNi/A4GAgYHzD6N62eDSI3XW5a0Rt5/NSciv01hhtnx09KCMT7Onbqtt23AVtq49DBB6RW5B2nsZBbnH9la3flbVYPaOJnih5wnV0FkyJ12qHliibZg4pmBt1fHmrnBnO7LSMpARZMiYVYnjLw/ss+dz67q6NndkzBQ5kkREXrrc2C9fPUybW4ljRb+j+9V8Pa3gas9x9qflS0jzUSx4pQlLHi7O2XY0MaK+3bvEtJGtysTKSZerh5QbO0tu/cWJ2jd+LDo6u9B3UAV8E1acX8DW/y6BrCgYWBpMf3N7+wM7T6burOvgJRIRNG4JUEoQ8lHet0g5efXw4IvXzOi3vP2ziJmylLuSnvv7FRtPq3uORwlAwAUBowRCALYnUJIr8auG+T64cXze9yIx86wuUsiemim9+XTt7I8PphYerfVKI0kB1/siFlUGemRQXjHUv/uafurbkbqztzA18Je2msanhk3si7IrQ/Jbq9pu3nIk9VBLmA90PKiRpIDEgKIshowAaxhSrr0xa0LO4qqzkRbLjGHUw7X/kK/0VQF+v4H8dDXz+fdbnv/r4dQtpiXgcQGJ/q8vgWjSo4Sn+rZ0ur/uih0tnrXo7ke3/OI1+9WP2+nJepOAyfAbElSZghICxwOII3C21aPrPo1dZ2isedaiqfMIedZ97fulc9/cYT57olHoAIXEKDSFgHPAcjiqmwSt74iOjif9ud8a1uOlcENn2YCKyWrZzE73pUcbf7hmT+rH7XGhBXUGQgggAMcB6ts4zrR4BQdr7Ec6ot6AudPy5raF1UbgHwWcUwFC3M2WzPnoqdW7Eo/ETECTCWQJ6JEptQcN1hFL8YyWLi+bcyDlChTmSPb86TlzY23x1nf2JJ471ez18hsyhpape8oLtI8UmcbqWu2x2445kz2PS4mUi5F9labH7ywZf6CyTl/2t+T63dW8gFGGzCDDiN5yVV463WfaInC81h1zrM7NTDkeAqrAvdPS1w4LORt1zb/mSEvnxBVbzRWacIygQXCyk4nyfCWSFaQtKUf4qhqcHp4LKksUhHLcflXo97MXT3yIkGXOeStg02Nbxm47Yd5ppjgURpAVpPZVQ3yvXjEosKQ0X2mqa7Pytx5OzP/ogHk7NzmraXKUTQeiD/x0wcDJIf+Jb2w74S4I+aXknZOzn5z66LHmcUPS8cSCouXm4tb391RZlwd0iq6Yl9HWlSrdecKadKyOF1BCETQYbhxtbJozLePe0PRPq4EbpQ+fPDbltU2ppVUNyCPgzqkm67JrLyv5oxWxMjdvavr+kXrPmDmc4o6rdRw/7UVzM33/NWlCwbqG5khwy8HYrPd2JRa2RnjQ9Qj+Vpm4edTyfX8B8PF5BRw6a86sbnGzbVeAMIKxfdU3Hnx55vfunLjcOXwmieG9fS3LPqx4MHzbvoJPDpvXKBLBwRpz0KFPG0cIWdq4cOUl96KF48S7de4vbzNQUJQNWMKTKCWKxMA5hyIRm3DXqG72JiZsgFKKAUVyYsrItKeP1SSq22ZngvtMtwD6thuH+JeGe9MRmsysgM69upM1/U3TGq0zd9jInkBJFkUoW8clQRp0O5PzN71XFd2yeciaRQcrn3r1B+XBN7fGFgqZoq7Nzag8Fb/pggJq29zRlgvIjECWIcBFzqJb3niyTw8f61/kB2MEv7tvP/dpNEgIYCgEtiO0U03W4B2VLRszl6W7lDF4jo2srGwUTtPld57teuh0M4ZrMoXlEBRmSyeseCrcHhNF4stzX5ornx3QP6uy8tNaeC4vcaPSbac1TPWQKlMM2QdFlonq0bhEZ7i6QSZf7UdI4QAlSHAKRQXxsv2DA5q9Yur1h27qPb5nU8LiJbpKvEhCsERKoK7VGfnVfM8REDV5vhCAJ4CkCfLmbnMqIWRqQKcQBNAkIJIUcDggUwJDIyAECMfd3MVru/DMgoHYtWkTdEPFwL6K709Ptf94RxV92PWI1JUQKMyk7uUDfMuqT3clUrbQAQKJAkGDtaN3ZmLvq9sBKPfEiPajJHQIyCBgUEAxQg2DSwxhqLCJjJBqIQUJKUtAZxxnUjpUWffn0uRNH+6KoKpLgioTOJ6ArgAJS/T4ar7nXIVdV8B0AQGACwHHAxxPIJ7iSFoCCUvApxJk+CiCPgrbA7riHOqXKl/81XKkbIKe2XLG0jXxxRsOiB8mU1ztiLlI8wl+7WXGC5MWjF9l254ABAcEuBDwXCEj5tIoVdEsdD0lGLKQQikiZn8SbuqPrrNOkp/14k59djyc9Hd2IdwYB+uKIl12kaa4GKx0QTvbiCV/tVEbZzAUgBIBQgBVoTAU4l2wAjQJTT4ZebpEEFQFpgxS1gnKthMKxiQKyghkmYAyIiijQpIo01VK+xYZm1cvKIBkAnkhKf+l9eHfHGlgs5IOR0DjyAnAnTZSf+6mGUX/ve9XH9npBu3SJBETXIRsV6At7BQmjrTlXJbDYp/XWjCodUx38ZamGR0n2uXxSZsrsgR5eLm+80BlW9GaI/yemA1MH0Jw6w0S4l08kWpLrYnG5L1XDA7QCoUSWaYQhHj0i78xLc5Rmi8oIC9AdioMwzwBeC5Bc5T7nr45e9Xjf25oJRIFpQSCAD+5rTjnVLPTZ9C8Q9sXzshFXrpApMHGgBJf6aqt0ecPNYhplEoAdaHJNHHtpcYvZywY+qvqt4/aMhWoKGWNrxvic4AXup6H4w1Wwe4j7Tfc8mTT4pfvKVghC/LMlJfvb/3ZrcuXfliZmpEZIFBloGdP3yeGyjZ4wF0tCUhhU6ClJgY7KS2pyB+78J22ra5teTBN4AcrR8t7f3t8wqCy0P5XNza2t0n2V9M99x6w+q68K1/fb73dECU5qkxAITCiRNo8skz9bVmufAhEkNqIGLrrtP1QZ1wMvuHy0KM3LJq1bMXsJTzLkAZ+dMJ66WgLxjFJAiUEZdnU/MZlvsUje2nLOqMpV9cYkRSK/AzZe+6t1jmv7bIXdaYIFImior/aOm24/6cDi9mGcDyl7q62Z3900H6oNcLVxi4HE4cYbQu/XTi5be/pMy/tcdZvrsGo4iAHpQRlecqpMX21F3rnSptUWZjNcV5eWevefrTe/ebIPtq7c67NeaC5M9U2aN7h8wsQLVezx+86sOijk97CiE0QUL7oBRk+mgoZpBUgpNMUOaZDVL9BkeGjse9Ozfo2bQnvemVXYu2RFozRFAZGCUxHYHAhsyWJ1HlccEoJiVscngAYJWTS4MC+3UeifTYec4ZxQSFLBMWZzM0NkWbHE1I0KXIBkIawh4BOMH96zm9u/sXsRx6d8qTXw4fpa4/xP9RGaVrIoNBkAp8CETJIJ6OwEzbSTYdojAE+FZg83PfiPb+b9iAhz/9DHzjnCKxfdNKbMjz3hYTTUri9xrslpIK1JQlaY0JrjYliSgkkRhD0U5iWh8xcqV6RWVNL0stqiIq+DEDK9iAzAgqCo42eQgnKxZe6E5aAIgGyBLyzO55/76SsDyPJVv/us15v0waqmrjUESWF7Mv2LAiQ7qOYOS5tzbcqCp6uX/0Xb0pvBVc+Vfxu8tZTj3xSw59sjPMcjzEkbJCYLTIpIWD0iw9nJTnyQlI03ScdAZ7zgOfP3wM8l6Ij4moVJdLuPD/5fE+dd2M4JfonbKhcAJIEGCpBrh9d/Qv0DVcPS3vqUGXDkVyf2j9TJ240JWBIEJokwCFACQGhhBAKEEKQbhDBGAGlBI7HjYN1iYr7vpH1eujjtv1VbeKatrhID2pAwgZUmfDePZTaiUOCr82aVPhcVU1HO+cW2kxg84/qxMJ1HcuX3ZJZtb+BP3g27I1PuiTTFYRQImDIFD6VJPsW6PvGDQwsnvz49e+b71ZcuAe8P68MkhaQY82nfk2F24vI2oYmV/faY15W0iPpqkJ5dlCq6dVD2zV5ZvnBjWtO2bpDYNmOr6EzNdHySIBSCkYJlWRKqETBGOOEUkEoAaECAL4oJAqVKdTrVaRXDfSzz1ZvaRxYGxGX2oIUaKrkFmVrp4b0Du7qP2/vqZqVY9EVDmPo8NFg45Zj3XcLUZAuYdPRMB65Nqiu3pfqVxcWw0yPlRCJaUEfayvP1yqnjMrdt/T9k5HZN1yC5q4Uyu7YdoEK8DykWmocKitLRMr6wDOjkxgVNWXpbENFecZPb1lWHb60XwhleTKO74og06+iozEKAAnTtN5L2AKEfPGFZYmiIq+A1lu1Q40AyWeM5CoKyZM1mscYyXNspEc6tSc6G1Lb9ioBuJ7Ye6bV3LvhUAz5IYbvVOQgbvoRWX8TmBLEpSMGgIx5GQAw/aV6bHpiLPrmxrDxhLA4Fwc7Ys7B9Yc68XmLh2+PCaBndjaqW2ykx5sR4+NRdsebF66Arg/uQlV1AlXr3oK/h/8uuObvHQEtQn3wK2xltm4sSFjx1rSCAbDNKK65YRTIuBXnbAwAf55TiK5OopYUJX5S3Et72BdgOohAtMuF4ZOQTOBsQ51RIUk4U3F9BcBNABGA5wLwACEDkg0y9vxjLQAQ225D2NLBCAUlHnSZQQgB6cql5133T0diGx8eCDsRBfNlyVbLiZ9R2AscUBahBjRZ+jhNYo/N/rR19ytXZANaNrrqqzGwYiqGz18LAFj/w8vR8tkuGAX5CPgtdNTzjD6XKm8Gi/2TSNJCe10SucU6omFp5a7KG2ePr6jig+ZtuGCSXwf/cii69u48CO4Cks8gVtvPJerMF4xIUWbAo0qzDqw0BPljnwSv+jwn6Ui2DMcFCAVklULuoSG+qVOVyo0hWqZ2NwLaTOY5aZmKg4wcFakEd+rPsFtdO/42tGJMWLT/P5n33/mXAsT22VizdA0IpYAS0qnT+qAiuQtkBekppiJBNXCwJldIOzOQ2gkPVZ7HO0FAqMyyiMb6E10ZawTZKAKRaXgWQpoAk5kTSJPk9mavqvaMPklWaf2E68aC/ZNJ8X+C847FU5vvw/o/vAVCJSQK7yeB+l9fq8jOY4omrhCEEIvI6KQ+FOgWUkRxOGU2lQiYRFRFgiRBwCAudBWQGbWiYfHnrnZnX3Ev5alomP7xsed3zP3NE/eL/nPf+0/lew7/1svQ2rmFEEQBNetgk7QsTbFmqBr/jqKSIYzBTygBYRSUUTBGwSRAkSlklYJQFk2ZYk+4A8trz+jvOsLxSoutZZTpH7i2+baR3QujH91x4SC+Jv7tp7G/PjoC7Uf2Qs3MhF/tQDiRk+Hz2WMUFZMUFSMUlRRLEgtSiRBCSUxwcta2yS4zTj5salQ+Le8ViXZ0ZUKSOAClXPPpESF4+/hpI7+WV99uuummm2666aabbrrppptuuummm3/F/wBV8fvO+We9NAAAAABJRU5ErkJggg==
+      mediatype: image/png
+  installModes:
+    - type: OwnNamespace
+      supported: true
+    - type: SingleNamespace
+      supported: true
+    - type: MultiNamespace
+      supported: false
+    - type: AllNamespaces
+      supported: true
+  customresourcedefinitions:
+    owned:
+      - name: techradars.tech-radar.e20e-tools.github.io
+        version: v1alpha1
+        kind: TechRadar
+        displayName: Tech Radar
+        description: A Tech Radar installation (the spec holds the Helm chart values).
+        resources:
+          - kind: Deployment
+            name: ""
+            version: v1
+          - kind: StatefulSet
+            name: ""
+            version: v1
+          - kind: Service
+            name: ""
+            version: v1
+          - kind: Secret
+            name: ""
+            version: v1
+          - kind: CronJob
+            name: ""
+            version: v1
+        specDescriptors:
+          - path: siteUrl
+            displayName: Site address
+            description: Public address, e.g. https://radar.example.com
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:text
+          - path: openshift.enabled
+            displayName: OpenShift mode
+            x-descriptors:
+              - urn:alm:descriptor:com.tectonic.ui:booleanSwitch
+  install:
+    strategy: deployment
+    spec:
+      clusterPermissions:
+        - serviceAccountName: tech-radar-operator
+          rules:
+            - apiGroups:
+                - tech-radar.e20e-tools.github.io
+              resources:
+                - techradars
+                - techradars/status
+                - techradars/finalizers
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - ""
+              resources:
+                - secrets
+                - configmaps
+                - services
+                - persistentvolumeclaims
+                - pods
+                - serviceaccounts
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - ""
+              resources:
+                - events
+              verbs:
+                - create
+                - patch
+            - apiGroups:
+                - ""
+              resources:
+                - namespaces
+              verbs:
+                - get
+            - apiGroups:
+                - apps
+              resources:
+                - deployments
+                - statefulsets
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - batch
+              resources:
+                - jobs
+                - cronjobs
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - networking.k8s.io
+              resources:
+                - ingresses
+                - networkpolicies
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - policy
+              resources:
+                - poddisruptionbudgets
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - autoscaling
+              resources:
+                - horizontalpodautoscalers
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - route.openshift.io
+              resources:
+                - routes
+                - routes/custom-host
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - monitoring.coreos.com
+              resources:
+                - servicemonitors
+                - prometheusrules
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+            - apiGroups:
+                - coordination.k8s.io
+              resources:
+                - leases
+              verbs:
+                - create
+                - delete
+                - get
+                - list
+                - patch
+                - update
+                - watch
+      deployments:
+        - name: tech-radar-operator
+          label:
+            app.kubernetes.io/name: tech-radar-operator
+          spec:
+            replicas: 1
+            selector:
+              matchLabels:
+                app.kubernetes.io/name: tech-radar-operator
+            template:
+              metadata:
+                labels:
+                  app.kubernetes.io/name: tech-radar-operator
+              spec:
+                serviceAccountName: tech-radar-operator
+                securityContext:
+                  runAsNonRoot: true
+                  seccompProfile:
+                    type: RuntimeDefault
+                terminationGracePeriodSeconds: 10
+                containers:
+                  - name: manager
+                    image: ghcr.io/e20e-tools/tech-radar-operator:0.1.11
+                    args:
+                      - --leader-elect
+                      - --leader-election-id=tech-radar-operator
+                      - --health-probe-bind-address=:8081
+                      - --metrics-bind-address=:8080
+                    env:
+                      - name: WATCH_NAMESPACE
+                        valueFrom:
+                          fieldRef:
+                            fieldPath: metadata.annotations['olm.targetNamespaces']
+                    ports:
+                      - name: metrics
+                        containerPort: 8080
+                    livenessProbe:
+                      httpGet:
+                        path: /healthz
+                        port: 8081
+                      initialDelaySeconds: 15
+                      periodSeconds: 20
+                    readinessProbe:
+                      httpGet:
+                        path: /readyz
+                        port: 8081
+                      initialDelaySeconds: 5
+                      periodSeconds: 10
+                    resources:
+                      requests:
+                        cpu: 50m
+                        memory: 128Mi
+                      limits:
+                        cpu: "1"
+                        memory: 768Mi
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      capabilities:
+                        drop:
+                          - ALL

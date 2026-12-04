@@ -22,21 +22,21 @@ curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main
 irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.ps1 | iex
 ```
 
-| Option (`install.sh`) | `install.ps1` | Environment       | What it does                                                              |
-| --------------------- | ------------- | ----------------- | ------------------------------------------------------------------------- |
-| `--target T`          |               | `RADAR_TARGET`    | `docker`, `kubernetes`, `rancher`, `openshift`, or (from 0.1.12) `aws`, `azure`, `gcp` ([cloud templates](../../deploy/cloud/README.md)) |
-| `--address A`         | `-Address A`  | `RADAR_ADDRESS`   | The site's domain (or the server's IP on Docker)                          |
-| `--version V`         | `-Version V`  | `RADAR_VERSION`   | A release such as `0.1.10` (default: the newest)                          |
-| `--dir D`             | `-Dir D`      | `RADAR_DIR`       | Docker: the folder (default `/opt/tech-radar`, Windows `~\tech-radar`)      |
-| `--namespace N`       |               | `RADAR_NAMESPACE` | Kubernetes namespace (default `tech-radar`)                               |
-| `--release R`         |               | `RADAR_RELEASE`   | Helm release name (default `tech-radar`)                                  |
-| `--set K=V`           |               |                   | Helm: an extra chart value (repeatable)                                   |
-| `--from F`            | `-From F`     | `RADAR_FROM`      | Install from a local copy of this repository instead of downloading       |
-| `--no-firewall`       |               |                   | Docker: leave the firewall as it is                                       |
-| `--yes`               | `-Yes`        | `RADAR_YES=1`     | No questions: the defaults and the options given                          |
-| `--check`             | `-Check`      |                   | Show what would happen, change nothing                                    |
-| `--uninstall`         | `-Uninstall`  |                   | Remove Tech Radar; its data stays, so installing again picks it up        |
-| `--purge`             | `-Purge`      |                   | With uninstall: delete the data too (Docker copies the backups out first) |
+| Option (`install.sh`) | `install.ps1` | Environment       | What it does                                                                                                         |
+| --------------------- | ------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `--target T`          |               | `RADAR_TARGET`    | `docker`, `kubernetes`, `rancher`, `openshift`, or (from 0.1.12) `aws`, `azure`, `gcp` ([cloud templates](cloud.md)) |
+| `--address A`         | `-Address A`  | `RADAR_ADDRESS`   | The site's domain (or the server's IP on Docker)                                                                     |
+| `--version V`         | `-Version V`  | `RADAR_VERSION`   | A release such as `0.1.10` (default: the newest)                                                                     |
+| `--dir D`             | `-Dir D`      | `RADAR_DIR`       | Docker: the folder (default `/opt/tech-radar`, Windows `~\tech-radar`)                                               |
+| `--namespace N`       |               | `RADAR_NAMESPACE` | Kubernetes namespace (default `tech-radar`)                                                                          |
+| `--release R`         |               | `RADAR_RELEASE`   | Helm release name (default `tech-radar`)                                                                             |
+| `--set K=V`           |               |                   | Helm: an extra chart value (repeatable)                                                                              |
+| `--from F`            | `-From F`     | `RADAR_FROM`      | Install from a local copy of this repository instead of downloading                                                  |
+| `--no-firewall`       |               |                   | Docker: leave the firewall as it is                                                                                  |
+| `--yes`               | `-Yes`        | `RADAR_YES=1`     | No questions: the defaults and the options given                                                                     |
+| `--check`             | `-Check`      |                   | Show what would happen, change nothing                                                                               |
+| `--uninstall`         | `-Uninstall`  |                   | Remove Tech Radar; its data stays, so installing again picks it up                                                   |
+| `--purge`             | `-Purge`      |                   | With uninstall: delete the data too (Docker copies the backups out first)                                            |
 
 The setup wizard reads `RADAR_ADDRESS` and `RADAR_YES=1` too, so `RADAR_YES=1 ./setup.sh` installs
 with no questions: the server's public IP as the address (HTTPS through sslip.io), else `localhost`.

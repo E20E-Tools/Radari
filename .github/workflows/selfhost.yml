@@ -139,3 +139,118 @@ jobs:
           docker compose exec -T backup sh /opt/backup.sh once restore-test "$f"
       - if: failure()
         run: docker compose logs --tail 100
+
+  operator:
+    name: Operator (bundle checks, run on kind)
+    runs-on: ubuntu-24.04
+    env:
+      CSV: deploy/operator/bundle/manifests/tech-radar.clusterserviceversion.yaml
+      SDK_VERSION: v1.42.3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Bundle passes the catalogs' yamllint rules (community-operators-prod)
+        run: |
+          pipx run yamllint==1.37.1 deploy/operator/bundle \
+            -d '{extends: default, rules: {line-length: {max: 180, level: warning}, indentation: {indent-sequences: whatever}}}'
+      - name: The bundle names this version
+        run: |
+          v=$(cat selfhost/VERSION)
+          test "$(yq .spec.version "$CSV")" = "$v"
+          test "$(yq .metadata.name "$CSV")" = "tech-radar.v$v"
+          test "$(yq '.spec.install.spec.deployments[0].spec.template.spec.containers[0].image' "$CSV")" = "ghcr.io/e20e-tools/tech-radar-operator:$v"
+      - name: operator-sdk bundle validate
+        run: |
+          base=https://github.com/operator-framework/operator-sdk/releases/download/$SDK_VERSION
+          curl -fsSLO --retry 3 "$base/operator-sdk_linux_amd64" && curl -fsSLO --retry 3 "$base/checksums.txt"
+          grep ' operator-sdk_linux_amd64$' checksums.txt | sha256sum -c -
+          chmod +x operator-sdk_linux_amd64
+          ./operator-sdk_linux_amd64 bundle validate ./deploy/operator/bundle --select-optional suite=operatorframework
+          rm operator-sdk_linux_amd64 checksums.txt
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with: { cluster_name: tech-radar }
+      - name: Build the app and operator images and load them into kind
+        run: |
+          docker build -t tech-radar-selfhost:ci .
+          docker build -f deploy/operator/Dockerfile -t tech-radar-operator:ci .
+          kind load docker-image tech-radar-selfhost:ci tech-radar-operator:ci --name tech-radar
+      - name: Deploy the operator from the CSV (CRD, RBAC, Deployment)
+        run: |
+          kubectl apply -f deploy/operator/bundle/manifests/tech-radar.e20e-tools.github.io_techradars.yaml
+          kubectl create namespace tech-radar-operator
+          kubectl -n tech-radar-operator create serviceaccount tech-radar-operator
+          {
+            echo "apiVersion: rbac.authorization.k8s.io/v1"
+            echo "kind: ClusterRole"
+            echo "metadata: {name: tech-radar-operator}"
+            echo "rules:"
+            yq '.spec.install.spec.clusterPermissions[0].rules' "$CSV"
+          } | kubectl apply -f -
+          kubectl create clusterrolebinding tech-radar-operator --clusterrole=tech-radar-operator \
+            --serviceaccount=tech-radar-operator:tech-radar-operator
+          yq '.spec.install.spec.deployments[0] | {"apiVersion": "apps/v1", "kind": "Deployment",
+              "metadata": {"name": .name, "namespace": "tech-radar-operator"}, "spec": .spec}
+              | .spec.template.spec.containers[0].image = "tech-radar-operator:ci"
+              | .spec.template.spec.containers[0].imagePullPolicy = "Never"
+              | .spec.template.spec.containers[0].env = []' "$CSV" | kubectl apply -f -
+          kubectl -n tech-radar-operator rollout status deploy/tech-radar-operator --timeout=5m
+      - name: A TechRadar resource installs Tech Radar
+        run: |
+          kubectl create namespace tech-radar
+          cat <<'YAML' | kubectl -n tech-radar apply -f -
+          apiVersion: tech-radar.e20e-tools.github.io/v1alpha1
+          kind: TechRadar
+          metadata:
+            name: tech-radar
+          spec:
+            siteUrl: http://localhost:8080
+            image: { repository: tech-radar-selfhost, tag: ci, pullPolicy: Never }
+            backup: { storage: { size: 1Gi } }
+            storage: { size: 1Gi }
+            postgres: { storage: { size: 1Gi } }
+          YAML
+          kubectl -n tech-radar wait techradar/tech-radar --for=condition=Deployed --timeout=10m
+          for i in $(seq 1 60); do kubectl -n tech-radar get deploy/tech-radar >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n tech-radar rollout status statefulset/tech-radar-postgres --timeout=10m
+          kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
+          kubectl -n tech-radar get techradar,pods
+      - name: Reconciles without changes keep the release and its keys
+        run: |
+          revisions() { kubectl -n tech-radar get secret -l owner=helm,name=tech-radar,status=deployed -o jsonpath='{.items[0].metadata.labels.version}'; }
+          keys() { kubectl -n tech-radar get secret tech-radar -o jsonpath='{.data}' | sha256sum; }
+          r0=$(revisions); k0=$(keys)
+          for i in 1 2 3; do
+            kubectl -n tech-radar annotate techradar/tech-radar "ci/poke=$i" --overwrite
+            sleep 20
+          done
+          kubectl -n tech-radar-operator rollout restart deploy/tech-radar-operator
+          kubectl -n tech-radar-operator rollout status deploy/tech-radar-operator --timeout=5m
+          sleep 60
+          echo "revisions: $r0 -> $(revisions)"
+          test "$(revisions)" = "$r0"
+          test "$(keys)" = "$k0"
+      - name: A spec change upgrades once and keeps the keys
+        run: |
+          revisions() { kubectl -n tech-radar get secret -l owner=helm,name=tech-radar,status=deployed -o jsonpath='{.items[0].metadata.labels.version}'; }
+          keys() { kubectl -n tech-radar get secret tech-radar -o jsonpath='{.data}' | sha256sum; }
+          r0=$(revisions); k0=$(keys)
+          kubectl -n tech-radar patch techradar/tech-radar --type merge -p '{"spec":{"backup":{"keepDays":7}}}'
+          for i in $(seq 1 60); do [ "$(revisions)" -gt "$r0" ] && break; sleep 5; done
+          sleep 30
+          echo "revisions: $r0 -> $(revisions)"
+          test "$(revisions)" = "$((r0 + 1))"
+          test "$(keys)" = "$k0"
+          kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
+      - name: The site answers and prints a setup code
+        run: |
+          kubectl -n tech-radar port-forward svc/tech-radar 8080:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS http://localhost:8080/_selfhost/v1/health
+          kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}'
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n tech-radar get techradar -o yaml | tail -40 || true
+          kubectl -n tech-radar get all || true
+          kubectl -n tech-radar-operator logs deploy/tech-radar-operator --tail=150 || true
+          kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true

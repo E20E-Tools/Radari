@@ -46,7 +46,8 @@ cp -R deploy/compose "$WORK/deploy/" # same paths as in the repository
 cp -R selfhost/backup "$WORK/selfhost/"
 cp selfhost/scripts/pg-major-upgrade.sh selfhost/scripts/rotate-secrets.sh \
   selfhost/scripts/instances.sh selfhost/scripts/mount-offsite.sh "$WORK/selfhost/scripts/"
-cp selfhost/airgap/load.sh selfhost/airgap/README.md "$WORK/"
+cp selfhost/airgap/load.sh "$WORK/"
+cp docs/en/airgap.md "$WORK/README.md"
 sed -i "s#^RADAR_VERSION=.*#RADAR_VERSION=${VERSION}#" "$WORK/selfhost.env.example"
 if [ -n "${RADAR_IMAGE:-}" ]; then
   sed -i "s#^\# RADAR_IMAGE=.*#RADAR_IMAGE=${RADAR_IMAGE}#" "$WORK/selfhost.env.example"

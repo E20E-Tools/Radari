@@ -33,7 +33,7 @@ API). Not yet on a cloud cluster.
 (3) In 0.1.11 emulated on K3s: every pod under a random user id, as OpenShift's restricted-v2
 assigns, and a Route resource. Not yet on a real OpenShift cluster.
 
-(4) From 0.1.12 a template per cloud in [`deploy/cloud`](../../deploy/cloud/README.md)
+(4) From 0.1.12 a template per cloud in [`deploy/cloud`](cloud.md)
 (CloudFormation, Bicep, Terraform), checked offline in CI, plus `install.sh --target aws|azure|gcp`.
 **None has been deployed on a live account yet.** What they rely on was tested locally: a
 managed-style PostgreSQL whose owner is not a superuser, and the database address and passwords

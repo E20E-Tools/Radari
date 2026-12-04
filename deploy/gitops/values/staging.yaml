@@ -2,7 +2,7 @@
 siteUrl: https://radar-staging.example.com
 secrets:
   create: false
-  # Created by Sealed Secrets or External Secrets (keys in deploy/gitops/README.md).
+  # Created by Sealed Secrets or External Secrets (keys in docs/en/gitops.md).
   existingSecret: tech-radar-secrets
 ingress:
   enabled: true

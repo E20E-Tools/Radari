@@ -1,0 +1,9 @@
+# One TechRadar resource = one Helm release of deploy/helm/tech-radar (spec = chart values).
+- group: tech-radar.e20e-tools.github.io
+  version: v1alpha1
+  kind: TechRadar
+  chart: helm-charts/tech-radar
+  # Server-side dry runs evaluate lookup(), so the drift check sees the generated keys that are
+  # already in the cluster and does not upgrade the release on every reconcile.
+  dryRunOption: server
+  watchDependentResources: true

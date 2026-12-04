@@ -1,0 +1,16 @@
+/* The PDF deployment guide (build-guide.sh, WeasyPrint). */
+@page { size: A4; margin: 18mm 16mm; @bottom-right { content: counter(page); font-size: 9pt; color: #666; } }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1f2328; }
+h1 { font-size: 18pt; page-break-before: always; border-bottom: 2px solid #1f6feb; padding-bottom: 4pt; }
+header h1.title { page-break-before: avoid; font-size: 24pt; border: 0; }
+h2 { font-size: 13pt; margin-top: 16pt; }
+h3 { font-size: 11pt; }
+code, pre { font-family: "DejaVu Sans Mono", Consolas, monospace; font-size: 8.5pt; }
+pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 4pt; padding: 6pt; white-space: pre-wrap; word-break: break-all; }
+table { border-collapse: collapse; width: 100%; font-size: 8.5pt; margin: 6pt 0; }
+th, td { border: 1px solid #d0d7de; padding: 3pt 5pt; vertical-align: top; }
+th { background: #f6f8fa; }
+img { max-width: 100%; }
+blockquote { border-left: 3pt solid #d0d7de; margin-left: 0; padding-left: 8pt; color: #57606a; }
+nav#TOC { page-break-after: always; }
+a { color: #0969da; text-decoration: none; }

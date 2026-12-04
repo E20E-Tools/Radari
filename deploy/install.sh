@@ -484,7 +484,7 @@ billable() { # billable "what is created" — shown, then confirmed, before anyt
   bold "This creates billable resources in your account"
   local line
   while IFS= read -r line; do info "- $line"; done <<<"$1"
-  info "The provider bills them until you delete them (deploy/cloud/README.md, Deleting)."
+  info "The provider bills them until you delete them (docs/en/cloud.md, Deleting)."
   confirm "Create them now?" || fail "Stopped: nothing was created."
 }
 signed_in() { # signed_in "check command" "login command" "name"
@@ -564,7 +564,7 @@ aws_target() {
   if [ "$UNINSTALL" = 1 ]; then aws_uninstall "$stack" "$status" "$tpl"; return; fi
   case "$status" in
     ROLLBACK_COMPLETE|ROLLBACK_FAILED|DELETE_FAILED)
-      fail "The stack $stack is $status (a failed first creation): delete it (deploy/cloud/README.md), then run this again." ;;
+      fail "The stack $stack is $status (a failed first creation): delete it (docs/en/cloud.md), then run this again." ;;
     *_IN_PROGRESS) fail "The stack $stack is busy ($status): run this again when it is done." ;;
   esac
   local params=("Image=$IMAGE_REPO:$VERSION")

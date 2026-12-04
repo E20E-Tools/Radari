@@ -84,6 +84,26 @@ questions:
         min: 1
         default: 14
 
+  - variable: backup.encryption.publicKey
+    label: Backup encryption public key
+    description: "Optional. From `node selfhost/scripts/backup-crypt.mjs keygen`: off-server copies leave encrypted. Keep the private key outside the cluster."
+    type: string
+    default: ""
+    group: Backups
+
+  - variable: metrics.enabled
+    label: Prometheus metrics
+    description: /metrics with a generated token, plus a ServiceMonitor, alerts and a Grafana dashboard (needs the Prometheus Operator).
+    type: boolean
+    default: false
+    group: Operations
+  - variable: networkPolicy.enabled
+    label: Network policies
+    description: Only this release's pods and the ingress reach the site; only the site and backups reach PostgreSQL.
+    type: boolean
+    default: false
+    group: Operations
+
   - variable: smtp.host
     label: SMTP server
     description: Optional. Needed for password-reset and notification e-mails. Can also be set later in Server administration.
