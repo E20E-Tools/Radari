@@ -19,7 +19,7 @@ jobs:
         run: |
           sudo apt-get install -y -q shellcheck dash
           files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh"
-          bash_files="prepare-server.sh deploy/install.sh"
+          bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh"
           for f in $files; do dash -n "$f"; done
           for f in $bash_files; do bash -n "$f"; done
           shellcheck -S warning $files $bash_files
@@ -30,6 +30,16 @@ jobs:
           docker compose config --quiet
       - name: Caddyfile
         run: docker run --rm -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Helm chart and plain manifests
+        run: |
+          cmp selfhost/backup/backup.sh deploy/helm/tech-radar/files/backup.sh ||
+            { echo "::error::deploy/helm/tech-radar/files/backup.sh must be a copy of selfhost/backup/backup.sh"; exit 1; }
+          helm lint deploy/helm/tech-radar --set siteUrl=https://radar.example.com
+          helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com >/dev/null
+          helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set openshift.enabled=true >/dev/null
+          bash deploy/kubernetes/render.sh
+          git diff --exit-code deploy/kubernetes/tech-radar.yaml ||
+            { echo "::error::deploy/kubernetes/tech-radar.yaml is stale: run deploy/kubernetes/render.sh"; exit 1; }
 
   native:
     name: Native run (PostgreSQL 17, smoke test, backups)

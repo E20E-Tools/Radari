@@ -11,6 +11,8 @@
 #
 #   backup.sh            run the service loop
 #   backup.sh once KIND  run one task now (backup | restore-test | restore FILE | ...), for scripts
+#   backup.sh scheduled  the daily backup with retention and the Sunday restore test, or a manual
+#                        backup when today's exists (Kubernetes)
 set -eu
 
 DB_URL="${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL (the database owner connection) is required}"
@@ -26,8 +28,7 @@ log() { echo "[backup] $(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >&2; }
 # Options before the connection string (some psql builds stop reading options at the first argument).
 q() {
   _out=$(psql -X -v ON_ERROR_STOP=1 -qtA "$@" -d "$DB_URL" </dev/null) || return 1
-  [ -z "$_out" ] || printf '%s
-' "$_out" | tr -d ''
+  [ -z "$_out" ] || printf '%s\n' "$_out" | tr -d '\r'
 }
 # Quote a value for SQL (single quotes doubled).
 lit() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/''/g")"; }
@@ -97,8 +98,8 @@ restore_test() {
   psql -X -qtA -c "create database $scratch" -d "$admin_url" >/dev/null || { echo "cannot create the test database"; return 1; }
   ok=0
   if pg_restore --no-owner --exit-on-error -d "$test_url" "$dir/database.dump" 2>"$WORK/test.err"; then
-    items=$(psql -X -qtA -c "select count(*) from public.radar_items" -d "$test_url" 2>/dev/null | tr -d '' || echo "")
-    users=$(psql -X -qtA -c "select count(*) from auth.users" -d "$test_url" 2>/dev/null | tr -d '' || echo "")
+    items=$(psql -X -qtA -c "select count(*) from public.radar_items" -d "$test_url" 2>/dev/null | tr -d '\r' || echo "")
+    users=$(psql -X -qtA -c "select count(*) from auth.users" -d "$test_url" 2>/dev/null | tr -d '\r' || echo "")
     [ -n "$items" ] && [ -n "$users" ] && ok=1
   fi
   psql -X -qtA -c "drop database if exists $scratch with (force)" -d "$admin_url" >/dev/null
@@ -215,6 +216,21 @@ daily() {
   fi
 }
 
+if [ "${1:-}" = "scheduled" ]; then
+  # Kubernetes CronJob: today's daily backup, retention and the Sunday restore test. Run again the
+  # same day (kubectl create job --from=cronjob/...), it takes a manual backup instead.
+  wait_db
+  today="select count(*) from selfhost.backups where kind = 'daily' and status = 'ok' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'"
+  if [ "$(q -c "$today")" != 0 ]; then
+    make_backup manual >/dev/null
+    exit $?
+  fi
+  HOUR=0
+  daily
+  [ "$(q -c "$today")" != 0 ]
+  exit $?
+fi
+
 if [ "${1:-}" = "once" ]; then
   shift
   wait_db
@@ -234,7 +250,7 @@ while true; do
     arg=${rest#*|}
     log "task $id: $kind $arg"
     if out=$(run_task "$kind" "$arg" 2>&1); then
-      finish_task "$id" done "$(echo "$out" | tail -n 1)"
+      finish_task "$id" "done" "$(echo "$out" | tail -n 1)"
     else
       finish_task "$id" failed "$(echo "$out" | tail -n 1)"
     fi

@@ -9,7 +9,9 @@ Tech Radar is being installed in namespace "{{ .Release.Namespace }}".
    kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "tech-radar.fullname" . }} -- node selfhost/scripts/setup-code.mjs
 
 3) Open {{ .Values.siteUrl | trimSuffix "/" }}/setup and create the first administrator with that code.
-{{- if .Values.ingress.enabled }}
+{{- if and .Values.openshift.enabled .Values.openshift.route.enabled }}
+   (The Route serves {{ .Values.openshift.route.host | default "the host OpenShift assigns: oc get route" }}.)
+{{- else if .Values.ingress.enabled }}
    (DNS for {{ .Values.ingress.host }} must point at your ingress controller.)
 {{- else }}
 
@@ -18,9 +20,17 @@ Tech Radar is being installed in namespace "{{ .Release.Namespace }}".
    then open http://localhost:8080/setup   (install with siteUrl=http://localhost:8080 for correct links)
 {{- end }}
 
-Backups: the admin panel leaves them to the cluster. Back up the database (the PVC of
-{{ include "tech-radar.fullname" . }}-postgres, or pg_dump as radar_owner) and the {{ include "tech-radar.fullname" . }}-storage volume
+{{- if .Values.backup.enabled }}
+
+Backups: "{{ .Values.backup.schedule }}" ({{ .Values.cron.timeZone }}) into the volume {{ include "tech-radar.fullname" . }}-backups, kept
+{{ .Values.backup.keepDays }} days; the history shows in Server administration. Back up now:
+
+   kubectl -n {{ .Release.Namespace }} create job --from=cronjob/{{ include "tech-radar.fullname" . }}-backup backup-now
+{{- else }}
+
+Backups are off (backup.enabled=false): back up the database and the {{ include "tech-radar.fullname" . }}-storage volume
 with your cluster's tools. See docs/en/helm.md.
+{{- end }}
 {{- if .Values.secrets.create }}
 
 The keys are in Secret "{{ include "tech-radar.fullname" . }}" and are kept on upgrade and uninstall.

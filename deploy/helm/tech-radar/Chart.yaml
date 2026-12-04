@@ -3,9 +3,40 @@ name: tech-radar
 description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase or Vercel
 type: application
 # Chart version: set by selfhost/scripts/set-version.sh with the release.
-version: 0.1.10
+version: 0.1.11
 # Default image tag (ghcr.io/e20e-tools/tech-radar-selfhost:<appVersion>).
-appVersion: "0.1.10"
-keywords: [tech-radar, technology-radar, postgres]
+appVersion: "0.1.11"
+# The "-0" suffix lets pre-release Kubernetes builds (e.g. v1.30.4-k3s1, OpenShift) match.
+kubeVersion: ">=1.25.0-0"
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords: [tech-radar, technology-radar, postgres, self-hosted]
 home: https://github.com/E20E-Tools/tech-radar-selfhost
 sources: [https://github.com/E20E-Tools/tech-radar-selfhost]
+maintainers:
+  - name: E20E-Tools
+    url: https://github.com/E20E-Tools
+annotations:
+  # Artifact Hub (https://artifacthub.io/docs/topics/annotations/helm/)
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.11
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  # Rancher Apps & Marketplace
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: ">=1.25.0-0"
+  catalog.cattle.io/release-name: tech-radar
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  # OpenShift Helm catalog
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
