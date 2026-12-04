@@ -148,6 +148,8 @@ export function RadarChart({
     return () => ro.disconnect();
   }, []);
   const textK = radarTextScale(pxPerUnit);
+  // Ring and section names are drawn at 10.5–12 units; keep them at least 11px on screen too.
+  const axisK = radarTextScale(pxPerUnit, 11, 11, 1.8);
   // Numbers sit inside the blip, so they grow only up to what the circle can hold.
   const numberSize = Math.min(8.5, 6 * radarTextScale(pxPerUnit, 6, 9));
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; moved: boolean } | null>(
@@ -395,6 +397,7 @@ export function RadarChart({
               activeRing={activeRing}
               onSelectRing={onSelectRing}
               ringLabelClass={S.ringLabelClass}
+              k={axisK}
             />
           </g>
 
@@ -407,6 +410,7 @@ export function RadarChart({
               activeQuadrant={activeQuadrant}
               interactiveSections={interactiveSections}
               onSelectQuadrant={onSelectQuadrant}
+              k={axisK}
             />
           </g>
 

@@ -1,6 +1,6 @@
 import { RING_OUTER } from "@/lib/radar-geometry";
 import type { QuadrantLabelProps } from "./types";
-import { labelRoom, wrapLabel } from "./geometry";
+import { labelRoom, labelStyle, wrapLabel } from "./geometry";
 
 export function PlainQuadrantLabel({
   x,
@@ -9,10 +9,11 @@ export function PlainQuadrantLabel({
   label,
   active,
   mono,
+  k = 1,
 }: QuadrantLabelProps & { mono?: boolean }) {
-  const lines = wrapLabel(label, labelRoom(x, anchor), mono ? 6.7 : 6.2);
+  const lines = wrapLabel(label, labelRoom(x, anchor), (mono ? 6.7 : 6.2) * k);
   // Two lines grow away from the radar: upward for labels above the centre, downward below it.
-  const LINE = 13;
+  const LINE = 13 * k;
   const startY = lines.length > 1 && y < 0 ? y - LINE : y;
   return (
     <text
@@ -20,7 +21,7 @@ export function PlainQuadrantLabel({
       y={startY}
       textAnchor={anchor}
       className={`text-[11px] font-semibold ${mono ? "font-mono" : ""} ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(11, k, active)}
       fill="var(--color-foreground)"
     >
       {lines.join(" ") !== label && <title>{label}</title>}

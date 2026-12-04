@@ -187,7 +187,7 @@ export function SiteHeader() {
         onClick={() => setMobileOpen(false)}
         aria-current={on ? "page" : undefined}
         data-status={on ? "active" : undefined}
-        className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium"
+        className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm font-medium xl:px-3"
       >
         <Icon className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
         {item.label}
@@ -202,7 +202,7 @@ export function SiteHeader() {
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => setMobileOpen(false)}
-      className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-medium"
+      className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm font-medium xl:px-3"
     >
       {label(e)}
       <ExternalLink className="size-3" aria-hidden />
@@ -283,7 +283,7 @@ export function SiteHeader() {
         <DropdownMenuTrigger asChild>
           <button
             type="button"
-            className="radar-nav-control site-nav-link flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-3 text-sm font-medium"
+            className="radar-nav-control site-nav-link flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-2 text-sm font-medium xl:px-3"
             data-status={groupActive ? "active" : undefined}
           >
             <LayoutGrid className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
@@ -571,7 +571,7 @@ export function SiteHeader() {
             {brand()}
           </div>
 
-          <span aria-hidden className="mx-2 hidden h-8 w-px shrink-0 bg-border lg:block" />
+          <span aria-hidden className="mx-1 hidden h-8 w-px shrink-0 bg-border lg:block xl:mx-2" />
           <nav
             aria-label={tx("Main navigation")}
             className="hidden shrink-0 items-center gap-0.5 lg:flex"

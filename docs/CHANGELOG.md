@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 — Top bar fits at 1024 px
+
+- At 1024–1279 px the top-bar links and the separator use slightly less padding, so the account button no longer pushes the page sideways (the UI quality gate caught it at 1024 px). Wider screens are unchanged.
+
+## 2026-12-04 — Readable radar axis labels on small radars
+
+- Ring and quadrant labels on every radar style now grow on small radars (embeds, phones) so they show at least 11px on screen, up to 1.8× their design size. Label fitting and wrapping widen with them. Large radars are unchanged: at full size the markup is identical (review D-12).
+
 ## 2026-12-04 — Lighter ADR viewer
 
 - ADR code blocks are highlighted with 18 languages (bash, shell, C#, CSS, diff, Dockerfile, Go, INI/TOML, Java, JavaScript, JSON, Markdown, Python, SQL, TypeScript, XML/HTML, YAML, plain text) instead of `rehype-highlight`'s 37. Other languages show as plain code. The ADR chunk drops from 63 to 37 KB and all JavaScript from 1472 to 1446 KB (limit unchanged at 1480 KB).

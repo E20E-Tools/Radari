@@ -27,6 +27,19 @@ export function fitLabel(label: string, room: number, charW: number): string {
 }
 
 /**
+ * Inline style for a radar label of `px` units. `k` (from radarTextScale) enlarges the text on
+ * narrow radars so it stays at least 11px on screen; at k = 1 only the active underline offset is
+ * set, so large radars keep their exact markup.
+ */
+export function labelStyle(px: number, k: number, active: boolean) {
+  if (k <= 1) return active ? { textUnderlineOffset: 4 } : undefined;
+  return {
+    fontSize: `${Math.round(px * k * 10) / 10}px`,
+    ...(active && { textUnderlineOffset: 4 }),
+  };
+}
+
+/**
  * Splits a long label over at most two lines (at a word break) so section names stay whole;
  * shortens with an ellipsis only when a line still does not fit.
  */

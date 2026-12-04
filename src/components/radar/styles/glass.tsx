@@ -1,7 +1,7 @@
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import { RING_OUTER, R_MAX } from "@/lib/radar-geometry";
 import { RingCircles, Rotating } from "./shared";
-import { fitLabel, ringColor } from "./geometry";
+import { fitLabel, labelStyle, ringColor } from "./geometry";
 import type { RadarStyleRenderer } from "./types";
 
 const LABEL_R = R_MAX + 9;
@@ -72,20 +72,21 @@ export const glassStyle: RadarStyleRenderer = {
       className="radar-blip"
     />
   ),
-  QuadrantLabel: ({ uid, index, angle, label, active }) => {
+  QuadrantLabel: ({ uid, index, angle, label, active, k = 1 }) => {
     const span = 0.6;
     const bottom = Math.sin(angle) > 0.1;
     const a0 = bottom ? angle + span : angle - span;
     const a1 = bottom ? angle - span : angle + span;
     const r = bottom ? LABEL_R + 8 : LABEL_R;
     const id = `${uid}-qarc-${index}`;
-    const shown = fitLabel(label, r * span * 2, 6.8);
+    const shown = fitLabel(label, r * span * 2, 6.8 * k);
     const d = `M${Math.cos(a0) * r},${Math.sin(a0) * r} A${r},${r} 0 0 ${bottom ? 0 : 1} ${Math.cos(a1) * r},${Math.sin(a1) * r}`;
     return (
       <g>
         <path id={id} d={d} fill="none" />
         <text
           className={`text-[11px] font-semibold tracking-wide ${active ? "underline" : ""}`}
+          style={labelStyle(11, k, false)}
           fill="var(--color-foreground)"
         >
           {shown !== label && <title>{label}</title>}

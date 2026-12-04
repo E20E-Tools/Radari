@@ -3,6 +3,7 @@ import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, type Category, type RingId } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart, type PlottedBlip } from "@/lib/radar-geometry";
 import type { RADAR_STYLE_RENDERERS } from "@/components/radar/styles";
+import { labelStyle } from "@/components/radar/styles/geometry";
 
 type Renderer = (typeof RADAR_STYLE_RENDERERS)[keyof typeof RADAR_STYLE_RENDERERS];
 
@@ -12,11 +13,14 @@ export function RadarRingLabels({
   activeRing,
   onSelectRing,
   ringLabelClass,
+  k = 1,
 }: {
   blips: PlottedBlip[];
   activeRing: RingId | null;
   onSelectRing: ((ring: RingId) => void) | undefined;
   ringLabelClass: Renderer["ringLabelClass"];
+  /** Text size factor on narrow radars; 1 = normal size. */
+  k?: number;
 }) {
   const { t } = useI18n();
   return (
@@ -39,8 +43,9 @@ export function RadarRingLabels({
                     cursor: "pointer",
                     textDecoration: isActive ? "underline" : undefined,
                     textUnderlineOffset: 3,
+                    ...labelStyle(11, k, false),
                   }
-                : undefined
+                : labelStyle(11, k, false)
             }
           >
             {onSelectRing ? <title>{label}</title> : null}
@@ -72,6 +77,7 @@ export function RadarRingLabels({
             y={-mid + 4}
             textAnchor="middle"
             className={`text-[11px] font-semibold ${ringLabelClass}`}
+            style={labelStyle(11, k, false)}
             fill="var(--color-foreground)"
           >
             {label}
@@ -91,6 +97,7 @@ export function RadarQuadrantLabels({
   activeQuadrant,
   interactiveSections,
   onSelectQuadrant,
+  k = 1,
 }: {
   uid: string;
   categories: Category[];
@@ -99,6 +106,7 @@ export function RadarQuadrantLabels({
   activeQuadrant: string | null;
   interactiveSections: boolean;
   onSelectQuadrant: ((quadrantId: string) => void) | undefined;
+  k?: number;
 }) {
   const n = Math.max(1, categories.length);
   return (
@@ -118,6 +126,7 @@ export function RadarQuadrantLabels({
             anchor={Math.abs(x) < 40 ? "middle" : x > 0 ? "start" : "end"}
             label={catLabel(c.id)}
             active={activeQuadrant === c.id}
+            k={k}
           />
         );
         if (interactiveSections && onSelectQuadrant) {

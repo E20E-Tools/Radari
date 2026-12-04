@@ -3,7 +3,7 @@ import { RINGS, RING_COLOR_VAR, type Category } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart, type PlottedBlip } from "@/lib/radar-geometry";
 import type { IndicatorKind } from "@/lib/radar-indicators";
 import { momentumTrail, trailOriginRing, type MoveKind } from "@/lib/radar-momentum";
-import { fitLabel, labelRoom } from "./geometry";
+import { fitLabel, labelRoom, labelStyle } from "./geometry";
 import { Rotating } from "./shared";
 import type { BlipShapeProps, QuadrantLabelProps, StyleLayerProps } from "./types";
 
@@ -173,8 +173,8 @@ function Trails({
   );
 }
 
-export function DialLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
-  const shown = fitLabel(label, labelRoom(x, anchor) - 4, 6.6);
+export function DialLabel({ x, y, anchor, label, active, k = 1 }: QuadrantLabelProps) {
+  const shown = fitLabel(label, labelRoom(x, anchor) - 4, 6.6 * k);
   return (
     <text
       x={x}
@@ -186,7 +186,7 @@ export function DialLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
       strokeLinejoin="round"
       letterSpacing={"0.06em"}
       className={`ch-qlabel text-[11px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(11, k, active)}
       fill="var(--color-foreground)"
     >
       {shown !== label && <title>{label}</title>}

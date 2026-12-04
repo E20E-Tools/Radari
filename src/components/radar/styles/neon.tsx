@@ -1,7 +1,7 @@
 import { RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX } from "@/lib/radar-geometry";
 import { RingCircles, Rotating } from "./shared";
-import { fitLabel, labelRoom, wedge } from "./geometry";
+import { fitLabel, labelRoom, labelStyle, wedge } from "./geometry";
 import type { RadarStyleRenderer } from "./types";
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
@@ -91,13 +91,13 @@ export const neonStyle: RadarStyleRenderer = {
       className="radar-blip"
     />
   ),
-  QuadrantLabel: ({ x, y, anchor, label, active }) => {
+  QuadrantLabel: ({ x, y, anchor, label, active, k = 1 }) => {
     // Keep the bracketed label inside the radar at every width; full name stays in <title>.
-    const shown = fitLabel(label, labelRoom(x, anchor) - 10, 6.7);
-    const w = shown.length * 6.7 + 10;
-    const x0 = anchor === "start" ? x - 5 : anchor === "end" ? x - w + 5 : x - w / 2;
-    const y0 = y - 13;
-    const h = 18;
+    const shown = fitLabel(label, labelRoom(x, anchor) - 10 * k, 6.7 * k);
+    const w = (shown.length * 6.7 + 10) * k;
+    const x0 = anchor === "start" ? x - 5 * k : anchor === "end" ? x - w + 5 * k : x - w / 2;
+    const y0 = y - 13 * k;
+    const h = 18 * k;
     const c = 5;
     const d = `M${x0},${y0 + c} V${y0} H${x0 + c} M${x0 + w - c},${y0} H${x0 + w} V${y0 + c} M${x0 + w},${y0 + h - c} V${y0 + h} H${x0 + w - c} M${x0 + c},${y0 + h} H${x0} V${y0 + h - c}`;
     return (
@@ -108,6 +108,7 @@ export const neonStyle: RadarStyleRenderer = {
           y={y}
           textAnchor={anchor}
           className="font-mono text-[11px] font-semibold"
+          style={labelStyle(11, k, false)}
           fill="var(--color-foreground)"
         >
           {shown !== label && <title>{label}</title>}

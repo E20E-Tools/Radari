@@ -2,7 +2,7 @@ import { useMemo, type CSSProperties } from "react";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart } from "@/lib/radar-geometry";
 import { fabricMesh, filamentPath } from "@/lib/radar-fabric";
-import { fitLabel, labelRoom, seeded } from "./geometry";
+import { fitLabel, labelRoom, labelStyle, seeded } from "./geometry";
 import type { BlipShapeProps, QuadrantLabelProps, StyleLayerProps } from "./types";
 const THREADS = 40;
 const MAX_PACKETS = 110;
@@ -228,9 +228,9 @@ export function FabricBlip({ uid, ring, r, active }: BlipShapeProps) {
   );
 }
 
-export function FabricLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
+export function FabricLabel({ x, y, anchor, label, active, k = 1 }: QuadrantLabelProps) {
   const room = labelRoom(x, anchor) - 4;
-  const shown = fitLabel(label, room, 7.2);
+  const shown = fitLabel(label, room, 7.2 * k);
   return (
     <text
       x={x}
@@ -242,7 +242,7 @@ export function FabricLabel({ x, y, anchor, label, active }: QuadrantLabelProps)
       strokeLinejoin="round"
       letterSpacing={"0.06em"}
       className={`${"fb-qlabel"} text-[11px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(11, k, active)}
       fill="var(--color-foreground)"
     >
       {shown !== label && <title>{label}</title>}
