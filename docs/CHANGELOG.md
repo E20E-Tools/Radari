@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Lighter ADR viewer
+
+- ADR code blocks are highlighted with 18 languages (bash, shell, C#, CSS, diff, Dockerfile, Go, INI/TOML, Java, JavaScript, JSON, Markdown, Python, SQL, TypeScript, XML/HTML, YAML, plain text) instead of `rehype-highlight`'s 37. Other languages show as plain code. The ADR chunk drops from 63 to 37 KB and all JavaScript from 1472 to 1446 KB (limit unchanged at 1480 KB).
+
 ## 2026-12-04 — Review leftovers
 
 - Softer depth: menu and `shadow-lg` shadows drop to 7% alpha in light mode (borders carry the separation), and the decorative glow on the ring dots of the Technologies columns is gone.

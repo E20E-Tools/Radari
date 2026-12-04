@@ -1,8 +1,8 @@
-// react-markdown + remark-gfm + rehype-highlight (with highlight.js) are heavy;
+// react-markdown + remark-gfm + highlight.js are heavy;
 // this module is loaded lazily only when an ADR dialog actually shows markdown.
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import rehypeHighlight from "rehype-highlight";
+import rehypeHighlight from "@/lib/rehype-highlight-subset";
 
 /**
  * ADR text comes from an allow-listed repository but is still third-party content. Images are shown
