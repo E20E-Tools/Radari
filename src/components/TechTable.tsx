@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PhoneSort } from "@/components/PhoneSort";
 import { useCategoryLabel } from "@/lib/radar-store";
 import { RING_COLOR_VAR, RINGS, type RadarItem } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 type Col = "name" | "section" | "ring" | "status" | "owner" | "review";
 const MAX_COMPARE = 4;
@@ -148,7 +148,7 @@ export function TechTable({ items }: { items: RadarItem[] }) {
                         className="size-2 rounded-full"
                         style={{ backgroundColor: RING_COLOR_VAR[i.ring] }}
                       />
-                      {t(`ring.${i.ring}` as never)}
+                      {t(ringKey(i.ring))}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{t(`status.${i.status}`)}</td>

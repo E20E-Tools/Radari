@@ -15,7 +15,7 @@ import {
   type RequestAdvice,
 } from "@/lib/request-advice";
 import type { TechnologyRequest } from "@/lib/technology-requests";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 /**
  * Advisory AI opinion: is this a radar candidate, and where should it go?
@@ -118,7 +118,7 @@ export function RequestAiAdvice(
           <p>
             {tx("Suggested placement:")} <strong>{cat ? (cat.name ?? "") : advice.quadrant}</strong>
             {" · "}
-            <strong>{t(`ring.${advice.ring}` as never)}</strong>
+            <strong>{t(ringKey(advice.ring))}</strong>
             <span className="text-muted-foreground">
               {" — "}
               {agrees

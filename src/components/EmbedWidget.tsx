@@ -1,4 +1,4 @@
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
@@ -47,7 +47,7 @@ export function EmbedWidget() {
     view === "quadrant"
       ? `Technology Radar — ${label(chosen.quadrant)}`
       : view === "ring"
-        ? `Technology Radar — ${t(`ring.${ring}` as never)}`
+        ? `Technology Radar — ${t(ringKey(ring))}`
         : view === "tech"
           ? `Technology Radar — ${items.find((i) => i.id === item)?.name ?? "technology"}`
           : "Technology Radar";
@@ -101,7 +101,7 @@ export function EmbedWidget() {
             >
               {RINGS.map((r) => (
                 <option key={r} value={r}>
-                  {t(`ring.${r}` as never)}
+                  {t(ringKey(r))}
                 </option>
               ))}
             </select>

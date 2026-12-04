@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import {
   INDICATOR_GROUPS,
@@ -82,7 +82,7 @@ export function RadarLegend({
                     <circle r={6} fill={RING_COLOR_VAR[ring]} />
                   )}
                 </svg>
-                {t(`ring.${ring}` as never)}
+                {t(ringKey(ring))}
               </li>
             ))}
           </ul>

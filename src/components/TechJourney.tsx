@@ -13,7 +13,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useFeatures } from "@/lib/feature-provider";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RING_COLOR_VAR, type RadarItem, type RingId } from "@/lib/radar-types";
 import {
   buildJourney,
@@ -42,7 +42,7 @@ function useJourneyEvents(item: RadarItem): { events: JourneyEvent[]; changes: C
   const { user, isAdmin } = useAuth();
   const features = useFeatures();
   const { t } = useI18n();
-  const ring = (r: string) => t(`ring.${r}` as never);
+  const ring = (r: string) => t(ringKey(r));
   const signedIn = !!user;
   const requests = useQuery({
     ...requestsQueryOptions(!!isAdmin),
@@ -130,7 +130,7 @@ export function TechJourney({ item }: { item: RadarItem }) {
   const { t, tx, tl, fmtDate } = useI18n();
   const { events, changes } = useJourneyEvents(item);
   const merged = journeyFromChanges(item.history ?? [], changes);
-  const label = (r: RingId) => t(`ring.${r}` as never);
+  const label = (r: RingId) => t(ringKey(r));
   const today = riyadhToday();
   const stages = buildJourney(
     merged.history,

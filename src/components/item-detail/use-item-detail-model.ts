@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useFeatures } from "@/lib/feature-provider";
 import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useTechnologyAccess } from "@/lib/use-technology-policy";
 import { RING_COLOR_VAR, type Category, type RadarItem, type RingId } from "@/lib/radar-types";
@@ -73,7 +73,7 @@ export function useItemDetailModel(
     dependencies: features.allowed("dependencies"),
   });
   const kinds = visibleKinds(computeIndicators(current), shownInd);
-  const ringLabel = (r: RingId) => t(`ring.${r}` as never) as string;
+  const ringLabel = (r: RingId) => t(ringKey(r)) as string;
   const summary = keyFacts(current);
   const overviewText = current.description ?? "";
   const rationaleText = current.rationale ?? "";

@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { RadarChart } from "@/components/RadarChart";
 import { useBlips } from "@/lib/radar-geometry";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, RING_COLOR_VAR, type RadarItem } from "@/lib/radar-types";
 import {
   coverage,
@@ -137,7 +137,7 @@ export function ReportsSection({
                       return n ? (
                         <div
                           key={r}
-                          title={`${t(`ring.${r}` as never)}: ${n}`}
+                          title={`${t(ringKey(r))}: ${n}`}
                           style={{ flex: n, backgroundColor: RING_COLOR_VAR[r] }}
                         />
                       ) : null;
@@ -155,7 +155,7 @@ export function ReportsSection({
                   className="size-2 rounded-full"
                   style={{ backgroundColor: RING_COLOR_VAR[r] }}
                 />{" "}
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </span>
             ))}
           </div>

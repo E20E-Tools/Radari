@@ -79,7 +79,7 @@ import { archyReact } from "@/components/archy/archy-greeting";
 import { useRequestSla } from "./use-request-sla";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
 import { NewRequestWizard } from "./NewRequestWizard";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ACTIVITY_TABS, decisionLog, eventsForTab } from "@/lib/request-activity";
 import { useRequestsLayout } from "./use-requests-layout";
@@ -1003,7 +1003,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
 
           {(choice === "approve" || choice === "publish") && (
             <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
-              {radarImpact(r, qLabel, tx, (ring) => t(`ring.${ring}` as never))}
+              {radarImpact(r, qLabel, tx, (ring) => t(ringKey(ring)))}
               {choice === "approve" && (
                 <span className="mt-1 block text-xs text-muted-foreground">
                   {tx("Approving does not change the radar yet — use “Apply to radar” afterwards.")}
@@ -1048,7 +1048,7 @@ function AdminDecisionPanel({ request: r }: { request: TechnologyRequest }) {
                     >
                       {RINGS.map((ring) => (
                         <option key={ring} value={ring}>
-                          {t(`ring.${ring}` as never)}
+                          {t(ringKey(ring))}
                         </option>
                       ))}
                     </select>
@@ -1226,7 +1226,7 @@ function ChangeList({
   const { tx, tl, t } = useI18n();
   const qLabel = useCategoryLabel();
   const show = (k: string, v: string | null | undefined) =>
-    !v ? "—" : k === "ring" ? t(`ring.${v}` as never) : k === "quadrant" ? qLabel(v) : v;
+    !v ? "—" : k === "ring" ? t(ringKey(v)) : k === "quadrant" ? qLabel(v) : v;
   return (
     <dl className="mt-1.5 space-y-1.5 rounded-xl border border-border bg-muted/30 p-3 text-sm">
       {Object.entries(changes).map(([k, v]) => (

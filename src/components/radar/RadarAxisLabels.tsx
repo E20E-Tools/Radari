@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, type Category, type RingId } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart, type PlottedBlip } from "@/lib/radar-geometry";
 import type { RADAR_STYLE_RENDERERS } from "@/components/radar/styles";
@@ -24,7 +24,7 @@ export function RadarRingLabels({
       {RINGS.map((ring, i) => {
         const inner = i === 0 ? 0 : (RING_OUTER[i - 1] ?? 0);
         const mid = (inner + (RING_OUTER[i] ?? R_MAX)) / 2;
-        const label = t(`ring.${ring}` as never);
+        const label = t(ringKey(ring));
         const isActive = activeRing === ring;
         const text = (
           <text

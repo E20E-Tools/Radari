@@ -50,7 +50,7 @@ import {
 } from "lucide-react";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 import { RINGS, type RingId } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { ChoiceTabs } from "@/components/ui/tabs";
 import { EMPTY_FILTER, downloadText, matchesFacets, type FacetFilter } from "@/lib/analyze";
 import {
@@ -599,7 +599,7 @@ function CandidateDialog({
           >
             {RINGS.map((r) => (
               <option key={r} value={r}>
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </option>
             ))}
           </select>
@@ -689,7 +689,7 @@ function MoveDialog({
           {tx("Approve move for {name}", { name: review.name })}
         </h3>
         <p className="text-sm text-muted-foreground">
-          {tx("Current ring")}: {t(`ring.${review.current}` as never)}
+          {tx("Current ring")}: {t(ringKey(review.current))}
         </p>
         <label className="block text-sm">
           {tx("New ring")}
@@ -700,7 +700,7 @@ function MoveDialog({
           >
             {RINGS.map((r) => (
               <option key={r} value={r}>
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </option>
             ))}
           </select>

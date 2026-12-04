@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-04 — Review clean-up
+
+- The public radar export (`/api/public/radar`, JSON and CSV) reads in pages of 1000 instead of one `.limit(5000)` request, so the server's row cap cannot cut it short. New `readAll` helper with tests.
+- Ring names use one typed helper, `ringKey()`, instead of 70 `as never` casts in 43 files.
+
 ## 2026-12-04 — Dependency advisories
 
 - Cleared the critical and high `bun audit` advisories in development tools: `cross-spawn` 7.1.0 (eslint) and `minimatch` 11.0.10 (typescript-eslint). One low KaTeX advisory remains, accepted until the next mermaid upgrade (docs/DEPENDENCY-AUDIT.md).

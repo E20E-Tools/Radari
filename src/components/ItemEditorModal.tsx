@@ -18,7 +18,7 @@ import {
   type RadarItem,
   type RingId,
 } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { suggestMoveReason } from "@/lib/ring-move";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 const field =
@@ -136,7 +136,7 @@ export function ItemEditorModal({
             >
               {RINGS.map((r) => (
                 <option key={r} value={r}>
-                  {t(`ring.${r}` as never)}
+                  {t(ringKey(r))}
                 </option>
               ))}
             </select>

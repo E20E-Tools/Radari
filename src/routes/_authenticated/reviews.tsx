@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ExitPlanCard, OwnerReviewCard } from "@/components/ai-tools/WorkAiCards";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useTechnologyPolicy } from "@/lib/use-technology-policy";
 import { RINGS, RING_TEXT_CLASS, type RingId } from "@/lib/radar-types";
@@ -245,7 +245,7 @@ function ReviewsPage() {
               <tr key={r.item.id} className="border-t border-border">
                 <td className="p-2 font-medium text-foreground">{name(r)}</td>
                 <td data-label={tl("Ring")} className={`p-2 ${RING_TEXT_CLASS[r.item.ring]}`}>
-                  {t(`ring.${r.item.ring}` as never)}
+                  {t(ringKey(r.item.ring))}
                 </td>
                 <td data-label={tl("Owner")} className="p-2">
                   {r.ownerless ? (

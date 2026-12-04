@@ -24,7 +24,7 @@ import { useAuth } from "@/lib/auth";
 import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
 import { RINGS, type RadarItem } from "@/lib/radar-types";
 import { EMPTY_REQUEST, draftKey, serializeDraft, type RequestDraft } from "@/lib/requests";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 export type Proposal = ProposalResult;
 
@@ -117,7 +117,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
   const addFields = (
     ["description", "rationale", "whenToUse", "whenNotToUse", "recommendedAlternative"] as const
   ).filter((f) => String(p[f] ?? "").trim());
-  const ringName = (r: string) => (r ? t(`ring.${r}` as never) : "—");
+  const ringName = (r: string) => (r ? t(ringKey(r)) : "—");
   const title =
     p.action === "add"
       ? tx("Add {name}", { name: p.name })

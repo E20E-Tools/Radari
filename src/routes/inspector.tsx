@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, FileDown, ScanSearch, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRadarStore } from "@/lib/radar-store";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import { RINGS } from "@/lib/radar-types";
 import { ringCounts, toggleIn } from "@/lib/analyze";
 import { AnalyzeCard, AnalyzePage, Kpi, RingPill } from "@/components/analyze/AnalyzePage";
@@ -235,7 +235,7 @@ function InspectorPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" role="list">
             <Kpi label={tx("On radar")} value={result.matches.length - counts.unknown} />
             {RINGS.map((r) => (
-              <Kpi key={r} label={t(`ring.${r}` as never)} value={counts.rings[r]} tone={r} />
+              <Kpi key={r} label={t(ringKey(r))} value={counts.rings[r]} tone={r} />
             ))}
             <Kpi label={tx("Not on radar")} value={counts.unknown} />
           </div>

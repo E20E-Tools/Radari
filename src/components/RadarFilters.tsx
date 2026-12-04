@@ -1,6 +1,6 @@
 import { Database, Server, ShieldCheck, Tag, Wrench, type LucideIcon } from "lucide-react";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { RINGS, type QuadrantId, type RingId } from "@/lib/radar-types";
 
@@ -89,13 +89,13 @@ export function RadarFilters({
                 key={r}
                 onClick={() => toggleRing(r)}
                 aria-pressed={active}
-                aria-label={t(`ring.${r}` as never)}
-                title={t(`ring.${r}` as never)}
+                aria-label={t(ringKey(r))}
+                title={t(ringKey(r))}
                 className={chipBase}
                 data-ring={r}
               >
                 <span className="radar-control-dot size-2.5 shrink-0 rounded-full" />
-                <span>{t(`ring.${r}` as never)}</span>
+                <span>{t(ringKey(r))}</span>
               </Button>
             );
           })}

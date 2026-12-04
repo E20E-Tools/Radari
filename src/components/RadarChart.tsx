@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { layoutLabels, radarTextScale } from "@/lib/label-layout";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 import {
   RINGS,
@@ -222,8 +222,7 @@ export function RadarChart({
         <p id={summaryId} role="status" aria-atomic="true" className="sr-only">
           {tx("{n} technologies shown", { n: blips.length })}
           {RINGS.map(
-            (ring) =>
-              ` · ${t(`ring.${ring}` as never)}: ${blips.filter((b) => b.item.ring === ring).length}`,
+            (ring) => ` · ${t(ringKey(ring))}: ${blips.filter((b) => b.item.ring === ring).length}`,
           ).join("")}
         </p>
         <svg
@@ -351,7 +350,7 @@ export function RadarChart({
                   onClick={() => onSelectRing?.(ring)}
                   aria-hidden="true"
                 >
-                  <title>{t(`ring.${ring}` as never)}</title>
+                  <title>{t(ringKey(ring))}</title>
                 </path>
               );
             })}
@@ -475,7 +474,7 @@ export function RadarChart({
                 onClick={() => !onMove && onSelect(b.item)}
                 tabIndex={0}
                 role="button"
-                aria-label={`${b.item.name ?? ""} · ${t(`ring.${b.item.ring}` as never)} · ${catLabel(b.item.quadrant)} · ${t(`status.${b.item.status}` as never)}${kindText.map((k) => ` · ${tx(k)}`).join("")}`}
+                aria-label={`${b.item.name ?? ""} · ${t(ringKey(b.item.ring))} · ${catLabel(b.item.quadrant)} · ${t(`status.${b.item.status}` as never)}${kindText.map((k) => ` · ${tx(k)}`).join("")}`}
                 aria-haspopup="dialog"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
