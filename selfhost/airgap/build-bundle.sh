@@ -40,6 +40,7 @@ printf '%s\n' "${IMAGES[@]}" >"$WORK/images/list.txt"
 
 echo "[bundle] chart and files"
 helm package deploy/helm/tech-radar --version "$VERSION" --app-version "$VERSION" -d "$WORK" >/dev/null
+[ -f "$WORK/tech-radar-$VERSION.tgz" ] || { echo "[bundle] helm did not write the chart" >&2; exit 1; }
 cp docker-compose.yml selfhost.env.example setup.sh update.sh "$WORK/"
 mkdir -p "$WORK/deploy" "$WORK/selfhost/scripts"
 cp -R deploy/compose "$WORK/deploy/" # same paths as in the repository

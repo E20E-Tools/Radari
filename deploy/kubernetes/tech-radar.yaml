@@ -12,9 +12,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
 data:
   # The same file as selfhost/backup/backup.sh (a unit test checks they match).
   backup.sh: |
@@ -288,9 +288,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -307,9 +307,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
   annotations:
     helm.sh/resource-policy: keep
 spec:
@@ -326,9 +326,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
     app.kubernetes.io/component: database
 spec:
   selector:
@@ -348,9 +348,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
 spec:
   type: ClusterIP
   selector:
@@ -370,9 +370,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
     app.kubernetes.io/component: web
 spec:
   replicas: 1
@@ -391,7 +391,7 @@ spec:
         app.kubernetes.io/instance: tech-radar
         app.kubernetes.io/component: web
       annotations:
-        checksum/secret: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret: b8d0aa5e01b4071cb9fe7531426079b58cf0876230771c9933898dfdcec1396e
     spec:
       securityContext:
         runAsNonRoot: true
@@ -402,7 +402,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.11
+          image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.12
           imagePullPolicy: IfNotPresent
           # Brings the database up to date (safe to repeat), then starts the site on port 3000.
           command: ["node", "selfhost/scripts/start.mjs"]
@@ -516,9 +516,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
     app.kubernetes.io/component: cron
 spec:
   replicas: 1
@@ -536,7 +536,7 @@ spec:
         app.kubernetes.io/instance: tech-radar
         app.kubernetes.io/component: cron
       annotations:
-        checksum/secret: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret: b8d0aa5e01b4071cb9fe7531426079b58cf0876230771c9933898dfdcec1396e
     spec:
       securityContext:
         runAsNonRoot: true
@@ -547,7 +547,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: cron
-          image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.11
+          image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.12
           imagePullPolicy: IfNotPresent
           command: ["node", "selfhost/scripts/cron.mjs"]
           env:
@@ -574,9 +574,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
     app.kubernetes.io/component: database
 spec:
   serviceName: tech-radar-postgres
@@ -664,9 +664,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
     app.kubernetes.io/component: backup
 spec:
   schedule: "0 2 * * *"
@@ -760,9 +760,9 @@ metadata:
   labels:
     app.kubernetes.io/name: tech-radar
     app.kubernetes.io/instance: tech-radar
-    app.kubernetes.io/version: "0.1.11"
+    app.kubernetes.io/version: "0.1.12"
     app.kubernetes.io/managed-by: Helm
-    helm.sh/chart: tech-radar-0.1.11
+    helm.sh/chart: tech-radar-0.1.12
 spec:
   rules:
     - host: "tech-radar.local"

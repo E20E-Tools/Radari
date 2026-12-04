@@ -225,3 +225,12 @@ template:
 {{- define "tech-radar.keep" -}}
 {{- if .value -}}{{ .value | b64enc }}{{- else if hasKey .old .key -}}{{ index .old .key }}{{- else -}}{{ randAlphaNum .length | b64enc }}{{- end -}}
 {{- end -}}
+
+{{/*
+Restarts the pods when a key given in the values changes. Not a hash of the rendered Secret: on the
+first install its generated keys differ between renders, so the operator's (and helm's) next render
+would see a change and upgrade the release once more for nothing.
+*/}}
+{{- define "tech-radar.secretChecksum" -}}
+{{- toJson (list .Values.secrets .Values.smtp.password .Values.ai .Values.metrics.enabled) | sha256sum -}}
+{{- end }}
