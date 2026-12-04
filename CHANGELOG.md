@@ -65,6 +65,11 @@ apps), with Tech Radar's names, scripts and data kept.
   - A fresh one-liner install (`RADAR_ADDRESS=localhost`) installed 0.1.10, printed the setup code,
     and returned health ok.
 
+**Published** (by hand, GitHub Actions being unavailable; private): `ghcr.io/e20e-tools/tech-radar-selfhost:0.1.10`
+and `:latest` (amd64 and arm64, built from the tag as `publish.yml` does, with the commit as the
+deployment identity) and the chart `oci://ghcr.io/e20e-tools/charts/tech-radar` 0.1.10. Checked by
+downloading both: the image reports 0.1.10, and the chart has version and appVersion 0.1.10.
+
 ## 0.1.9 — 2026-12-03 (pre-release)
 
 Upstream through 42fad6b: Architecture & diagrams follow-ups (#77, #78, #79).
