@@ -2,6 +2,7 @@
 #   .\setup.ps1                     asks for the site address and the database password
 #   .\setup.ps1 localhost           no questions
 #   .\setup.ps1 -Address NAME       changes only the site address of an existing installation
+#   RADAR_YES=1 / RADAR_ADDRESS=NAME  no questions (used by deploy/install.ps1)
 param(
   [Parameter(Position = 0)][string]$Site = "",
   [string]$Address = ""
@@ -52,6 +53,10 @@ if ($Address) {
   docker compose up -d caddy app
   exit 0
 }
+
+# Unattended installs (deploy/install.ps1): RADAR_ADDRESS gives the site address, RADAR_YES=1 asks nothing.
+if (-not $Site -and $env:RADAR_ADDRESS) { $Site = $env:RADAR_ADDRESS }
+if (-not $Site -and $env:RADAR_YES -eq "1" -and -not (Test-Path .env)) { $Site = "localhost" }
 
 if (-not (Test-Path .env)) {
   $dbpass = ""

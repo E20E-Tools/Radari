@@ -4,9 +4,10 @@
 # files, backups, certificates and CPU/memory limits. One small edge router on ports 80/443 passes
 # each connection to the right site's own Caddy (deploy/gateway/router.mjs). Sites share nothing.
 #
-#   selfhost/scripts/instances.sh create NAME ADDRESS [--cpus 2] [--memory 2g]
+#   selfhost/scripts/instances.sh create NAME --address ADDRESS [--cpus 2] [--memory 2g]
+#                                 (create NAME ADDRESS works too)
 #   selfhost/scripts/instances.sh list
-#   selfhost/scripts/instances.sh stop|start|update|backup NAME
+#   selfhost/scripts/instances.sh stop|start|restart|update|backup|logs NAME
 #   selfhost/scripts/instances.sh remove NAME [--delete-data]
 #   selfhost/scripts/instances.sh migrate NAME     move an existing single installation into a site
 set -eu
@@ -95,13 +96,16 @@ cmd="${1:-}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
   create)
-    name="${1:-}"; address="${2:-}"; [ $# -ge 2 ] && shift 2 || die "usage: create NAME ADDRESS"
+    name="${1:-}"; [ $# -ge 1 ] && shift || die "usage: create NAME --address ADDRESS"
+    address=""
+    case "${1:-}" in ""|-*) ;; *) address=$1; shift ;; esac
     valid_name "$name"
     [ ! -f "$root/.env" ] || die "this server runs a single installation: move it first with: instances.sh migrate NAME"
     cpus=2; memory=2g
     while [ $# -gt 0 ]; do
-      case "$1" in --cpus) cpus="$2"; shift 2 ;; --memory) memory="$2"; shift 2 ;; *) die "unknown option $1" ;; esac
+      case "$1" in --address) address="$2"; shift 2 ;; --cpus) cpus="$2"; shift 2 ;; --memory) memory="$2"; shift 2 ;; *) die "unknown option $1" ;; esac
     done
+    [ -n "$address" ] || die "usage: create NAME --address ADDRESS"
     mkdir -p "$gw"
     new_site "$name"
     d=$(site_dir "$name")
@@ -115,24 +119,26 @@ case "$cmd" in
     gateway_up
     say "site $name is ready at $(envval "$name" SITE_URL)"
     ;;
-  list)
+  list | ls)
     printf '%-16s %-40s %s\n' SITE ADDRESS STATE
     for s in $(sites); do
       state=$(cd "$(site_dir "$s")" && docker compose ps --format '{{.Service}}:{{.State}}' 2>/dev/null | tr '\n' ' ')
       printf '%-16s %-40s %s\n' "$s" "$(envval "$s" SITE_URL)" "${state:-stopped}"
     done
     ;;
-  stop | start | update | backup)
+  stop | start | restart | update | backup | logs)
     name="${1:-}"; valid_name "$name"
     d=$(site_dir "$name"); [ -f "$d/.env" ] || die "no site named $name"
     case "$cmd" in
       stop) (cd "$d" && docker compose stop) ;;
       start) (cd "$d" && docker compose up -d) ;;
+      restart) (cd "$d" && docker compose restart) ;;
+      logs) shift; (cd "$d" && docker compose logs --tail 100 "$@") ;;
       update) shift; (cd "$d" && ./update.sh --yes "$@"); gateway_up ;;
       backup) (cd "$d" && docker compose exec -T backup sh /opt/backup.sh once backup) ;;
     esac
     ;;
-  remove)
+  remove | rm)
     name="${1:-}"; valid_name "$name"
     d=$(site_dir "$name"); [ -f "$d/.env" ] || die "no site named $name"
     printf 'Type the site name (%s) to remove it: ' "$name"; read -r answer || true
@@ -171,5 +177,5 @@ case "$cmd" in
       die "the site did not start; the single installation is running again"
     fi
     ;;
-  *) sed -n '2,13p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac

@@ -6,6 +6,8 @@
 # The first administrator is created in the browser at /setup with the one-time code printed here.
 # Existing secrets in .env are kept on a re-run.
 set -eu
+# Docker Compose reads RADAR_VERSION from the environment before .env: only .env may choose it.
+unset RADAR_VERSION
 # Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
 export MSYS2_ARG_CONV_EXCL="/opt/"
 cd "$(dirname "$0")"
@@ -32,6 +34,11 @@ while [ $# -gt 0 ]; do
     *) address="$1"; shift ;;
   esac
 done
+
+# deploy/install.sh and install.ps1: the address they were given, and no questions (RADAR_YES=1).
+[ -z "$address" ] && [ -n "${RADAR_ADDRESS:-}" ] && address=$RADAR_ADDRESS
+noninteractive=0
+[ "${RADAR_YES:-0}" = 1 ] && noninteractive=1
 
 command -v docker >/dev/null 2>&1 || die "Docker is not installed. On a Linux server run: sudo ./prepare-server.sh"
 docker compose version >/dev/null 2>&1 || die "Docker Compose v2 is required (the 'docker compose' command)."
@@ -85,6 +92,11 @@ if [ "$only_address" = 1 ]; then
 fi
 
 if [ ! -f .env ]; then
+  if [ -z "$address" ] && [ "$noninteractive" = 1 ]; then
+    # No questions and no address: this server's public IP (HTTPS through sslip.io), else localhost.
+    address=$(public_ip || true)
+    [ -n "$address" ] || say "No address given and no public IP found: Tech Radar answers on this computer only (http://localhost)."
+  fi
   if [ -z "$address" ] && [ -t 0 ]; then
     suggestion=$(public_ip || true)
     printf "Site address: a domain name, or this server's IP address [%s]: " "${suggestion:-localhost}"

@@ -1,5 +1,69 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.10 — 2026-12-04 (pre-release)
+
+The installation follows EA-Hub self-host's way (the reference for this family of self-hosted
+apps), with Tech Radar's names, scripts and data kept.
+
+**Added**
+
+- `deploy/install.sh`: one command for a Linux server (`curl … | sudo bash`) and for a Kubernetes
+  or Rancher cluster (`--target kubernetes`). It installs what is missing (Docker through
+  `prepare-server.sh`; kubectl and helm, checked against their published checksums), asks only that
+  platform's questions, and updates the installation when run again. Options: `--address`,
+  `--version`, `--dir`, `--namespace`, `--release`, `--set`, `--from`, `--no-firewall`, `--yes`,
+  `--check`, `--uninstall`, `--purge`, and the same answers as `RADAR_*` environment variables.
+  On Kubernetes it detects Rancher, Argo CD and Fleet installs, offers the cert-manager issuers,
+  and prints the setup code. OpenShift and cloud targets are refused with a pointer to the docs.
+- `deploy/install.ps1`: the same for Windows with Docker Desktop (installs it with winget when
+  missing).
+- The setup wizards read `RADAR_ADDRESS` and `RADAR_YES=1` (no questions: the server's public IP,
+  else `localhost`). `update.sh` takes `--version X.Y.Z` and `--check`.
+- `instances.sh`: `create NAME --address A`, `restart`, `logs`, and the `ls` / `rm` aliases.
+
+**Changed**
+
+- `prepare-server.sh` is EA-Hub's server preparation with Tech Radar's names: Docker from Docker's
+  repository (conflicting packages removed after asking), log rotation, the docker group, clock
+  sync, swap under 4 GB, the firewall (also 443/udp), automatic security updates, HTTPS checks
+  (ports 80/443, Let's Encrypt, sslip.io, a private address behind NAT), then the newest release
+  in `/opt/tech-radar`. Amazon Linux 2023 is supported; Debian 11 stops with a message.
+- README in EA-Hub's layout: "One command", "Choose your platform", then one section per platform.
+- The docs no longer say the repository is private. The image and chart packages are still private
+  until the owner makes them public: until then the wizard builds the image.
+- CI checks the bash scripts with `bash -n` and shellcheck. `cmd | grep -q` under `pipefail` is
+  replaced: grep's early exit could make the pipeline fail by chance.
+- The installers and the setup wizards ignore a `RADAR_VERSION` from the shell: Docker Compose
+  would prefer it to `.env`, so an update or a rollback could start the wrong image.
+
+**How it was tested** (by running it, before the tag):
+
+- `install.sh --check` on Ubuntu 24.04, Debian 12, Rocky Linux 9, Fedora 42 and Amazon Linux 2023
+  containers, also piped (`bash -s -- --check < install.sh`).
+- A real install on Ubuntu 24.04 booting systemd (`--from`, `--yes`):
+  - `prepare-server.sh` installed Docker 29.10 and turned on time sync.
+  - The wizard built the image and started the site, with health `{"ok":true}`.
+  - Then `--uninstall` (volumes kept), then `--uninstall --purge`: the backups were copied to
+    `/opt/tech-radar-backups-…`, and the volumes and the folder were removed.
+- Kubernetes on K3s 1.34, from a fresh Ubuntu client:
+  - The installer downloaded kubectl and helm and checked their checksums.
+  - It installed the chart with a Traefik ingress; health through the ingress returned ok and the
+    setup code was printed.
+  - A second run printed "Already on 0.1.9".
+  - `--uninstall` kept the PVCs and the Secret, and reinstalling reused them (same setup code).
+  - `--purge` removed everything labelled with the release.
+- Windows 11 with Docker Desktop, `install.ps1 -From … -Yes` on ports 8088/8448:
+  - The site was built and started, with health ok.
+  - A second run printed "Already on".
+  - `-Uninstall` kept the volumes; `-Uninstall -Purge` copied the backup out and removed the
+    volumes and the folder.
+- shellcheck (latest) is clean on every changed script; `dash -n` on the sh scripts.
+- Not yet run:
+  - The real `curl … | sudo bash` one-liner against the published tag.
+  - An update of a 0.1.9 installation through the installer.
+
+  Both run right after the tag; the results are in the next entry.
+
 ## 0.1.9 — 2026-12-03 (pre-release)
 
 Upstream through 42fad6b: Architecture & diagrams follow-ups (#77, #78, #79).

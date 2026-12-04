@@ -6,8 +6,13 @@ cluster's tools.
 
 ## Install
 
-The chart is published to GitHub Container Registry (private, like the image: log in with a
-token that has `read:packages`). Give the cluster the same access with a pull secret:
+The one-command installer does these steps for you (it installs kubectl and helm when missing, asks
+the address and the cert-manager issuer, and updates the release when run again):
+`curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes`.
+
+The chart and the image are published to GitHub Container Registry. While those packages are
+private, log in with a token that has `read:packages` and give the cluster the same access with a
+pull secret (once they are public, skip the login and the secret):
 
 ```sh
 helm registry login ghcr.io -u YOUR-GITHUB-USER          # paste the token when asked

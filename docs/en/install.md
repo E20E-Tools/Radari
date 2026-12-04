@@ -3,9 +3,47 @@
 Tech Radar self-hosted needs about 1 CPU and 2 GB of memory for a small team, and 10 GB of disk for
 the database, uploaded files and two weeks of backups.
 
+## One command
+
+`deploy/install.sh` (Linux, macOS for Kubernetes) and `deploy/install.ps1` (Windows) do the steps
+below for you. They check what the platform needs, install what is missing, ask only that
+platform's questions, and print the setup link. Run them again later and they update the
+installation (a backup first, your settings kept).
+
+```sh
+# Own server: Docker, the firewall and the rest of prepare-server.sh, then the setup wizard
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | sudo bash
+# The Kubernetes or Rancher cluster kubectl points to (installs kubectl and helm when missing)
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+```
+
+```powershell
+# Windows, Docker Desktop (offers to install it with winget when it is missing)
+irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.ps1 | iex
+```
+
+| Option (`install.sh`) | `install.ps1` | Environment       | What it does                                                              |
+| --------------------- | ------------- | ----------------- | ------------------------------------------------------------------------- |
+| `--target T`          |               | `RADAR_TARGET`    | `docker`, `kubernetes` or `rancher` (asked when not given)                |
+| `--address A`         | `-Address A`  | `RADAR_ADDRESS`   | The site's domain (or the server's IP on Docker)                          |
+| `--version V`         | `-Version V`  | `RADAR_VERSION`   | A release such as `0.1.10` (default: the newest)                          |
+| `--dir D`             | `-Dir D`      | `RADAR_DIR`       | Docker: the folder (default `/opt/tech-radar`, Windows `~	ech-radar`)      |
+| `--namespace N`       |               | `RADAR_NAMESPACE` | Kubernetes namespace (default `tech-radar`)                               |
+| `--release R`         |               | `RADAR_RELEASE`   | Helm release name (default `tech-radar`)                                  |
+| `--set K=V`           |               |                   | Helm: an extra chart value (repeatable)                                   |
+| `--from F`            | `-From F`     | `RADAR_FROM`      | Install from a local copy of this repository instead of downloading       |
+| `--no-firewall`       |               |                   | Docker: leave the firewall as it is                                       |
+| `--yes`               | `-Yes`        | `RADAR_YES=1`     | No questions: the defaults and the options given                          |
+| `--check`             | `-Check`      |                   | Show what would happen, change nothing                                    |
+| `--uninstall`         | `-Uninstall`  |                   | Remove Tech Radar; its data stays, so installing again picks it up        |
+| `--purge`             | `-Purge`      |                   | With uninstall: delete the data too (Docker copies the backups out first) |
+
+The setup wizard reads `RADAR_ADDRESS` and `RADAR_YES=1` too, so `RADAR_YES=1 ./setup.sh` installs
+with no questions: the server's public IP as the address (HTTPS through sslip.io), else `localhost`.
+
 ## A Linux server
 
-Supported: Ubuntu 22.04+, Debian 12+, RHEL / Rocky / Alma 8+, Fedora 41+; amd64 or arm64 (the
+Supported: Ubuntu 22.04+, Debian 12+, RHEL / Rocky / Alma 8+, Fedora 41+, Amazon Linux 2023; amd64 or arm64 (the
 systems Docker still publishes packages for). Installed and run in tests: Ubuntu 24.04, Debian 13,
 Rocky Linux 9, Fedora 45; Docker's packages found for Ubuntu 22.04, Debian 12, Rocky 8 and 10.
 Ports 80 and 443 must reach the server (open them in the cloud provider's firewall or security
@@ -17,9 +55,10 @@ As a user with sudo rights (not root):
 sudo mkdir /opt/tech-radar && sudo chown "$USER" /opt/tech-radar
 git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
 cd /opt/tech-radar
-git checkout 0.1.9              # a release tag
-sudo ./prepare-server.sh        # Docker Engine + Compose, cron, opens 80/443 when a firewall is on,
-                                # adds you to the docker group
+git checkout "$(git describe --tags --abbrev=0)"   # the newest release tag
+sudo ./prepare-server.sh        # Docker Engine + Compose, cron, NFS client, clock, swap, firewall
+                                # (80, 443, 443/udp), security updates, HTTPS checks; adds you to
+                                # the docker group. --check shows what it would do.
 newgrp docker                   # or log out and back in, once
 ./setup.sh                      # asks for the site address and the database password
 ```
@@ -27,20 +66,9 @@ newgrp docker                   # or log out and back in, once
 Docker publishes only ports 80 and 443 (the database and the app are not published), and it opens
 them itself, also past ufw or firewalld: a host firewall rule does not close them.
 
-While this repository is private, `git clone` needs a GitHub account with access (a personal
-access token with read access, or an SSH key); automatic updates (`update.sh --auto`) use the same
-credentials, so store them for the user that runs the updates.
-
-The image is published privately too. Log in once, as the user that runs `setup.sh` and the
-updates, with a personal access token (classic) that has the `read:packages` scope, so the wizard
-downloads the image (about 30 seconds) instead of building it (several minutes):
-
-```sh
-docker login ghcr.io -u YOUR-GITHUB-USER     # paste the token when asked
-```
-
-An installation that already builds locally keeps doing so: remove the `RADAR_BUILD=1` line from
-`.env` after logging in, and the next update downloads the image.
+The image is downloaded from GitHub Container Registry (about 30 seconds). If the download is
+refused or there is no Internet access, the wizard builds the image from the folder instead (several
+minutes, `RADAR_BUILD=1` in `.env`); remove that line later to download the image on the next update.
 
 The wizard asks two questions:
 
