@@ -13,6 +13,7 @@ import { realtimeStream } from "./realtime";
 import { serveSigned, servePublic, storageOp } from "./storage";
 import { setupPage } from "./setup";
 import { adminPage, opsApi, redirectOldAddress, serveBackupDownload, tlsAllowed } from "./ops";
+import { countRequest, metricsResponse } from "./metrics";
 
 const MAX_JSON = 2 * 1024 * 1024;
 const MAX_UPLOAD = 25 * 1024 * 1024;
@@ -119,7 +120,9 @@ async function readJson(req: Request): Promise<Record<string, unknown> | null> {
 export async function selfhostFetch(req: Request): Promise<Response | null> {
   const url = new URL(req.url);
   const path = url.pathname;
+  countRequest(req.method);
 
+  if (path === "/metrics" && req.method === "GET") return metricsResponse(req);
   if (path === "/_selfhost/tls/allowed") return tlsAllowed(url);
   const moved = await redirectOldAddress(req);
   if (moved) return moved;

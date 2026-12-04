@@ -37,6 +37,11 @@ jobs:
           helm lint deploy/helm/tech-radar --set siteUrl=https://radar.example.com
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com >/dev/null
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set openshift.enabled=true >/dev/null
+          # Optional operations objects (metrics, alerts, dashboard, autoscaling, network policies).
+          helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set metrics.enabled=true \
+            --set networkPolicy.enabled=true --set autoscaling.enabled=true --set storage.accessMode=ReadWriteMany >/dev/null
+          # The GitOps example values stay valid as the chart changes.
+          for f in deploy/gitops/values/*.yaml; do helm template t deploy/helm/tech-radar -f "$f" >/dev/null; done
           bash deploy/kubernetes/render.sh
           git diff --exit-code deploy/kubernetes/tech-radar.yaml ||
             { echo "::error::deploy/kubernetes/tech-radar.yaml is stale: run deploy/kubernetes/render.sh"; exit 1; }

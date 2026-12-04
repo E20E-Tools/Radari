@@ -188,3 +188,45 @@ describe("upstream changes adopted early", () => {
     );
   });
 });
+
+describe("backup encryption (off-server copies)", () => {
+  test("round trip, and a wrong key or a cut file is refused", async () => {
+    const crypt = await import("../../selfhost/scripts/backup-crypt.mjs");
+    const { mkdtempSync, writeFileSync, truncateSync, statSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "radar-crypt-"));
+    const plain = Buffer.alloc(2_500_000, 7); // more than two 1 MiB chunks
+    plain.write("tech radar backup", 1_048_570);
+    writeFileSync(join(dir, "a.tar"), plain);
+    const k = crypt.keygen();
+    expect(k.publicKey.startsWith("tech-radar-backup-pub:")).toBe(true);
+    await crypt.encryptTo(join(dir, "a.tar"), join(dir, "a.tar.enc"), k.publicKey);
+    await crypt.decryptFile(join(dir, "a.tar.enc"), join(dir, "b.tar"), k.privateKey);
+    expect(readFileSync(join(dir, "b.tar")).equals(plain)).toBe(true);
+    const other = crypt.keygen();
+    await expect(
+      crypt.decryptFile(join(dir, "a.tar.enc"), join(dir, "c.tar"), other.privateKey),
+    ).rejects.toThrow();
+    truncateSync(join(dir, "a.tar.enc"), statSync(join(dir, "a.tar.enc")).size - 1_048_600);
+    await expect(
+      crypt.decryptFile(join(dir, "a.tar.enc"), join(dir, "d.tar"), k.privateKey),
+    ).rejects.toThrow();
+  });
+});
+
+describe("metrics", () => {
+  test("404 without METRICS_TOKEN, 401 with a wrong token", async () => {
+    const metrics = await import("./server/metrics");
+    delete process.env["METRICS_TOKEN"];
+    const req = (auth?: string) =>
+      new Request("http://x/metrics", auth ? { headers: { authorization: auth } } : {});
+    expect((await metrics.metricsResponse(req())).status).toBe(404);
+    process.env["METRICS_TOKEN"] = "metrics-token-0123456789";
+    expect((await metrics.metricsResponse(req("Bearer nope"))).status).toBe(401);
+    expect(metrics.tokenMatches("Bearer metrics-token-0123456789", "metrics-token-0123456789")).toBe(
+      true,
+    );
+    delete process.env["METRICS_TOKEN"];
+  });
+});

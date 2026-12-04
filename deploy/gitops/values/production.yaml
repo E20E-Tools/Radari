@@ -1,0 +1,41 @@
+# Production: a managed PostgreSQL, encrypted off-server backup copies, alerts and a Grafana
+# dashboard, network policies. One site pod: it also copies the backups off the server (set the
+# destination in Server administration > Backups).
+siteUrl: https://radar.example.com
+secrets:
+  create: false
+  existingSecret: tech-radar-secrets
+ingress:
+  enabled: true
+  className: nginx
+  host: radar.example.com
+  tls: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+postgres:
+  enabled: false
+externalDatabase:
+  host: radar-db.example.internal
+  database: radar
+  ownerUser: radar_owner
+  ssl: require
+storage:
+  size: 20Gi
+backup:
+  keepDays: 30
+  storage:
+    size: 50Gi
+  encryption:
+    # From: node selfhost/scripts/backup-crypt.mjs keygen (keep the private key outside the cluster).
+    publicKey: ""
+metrics:
+  enabled: true
+  serviceMonitor:
+    labels: { release: kube-prometheus-stack }
+  prometheusRule:
+    labels: { release: kube-prometheus-stack }
+networkPolicy:
+  enabled: true
+  ingressNamespaceSelectors:
+    - kubernetes.io/metadata.name: ingress-nginx
+    - kubernetes.io/metadata.name: monitoring

@@ -137,9 +137,17 @@ if [ "${RADAR_BUILD:-}" = 1 ] || grep -q '^RADAR_BUILD=1' .env; then
   setenv RADAR_BUILD 1
   docker compose build app
 elif ! docker compose pull --quiet app 2>/dev/null; then
-  say "The image for version ${version:-latest} could not be downloaded; building it from this folder (a few minutes)."
-  setenv RADAR_BUILD 1
-  docker compose build app
+  img=$(docker compose config --images app 2>/dev/null | head -n 1)
+  if [ -n "$img" ] && docker image inspect "$img" >/dev/null 2>&1; then
+    # Loaded already, e.g. from an offline bundle (selfhost/airgap/load.sh).
+    say "The image could not be downloaded; using $img, already on this server."
+  elif [ -f Dockerfile ]; then
+    say "The image for version ${version:-latest} could not be downloaded; building it from this folder (a few minutes)."
+    setenv RADAR_BUILD 1
+    docker compose build app
+  else
+    die "the image for version ${version:-latest} could not be downloaded (offline? run ./load.sh from the offline bundle first)"
+  fi
 fi
 # Created here (not by Docker) so it belongs to this user; mount-offsite.sh mounts a share on it.
 mkdir -p offsite-folder

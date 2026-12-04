@@ -77,7 +77,7 @@ async function load(){
  const tt=$('tasks');tt.replaceChildren();for(const t of s.tasks){const tr=document.createElement('tr');cell(tr,when(t.created_at));cell(tr,t.kind+(t.arg?' '+t.arg:''));cell(tr,t.status,t.status==='failed'?'bad':'');cell(tr,t.detail||'');tt.appendChild(tr)}
  for(const k of ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_FROM']){const map={SMTP_HOST:'host',SMTP_PORT:'port',SMTP_USER:'user',SMTP_FROM:'from'};$(k).value=s.mail[map[k]]||'';$(k).disabled=s.mail.locked.includes(k)}
  $('SMTP_PASSWORD').disabled=s.mail.locked.includes('SMTP_PASSWORD');
- const o=s.offsite;$('offNow').textContent=o.configured?'Copies go to '+o.type+(o.host?' '+o.host:'')+(o.bucket?' '+o.bucket:'')+' / '+o.path:'No off-server copies are set up.';
+ const o=s.offsite;$('offNow').textContent=o.configured?'Copies go to '+o.type+(o.host?' '+o.host:'')+(o.bucket?' '+o.bucket:'')+' / '+o.path+(o.encrypted?' (encrypted with the backup public key: FILE.tar.enc)':''):'No off-server copies are set up.';
  if(o.configured){$('offType').value=o.type;$('offPath').value=o.path||'';$('offEndpoint').value=o.endpoint||'';$('offRegion').value=o.region||'';$('offBucket').value=o.bucket||'';$('offAccess').value=o.accessKey||'';$('offHost').value=o.host||'';$('offPort').value=o.port||'';$('offUser').value=o.user||'';$('offUrl').value=o.url||'';$('offKnown').value=o.knownHosts||''}
 }
 async function task(kind,arg,confirmText){try{await api('task',{kind,arg,confirm:confirmText});msg('Requested: '+kind+'. The backup service starts it within a minute.');setTimeout(load,1500)}catch(e){msg(e.message,true)}}

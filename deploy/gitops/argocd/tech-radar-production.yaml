@@ -1,0 +1,25 @@
+# Argo CD Application: Tech Radar production from the published chart, values from your Git repository.
+# Copy deploy/gitops/values/production.yaml into your config repository first (tech-radar/values/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tech-radar-production
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/e20e-tools/charts # OCI Helm repository
+      chart: tech-radar
+      targetRevision: 0.1.11 # pin; raise it in a pull request (Renovate/Dependabot can)
+      helm:
+        valueFiles:
+          - $config/tech-radar/values/production.yaml
+    - repoURL: https://github.com/<your-org>/<your-config-repo>.git
+      targetRevision: main
+      ref: config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tech-radar-production
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

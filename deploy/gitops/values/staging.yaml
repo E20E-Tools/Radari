@@ -1,0 +1,14 @@
+# Staging: one site pod, the built-in PostgreSQL, a staging host name, metrics.
+siteUrl: https://radar-staging.example.com
+secrets:
+  create: false
+  # Created by Sealed Secrets or External Secrets (keys in deploy/gitops/README.md).
+  existingSecret: tech-radar-secrets
+ingress:
+  enabled: true
+  host: radar-staging.example.com
+  tls: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+metrics:
+  enabled: true

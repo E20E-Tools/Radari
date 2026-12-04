@@ -6,7 +6,9 @@ metadata:
     {{- include "tech-radar.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   {{- if eq .Values.storage.accessMode "ReadWriteOnce" }}
   # A ReadWriteOnce volume is mounted by one pod at a time.
   strategy:

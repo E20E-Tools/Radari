@@ -13,6 +13,12 @@ chart=deploy/helm/tech-radar/Chart.yaml
 sed -e "s/^version: .*/version: $v/" -e "s/^appVersion: .*/appVersion: \"$v\"/" \
   -e "s#tech-radar-selfhost:[0-9][0-9A-Za-z.-]*\$#tech-radar-selfhost:$v#" "$chart" >"$tmp" && cat "$tmp" >"$chart"
 rm -f "$tmp"
+# The GitOps examples pin the chart version.
+for f in deploy/gitops/argocd/*.yaml deploy/gitops/fleet/*/fleet.yaml; do
+  sed -e "s/^\( *targetRevision: \)[0-9][0-9A-Za-z.-]*\( #.*\)\$/\1$v\2/" \
+    -e "s/^\(  version: \)[0-9][0-9A-Za-z.-]*\$/\1$v/" "$f" >"$tmp" && cat "$tmp" >"$f"
+done
+rm -f "$tmp"
 # The plain Kubernetes manifests carry the version too.
 if command -v helm >/dev/null 2>&1; then bash deploy/kubernetes/render.sh; else echo "helm not found: run deploy/kubernetes/render.sh before committing" >&2; fi
 echo "version $v: now commit, then: git tag $v && git push origin $v"

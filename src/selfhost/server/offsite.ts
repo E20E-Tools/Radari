@@ -7,12 +7,13 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFile, mkdir, stat } from "node:fs/promises";
+import { copyFile, mkdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { db } from "./db";
 import { decrypt, encrypt } from "./tokens";
 import { backupDir, getSetting, putSetting } from "./ops";
+import { encryptTo } from "../../../selfhost/scripts/backup-crypt.mjs";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Kind = "s3" | "sftp" | "webdav" | "smb" | "folder";
@@ -39,8 +40,9 @@ const SECRET_FIELDS = ["secretKey", "password"] as const;
 
 export async function offsiteSummary() {
   const o = await getSetting<Offsite>("offsite").catch(() => null);
-  if (!o) return { configured: false };
-  const out: Record<string, unknown> = { configured: true };
+  const encrypted = Boolean(process.env["BACKUP_PUBLIC_KEY"]?.trim());
+  if (!o) return { configured: false, encrypted };
+  const out: Record<string, unknown> = { configured: true, encrypted };
   for (const [k, v] of Object.entries(o))
     if (!(SECRET_FIELDS as readonly string[]).includes(k)) out[k] = v;
   return out;
@@ -209,27 +211,43 @@ export async function runOffsiteCopy(file?: string | null): Promise<void> {
       : `select file from selfhost.backups where status = 'ok' and offsite_status is distinct from 'copied' order by created_at limit 20`,
     file ? [file] : [],
   )) as unknown as { file: string }[];
+  // With BACKUP_PUBLIC_KEY only an encrypted copy (FILE.tar.enc) leaves the server.
+  const publicKey = process.env["BACKUP_PUBLIC_KEY"]?.trim();
   for (const r of rows) {
-    const src = join(backupDir(), r.file);
-    let result: { code: number; out: string };
-    if (o.type === "folder") {
+    const name = publicKey ? `${r.file}.enc` : r.file;
+    const enc = join(tmpdir(), `radar-offsite-${process.pid}-${name}`);
+    let src = join(backupDir(), r.file);
+    let result: { code: number; out: string } = { code: 0, out: "" };
+    if (publicKey) {
+      try {
+        await encryptTo(src, enc, publicKey);
+        src = enc;
+      } catch (e) {
+        const why = e instanceof Error ? e.message : String(e);
+        result = { code: 1, out: `encryption failed: ${why}` };
+      }
+    }
+    if (result.code !== 0) {
+      // The encryption error is recorded below; nothing is copied.
+    } else if (o.type === "folder") {
       try {
         const problem = await folderProblem();
         if (problem) throw new Error(problem);
         await mkdir(join(offsiteDir(), o.path), { recursive: true });
-        await copyFile(src, join(offsiteDir(), o.path, r.file));
+        await copyFile(src, join(offsiteDir(), o.path, name));
         result = { code: 0, out: "" };
       } catch (e) {
         result = { code: 1, out: e instanceof Error ? e.message : String(e) };
       }
     } else {
       const dest =
-        o.type === "s3" ? `offsite:${o.bucket}/${o.path}/${r.file}` : `offsite:${o.path}/${r.file}`;
+        o.type === "s3" ? `offsite:${o.bucket}/${o.path}/${name}` : `offsite:${o.path}/${name}`;
       result = await run(
         ["copyto", "--retries", "3", "--low-level-retries", "5", src, dest],
         await rcloneEnv(o),
       );
     }
+    if (publicKey) await rm(enc, { force: true });
     let detail = result.out.trim().slice(-500);
     // rclone's SMB path starts with the share name; say so instead of only quoting the server.
     if (o.type === "smb" && /share name cannot be found/i.test(result.out))
