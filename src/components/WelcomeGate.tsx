@@ -79,9 +79,9 @@ export function EntryScreen({ onGuest = () => undefined }: { onGuest?: () => voi
           />
         ),
         "entry-title": (
-          <span className="crt-entry-title font-brand max-w-full break-words text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
+          <h1 className="crt-entry-title font-brand max-w-full break-words text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
             {titleProps.title || settings.title}
-          </span>
+          </h1>
         ),
         "entry-subtitle": (
           <span className="crt-entry-tagline mt-1.5 max-w-full break-words text-sm leading-snug text-muted-foreground sm:text-base">

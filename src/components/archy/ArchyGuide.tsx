@@ -123,6 +123,8 @@ export function ArchyGuide({ open, onToggle }: Props) {
   }, []);
 
   const greet = useCallback(() => {
+    // On phones the greeting bubble would cover the page's filters; Archy stays one tap away.
+    if (window.matchMedia?.("(max-width: 639px)").matches) return;
     let store: Storage | null = null;
     try {
       store = window.sessionStorage;

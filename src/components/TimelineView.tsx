@@ -116,7 +116,11 @@ export function TimelineView() {
           dir="ltr"
           aria-hidden="true"
         >
-          <Suspense fallback={<div className="h-full animate-pulse rounded-md bg-muted/40" />}>
+          <Suspense
+            fallback={
+              <div className="h-full animate-pulse rounded-md motion-reduce:animate-none bg-muted/40" />
+            }
+          >
             <QuadrantAreaChart
               data={series}
               series={categories.map((c, n) => ({

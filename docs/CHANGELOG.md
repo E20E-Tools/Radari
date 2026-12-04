@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Tayfi for every colour theme
+
+- The Tayfi workspace (calm canvas, card header, pill navigation, menus, 16px section cards) now applies with every colour theme, not only Hub. Colours come from the chosen theme.
+- The Hub palette is the Tayfi palette and is defined once, so the embed and theme previews match the workspace. It is now covered by the contrast tests: form-field edges were darkened to 3.3:1 and the dark chart blue lightened.
+- Help, API docs and other reading pages keep a readable column width instead of stretching across wide screens.
+- Smaller fixes: loading skeletons stop pulsing with reduced motion, the entry page title is a heading, update-strip buttons are 40px on phones, and Archy's greeting no longer opens over the filters on phones.
+
 ## 2026-12-04 — Review clean-up
 
 - The public radar export (`/api/public/radar`, JSON and CSV) reads in pages of 1000 instead of one `.limit(5000)` request, so the server's row cap cannot cut it short. New `readAll` helper with tests.

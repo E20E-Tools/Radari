@@ -1,5 +1,6 @@
-/* The route canvas fills the viewport. Keep forms, reading columns, dialogs
-   and the radar's own coordinate system at their intended sizes. */
+/* Tayfi workspace: the product's layout and surfaces for every colour theme (owner decision
+   2026-12-04). Colours come only from the active theme's tokens; the hub theme is the Tayfi palette
+   and is defined once, in styles.css. Not loaded on /embed. */
 @media screen {
   [data-tayfi-workspace] {
     width: 100%;
@@ -12,63 +13,42 @@
     min-inline-size: 0;
     inline-size: 100%;
   }
+  /* The route canvas fills the viewport. Forms, dialogs, the radar's own coordinate system and
+     reading columns (up to max-w-4xl, about 70–90 characters a line) keep their sizes. */
   [data-tayfi-workspace]
     #main-content
-    > :is(.mx-auto[class*="max-w-"], .container):not(.max-w-md, .max-w-sm),
+    > :is(.mx-auto[class*="max-w-"], .container):not(
+      .max-w-sm,
+      .max-w-md,
+      .max-w-lg,
+      .max-w-xl,
+      .max-w-2xl,
+      .max-w-3xl,
+      .max-w-4xl,
+      .prose
+    ),
   [data-tayfi-workspace] :is(.home-radar, .mx-auto.max-w-7xl, .mx-auto.max-w-6xl) {
     width: 100%;
     max-width: none;
   }
 
-  :root[data-color-theme="hub"]:has([data-tayfi-workspace]) .design-bg {
+  :root:has([data-tayfi-workspace]) .design-bg {
     display: none;
   }
 
   /* Radix renders menus, sheets and dialogs under body, outside the workspace.
-     Put the same color roles on their common ancestor. */
-  :root[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
-    --background: #f3f2ed;
-    --foreground: #1c2924;
-    --card: #fffefa;
-    --card-foreground: var(--foreground);
-    --popover: #fffefa;
-    --popover-foreground: var(--foreground);
-    --primary: #164b3b;
-    --primary-foreground: #ffffff;
-    --secondary: #e8ebe4;
-    --secondary-foreground: #253a30;
-    --muted: #eeefe9;
-    --muted-foreground: #53605a;
-    --accent: #e0eee5;
-    --accent-foreground: #153e30;
-    --border: #cfd5cb;
-    --input: #87968d;
-    --ring: #247053;
+     Put the same rules on their common ancestor. */
+  body:has([data-tayfi-workspace]) {
     --tayfi-shadow: 0 3px 12px #1c32200b;
     --tayfi-menu-shadow: 0 12px 34px #172e2329;
     background: var(--background);
     color: var(--foreground);
   }
-  :root.dark[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
-    --background: #19211f;
-    --foreground: #f0f2eb;
-    --card: #232e2a;
-    --popover: #28352f;
-    --primary: #acdabd;
-    --primary-foreground: #152b1f;
-    --secondary: #35433c;
-    --secondary-foreground: #e4eae3;
-    --muted: #2e3a33;
-    --muted-foreground: #bdc8bd;
-    --accent: #3a5042;
-    --accent-foreground: #f1f7ed;
-    --border: #49594e;
-    --input: #7c8e81;
-    --ring: #a2d7ae;
-    --tayfi-shadow: none;
+  :root.dark body:has([data-tayfi-workspace]) {
+    --tayfi-shadow: inset 0 1px 0 #ffffff0d;
     --tayfi-menu-shadow: 0 12px 34px #0005;
   }
-  :root[data-color-theme="hub"] body:has([data-tayfi-workspace]) {
+  body:has([data-tayfi-workspace]) {
     & .app-shell,
     & #main-content > .crt-scope {
       background: var(--background);
@@ -143,7 +123,22 @@
       color: var(--card-foreground);
       box-shadow: var(--tayfi-shadow);
     }
-    & #main-content :is(.bg-card.rounded-xl, .bg-card.rounded-2xl, .crt-panel, .login-card) {
+    /* Section cards share one 16px radius whichever Tailwind radius they were written with;
+       rows and controls inside them keep their own (review 2026-12-04 D-5). */
+    &
+      #main-content
+      :is(
+        .bg-card:is(.rounded-xl, .rounded-2xl),
+        .bg-card.rounded-lg:is(
+            [class~="p-4"],
+            [class~="p-5"],
+            [class~="p-6"],
+            [class~="sm:p-5"],
+            [class~="sm:p-6"]
+          ):not(li, button, a, [role="menuitem"]),
+        .crt-panel,
+        .login-card
+      ) {
       border-radius: 16px;
       border-color: var(--border);
     }
