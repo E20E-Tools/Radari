@@ -35,18 +35,12 @@ if heading is None:
 
 
 
-def kind(change: str) -> str:
-    """Artifact Hub change kind, from the wording of the changelog entry."""
-    text = change.lower()
-    if re.search(r"\b(security|cve-\d|vulnerab)", text):
-        return "security"
-    if re.search(r"\bfix", text):
-        return "fixed"
-    if re.search(r"\b(remove[sd]?|dropped)\b", text):
-        return "removed"
-    if re.search(r"\b(new|adds?|added)\b", text):
-        return "added"
-    return "changed"
+def kind(change: str) -> tuple[str, str]:
+    """Artifact Hub change kind: an explicit "[added]", "[fixed]", "[removed]", "[deprecated]" or
+    "[security]" at the start of the changelog entry (removed from the text), else "changed".
+    Explicit only: guessing from the wording marked a release as a security update by mistake."""
+    m = re.match(r"\[(added|changed|deprecated|removed|fixed|security)\]\s*", change)
+    return (m.group(1), change[m.end():]) if m else ("changed", change)
 
 
 chart = chart_path.read_text(encoding="utf-8")
@@ -55,7 +49,8 @@ chart = re.sub(r'artifacthub\.io/prerelease: "(true|false)"', f'artifacthub.io/p
 if changes and "artifacthub.io/changes" not in chart:
     # JSON strings are valid YAML double-quoted scalars: quotes and backslashes stay safe.
     block = "  artifacthub.io/changes: |\n" + "".join(
-        f"    - kind: {kind(c)}\n      description: {json.dumps(c[:500])}\n" for c in changes[:25]
+        f"    - kind: {k}\n      description: {json.dumps(text[:500])}\n"
+        for k, text in map(kind, changes[:25])
     )
     chart = chart.replace("annotations:\n", "annotations:\n" + block, 1)
 # Signed charts (.prov, GPG): the key's fingerprint and where its public half is published.
