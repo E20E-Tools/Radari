@@ -416,6 +416,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-the-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking the images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#without-containers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -968,6 +979,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#checking-the-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking the images
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#without-containers" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1174,6 +1196,18 @@ addresses and for names under local-only domains such as <code>radar.internal</c
 Browsers warn until you trust Caddy's root certificate
 (<code>docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .</code> and install it on the
 clients, or through your organisation's device management).</p>
+<h2 id="checking-the-images">Checking the images<a class="headerlink" href="#checking-the-images" title="Permanent link">&para;</a></h2>
+<p>From 0.1.13 the published images and the Helm chart are signed with <a href="https://docs.sigstore.dev">cosign</a>
+(keyless, by this repository's Publish workflow). The app and operator images also carry a build
+provenance attestation, and the app image an SPDX software bill of materials (SBOM). To check a
+version before you install it:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">v</span><span class="o">=</span><span class="m">0</span>.1.13
+<span class="nv">id</span><span class="o">=</span><span class="s1">'^https://github.com/E20E-Tools/tech-radar-selfhost/.github/workflows/publish.yml@refs/tags/'</span>
+cosign<span class="w"> </span>verify<span class="w"> </span>ghcr.io/e20e-tools/tech-radar-selfhost:<span class="nv">$v</span><span class="w">   </span>--certificate-identity-regexp<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com
+cosign<span class="w"> </span>verify<span class="w"> </span>ghcr.io/e20e-tools/charts/tech-radar:<span class="nv">$v</span><span class="w">   </span>--certificate-identity-regexp<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com
+gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>oci://ghcr.io/e20e-tools/tech-radar-selfhost:<span class="nv">$v</span><span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost
+</code></pre></div>
+<p>Releases up to 0.1.12 are not signed.</p>
 <h2 id="without-containers">Without containers<a class="headerlink" href="#without-containers" title="Permanent link">&para;</a></h2>
 <p>You need Node.js 22+, PostgreSQL 16 or 17 (with the <code>pgcrypto</code> extension available) and Bun 1.4+
 to build.</p>

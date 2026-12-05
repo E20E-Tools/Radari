@@ -944,10 +944,10 @@
 <p>The log is in <code>update.log</code> next to the script; check it after an automatic update.</p>
 <p>Several sites on one server: <code>selfhost/scripts/instances.sh update NAME</code>.</p>
 <h2 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>selfhost/scripts/rotate-secrets.sh<span class="w"> </span>app-db<span class="w">     </span><span class="c1"># the app's database password (radar_app)</span>
-selfhost/scripts/rotate-secrets.sh<span class="w"> </span>owner<span class="w">      </span><span class="c1"># the database owner's password (radar_owner)</span>
-selfhost/scripts/rotate-secrets.sh<span class="w"> </span>metrics<span class="w">    </span><span class="c1"># the /metrics token</span>
-selfhost/scripts/rotate-secrets.sh<span class="w"> </span>all<span class="w">        </span><span class="c1"># all of them (the metrics token only when it is set)</span>
+<div class="highlight"><pre><span></span><code>sh<span class="w"> </span>selfhost/scripts/rotate-secrets.sh<span class="w"> </span>app-db<span class="w">     </span><span class="c1"># the app's database password (radar_app)</span>
+sh<span class="w"> </span>selfhost/scripts/rotate-secrets.sh<span class="w"> </span>owner<span class="w">      </span><span class="c1"># the database owner's password (radar_owner)</span>
+sh<span class="w"> </span>selfhost/scripts/rotate-secrets.sh<span class="w"> </span>metrics<span class="w">    </span><span class="c1"># the /metrics token</span>
+sh<span class="w"> </span>selfhost/scripts/rotate-secrets.sh<span class="w"> </span>all<span class="w">        </span><span class="c1"># all of them (the metrics token only when it is set)</span>
 </code></pre></div>
 <p>The new values go into <code>.env</code> (the old file is kept as <code>.env.bak-&lt;time&gt;</code>) and are never printed;
 the site restarts and the script waits until it answers. <code>APP_SECRET</code> is never rotated: sessions,
@@ -955,7 +955,7 @@ signed links and saved keys depend on it. On Kubernetes, see <a href="../helm/#s
 <h2 id="postgresql-major-version-for-example-17-to-18">PostgreSQL major version (for example 17 to 18)<a class="headerlink" href="#postgresql-major-version-for-example-17-to-18" title="Permanent link">&para;</a></h2>
 <p>Tech Radar updates never change PostgreSQL's major version: its data files need a dump and
 restore. When you choose to move:</p>
-<div class="highlight"><pre><span></span><code>selfhost/scripts/pg-major-upgrade.sh<span class="w"> </span><span class="m">18</span>
+<div class="highlight"><pre><span></span><code>sh<span class="w"> </span>selfhost/scripts/pg-major-upgrade.sh<span class="w"> </span><span class="m">18</span>
 </code></pre></div>
 <p>It takes a backup and the database roles, stops the site, <strong>copies the old data volume</strong> to
 <code>&lt;project&gt;_db-pg17</code>, starts PostgreSQL 18 on an empty volume (<code>POSTGRES_IMAGE</code> in <code>.env</code>), restores
