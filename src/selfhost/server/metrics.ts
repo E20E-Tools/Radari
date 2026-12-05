@@ -83,7 +83,11 @@ export async function metricsResponse(request: Request): Promise<Response> {
   const lines: string[] = [
     ...gauge("radar_up", "1 when the app process is serving requests.", 1),
     ...gauge("radar_database_up", "1 when PostgreSQL answered the health query.", dbUp),
-    ...gauge("radar_database_ping_seconds", "Time taken by the health query.", dbSeconds.toFixed(6)),
+    ...gauge(
+      "radar_database_ping_seconds",
+      "Time taken by the health query.",
+      dbSeconds.toFixed(6),
+    ),
     "# HELP radar_http_requests_total HTTP requests received, by method.",
     "# TYPE radar_http_requests_total counter",
     ...[...requests.entries()].map(([m, n]) => `radar_http_requests_total{method="${m}"} ${n}`),

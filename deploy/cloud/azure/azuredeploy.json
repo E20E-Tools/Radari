@@ -374,10 +374,7 @@
             {
               "name": "jobs",
               "image": "[parameters('image')]",
-              "command": [
-                "node",
-                "selfhost/scripts/cron.mjs"
-              ],
+              "command": ["node", "selfhost/scripts/cron.mjs"],
               "resources": {
                 "cpu": "[json('0.25')]",
                 "memory": "0.5Gi"

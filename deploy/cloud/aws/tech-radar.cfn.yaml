@@ -17,8 +17,17 @@ Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label: { default: Tech Radar }
-        Parameters: [Image, RegistryCredentialsArn, DesiredCount, DbInstanceClass, DbBackupRetentionDays, DatabaseDeletionProtection]
-      - Label: { default: "Your own domain (optional: empty = HTTPS on a *.cloudfront.net address)" }
+        Parameters:
+          [
+            Image,
+            RegistryCredentialsArn,
+            DesiredCount,
+            DbInstanceClass,
+            DbBackupRetentionDays,
+            DatabaseDeletionProtection,
+          ]
+      - Label:
+          { default: "Your own domain (optional: empty = HTTPS on a *.cloudfront.net address)" }
         Parameters: [DomainName, CertificateArn]
       - Label: { default: "An existing network (optional: empty = a new VPC is created)" }
         Parameters: [VpcId, PublicSubnets, PrivateSubnets]
@@ -157,7 +166,12 @@ Resources:
     Type: AWS::EC2::Route
     Condition: CreateVpc
     DependsOn: GatewayAttachment
-    Properties: { RouteTableId: !Ref PublicRoutes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref InternetGateway }
+    Properties:
+      {
+        RouteTableId: !Ref PublicRoutes,
+        DestinationCidrBlock: 0.0.0.0/0,
+        GatewayId: !Ref InternetGateway,
+      }
   PublicRoutesA:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Condition: CreateVpc
@@ -182,7 +196,12 @@ Resources:
   PrivateDefaultRoute:
     Type: AWS::EC2::Route
     Condition: CreateVpc
-    Properties: { RouteTableId: !Ref PrivateRoutes, DestinationCidrBlock: 0.0.0.0/0, NatGatewayId: !Ref NatGateway }
+    Properties:
+      {
+        RouteTableId: !Ref PrivateRoutes,
+        DestinationCidrBlock: 0.0.0.0/0,
+        NatGatewayId: !Ref NatGateway,
+      }
   PrivateRoutesA:
     Type: AWS::EC2::SubnetRouteTableAssociation
     Condition: CreateVpc
@@ -353,7 +372,12 @@ Resources:
             RedirectConfig: { Protocol: HTTPS, Port: "443", StatusCode: HTTP_301 }
         # CloudFront: only requests that carry its secret header reach the site.
         - - Type: fixed-response
-            FixedResponseConfig: { StatusCode: "403", ContentType: text/plain, MessageBody: "Open the site through its CloudFront address." }
+            FixedResponseConfig:
+              {
+                StatusCode: "403",
+                ContentType: text/plain,
+                MessageBody: "Open the site through its CloudFront address.",
+              }
   FromCloudFront:
     Type: AWS::ElasticLoadBalancingV2::ListenerRule
     Condition: UseCloudFront
@@ -428,7 +452,11 @@ Resources:
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - { Effect: Allow, Principal: { Service: ecs-tasks.amazonaws.com }, Action: sts:AssumeRole }
+          - {
+              Effect: Allow,
+              Principal: { Service: ecs-tasks.amazonaws.com },
+              Action: sts:AssumeRole,
+            }
       ManagedPolicyArns:
         - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
       Policies:
@@ -462,13 +490,23 @@ Resources:
       ContainerDefinitions:
         - Name: tech-radar
           Image: !Ref Image
-          RepositoryCredentials: !If [PrivateImage, { CredentialsParameter: !Ref RegistryCredentialsArn }, !Ref AWS::NoValue]
+          RepositoryCredentials:
+            !If [
+              PrivateImage,
+              { CredentialsParameter: !Ref RegistryCredentialsArn },
+              !Ref AWS::NoValue,
+            ]
           Essential: true
           PortMappings: [{ ContainerPort: 3000, Protocol: tcp }]
           MountPoints: [{ SourceVolume: uploads, ContainerPath: /data/storage }]
           Environment:
             - Name: SITE_URL
-              Value: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "https://${Distribution.DomainName}"]
+              Value:
+                !If [
+                  OwnDomain,
+                  !Sub "https://${DomainName}",
+                  !Sub "https://${Distribution.DomainName}",
+                ]
             - { Name: RADAR_PLATFORM, Value: ecs }
             - { Name: DB_HOST, Value: !GetAtt Database.Endpoint.Address }
             - { Name: DB_NAME, Value: radar }
@@ -479,9 +517,18 @@ Resources:
           Secrets:
             - { Name: APP_SECRET, ValueFrom: !Ref AppSecret }
             - { Name: DB_APP_PASSWORD, ValueFrom: !Ref DbAppPassword }
-            - { Name: DB_OWNER_PASSWORD, ValueFrom: !Sub "${Database.MasterUserSecret.SecretArn}:password::" }
+            - {
+                Name: DB_OWNER_PASSWORD,
+                ValueFrom: !Sub "${Database.MasterUserSecret.SecretArn}:password::",
+              }
           HealthCheck:
-            Command: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+            Command:
+              [
+                "CMD",
+                "node",
+                "-e",
+                "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+              ]
             Interval: 30
             Timeout: 5
             Retries: 3
@@ -525,7 +572,12 @@ Resources:
       ContainerDefinitions:
         - Name: jobs
           Image: !Ref Image
-          RepositoryCredentials: !If [PrivateImage, { CredentialsParameter: !Ref RegistryCredentialsArn }, !Ref AWS::NoValue]
+          RepositoryCredentials:
+            !If [
+              PrivateImage,
+              { CredentialsParameter: !Ref RegistryCredentialsArn },
+              !Ref AWS::NoValue,
+            ]
           Essential: true
           Command: [node, selfhost/scripts/cron.mjs]
           Environment:

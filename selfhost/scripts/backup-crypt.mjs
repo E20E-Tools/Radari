@@ -68,13 +68,7 @@ export function keygen() {
 
 function deriveKey(shared, ephRaw, recipientRaw) {
   return Buffer.from(
-    hkdfSync(
-      "sha256",
-      shared,
-      Buffer.concat([ephRaw, recipientRaw]),
-      "tech-radar-backup v1",
-      32,
-    ),
+    hkdfSync("sha256", shared, Buffer.concat([ephRaw, recipientRaw]), "tech-radar-backup v1", 32),
   );
 }
 
@@ -105,18 +99,13 @@ async function* chunks(file, size) {
 }
 
 function writeAll(out, buf) {
-  return new Promise((resolve, reject) =>
-    out.write(buf, (err) => (err ? reject(err) : resolve())),
-  );
+  return new Promise((resolve, reject) => out.write(buf, (err) => (err ? reject(err) : resolve())));
 }
 
 export async function encryptFile(input, output, publicKeyText) {
   const { key: recipient, raw: recipientRaw } = publicKeyFrom(publicKeyText);
   const eph = generateKeyPairSync("x25519");
-  const ephRaw = Buffer.from(
-    eph.publicKey.export({ format: "jwk" }).x,
-    "base64url",
-  );
+  const ephRaw = Buffer.from(eph.publicKey.export({ format: "jwk" }).x, "base64url");
   const key = deriveKey(
     diffieHellman({ privateKey: eph.privateKey, publicKey: recipient }),
     ephRaw,
@@ -135,9 +124,7 @@ export async function encryptFile(input, output, publicKeyText) {
     previous = Buffer.from(chunk);
   }
   await writeChunk(out, key, prefix, index, previous ?? Buffer.alloc(0), true);
-  await new Promise((resolve, reject) =>
-    out.end((err) => (err ? reject(err) : resolve())),
-  );
+  await new Promise((resolve, reject) => out.end((err) => (err ? reject(err) : resolve())));
 }
 
 async function writeChunk(out, key, prefix, index, plain, last) {
@@ -151,10 +138,7 @@ async function writeChunk(out, key, prefix, index, plain, last) {
 
 export async function decryptFile(input, output, privateKeyText) {
   const priv = privateKeyFrom(privateKeyText);
-  const recipientRaw = Buffer.from(
-    createPublicKey(priv).export({ format: "jwk" }).x,
-    "base64url",
-  );
+  const recipientRaw = Buffer.from(createPublicKey(priv).export({ format: "jwk" }).x, "base64url");
   const data = createReadStream(input);
   let buf = Buffer.alloc(0);
   const need = async (n) => {
@@ -182,8 +166,7 @@ export async function decryptFile(input, output, privateKeyText) {
   let sawLast = false;
   while (await need(4)) {
     const len = buf.readUInt32BE(0);
-    if (len < 16 || len > CHUNK + 16)
-      throw new Error("corrupt backup (chunk size)");
+    if (len < 16 || len > CHUNK + 16) throw new Error("corrupt backup (chunk size)");
     if (!(await need(4 + len))) throw new Error("corrupt backup (truncated)");
     const body = buf.subarray(4, 4 + len);
     buf = buf.subarray(4 + len);
@@ -192,10 +175,7 @@ export async function decryptFile(input, output, privateKeyText) {
     d.setAAD(aad(index, last));
     d.setAuthTag(body.subarray(len - 16));
     try {
-      await writeAll(
-        out,
-        Buffer.concat([d.update(body.subarray(0, len - 16)), d.final()]),
-      );
+      await writeAll(out, Buffer.concat([d.update(body.subarray(0, len - 16)), d.final()]));
     } catch {
       out.destroy();
       throw new Error("wrong key, or the backup was modified/truncated");
@@ -203,9 +183,7 @@ export async function decryptFile(input, output, privateKeyText) {
     index++;
     if (last) sawLast = true;
   }
-  await new Promise((resolve, reject) =>
-    out.end((err) => (err ? reject(err) : resolve())),
-  );
+  await new Promise((resolve, reject) => out.end((err) => (err ? reject(err) : resolve())));
   if (!sawLast) throw new Error("corrupt backup (missing last chunk)");
 }
 
@@ -226,7 +204,9 @@ async function main() {
   if (cmd === "keygen") {
     const k = keygen();
     console.log(`BACKUP_PUBLIC_KEY=${k.publicKey}`);
-    console.log("# Keep this PRIVATE key offline (a password manager or a safe); restores need it:");
+    console.log(
+      "# Keep this PRIVATE key offline (a password manager or a safe); restores need it:",
+    );
     console.log(`BACKUP_PRIVATE_KEY=${k.privateKey}`);
     return;
   }
