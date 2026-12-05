@@ -1,6 +1,6 @@
 # Changelog — Tech Radar self-hosted
 
-## 0.1.12 — not yet released
+## 0.1.12 — 2026-12-05 (pre-release)
 
 Phase D (operations, following EA-Hub self-host) and phase C (cloud templates, not deployed).
 
@@ -51,6 +51,10 @@ Phase D (operations, following EA-Hub self-host) and phase C (cloud templates, n
   - the docs site and guide build.
 
 **Not yet:** a live cloud deployment, a real OpenShift cluster, the community operator catalogs.
+
+**Published:** image, chart (OCI and Helm repository), operator and its bundle, offline bundles
+(amd64, arm64; rebuilt by hand after the tag run, whose bundle job failed on a non-executable
+script, fixed in #22) and the documentation site.
 
 ## 0.1.11 — 2026-12-04 (pre-release)
 
