@@ -5,6 +5,61 @@ entries:
       artifacthub.io/category: integration-delivery
       artifacthub.io/changes: |
         - kind: changed
+          description: "Upstream: merged Tech Radar main (16 changes, cdbda4d). The scheduled sync had never run; it needs a `SYNC_TOKEN` secret because Tech Radar's repository is private."
+        - kind: changed
+          description: "CI: upstream's isolated suites run the app with `supabase-js` against their stand-in, as upstream does (`vite.config.ts` test switch, refused by `vite build`); before, four suites failed on the self-host client (`feature_state_unavailable`, `/_selfhost/v1` refused). See docs/en/upstream-sync.md, \"Upstream tests\"."
+        - kind: changed
+          description: "Publish: the Helm repository push sets its git identity in the clone, so its retry (a rebase when the docs site pushed to gh-pages at the same moment) can commit; in 0.1.14 the retry failed and the job was re-run by hand."
+        - kind: changed
+          description: "Artifact Hub: the chart repository is listed in the e20e-tools organization; `repositoryID` is set, so the metadata file published next to `index.yaml` gives the Verified publisher badge."
+      artifacthub.io/images: |
+        - name: tech-radar-selfhost
+          image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.15
+          platforms: [linux/amd64, linux/arm64]
+        - name: postgres
+          image: postgres:17-alpine
+      artifacthub.io/links: |
+        - name: Deployment guides
+          url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+        - name: Source
+          url: https://github.com/E20E-Tools/tech-radar-selfhost
+      artifacthub.io/prerelease: "true"
+      catalog.cattle.io/display-name: Tech Radar
+      catalog.cattle.io/kube-version: '>=1.25.0-0'
+      catalog.cattle.io/namespace: tech-radar
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/release-name: tech-radar
+      charts.openshift.io/name: Tech Radar
+      charts.openshift.io/provider: E20E-Tools
+      charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+    apiVersion: v2
+    appVersion: 0.1.15
+    created: "2026-12-05T20:06:55.785652066Z"
+    description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
+      Supabase or Vercel
+    digest: 70fce9634d739a945035e7f49423a2bd27b9dca3a1fb98539fb439619ac59ae7
+    home: https://github.com/E20E-Tools/tech-radar-selfhost
+    icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+    keywords:
+    - tech-radar
+    - technology-radar
+    - postgres
+    - self-hosted
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - name: E20E-Tools
+      url: https://github.com/E20E-Tools
+    name: tech-radar
+    sources:
+    - https://github.com/E20E-Tools/tech-radar-selfhost
+    type: application
+    urls:
+    - https://e20e-tools.github.io/tech-radar-selfhost/charts/tech-radar-0.1.15.tgz
+    version: 0.1.15
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: changed
           description: "Publish: every file attached to the GitHub Release (offline bundles, chart, operator bundle, SBOM) gets a build provenance attestation; check one with `gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`. Attestations use `actions/attest`, which replaces the deprecated `actions/attest-sbom`, with the permission for the image storage record."
         - kind: changed
           description: "Backups: the restore test's scratch database has a random name (it used the process number, which is often the same in a container, so two tests at once could drop each other's database)."
@@ -32,7 +87,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.14
-    created: "2026-12-05T17:30:32.039790947Z"
+    created: "2026-12-05T20:06:55.784811045Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 302022af41ef98c0fdcbcb154cfdd4ed8a68a4fc51f21621a36d9b63146da159
@@ -93,7 +148,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.13
-    created: "2026-12-05T17:30:32.03859635Z"
+    created: "2026-12-05T20:06:55.784013447Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: b70f4eb4cf7b258f0213250dd2cadc2b8d71680ad500d8ed6aff5b474a5bfb60
@@ -139,7 +194,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.12
-    created: "2026-12-05T17:30:32.037572391Z"
+    created: "2026-12-05T20:06:55.783167108Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: b77ba4d5d6029a4de7811db34d3f3e7e0260668adb7b9048ef2b2750ca96e9ac
@@ -185,7 +240,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.11
-    created: "2026-12-05T17:30:32.036566176Z"
+    created: "2026-12-05T20:06:55.782297945Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: d5b792c140a672b2c18e6a237a69cf818703414b111d5c3e7501d9299f8413ad
@@ -207,4 +262,4 @@ entries:
     urls:
     - https://e20e-tools.github.io/tech-radar-selfhost/charts/tech-radar-0.1.11.tgz
     version: 0.1.11
-generated: "2026-12-05T17:30:32.030542798Z"
+generated: "2026-12-05T20:06:55.776873827Z"
