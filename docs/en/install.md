@@ -113,6 +113,23 @@ Browsers warn until you trust Caddy's root certificate
 (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .` and install it on the
 clients, or through your organisation's device management).
 
+## Checking the images
+
+From 0.1.13 the published images and the Helm chart are signed with [cosign](https://docs.sigstore.dev)
+(keyless, by this repository's Publish workflow). The app and operator images also carry a build
+provenance attestation, and the app image an SPDX software bill of materials (SBOM). To check a
+version before you install it:
+
+```sh
+v=0.1.13
+id='^https://github.com/E20E-Tools/tech-radar-selfhost/.github/workflows/publish.yml@refs/tags/'
+cosign verify ghcr.io/e20e-tools/tech-radar-selfhost:$v   --certificate-identity-regexp "$id" --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/e20e-tools/charts/tech-radar:$v   --certificate-identity-regexp "$id" --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify oci://ghcr.io/e20e-tools/tech-radar-selfhost:$v -R E20E-Tools/tech-radar-selfhost
+```
+
+Releases up to 0.1.12 are not signed.
+
 ## Without containers
 
 You need Node.js 22+, PostgreSQL 16 or 17 (with the `pgcrypto` extension available) and Bun 1.4+

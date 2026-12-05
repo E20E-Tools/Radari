@@ -43,17 +43,18 @@ your own registry, push the image there and set `image.repository`.
 
 ## What it creates
 
-| Object                                    | Purpose                                                |
-| ----------------------------------------- | ------------------------------------------------------ |
-| Deployment `<release>`                    | The site (port 3000); brings the database up to date   |
-| Deployment `<release>-cron`               | Scheduled jobs, the same list as the compose `cron`    |
-| StatefulSet `<release>-postgres` + volume | PostgreSQL 17 (`postgres.enabled=false` for your own)  |
-| Volume `<release>-storage`                | Uploaded files (kept on uninstall)                     |
-| Secret `<release>`                        | Keys and passwords, generated once (kept on uninstall) |
-| CronJob `<release>-backup` + volume       | Daily backups into `<release>-backups` (kept)          |
-| Job `<release>-backup-before-upgrade`     | A backup before each `helm upgrade` (a hook)           |
-| Service, Ingress (optional)               | `ingress.enabled`, `ingress.host`, `ingress.tls`       |
-| Route (OpenShift)                         | `openshift.enabled`, `openshift.route.host`            |
+| Object                                    | Purpose                                                  |
+| ----------------------------------------- | -------------------------------------------------------- |
+| Deployment `<release>`                    | The site (port 3000); brings the database up to date     |
+| Deployment `<release>-cron`               | Scheduled jobs, the same list as the compose `cron`      |
+| StatefulSet `<release>-postgres` + volume | PostgreSQL 17 (`postgres.enabled=false` for your own)    |
+| Cluster `<release>-pg` (CloudNativePG)    | Instead of the StatefulSet with `postgres.cloudnativepg` |
+| Volume `<release>-storage`                | Uploaded files (kept on uninstall)                       |
+| Secret `<release>`                        | Keys and passwords, generated once (kept on uninstall)   |
+| CronJob `<release>-backup` + volume       | Daily backups into `<release>-backups` (kept)            |
+| Job `<release>-backup-before-upgrade`     | A backup before each `helm upgrade` (a hook)             |
+| Service, Ingress (optional)               | `ingress.enabled`, `ingress.host`, `ingress.tls`         |
+| Route (OpenShift)                         | `openshift.enabled`, `openshift.route.host`              |
 
 The pods run as user 1000, group 0 (the database and backups as user 70) with no added privileges.
 On OpenShift the chart sets no user ids: the cluster assigns them (restricted-v2).
@@ -73,6 +74,33 @@ All keys are in [values.yaml](../../deploy/helm/tech-radar/values.yaml). The mai
   owner user creates the schema and the app's own login role (`radar_app`); `ssl: require` for
   managed databases.
 - `trustProxyHops`: proxies in front of the app that add `X-Forwarded-For` (the ingress = 1).
+
+## PostgreSQL high availability (CloudNativePG)
+
+With the [CloudNativePG](https://cloudnative-pg.io) operator installed in the cluster,
+`postgres.cloudnativepg.enabled=true` runs the database as a CloudNativePG `Cluster`
+(`<release>-pg`, 3 instances by default) instead of the single StatefulSet. The site connects to
+its read-write service (`<release>-pg-rw`), so a failover moves the site to the new primary.
+
+```sh
+helm upgrade --install tech-radar <chart> -n tech-radar --create-namespace   --set siteUrl=https://radar.example.com   --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=3
+```
+
+- The owner `radar_owner` takes its password from the release Secret (`db-owner-password`, copied
+  into `<release>-pg-owner`). With `secrets.create=false`, also create a `kubernetes.io/basic-auth`
+  Secret `<existingSecret>-pg-owner` with `username: radar_owner` and the same password.
+- `postgres.cloudnativepg.imageName` (empty = `ghcr.io/cloudnative-pg/postgresql:17`) must stay on
+  the same major version as `postgres.image`, which the backup jobs use.
+- The daily backups and their restore test work as before. `postgres.cloudnativepg.backup` takes
+  CloudNativePG's own `backup` section (WAL archiving to object storage, point-in-time recovery);
+  `postgres.cloudnativepg.podMonitor` adds a PodMonitor for the Prometheus Operator.
+- To change the owner's password, put the same new value in `db-owner-password` (release Secret)
+  and in `password` of `<release>-pg-owner`; CloudNativePG sets it on `radar_owner`. Then restart
+  the site. (The `sts/<release>-postgres` command under Updates is for the built-in database.)
+- Choose it when you install. Switching an existing release does not move its data: back up,
+  install the new mode, then restore the backup.
+- Tested in CI on kind with 2 instances: install, a backup and its restore test, and the site's
+  database connection reaching the new primary after the old one is deleted.
 
 ## Updates
 
