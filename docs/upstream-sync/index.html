@@ -833,6 +833,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#upstream-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#database-changes-from-upstream" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -882,6 +893,17 @@
     <span class="md-ellipsis">
       
         Running a sync
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#upstream-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream tests
       
     </span>
   </a>
@@ -952,9 +974,11 @@ This repository never edits the app's files; everything self-host lives in its o
 </tr>
 </tbody>
 </table>
-<p>Four upstream files carry small self-host changes; a sync that changes them needs a look:</p>
+<p>Five upstream files carry small self-host changes; a sync that changes them needs a look:</p>
 <ul>
-<li><code>vite.config.ts</code>: the alias of <code>@supabase/supabase-js</code> to <code>src/selfhost/client</code>.</li>
+<li><code>vite.config.ts</code>: the alias of <code>@supabase/supabase-js</code> to <code>src/selfhost/client</code>, except in the
+  upstream test runs (below).</li>
+<li><code>.github/workflows/ci.yml</code>: <code>SELFHOST_UPSTREAM_BACKEND=1</code> on the isolated tests job.</li>
 <li><code>src/server.ts</code>: hands <code>/_selfhost/*</code> requests to the self-host backend.</li>
 <li><code>package.json</code> / <code>bun.lock</code>: <code>postgres</code> moves to dependencies, <code>nodemailer</code> (+ types) is added.
   On a conflict take upstream's files, then run <code>bun add postgres nodemailer@^10</code> and
@@ -980,6 +1004,13 @@ upstream repository: keep that condition when a sync touches the file.</p>
 <p>Run locally on Windows, two unit tests (<code>scripts/tooling-quality.test.ts</code>, <code>src/lib/limits.test.ts</code>)
 and Prettier fail on files Git checked out with CRLF line endings; they pass in a fresh clone with
 <code>core.autocrlf=false</code>, which is what the checks before a release use.</p>
+<h2 id="upstream-tests">Upstream tests<a class="headerlink" href="#upstream-tests" title="Permanent link">&para;</a></h2>
+<p>The CI workflow runs upstream's checks and isolated suites. Those suites start the app against a
+local stand-in for the hosted backend, so in their runs the app keeps <code>supabase-js</code>: in a
+throwaway-database run (<code>RADAR_DISPOSABLE_DB</code>, set by <code>scripts/db-test*.ts</code>) and in the CI job
+(<code>SELFHOST_UPSTREAM_BACKEND=1</code>). They test the shared app code exactly as upstream does. <code>vite build</code>
+refuses to run with that switch, so no installed site can get it; the in-app backend is tested by
+the Self-host workflow (native, Compose, Helm, upgrade and CloudNativePG runs).</p>
 <h2 id="database-changes-from-upstream">Database changes from upstream<a class="headerlink" href="#database-changes-from-upstream" title="Permanent link">&para;</a></h2>
 <p>Upstream migrations are applied as they are, in order, on start. A migration that uses something
 only Supabase has (a schema, role or extension the self-host bootstrap does not create) fails the
