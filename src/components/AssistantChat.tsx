@@ -17,7 +17,7 @@ import {
   ExternalLink,
   LayoutDashboard,
 } from "lucide-react";
-import { MEDIA } from "@/lib/media";
+import archyPortrait from "@/assets/archy/archy.webp";
 import { proposeRadarChange } from "@/lib/ai-tools.functions";
 import { looksLikeChange } from "@/lib/ai-tools";
 import { ProposalCard, type Proposal } from "@/components/ai-tools/ProposalCard";
@@ -1032,7 +1032,7 @@ function ArchyAvatar({ className = "" }: { className?: string }) {
       aria-hidden="true"
       className={`assistant-avatar relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${className}`}
     >
-      <img src={MEDIA.archyHero} alt="" draggable={false} className="size-full object-cover" />
+      <img src={archyPortrait} alt="" draggable={false} className="size-full object-contain" />
     </span>
   );
 }

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ADMIN_MFA_ANCHOR } from "@/lib/sign-in-cards";
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleDashed } from "lucide-react";
 import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useFeatures } from "@/lib/feature-provider";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
@@ -102,7 +102,7 @@ export default function OverviewSection() {
         <StatBar
           label={tx("Technologies by ring")}
           stats={RINGS.map((r) => ({
-            label: t(`ring.${r}` as never),
+            label: t(ringKey(r)),
             marker: RING_COLOR_VAR[r],
             value: items.filter((i) => i.ring === r).length,
             extra: moves[r] ? (
@@ -123,7 +123,7 @@ export default function OverviewSection() {
                 summary={tx("{n} technologies", { n: q.total })}
                 parts={RINGS.map((r) => ({
                   key: r,
-                  label: t(`ring.${r}` as never),
+                  label: t(ringKey(r)),
                   value: q.rings[r],
                   color: RING_COLOR_VAR[r],
                 }))}
@@ -234,7 +234,7 @@ export default function OverviewSection() {
                     params={{ itemId: it.id }}
                     className="text-foreground hover:underline"
                   >
-                    {it.name} · {t(`ring.${h.ring}` as never)}
+                    {it.name} · {t(ringKey(h.ring))}
                   </Link>
                 ),
                 detail: tl(h.note),

@@ -4,7 +4,7 @@ import { R_MAX, RING_OUTER } from "@/lib/radar-geometry";
 import { LEVEL_FACTOR, useDesignPrefs } from "@/lib/design-theme";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { jaggedPath, pickArc } from "@/lib/radar-energy";
-import { fitLabel, labelRoom } from "./geometry";
+import { fitLabel, labelRoom, labelStyle } from "./geometry";
 import type { BlipShapeProps, QuadrantLabelProps, StyleLayerProps } from "./types";
 
 const f = (n: number) => n.toFixed(2);
@@ -176,12 +176,12 @@ export function ReactorOverlay({ blips, hoverId }: StyleLayerProps) {
   );
 }
 
-export function ReactorLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
+export function ReactorLabel({ x, y, anchor, label, active, k = 1 }: QuadrantLabelProps) {
   const room = labelRoom(x, anchor) - 4;
   // Spaced capitals only when the whole name fits; otherwise normal case keeps it readable.
-  const caps = label.length * 9.4 <= room;
+  const caps = label.length * 9.4 * k <= room;
   const text = caps ? label.toUpperCase() : label;
-  const shown = fitLabel(text, room, caps ? 9.4 : 7.6);
+  const shown = fitLabel(text, room, (caps ? 9.4 : 7.6) * k);
   return (
     <text
       x={x}
@@ -193,7 +193,7 @@ export function ReactorLabel({ x, y, anchor, label, active }: QuadrantLabelProps
       strokeLinejoin="round"
       letterSpacing={caps ? "0.12em" : undefined}
       className={`${"fx-qlabel"} text-[10.5px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(10.5, k, active)}
       fill="var(--color-foreground)"
     >
       {shown !== text && <title>{label}</title>}

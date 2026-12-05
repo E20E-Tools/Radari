@@ -391,6 +391,9 @@
  */
 
 @theme inline {
+  /* Tailwind's shadow-lg at 7% instead of 10%: soft depth, borders do the separating. */
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.07), 0 4px 6px -4px rgb(0 0 0 / 0.07);
+
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
@@ -648,22 +651,34 @@
   --border: oklch(0.84 0 0);
   --ring: var(--primary);
 }
-[data-color-theme="hub"] {
-  --background: oklch(0.877 0.01 106);
-  --foreground: oklch(0.205 0.009 48);
-  --card: oklch(1 0 0);
-  --popover: var(--card);
-  --primary: oklch(0.205 0.009 48);
-  --primary-foreground: oklch(0.966 0.017 106);
-  --accent: oklch(0.92 0.006 106);
-  --accent-foreground: var(--foreground);
-  --muted-foreground: oklch(0.48 0.012 70);
-  --border: oklch(0.205 0.009 48 / 15%);
-  --ring: oklch(0.55 0.04 256.788);
+/* Hub is the Tayfi palette, the product's identity colours. This is its only definition: the
+   workspace, the embed and theme previews all read it (review 2026-12-04 D-3). The `:not(#dt)`
+   selectors outrank design themes (`:root:not(#dt)[data-design-theme=…]`), so a design theme keeps
+   its shapes and type but not its own colours while hub is chosen. */
+[data-color-theme="hub"],
+:root:not(#dt):not(#tayfi)[data-color-theme="hub"] {
+  --background: #f3f2ed;
+  --foreground: #1c2924;
+  --card: #fffefa;
+  --card-foreground: var(--foreground);
+  --popover: #fffefa;
+  --popover-foreground: var(--foreground);
+  --primary: #164b3b;
+  --primary-foreground: #ffffff;
+  --secondary: #e8ebe4;
+  --secondary-foreground: #253a30;
+  --muted: #eeefe9;
+  --muted-foreground: #53605a;
+  --accent: #e0eee5;
+  --accent-foreground: #153e30;
+  --border: #cfd5cb;
+  /* 3.3:1 on the page and 3.6:1 on cards: form fields need 3:1 against what is around them. */
+  --input: #7a8980;
+  --ring: #247053;
 }
 :root:not(.dark)[data-color-theme="hub"] {
-  /* The hub page background is darker than the default. Rings are darkened to ~2.9:1 on it, the most
-     possible while the dark blip number on each ring stays at 4.5:1 (text wins over the ring edge). */
+  /* Rings stay at the darker values chosen for the earlier, darker hub page; on the Tayfi canvas they
+     have more contrast, and the dark blip number on each ring keeps 4.5:1. */
   --ring-adopt: oklch(0.56 0.15 165);
   --ring-trial: oklch(0.57 0.15 230);
   --ring-assess: oklch(0.59 0.15 80);
@@ -700,16 +715,25 @@
   --border: oklch(0.37 0 0);
 }
 :root.dark[data-color-theme="hub"],
-.dark .theme-preview[data-color-theme="hub"] {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --accent: oklch(0.279 0.041 260.031);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.551 0.027 264.364);
-  --muted-foreground: oklch(0.74 0.02 256);
+.dark .theme-preview[data-color-theme="hub"],
+:root.dark:not(#dt):not(#tayfi)[data-color-theme="hub"] {
+  --background: #19211f;
+  --foreground: #f0f2eb;
+  --card: #232e2a;
+  --popover: #28352f;
+  --primary: #acdabd;
+  --primary-foreground: #152b1f;
+  --secondary: #35433c;
+  --secondary-foreground: #e4eae3;
+  --muted: #2e3a33;
+  --muted-foreground: #bdc8bd;
+  --accent: #3a5042;
+  --accent-foreground: #f1f7ed;
+  --border: #49594e;
+  --input: #7c8e81;
+  --ring: #a2d7ae;
+  /* The default dark chart blue is too dim on these green-grey cards; same hue, lighter. */
+  --chart-1: oklch(0.68 0.16 264.376);
 }
 :root[data-color-theme="emerald"],
 :root[data-color-theme="rose"],
@@ -1809,10 +1833,45 @@ body:has(.archy-dock) #main-content {
     transform: translate(18px, 18px) scale(0.5);
   }
 }
-.archy-viewer {
-  background: transparent;
-  pointer-events: none;
-  --poster-color: transparent;
+@media (prefers-reduced-motion: no-preference) {
+  .archy-portrait[data-move]:not([data-move="Idle"]) {
+    transform-origin: 50% 83%;
+    animation: archy-portrait-move var(--pace, 0.78s) ease-in-out infinite alternate;
+  }
+  .archy-portrait[data-move="Wave"] {
+    --lean: -8deg;
+    --pace: 0.48s;
+  }
+  .archy-portrait[data-move="Think"] {
+    --lean: 6deg;
+    --pace: 1.6s;
+  }
+  .archy-portrait[data-move="Study"] {
+    --lean: -4deg;
+    --rise: 3%;
+    --pace: 1.2s;
+  }
+  .archy-portrait[data-move="Exercise"] {
+    --rise: 6%;
+    --pace: 0.4s;
+  }
+  .archy-portrait[data-move="Sport"] {
+    --lean: 8deg;
+    --rise: -6%;
+    --pace: 0.45s;
+  }
+  .archy-portrait[data-move="Hop"] {
+    --rise: -15%;
+    --pace: 0.36s;
+  }
+}
+@keyframes archy-portrait-move {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(var(--rise, 0%)) rotate(var(--lean, 0deg));
+  }
 }
 .archy-float {
   animation: archy-float 3.5s ease-in-out infinite;

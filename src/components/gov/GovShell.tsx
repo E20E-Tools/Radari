@@ -127,11 +127,10 @@ function GovShellLayout() {
       <div className="flex min-h-[calc(100vh-4rem)] flex-wrap">
         <nav
           aria-label="Committee sections"
-          className="w-full shrink-0 p-4 lg:w-64 lg:py-6"
-          style={{ background: "oklch(0.2 0.03 160)", color: "oklch(0.96 0.02 160)" }}
+          className="w-full shrink-0 border-border bg-card p-4 text-card-foreground lg:w-64 lg:border-e lg:py-6"
         >
           <p className="px-3 text-sm font-semibold">GovCom</p>
-          <p className="px-3 pb-4 text-xs text-[oklch(0.84_0.04_160)]">{role}</p>
+          <p className="px-3 pb-4 text-xs text-muted-foreground">{role}</p>
           <ul className="flex gap-1 overflow-x-auto lg:flex-col">
             {NAV.map((n) => {
               const on = tab === n.tab;
@@ -145,10 +144,10 @@ function GovShellLayout() {
                         : { tab: n.tab, layout: search.layout }
                     }
                     aria-current={on ? "page" : undefined}
-                    className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       on
-                        ? "bg-white/15 font-semibold"
-                        : "text-[oklch(0.84_0.04_160)] hover:bg-white/10"
+                        ? "bg-primary font-semibold text-primary-foreground"
+                        : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                     }`}
                   >
                     <n.icon aria-hidden="true" className="size-4 shrink-0" />

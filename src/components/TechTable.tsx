@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowDownUp, GitCompareArrows } from "lucide-react";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PhoneSort } from "@/components/PhoneSort";
 import { useCategoryLabel } from "@/lib/radar-store";
 import { RING_COLOR_VAR, RINGS, type RadarItem } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 type Col = "name" | "section" | "ring" | "status" | "owner" | "review";
 const MAX_COMPARE = 4;
@@ -44,7 +45,7 @@ export function TechTable({ items }: { items: RadarItem[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- value depends only on label
     [items, sort, label],
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const head = (c: Col, text: string) => (
     <th
       scope="col"
@@ -147,7 +148,7 @@ export function TechTable({ items }: { items: RadarItem[] }) {
                         className="size-2 rounded-full"
                         style={{ backgroundColor: RING_COLOR_VAR[i.ring] }}
                       />
-                      {t(`ring.${i.ring}` as never)}
+                      {t(ringKey(i.ring))}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-muted-foreground">{t(`status.${i.status}`)}</td>

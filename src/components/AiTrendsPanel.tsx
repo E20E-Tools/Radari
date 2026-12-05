@@ -9,7 +9,7 @@ import { getAiTrends, getTrendsLastRun, refreshAiTrendsNow } from "@/lib/ai-tren
 import { AI_PRICES_CHECKED } from "@/lib/ai-prices";
 import { AI_KNOWLEDGE_NOTE, formatRunTime } from "@/lib/ai-insights";
 import { WEEK_MS, trendChanges } from "@/lib/ai-trends";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 export function AiTrendsPanel() {
   const { isAdmin } = useAuth();
@@ -46,7 +46,7 @@ export function AiTrendsPanel() {
     changesOn && state?.report && state.previous
       ? trendChanges(state.report, state.previous.rings)
       : null;
-  const ringName = (ring: string) => t(`ring.${ring}` as never);
+  const ringName = (ring: string) => t(ringKey(ring));
   const stale = state?.updatedAt ? Date.now() - Date.parse(state.updatedAt) >= WEEK_MS : false;
   return (
     <section className="space-y-3 border-y border-border py-5" aria-labelledby="ai-trends-heading">
@@ -186,7 +186,7 @@ export function AiTrendsPanel() {
                   >
                     <h3 className="mb-3 font-semibold">
                       {item.ref} · {tx("Suggested ring")}:{" "}
-                      {item.suggestedRing ? t(`ring.${item.suggestedRing}` as never) : ""}
+                      {item.suggestedRing ? t(ringKey(item.suggestedRing)) : ""}
                     </h3>
                     <dl className="space-y-2">
                       {[

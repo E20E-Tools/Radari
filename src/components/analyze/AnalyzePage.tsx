@@ -11,7 +11,7 @@ import { useFeatures } from "@/lib/feature-provider";
 import { navMeta } from "@/lib/nav-meta";
 import { analyzeNav, isFiltered, toggleIn, EMPTY_FILTER, type FacetFilter } from "@/lib/analyze";
 import { RINGS, RING_COLOR_VAR, type RingId } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useCategoryLabel } from "@/lib/radar-store";
 
 /** Shared shell for every Analyze page: breadcrumb, header, sub-navigation, KPI strip, content. */
@@ -245,7 +245,7 @@ export function RingPill({ ring, label }: { ring: RingId; label?: string }) {
       }}
     >
       <span className="size-1.5 rounded-full" style={{ background: RING_COLOR_VAR[ring] }} />
-      {label ?? t(`ring.${ring}` as never)}
+      {label ?? t(ringKey(ring))}
     </span>
   );
 }
@@ -328,7 +328,7 @@ export function FilterToolbar({
                 className={chip(value.rings.includes(r))}
               >
                 <span className="size-2 rounded-full" style={{ background: RING_COLOR_VAR[r] }} />
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
                 {counts?.ring && (
                   <span className="tabular-nums opacity-70">{counts.ring[r] ?? 0}</span>
                 )}

@@ -35,7 +35,7 @@ import { QrShare, SavedSearches, SaveSearchMenuItem } from "@/components/SearchT
 import { ItemDetail } from "@/components/ItemDetail";
 import { ItemEditModal } from "@/components/ItemEditModal";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useMyLockedTechnologies } from "@/lib/perm-services";
 import { useTechnologyPolicy } from "@/lib/use-technology-policy";
@@ -161,7 +161,7 @@ function TechnologiesPage() {
                 {filtered.filter((i) => i.ring === r).length}
               </div>
               <div className="text-xs uppercase tracking-widest text-muted-foreground">
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </div>
             </div>
           ))}
@@ -240,7 +240,7 @@ function TechnologiesPage() {
                         rows: filtered.map((i) => [
                           i.name,
                           label(i.quadrant),
-                          t(`ring.${i.ring}` as never),
+                          t(ringKey(i.ring)),
                           t(`status.${i.status}`),
                           i.techChampion ?? "",
                           i.nextReviewDate ?? "",
@@ -403,13 +403,9 @@ function TechnologiesPage() {
               <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-foreground">
                 <span
                   className="size-2.5 rounded-full"
-                  style={{
-                    backgroundColor: RING_COLOR_VAR[r],
-                    boxShadow: `0 0 8px ${RING_COLOR_VAR[r]}`,
-                  }}
+                  style={{ backgroundColor: RING_COLOR_VAR[r] }}
                 />
-                {t(`ring.${r}` as never)}{" "}
-                <span className="text-muted-foreground">({list.length})</span>
+                {t(ringKey(r))} <span className="text-muted-foreground">({list.length})</span>
               </h2>
               {list.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{tx("None in this ring.")}</p>
@@ -515,7 +511,7 @@ function TechnologiesPage() {
                               <dt>{tx("Last change")}</dt>
                               <dd className="text-foreground">
                                 {last
-                                  ? `${last.date} · ${t(`ring.${last.ring}` as never)}`
+                                  ? `${last.date} · ${t(ringKey(last.ring))}`
                                   : tx("Not provided")}
                               </dd>
                             </dl>

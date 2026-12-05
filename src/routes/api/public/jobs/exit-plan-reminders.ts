@@ -10,8 +10,7 @@ export const Route = createFileRoute("/api/public/jobs/exit-plan-reminders")({
   staticData: { sitemap: false },
   server: {
     handlers: {
-      // Vercel Cron calls with GET; manual and external schedulers use POST. Both need the cron secret.
-      GET: async ({ request }) => run(request),
+      // POST only, like every job: src/server.ts turns Vercel Cron's authenticated GET into POST.
       POST: async ({ request }) => run(request),
     },
   },

@@ -4,7 +4,7 @@ import { adviseOnRequest } from "@/lib/request-advice.functions";
 import type { RequestAdvice } from "@/lib/request-advice";
 import { FeatureGate } from "@/lib/feature-provider";
 import { useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { AiCard } from "./AiCard";
 import { useAiTool } from "./use-ai-tool";
 
@@ -52,7 +52,7 @@ function Inner({
         <>
           <p>
             <span className="font-medium">
-              {t(`ring.${v.ring}` as never)} · {qLabel(v.quadrant)}
+              {t(ringKey(v.ring))} · {qLabel(v.quadrant)}
             </span>{" "}
             — {v.reason}
           </p>

@@ -2,6 +2,7 @@ import { fontHref } from "./theme-fonts";
 import { z } from "zod";
 import { MENU_PAGES } from "./nav-menu";
 import { isValidLogoValue } from "./brand-logo";
+import { backendOrigin } from "./page-security";
 
 export const HOME_SCREENS = ["entry", "welcome", "radar"] as const;
 export type HomeScreenId = (typeof HOME_SCREENS)[number];
@@ -118,6 +119,32 @@ export function safeHomeHttps(value: string): boolean {
     return false;
   }
 }
+/**
+ * Images load only from this site or the backend's file storage, matching CSP img-src
+ * (review 2026-12-04 S-4). Reading stays lenient so a saved layout with an older outside image
+ * still loads; saving rejects it and the page shows its alt text instead.
+ */
+export function homeImageAllowed(
+  src: string | undefined,
+  backend: string | null = backendOrigin(),
+): boolean {
+  if (!src) return true;
+  if (src.startsWith("/brand/")) return isValidLogoValue(src);
+  if (!safeHomeHttps(src)) return false;
+  const u = new URL(src);
+  return backend ? u.origin === backend : /\.supabase\.co$/i.test(u.hostname);
+}
+export const HOME_IMAGE_SOURCE_ERROR =
+  "Images must be a branding image or a file from this site's storage";
+/** Throws when any image block points outside the allowed image sources. */
+export function assertHomeImagesAllowed(
+  layout: HomeLayout,
+  backend: string | null = backendOrigin(),
+): void {
+  for (const screen of HOME_SCREENS)
+    for (const b of layout.screens[screen].blocks)
+      if (!homeImageAllowed(b.props.src, backend)) throw new Error(HOME_IMAGE_SOURCE_ERROR);
+}
 const link = z
   .string()
   .max(HOME_LIMITS.url)
@@ -130,7 +157,7 @@ const image = z
   .max(HOME_LIMITS.url)
   .refine(
     (s) => s === "" || (s.startsWith("/brand/") && isValidLogoValue(s)) || safeHomeHttps(s),
-    "Choose a branding image or an https URL",
+    "Choose a branding image or an https URL from this site's storage",
   );
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 export const colorSchema = z.discriminatedUnion("mode", [

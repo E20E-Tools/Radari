@@ -37,6 +37,8 @@ export interface QuadrantLabelProps {
   anchor: "start" | "middle" | "end";
   label: string;
   active: boolean;
+  /** Text size factor on narrow radars (radarTextScale); 1 = drawn at its normal size. */
+  k?: number;
 }
 
 export interface RadarStyleRenderer {

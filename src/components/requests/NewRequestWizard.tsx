@@ -55,7 +55,7 @@ import type { TechnologyRequest } from "@/lib/technology-requests";
 import { FieldError } from "./RequestBits";
 import { type RqTone } from "./request-ui";
 import { KIND_ICON, fieldClass, uploadAttachment } from "./request-ui";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import { useRequestsLayout } from "./use-requests-layout";
 
 /** Shown under each step name when Settings › Appearance chooses described steps. */
@@ -596,7 +596,7 @@ export function NewRequestWizard({
                             style={{ background: RING_COLOR_VAR[r] }}
                             aria-hidden="true"
                           />
-                          {t(`ring.${r}` as never)}
+                          {t(ringKey(r))}
                         </span>
                         <span className="mt-0.5 block text-xs text-muted-foreground">
                           {disabled ? tx("Current ring") : tx(RING_MEANING[r])}

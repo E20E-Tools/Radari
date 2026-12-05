@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2, ExternalLink, FilePlus2, Lock, PencilLine, Trash2 } from "lucide-react";
@@ -23,7 +24,7 @@ import { useAuth } from "@/lib/auth";
 import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
 import { RINGS, type RadarItem } from "@/lib/radar-types";
 import { EMPTY_REQUEST, draftKey, serializeDraft, type RequestDraft } from "@/lib/requests";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 export type Proposal = ProposalResult;
 
@@ -90,7 +91,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const current = items.find((i) => i.id === p.itemId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const legacy = p.access?.legacyEditor ?? null;
   const cap = p.access?.capability;
   const changes = p.action === "edit" ? fieldChanges(p, current, today) : [];
@@ -116,7 +117,7 @@ export function ProposalCard({ p }: { p: Proposal }) {
   const addFields = (
     ["description", "rationale", "whenToUse", "whenNotToUse", "recommendedAlternative"] as const
   ).filter((f) => String(p[f] ?? "").trim());
-  const ringName = (r: string) => (r ? t(`ring.${r}` as never) : "—");
+  const ringName = (r: string) => (r ? t(ringKey(r)) : "—");
   const title =
     p.action === "add"
       ? tx("Add {name}", { name: p.name })

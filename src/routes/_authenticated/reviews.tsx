@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { guardFeatureRoute } from "@/lib/feature-provider";
 import { PageHeading } from "@/components/PageHeading";
 import { createFileRoute } from "@tanstack/react-router";
@@ -11,7 +12,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { ExitPlanCard, OwnerReviewCard } from "@/components/ai-tools/WorkAiCards";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useTechnologyPolicy } from "@/lib/use-technology-policy";
 import { RINGS, RING_TEXT_CLASS, type RingId } from "@/lib/radar-types";
@@ -72,7 +73,7 @@ function ReviewsPage() {
       ? policy.data.items.some((c) => c.itemId === id && c.metadata)
       : policy.data?.installed === false && canEdit;
   const qc = useQueryClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const [filter, setFilter] = useState<ReviewFilter>(Route.useSearch().filter ?? "all");
   const [month, setMonth] = useState(today.slice(0, 7));
   const [editing, setEditing] = useState<ReviewRow | null>(null);
@@ -244,7 +245,7 @@ function ReviewsPage() {
               <tr key={r.item.id} className="border-t border-border">
                 <td className="p-2 font-medium text-foreground">{name(r)}</td>
                 <td data-label={tl("Ring")} className={`p-2 ${RING_TEXT_CLASS[r.item.ring]}`}>
-                  {t(`ring.${r.item.ring}` as never)}
+                  {t(ringKey(r.item.ring))}
                 </td>
                 <td data-label={tl("Owner")} className="p-2">
                   {r.ownerless ? (

@@ -1,3 +1,4 @@
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { type ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
@@ -19,13 +20,11 @@ export function CrtLoginFrame({ children, brand }: { children: ReactNode; brand?
             dir={"ltr"}
             className="crt-brand-lift mb-3 flex w-full flex-col items-center justify-center gap-0 text-center"
           >
-            {settings.logo && (
-              <img
-                src={settings.logo}
-                alt={title}
-                className="h-auto w-[14.2rem] max-w-full shrink-0 object-contain sm:w-[20.25rem]"
-              />
-            )}
+            <SiteBrandLogo
+              src={settings.logo}
+              alt={title}
+              className="h-auto w-[16rem] mb-4 max-w-full shrink-0 object-contain sm:mb-6 sm:w-[23rem]"
+            />
             <span className="crt-entry-title font-brand max-w-full break-words text-4xl font-semibold leading-tight text-foreground sm:text-5xl">
               {title}
             </span>

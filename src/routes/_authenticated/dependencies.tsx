@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRadarStore } from "@/lib/radar-store";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import {
   normalizeRelations,
@@ -347,7 +347,7 @@ function Dependencies() {
             {RINGS.map((r) => (
               <span key={r} className="inline-flex items-center gap-1">
                 <span className="size-2.5 rounded-full" style={{ background: RING_COLOR_VAR[r] }} />
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </span>
             ))}
           </div>

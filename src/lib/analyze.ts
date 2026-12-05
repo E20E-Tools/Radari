@@ -1,3 +1,4 @@
+import { ringKey, type TKey } from "@/lib/i18n";
 import { RINGS, type RadarItem, type RingId } from "./radar-types";
 import { historyWeeks, monthDays } from "./history-period";
 
@@ -214,5 +215,5 @@ export function downloadText(text: string, filename: string, type = "text/csv;ch
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const ringNames = (t: (k: never) => string) =>
-  Object.fromEntries(RINGS.map((r) => [r, t(`ring.${r}` as never)])) as Record<RingId, string>;
+export const ringNames = (t: (k: TKey) => string) =>
+  Object.fromEntries(RINGS.map((r) => [r, t(ringKey(r))])) as Record<RingId, string>;

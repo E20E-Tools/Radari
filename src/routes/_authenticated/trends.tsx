@@ -11,7 +11,9 @@ const MonthlyRingChart = lazy(() =>
 const RingHistoryChart = lazy(() =>
   import("@/components/trends-charts").then((m) => ({ default: m.RingHistoryChart })),
 );
-const chartFallback = <div className="h-full w-full animate-pulse rounded-md bg-muted/40" />;
+const chartFallback = (
+  <div className="h-full w-full animate-pulse rounded-md bg-muted/40 motion-reduce:animate-none" />
+);
 import { Download } from "lucide-react";
 import { useCategoryLabel } from "@/lib/radar-store";
 import { downloadText, pct, ringCounts, ringNames } from "@/lib/analyze";

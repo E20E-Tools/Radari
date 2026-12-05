@@ -87,7 +87,11 @@ export function ViewBlock({ block, rule }: { block: BlockResult; rule?: string |
       ) : charted ? (
         <>
           <div className="h-64 w-full" aria-hidden="true">
-            <Suspense fallback={<div className="h-full animate-pulse rounded-md bg-muted" />}>
+            <Suspense
+              fallback={
+                <div className="h-full animate-pulse rounded-md bg-muted motion-reduce:animate-none" />
+              }
+            >
               <ViewChart block={block} />
             </Suspense>
           </div>

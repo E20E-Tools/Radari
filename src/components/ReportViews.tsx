@@ -1,4 +1,4 @@
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, RING_COLOR_VAR, type RadarItem } from "@/lib/radar-types";
 import { heatmapWeeks, quarterMoves, sparkPoints } from "@/lib/reports-views";
 
@@ -93,7 +93,7 @@ export function QuadrantWaffle({
       {quadrants.map((q) => {
         const inQ = items.filter((i) => i.quadrant === q.id);
         const counts = RINGS.map(
-          (r) => `${t(`ring.${r}` as never)} ${inQ.filter((i) => i.ring === r).length}`,
+          (r) => `${t(ringKey(r))} ${inQ.filter((i) => i.ring === r).length}`,
         );
         return (
           <div key={q.id} className="rounded-md border border-border bg-background p-3">
@@ -112,7 +112,7 @@ export function QuadrantWaffle({
                   .map((i) => (
                     <span
                       key={i.id}
-                      title={`${i.name} · ${t(`ring.${r}` as never)}`}
+                      title={`${i.name} · ${t(ringKey(r))}`}
                       className="size-4 rounded-sm"
                       style={{ backgroundColor: RING_COLOR_VAR[r] }}
                     />

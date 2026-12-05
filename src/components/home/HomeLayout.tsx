@@ -16,6 +16,7 @@ import { RINGS } from "@/lib/radar-types";
 import {
   colorValue,
   isDefaultHomeScreen,
+  homeImageAllowed,
   safeHomeHttps,
   type HomeBlock,
   type HomeScreenId,
@@ -85,6 +86,13 @@ export function CustomHomeBlock({ block, style }: { block: HomeBlock; style?: CS
         </HomeLink>
       );
     case "image":
+      // An older outside image would be blocked by CSP img-src; show its description instead.
+      if (!homeImageAllowed(p.src))
+        return (
+          <p className="text-sm text-muted-foreground" style={style}>
+            {p.alt}
+          </p>
+        );
       return (
         <img
           src={p.src}

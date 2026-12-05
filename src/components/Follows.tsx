@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ClipboardList } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import {
   Dialog,
   DialogContent,
@@ -78,8 +78,7 @@ export function FollowReport() {
                     {i.name ?? ""}
                   </Link>
                   <div className="text-xs text-muted-foreground">
-                    {cat(i.quadrant)} · {t(`ring.${i.ring}` as never)} ·{" "}
-                    {t(`status.${i.status}` as never)}
+                    {cat(i.quadrant)} · {t(ringKey(i.ring))} · {t(`status.${i.status}` as never)}
                   </div>
                 </div>
                 <span className="w-fit rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">

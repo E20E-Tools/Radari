@@ -15,7 +15,7 @@ import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
 import { historyYears } from "@/lib/history-period";
 import { periodSteps, snapshotDiff, stepIndex, type Granularity } from "@/lib/analyze";
 import { RING_COLOR_VAR, type RadarItem, type RingId } from "@/lib/radar-types";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import {
   ArrowRight,
   ChevronLeft,
@@ -107,7 +107,7 @@ function HistoryPage() {
     setIndex(n);
     setSelected(null);
   };
-  const ring = (r: RingId) => t(`ring.${r}` as never);
+  const ring = (r: RingId) => t(ringKey(r));
   const baseLabel = base >= 0 ? steps[base]?.label : null;
 
   return (

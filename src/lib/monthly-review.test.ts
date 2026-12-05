@@ -65,6 +65,11 @@ function fakeDb(existing: { kind: string; lang: string }[] = []) {
           table === "radar_items_public"
             ? { data: radarRows }
             : { data: existing.filter((e) => e.kind === f.kind && e.lang === f.lang) },
+        order: () => q,
+        range: async (from: number, to: number) => ({
+          data: table === "radar_items_public" ? radarRows.slice(from, to + 1) : [],
+          error: null,
+        }),
         insert: async (row: Record<string, unknown>) => (inserts.push(row), { error: null }),
       };
       return q;

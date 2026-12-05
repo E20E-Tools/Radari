@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER, sectorStart } from "@/lib/radar-geometry";
-import { fitLabel, labelRoom } from "./geometry";
+import { fitLabel, labelRoom, labelStyle } from "./geometry";
 import type { BlipShapeProps, QuadrantLabelProps, StyleLayerProps } from "./types";
 
 const f = (n: number) => n.toFixed(2);
@@ -108,8 +108,8 @@ function Bands({ uid, kind }: { uid: string; kind: "base" | "lit" }) {
   );
 }
 
-export function OrnateLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
-  const shown = fitLabel(label, labelRoom(x, anchor) - 22, 6.9);
+export function OrnateLabel({ x, y, anchor, label, active, k = 1 }: QuadrantLabelProps) {
+  const shown = fitLabel(label, labelRoom(x, anchor) - 22, 6.9 * k);
   return (
     <text
       x={x}
@@ -120,7 +120,7 @@ export function OrnateLabel({ x, y, anchor, label, active }: QuadrantLabelProps)
       strokeWidth={3}
       strokeLinejoin="round"
       className={`vm-qlabel ${""} text-[12px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(12, k, active)}
       fill="var(--color-foreground)"
     >
       {shown !== label && <title>{label}</title>}

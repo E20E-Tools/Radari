@@ -116,7 +116,7 @@ export function RadarUpdatesStrip() {
               type="button"
               aria-label={tx("Previous update")}
               onClick={() => setAt((n) => (n - 1 + updates.length) % updates.length)}
-              className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="grid size-10 place-items-center sm:size-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -127,7 +127,7 @@ export function RadarUpdatesStrip() {
               type="button"
               aria-label={tx("Next update")}
               onClick={() => setAt((n) => (n + 1) % updates.length)}
-              className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              className="grid size-10 place-items-center sm:size-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -145,7 +145,7 @@ export function RadarUpdatesStrip() {
               /* hidden for this visit only */
             }
           }}
-          className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="grid size-10 shrink-0 place-items-center sm:size-7 rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <X className="size-4" />
         </button>

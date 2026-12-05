@@ -10,7 +10,7 @@ import {
   type GroupedMap as Layout,
   type MapEdge,
 } from "@/lib/dependency-map";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RING_COLOR_VAR } from "@/lib/radar-types";
 import { RELATION_INFO, RELATION_TYPES } from "@/lib/relations";
 
@@ -278,7 +278,7 @@ export function GroupedMap({
                   tabIndex={0}
                   aria-label={tx("{name} · {ring} · {n} links", {
                     name: n.name ?? n.id,
-                    ring: t(`ring.${n.ring}` as never),
+                    ring: t(ringKey(n.ring)),
                     n: links,
                   })}
                   aria-pressed={isSel}

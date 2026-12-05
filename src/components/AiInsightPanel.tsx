@@ -2,7 +2,7 @@ import { useState, type CSSProperties } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { requestTechInsight } from "@/lib/ai-insights.functions";
 import { AI_KNOWLEDGE_NOTE, type Insight } from "@/lib/ai-insights";
@@ -130,7 +130,7 @@ export function AiInsightPanel({ item }: { item: RadarItem }) {
                 className="tone-chip rounded-full px-2.5 py-1 font-semibold"
                 style={{ "--tone": RING_COLOR_VAR[ins.suggestedRing] } as CSSProperties}
               >
-                {tx("Suggested ring")}: {t(`ring.${ins.suggestedRing}` as never)}
+                {tx("Suggested ring")}: {t(ringKey(ins.suggestedRing))}
                 {ins.suggestedRing === item.ring ? ` ${tx("(same as now)")}` : ""}
               </span>
             )}

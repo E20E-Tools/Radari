@@ -33,12 +33,12 @@ export async function takeSnapshot(
   actor: string | null,
 ): Promise<SnapshotResult> {
   const db = await admin();
-  const { data: catalog, error } = await db.rpc("architecture_catalog" as never);
+  const { data: catalog, error } = await db.rpc("architecture_catalog");
   if (error) return { ok: false, error: missing(error) ? "not_installed" : "failed" };
   const data = buildSnapshotData(catalog, process.env, BUILD_ID);
   const { data: row, error: insertError } = await db
-    .from(TABLE as never)
-    .insert({ source, deployment_id: data.deployment.id, created_by: actor, data } as never)
+    .from(TABLE)
+    .insert({ source, deployment_id: data.deployment.id, created_by: actor, data })
     .select("id,created_at,source,deployment_id,data")
     .single();
   if (insertError) {
@@ -54,7 +54,7 @@ export async function ensureFirstRun(): Promise<SnapshotResult | { ok: true; ski
   const db = await admin();
   const id = currentDeploymentId();
   const { data, error } = await db
-    .from(TABLE as never)
+    .from(TABLE)
     .select("id")
     .eq("deployment_id", id)
     .eq("source", "first_run")
@@ -70,7 +70,7 @@ export async function manualSnapshotsLastHour(actor: string): Promise<number | n
   const db = await admin();
   const since = new Date(Date.now() - 3_600_000).toISOString();
   const { count, error } = await db
-    .from(TABLE as never)
+    .from(TABLE)
     .select("id", { count: "exact", head: true })
     .eq("source", "manual")
     .eq("created_by", actor)
@@ -96,13 +96,10 @@ export async function notifyDrift(
   const count = drift.onlyLive.length + drift.onlyDrawn.length;
   if (count === 0) return { drift: 0, notified: 0 };
   const db = await admin();
-  const { data, error } = await db.rpc(
-    "architecture_drift_notice" as never,
-    {
-      _key: driftKey(drift),
-      _count: count,
-    } as never,
-  );
+  const { data, error } = await db.rpc("architecture_drift_notice", {
+    _key: driftKey(drift),
+    _count: count,
+  });
   if (error) return { drift: count, notified: missing(error) ? "not_installed" : "failed" };
   return { drift: count, notified: Number(data) || 0 };
 }

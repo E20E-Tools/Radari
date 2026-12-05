@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { R_MAX, VB } from "@/lib/radar-geometry";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { ringCounts } from "@/lib/radar-motion";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { useRadarStage, type StageData, type StageDecorProps } from "./stage-context";
@@ -144,7 +144,7 @@ function LockLine({ data, motion }: { data: StageData; motion: boolean }) {
   const { t } = useI18n();
   const h = data.hover;
   const text = h
-    ? `${h.item.name ?? ""} · ${t(`ring.${h.item.ring}` as never)} · ${t(`status.${h.item.status}` as never)}`
+    ? `${h.item.name ?? ""} · ${t(ringKey(h.item.ring))} · ${t(`status.${h.item.status}` as never)}`
     : "";
   const [n, setN] = useState(0);
   useEffect(() => {
@@ -199,7 +199,7 @@ export function MissionOuter({ data, children }: { data: StageData | null; child
               {RINGS.map((r) => (
                 <li key={r}>
                   <span className="mission-dot" style={{ background: RING_COLOR_VAR[r] }} />
-                  <span className="mission-ring-name">{t(`ring.${r}` as never)}</span>
+                  <span className="mission-ring-name">{t(ringKey(r))}</span>
                   <span className="mission-num">
                     <AnimatedNumber value={rc[r]} motion={motion} />
                   </span>

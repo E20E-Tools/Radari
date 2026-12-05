@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, CalendarClock, Inbox, MessageCircleQuestion, Radar } from "lucide-react";
@@ -17,7 +18,7 @@ export function MyWeek() {
   const { user } = useAuth();
   const features = useFeatures();
   const { items } = useRadarStore();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const weekAgo = `${addDays(today, -7)}T00:00:00Z`;
   const names = new Map(items.map((i) => [i.id, i.name]));
 

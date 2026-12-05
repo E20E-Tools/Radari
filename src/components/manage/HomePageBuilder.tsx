@@ -31,6 +31,7 @@ import {
   emptyHomeConfig,
   moveHomeBlock,
   sanitizeHomeLayout,
+  assertHomeImagesAllowed,
   isDefaultHomeScreen,
   type HomeBlock,
   type HomeConfig,
@@ -243,6 +244,7 @@ export function HomePageBuilder() {
     let clean: HomeLayout;
     try {
       clean = sanitizeHomeLayout(next);
+      if (action !== "reset") assertHomeImagesAllowed(clean);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Invalid layout");
       return;

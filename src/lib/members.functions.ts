@@ -15,6 +15,7 @@ import {
 } from "@/lib/roles";
 import { applyRole, fetchUserPage } from "@/lib/staff.functions";
 import { mapMemberStats, type MemberStatsRow } from "@/lib/member-stats";
+import { readAll } from "./read-all";
 
 export interface Member {
   userId: string;
@@ -61,16 +62,26 @@ export const listMembers = createServerFn({ method: "GET" })
         members: mapMemberStats(page.users, stats as unknown as MemberStatsRow[]) as Member[],
       };
     const [{ data: acts }, { data: logs }] = await Promise.all([
-      supabaseAdmin
-        .from("admin_activity")
-        .select("user_id, action, created_at")
-        .in("user_id", ids)
-        .limit(10000),
-      supabaseAdmin
-        .from("assistant_logs")
-        .select("user_id, created_at")
-        .in("user_id", ids)
-        .limit(10000),
+      readAll(
+        (from, to) =>
+          supabaseAdmin
+            .from("admin_activity")
+            .select("user_id, action, created_at")
+            .in("user_id", ids)
+            .order("id")
+            .range(from, to),
+        10_000,
+      ),
+      readAll(
+        (from, to) =>
+          supabaseAdmin
+            .from("assistant_logs")
+            .select("user_id, created_at")
+            .in("user_id", ids)
+            .order("id")
+            .range(from, to),
+        10_000,
+      ),
     ]);
     return {
       total: page.total,

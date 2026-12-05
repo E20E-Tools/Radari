@@ -10,11 +10,9 @@ import { Pill } from "./ui";
 import { fmt, useNames } from "./ui-helpers";
 import { overviewModel, type Attention } from "./overview-model";
 
-const dark = { background: "oklch(0.2 0.03 160)", color: "oklch(0.96 0.02 160)" };
-const darkMuted = "text-[oklch(0.84_0.04_160)]";
 const card = "rounded-2xl border border-border bg-card p-5 text-card-foreground";
 
-function MeetingSteps({ stage, onDark }: { stage: string; onDark: boolean }) {
+function MeetingSteps({ stage }: { stage: string }) {
   const at = stepIndex(stage as never);
   return (
     <ol aria-label="Meeting steps" className="grid grid-cols-5 gap-2">
@@ -22,10 +20,10 @@ function MeetingSteps({ stage, onDark }: { stage: string; onDark: boolean }) {
         <li key={s.stage} className="flex min-w-0 flex-col gap-1.5">
           <span
             aria-hidden="true"
-            className={`h-1.5 rounded-full ${i <= at ? "bg-success" : onDark ? "bg-white/20" : "bg-muted"}`}
+            className={`h-1.5 rounded-full ${i <= at ? "bg-success" : "bg-muted"}`}
           />
           <span
-            className={`truncate text-xs ${i === at ? "font-semibold" : onDark ? darkMuted : "text-muted-foreground"}`}
+            className={`truncate text-xs ${i === at ? "font-semibold" : "text-muted-foreground"}`}
           >
             {s.label}
             {i === at && <span className="sr-only"> (current step)</span>}
@@ -114,14 +112,13 @@ export function MissionOverview({ board }: { board: GovBoard }) {
       {m ? (
         <section
           aria-labelledby="gov-next"
-          className="grid gap-6 rounded-3xl p-6 md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center"
-          style={dark}
+          className="grid gap-6 rounded-3xl border border-border bg-card p-6 text-card-foreground md:grid-cols-[auto_minmax(0,1fr)_auto] md:items-center"
         >
-          <div className="text-center md:border-e md:border-white/15 md:pe-6">
+          <div className="text-center md:border-e md:border-border md:pe-6">
             <span className="block font-display text-6xl font-semibold leading-none tabular-nums text-success">
               {Math.max(0, days ?? 0)}
             </span>
-            <span className={`text-sm ${darkMuted}`}>
+            <span className="text-sm text-muted-foreground">
               {days !== null && days <= 0 ? "due today" : "days to go"}
             </span>
           </div>
@@ -129,8 +126,8 @@ export function MissionOverview({ board }: { board: GovBoard }) {
             <h2 id="gov-next" className="font-display text-2xl font-semibold">
               {m.title} · {fmt(m.scheduled_at)}
             </h2>
-            <MeetingSteps stage={m.stage} onDark />
-            <p className={`text-sm ${darkMuted}`}>
+            <MeetingSteps stage={m.stage} />
+            <p className="text-sm text-muted-foreground">
               {o.agenda.length
                 ? `${o.agenda.length} agenda item${o.agenda.length === 1 ? "" : "s"}: ${o.agenda
                     .slice(0, 2)
@@ -142,7 +139,7 @@ export function MissionOverview({ board }: { board: GovBoard }) {
           <Link
             to="/manage/committee"
             search={{ tab: "meetings", meeting: m.id }}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-card px-5 font-semibold text-card-foreground"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 font-semibold text-primary-foreground"
           >
             Open the meeting <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
@@ -331,7 +328,7 @@ export function BoardroomOverview({ board }: { board: GovBoard }) {
                 </Link>
               </div>
               <div className="border-b border-border bg-muted/40 px-6 py-4">
-                <MeetingSteps stage={m.stage} onDark={false} />
+                <MeetingSteps stage={m.stage} />
               </div>
               <div className="space-y-3 p-6">
                 <h3 className="text-lg font-semibold">Agenda</h3>
@@ -368,8 +365,11 @@ export function BoardroomOverview({ board }: { board: GovBoard }) {
         </section>
 
         <aside aria-label="Scoreboard" className="space-y-4">
-          <section aria-labelledby="br-score" className="rounded-3xl p-6" style={dark}>
-            <h2 id="br-score" className={`text-sm font-semibold ${darkMuted}`}>
+          <section
+            aria-labelledby="br-score"
+            className="rounded-3xl border border-border bg-card p-6 text-card-foreground"
+          >
+            <h2 id="br-score" className="text-sm font-semibold text-muted-foreground">
               Scoreboard
             </h2>
             <dl className="mt-4 grid grid-cols-2 gap-5">
@@ -381,7 +381,7 @@ export function BoardroomOverview({ board }: { board: GovBoard }) {
               ].map(([label, v]) => (
                 <div key={label as string}>
                   <dd className="font-display text-4xl font-semibold tabular-nums">{v}</dd>
-                  <dt className={`text-sm ${darkMuted}`}>{label}</dt>
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
                 </div>
               ))}
             </dl>

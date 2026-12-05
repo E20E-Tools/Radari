@@ -1,8 +1,9 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Clock, LogIn, LogOut } from "lucide-react";
 import { snapshotAt } from "@/lib/snapshot";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n, type UiText } from "@/lib/i18n";
+import { useI18n, type UiText, ringKey } from "@/lib/i18n";
 import { RING_COLOR_VAR, type RingId } from "@/lib/radar-types";
 import {
   groupByMonth,
@@ -41,8 +42,8 @@ export function TimelineView() {
   const { t, tx, fmtDate } = useI18n();
   const [quadrants, setQuadrants] = useState<string[]>([]);
   const [q, setQ] = useState("");
-  const [today] = useState(() => new Date().toISOString().slice(0, 10));
-  const ring = (r: RingId) => t(`ring.${r}` as never);
+  const [today] = useState(() => riyadhToday());
+  const ring = (r: RingId) => t(ringKey(r));
 
   const changes = useMemo(() => {
     const out: Change[] = [];
@@ -115,7 +116,11 @@ export function TimelineView() {
           dir="ltr"
           aria-hidden="true"
         >
-          <Suspense fallback={<div className="h-full animate-pulse rounded-md bg-muted/40" />}>
+          <Suspense
+            fallback={
+              <div className="h-full animate-pulse rounded-md motion-reduce:animate-none bg-muted/40" />
+            }
+          >
             <QuadrantAreaChart
               data={series}
               series={categories.map((c, n) => ({

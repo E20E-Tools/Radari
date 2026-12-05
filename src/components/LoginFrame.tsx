@@ -1,3 +1,4 @@
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { lazy, Suspense, type ReactNode } from "react";
 import { CrtLoginFrame } from "./CrtLoginFrame";
 import { useRadarStore } from "@/lib/radar-store";
@@ -39,7 +40,7 @@ export function LoginFrame({
   const title = settings.title || "Tech Radar";
   const identity = brand ?? (
     <div className="login-brand">
-      {settings.logo && <img src={settings.logo} alt={title} className="login-logo" />}
+      <SiteBrandLogo src={settings.logo} alt={title} className="login-logo" />
       <span className="login-title font-brand">{title}</span>
       <span className="login-tagline">{tx("EA Tools built by EA, for EA")}</span>
     </div>

@@ -8,7 +8,7 @@ import { useBlips } from "@/lib/radar-geometry";
 import { ItemDetail } from "@/components/ItemDetail";
 import { Button } from "@/components/ui/button";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RINGS, type RadarItem } from "@/lib/radar-types";
 
 export const Route = createFileRoute("/sections/$sectionId")({
@@ -73,7 +73,7 @@ function SectionPage() {
               return (
                 <section key={ring}>
                   <h2 className="border-b border-border pb-3 font-semibold text-foreground">
-                    {t(`ring.${ring}` as never)}{" "}
+                    {t(ringKey(ring))}{" "}
                     <span className="text-sm text-muted-foreground">({entries.length})</span>
                   </h2>
                   {entries.length === 0 && (
@@ -91,7 +91,7 @@ function SectionPage() {
                           <span className="min-w-0 break-words">{item.name ?? ""}</span>
                         </Button>
                         <p className="px-3 pb-2 text-xs text-muted-foreground">
-                          {label(item.quadrant)} · {t(`ring.${item.ring}` as never)}
+                          {label(item.quadrant)} · {t(ringKey(item.ring))}
                         </p>
                       </li>
                     ))}

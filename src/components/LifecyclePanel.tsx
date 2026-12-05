@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -113,7 +114,7 @@ const checked = (
 
 function EndOfSupport({ row, day }: { row: LifecycleRow | null; day: Day }) {
   const { tx } = useI18n();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const releases = row?.eol_releases ?? [];
   const inUse = findRelease(releases, row?.eol_cycle ?? null);
   const state = supportState(inUse, today);

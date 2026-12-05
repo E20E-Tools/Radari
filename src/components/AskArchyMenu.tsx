@@ -1,4 +1,4 @@
-import { MessageCircleQuestion } from "lucide-react";
+import archyPortrait from "@/assets/archy/archy.webp";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +25,13 @@ export function AskArchyMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" size="sm" variant="outline" className={`print:hidden ${className}`}>
-            <MessageCircleQuestion className="size-4" aria-hidden="true" />
+            <img
+              src={archyPortrait}
+              alt=""
+              width={22}
+              height={22}
+              className="size-[22px] shrink-0 object-contain"
+            />
             {tx("Ask Archy")}
           </Button>
         </DropdownMenuTrigger>

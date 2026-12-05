@@ -30,6 +30,22 @@ export function backendConnectSources(url: string | undefined = configuredBacken
   }
 }
 
+/** Origin (scheme://host[:port]) of the configured backend, or null when unset or invalid. */
+export function backendOrigin(url: string | undefined = configuredBackendUrl()): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** img-src sources for the backend's file storage: its origin only (wildcard when unconfigured). */
+export function backendImageSources(url: string | undefined = configuredBackendUrl()): string {
+  return backendOrigin(url) ?? "https://*.supabase.co";
+}
+
 export function pageCsp(
   nonce: string,
   embed = false,
@@ -43,7 +59,9 @@ export function pageCsp(
     // Web fonts are served by the site itself (public/fonts/), so no font origin is allowed.
     "style-src 'self' 'unsafe-inline'",
     "font-src 'self'",
-    "img-src 'self' data: blob: https:",
+    // Images come from the site itself or the backend's file storage only; Home builder images are
+    // limited to the same sources on save (homeImageAllowed, review 2026-12-04 S-4).
+    `img-src 'self' data: blob: ${backendImageSources(backendUrl)}`,
     `connect-src 'self' blob: data: ${backendConnectSources(backendUrl)}`,
     embed ? "frame-ancestors *" : "frame-ancestors 'none'",
     "base-uri 'self'",

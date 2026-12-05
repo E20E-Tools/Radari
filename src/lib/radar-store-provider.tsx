@@ -50,6 +50,12 @@ function askReason(given: string | undefined, del = false): string | null {
 }
 
 const toJson = (v: unknown) => JSON.parse(JSON.stringify(v)) as Json;
+/** radar_config.value is NOT NULL; categories and settings are always an array or object. */
+const toConfigJson = (v: unknown): NonNullable<Json> => {
+  const json = toJson(v);
+  if (json === null) throw new Error("Configuration value cannot be empty");
+  return json;
+};
 
 function report(error: { message: string } | null) {
   if (error) {
@@ -319,11 +325,11 @@ export function RadarStoreProvider({ children }: { children: ReactNode }) {
         if (!stamp)
           return supabase
             .from("radar_config")
-            .insert({ key, value: toJson(value), updated_at: now })
+            .insert({ key, value: toConfigJson(value), updated_at: now })
             .select("updated_at");
         return supabase
           .from("radar_config")
-          .update({ value: toJson(value), updated_at: now })
+          .update({ value: toConfigJson(value), updated_at: now })
           .eq("key", key)
           .eq("updated_at", stamp)
           .select("updated_at");
@@ -339,7 +345,7 @@ export function RadarStoreProvider({ children }: { children: ReactNode }) {
     if (r.ok) {
       toast.error(
         tx(
-          "Someone else saved these settings first. Their version is loaded — review it and save again.",
+          "Someone else saved these settings first. Their version is loaded â€” review it and save again.",
         ),
         { duration: 10000 },
       );
