@@ -2,6 +2,12 @@ import "./lib/error-capture";
 // Self-host: the in-app replacement for the hosted backend (src/selfhost).
 import { normalizeRequest, selfhostFetch } from "./selfhost/server/http";
 import { registerSelfhost } from "./selfhost/server/register";
+// Self-host: true only in upstream's isolated test runs (vite.config.ts), which bring their own
+// stand-in backend; never in a build.
+declare const __SELFHOST_UPSTREAM_BACKEND__: boolean | undefined;
+const selfhostBackend = !(
+  typeof __SELFHOST_UPSTREAM_BACKEND__ === "boolean" && __SELFHOST_UPSTREAM_BACKEND__
+);
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -134,10 +140,13 @@ export function cronRequest(request: Request): Request {
 export default {
   async fetch(raw: Request) {
     // Self-host: proxy headers, then the backend's own routes (/_selfhost/v1/*, /setup, /server-admin).
-    registerSelfhost();
-    const incoming = normalizeRequest(raw);
-    const own = await selfhostFetch(incoming);
-    if (own) return own;
+    let incoming = raw;
+    if (selfhostBackend) {
+      registerSelfhost();
+      incoming = normalizeRequest(raw);
+      const own = await selfhostFetch(incoming);
+      if (own) return own;
+    }
     const request = cronRequest(incoming);
     const nonce = createPageNonce();
     const url = new URL(request.url);

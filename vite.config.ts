@@ -98,7 +98,11 @@ if (!upstreamBackend) {
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default defineConfig(({ command }) => ({
-  define: { __APP_BUILD_ID__: JSON.stringify(BUILD_ID) },
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
+    // Self-host: src/server.ts leaves the in-app backend off in the upstream test runs.
+    __SELFHOST_UPSTREAM_BACKEND__: JSON.stringify(upstreamBackend),
+  },
   plugins: [
     tailwindcss(),
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
