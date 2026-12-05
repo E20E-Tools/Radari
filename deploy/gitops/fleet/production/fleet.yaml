@@ -1,0 +1,9 @@
+# Rancher Fleet bundle: Tech Radar production. Point a GitRepo at this folder (in your config repository).
+defaultNamespace: tech-radar-production
+helm:
+  releaseName: tech-radar
+  repo: https://e20e-tools.github.io/tech-radar-selfhost
+  chart: tech-radar
+  version: 0.1.12
+  valuesFiles:
+    - ../../values/production.yaml

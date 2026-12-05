@@ -46,14 +46,7 @@ fi
 mkdir -p "$work/pages/charts"
 cp "$chart" "$work/pages/charts/"
 touch "$work/pages/.nojekyll"
-cat >"$work/pages/index.html" <<HTML
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Tech Radar Helm repository</title></head>
-<body><h1>Tech Radar Helm repository</h1>
-<pre>helm repo add tech-radar $URL
-helm install tech-radar tech-radar/tech-radar -n tech-radar --create-namespace --set siteUrl=https://radar.example.com</pre>
-<p><a href="https://github.com/$REPO/blob/main/docs/en/helm.md">Installation guide</a></p></body></html>
-HTML
+sh selfhost/docs-site/pages-index.sh >"$work/pages/index.html"
 merge=()
 [ ! -f "$work/pages/index.yaml" ] || merge=(--merge "$work/pages/index.yaml")
 helm repo index "$work/pages" --url "$URL" "${merge[@]}"

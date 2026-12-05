@@ -86,6 +86,13 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{ include "tech-radar.secretEnv" (dict "root" . "name" "OPENAI_API_KEY" "key" "openai-api-key" "optional" true) }}
 {{ include "tech-radar.secretEnv" (dict "root" . "name" "GROQ_API_KEY" "key" "groq-api-key" "optional" true) }}
 {{ include "tech-radar.secretEnv" (dict "root" . "name" "OPENROUTER_API_KEY" "key" "openrouter-api-key" "optional" true) }}
+{{- if .Values.metrics.enabled }}
+{{ include "tech-radar.secretEnv" (dict "root" . "name" "METRICS_TOKEN" "key" "metrics-token" "optional" true) }}
+{{- end }}
+{{- with .Values.backup.encryption.publicKey }}
+- name: BACKUP_PUBLIC_KEY
+  value: {{ . | trim | quote }}
+{{- end }}
 {{- end -}}
 
 {{/* The image runs as user 1000, group 0 (also under random user ids). OpenShift assigns the user
@@ -121,7 +128,7 @@ the web pod with one replica, else the single cron pod. Backup jobs run on its n
 */}}
 {{- define "tech-radar.backupsHolder" -}}
 {{- if .Values.backup.enabled -}}
-{{- if eq (int .Values.replicaCount) 1 -}}web{{- else if .Values.cron.enabled -}}cron{{- end -}}
+{{- if and (eq (int .Values.replicaCount) 1) (not .Values.autoscaling.enabled) -}}web{{- else if .Values.cron.enabled -}}cron{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- define "tech-radar.backupsInWeb" -}}
@@ -218,3 +225,12 @@ template:
 {{- define "tech-radar.keep" -}}
 {{- if .value -}}{{ .value | b64enc }}{{- else if hasKey .old .key -}}{{ index .old .key }}{{- else -}}{{ randAlphaNum .length | b64enc }}{{- end -}}
 {{- end -}}
+
+{{/*
+Restarts the pods when a key given in the values changes. Not a hash of the rendered Secret: on the
+first install its generated keys differ between renders, so the operator's (and helm's) next render
+would see a change and upgrade the release once more for nothing.
+*/}}
+{{- define "tech-radar.secretChecksum" -}}
+{{- toJson (list .Values.secrets .Values.smtp.password .Values.ai .Values.metrics.enabled) | sha256sum -}}
+{{- end }}

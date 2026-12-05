@@ -1,5 +1,6 @@
 # Tech Radar self-hosted: publishes a release tag (X.Y.Z): the image and the Helm chart to GitHub
-# Container Registry, and the chart to the Helm repository on GitHub Pages (gh-pages).
+# Container Registry, the chart to the Helm repository on GitHub Pages (gh-pages), the operator
+# images, and the operator and offline bundles as workflow artifacts for the GitHub Release.
 name: Publish
 on:
   push: { tags: ["[0-9]+.[0-9]+.[0-9]+*"] }
@@ -56,3 +57,46 @@ jobs:
       - name: Update index.yaml
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: selfhost/scripts/publish-chart.sh "$GITHUB_REF_NAME" --pages-only --chart new/tech-radar-"$GITHUB_REF_NAME".tgz
+
+  # OperatorHub operator (Helm-based, the same chart): multi-arch image and the OLM bundle image;
+  # the bundle as a file for the GitHub Release.
+  operator:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The bundle names this version
+        run: |
+          csv=deploy/operator/bundle/manifests/tech-radar.clusterserviceversion.yaml
+          test "$(yq .spec.version "$csv")" = "$GITHUB_REF_NAME"
+          tar -C deploy/operator -czf "tech-radar-operator-bundle-$GITHUB_REF_NAME.tar.gz" bundle
+      - name: Build and push the operator image (amd64, arm64) and the bundle image
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --use
+          op=ghcr.io/e20e-tools/tech-radar-operator
+          # Only files copied onto the multi-arch helm-operator base: no emulation needed.
+          docker buildx build --platform linux/amd64,linux/arm64 --push -f deploy/operator/Dockerfile \
+            -t "$op:$GITHUB_REF_NAME" -t "$op:latest" .
+          docker buildx build --push -f deploy/operator/bundle.Dockerfile \
+            -t "$op-bundle:$GITHUB_REF_NAME" deploy/operator
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: operator-bundle, path: "tech-radar-operator-bundle-*.tar.gz" }
+
+  # Offline (air-gapped) bundles of the published image, for the GitHub Release (docs/en/airgap.md).
+  airgap:
+    needs: image
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix: { arch: [amd64, arm64] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build the bundle
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          selfhost/airgap/build-bundle.sh "$GITHUB_REF_NAME" "${{ matrix.arch }}" dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "airgap-${{ matrix.arch }}", path: "dist/*" }

@@ -131,3 +131,22 @@ DO $$ BEGIN
     INSERT INTO public.ai_user_limits(id) VALUES (true) ON CONFLICT DO NOTHING;
   END IF;
 END $$;
+
+-- Managed databases whose owner cannot grant BYPASSRLS (see 00-bootstrap.sql): service_role gets
+-- the same effect from a permissive allow-all policy on every table with row-level security,
+-- including tables added by later migrations (this file runs after every migration run).
+DO $$
+DECLARE t record;
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role' AND NOT rolbypassrls) THEN
+    FOR t IN
+      SELECT n.nspname, c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE c.relkind IN ('r', 'p') AND c.relrowsecurity
+         AND n.nspname NOT IN ('pg_catalog', 'information_schema')
+         AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = n.nspname
+                         AND p.tablename = c.relname AND p.policyname = 'selfhost service_role bypass')
+    LOOP
+      EXECUTE format('CREATE POLICY "selfhost service_role bypass" ON %I.%I AS PERMISSIVE FOR ALL TO service_role USING (true) WITH CHECK (true)', t.nspname, t.relname);
+    END LOOP;
+  END IF;
+END $$;

@@ -63,3 +63,7 @@ instances/
 /offsite-folder
 update.log
 .update.lock/
+
+# Docs site (mkdocs build) and the guide built for it (selfhost/docs-site/build-guide.sh)
+/site/
+/docs/en/Tech-Radar-Deployment-Guide.*

@@ -6,7 +6,9 @@ metadata:
     {{- include "tech-radar.labels" . | nindent 4 }}
     app.kubernetes.io/component: web
 spec:
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   {{- if eq .Values.storage.accessMode "ReadWriteOnce" }}
   # A ReadWriteOnce volume is mounted by one pod at a time.
   strategy:
@@ -22,7 +24,7 @@ spec:
         {{- include "tech-radar.selector" . | nindent 8 }}
         app.kubernetes.io/component: web
       annotations:
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secret: {{ include "tech-radar.secretChecksum" . }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -116,7 +118,7 @@ spec:
         {{- include "tech-radar.selector" . | nindent 8 }}
         app.kubernetes.io/component: cron
       annotations:
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/secret: {{ include "tech-radar.secretChecksum" . }}
     spec:
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:

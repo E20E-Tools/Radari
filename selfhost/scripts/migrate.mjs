@@ -11,6 +11,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import postgres from "postgres";
+import { databaseEnv } from "./lib.mjs";
 
 const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const log = (m) => console.log(`[migrate] ${m}`);
@@ -237,6 +238,7 @@ export async function migrate({ ownerUrl, appUrl, quiet = false } = {}) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("migrate.mjs")) {
+  Object.assign(process.env, databaseEnv(process.env));
   migrate().catch((e) => {
     console.error(`[migrate] ${e.message}`);
     process.exit(1);

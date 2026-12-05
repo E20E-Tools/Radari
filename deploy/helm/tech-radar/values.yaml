@@ -117,6 +117,12 @@ backup:
   storage:
     size: 20Gi
     storageClass: ""
+  # Off-server copies are set up in Server administration > Backups (S3, SFTP, WebDAV, SMB); the
+  # site pod copies each new backup when it mounts the backups volume (replicaCount 1).
+  encryption:
+    # -- Public key from `node selfhost/scripts/backup-crypt.mjs keygen`: off-server copies leave
+    # encrypted (FILE.tar.enc). Keep the private key outside the cluster. Local backups stay plain.
+    publicKey: ""
 
 # Red Hat OpenShift / OKD: random user ids (restricted-v2), the Debian postgres image, and a Route
 # instead of an Ingress.
@@ -133,6 +139,45 @@ openshift:
 resources:
   requests: { cpu: 100m, memory: 384Mi }
   limits: { memory: 1536Mi }
+
+# Prometheus metrics at /metrics (bearer token, generated and kept in the Secret as metrics-token).
+# The ServiceMonitor, PrometheusRule and dashboard need the Prometheus Operator
+# (kube-prometheus-stack); turn those off without it.
+metrics:
+  enabled: false
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    # -- Labels your Prometheus selects on, e.g. {release: kube-prometheus-stack}.
+    labels: {}
+  prometheusRule:
+    enabled: true
+    labels: {}
+    # -- TechRadarHighMemory fires above this resident memory (bytes; default 1.2 GiB).
+    memoryBytes: 1288490188
+  # -- A ConfigMap for Grafana's dashboard sidecar (label grafana_dashboard: "1").
+  grafanaDashboard:
+    enabled: true
+
+# Scale the site on CPU. Needs storage.accessMode=ReadWriteMany (uploads shared by every pod).
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# -- Keep one site pod during node drains (only created with several replicas or autoscaling).
+podDisruptionBudget:
+  enabled: true
+
+# Allow the site only from the listed namespaces and this release, and PostgreSQL only from this
+# release. Needs a CNI that enforces NetworkPolicy (Calico, Cilium, OpenShift SDN/OVN).
+networkPolicy:
+  enabled: false
+  # -- Namespace label sets allowed to reach the site, e.g.
+  # [{kubernetes.io/metadata.name: ingress-nginx}, {network.openshift.io/policy-group: ingress}].
+  # Empty = every namespace.
+  ingressNamespaceSelectors: []
 
 podAnnotations: {}
 nodeSelector: {}

@@ -1,0 +1,17 @@
+# Minimal Tech Radar. The spec holds the Helm chart values (deploy/helm/tech-radar/values.yaml).
+# Do not put passwords here: keys are generated into the Secret "<name>", or use
+# secrets.create=false with secrets.existingSecret for a Secret you manage yourself.
+# First administrator: kubectl exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs,
+# then open <siteUrl>/setup.
+apiVersion: tech-radar.e20e-tools.github.io/v1alpha1
+kind: TechRadar
+metadata:
+  name: tech-radar
+spec:
+  siteUrl: https://radar.example.com
+  ingress:
+    enabled: true
+    host: radar.example.com
+  # On OpenShift: random user ids, the Debian postgres image and a Route.
+  openshift:
+    enabled: false

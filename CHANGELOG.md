@@ -1,5 +1,57 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.12 — not yet released
+
+Phase D (operations, following EA-Hub self-host) and phase C (cloud templates, not deployed).
+
+**Added**
+
+- Encrypted off-server copies: `BACKUP_PUBLIC_KEY` (Kubernetes `backup.encryption.publicKey`)
+  sends `FILE.tar.enc` (X25519 + AES-256-GCM); `selfhost/scripts/backup-crypt.mjs`
+  `keygen | encrypt | decrypt`. Backups on the server stay plain.
+- Monitoring: `/metrics` behind `METRICS_TOKEN` (site, database, backup state). Chart
+  `metrics.enabled`: ServiceMonitor, PrometheusRule (site/database down, slow database, memory,
+  no backup for two days, failed backup, restore test or off-server copy), Grafana dashboard.
+- Chart: `autoscaling` (HPA; needs ReadWriteMany), `podDisruptionBudget`, `networkPolicy`.
+- `selfhost/scripts/rotate-secrets.sh` (database passwords, metrics token) and
+  `selfhost/scripts/pg-major-upgrade.sh` (PostgreSQL 17 to 18 by backup and restore, old volume
+  kept for rollback); `POSTGRES_IMAGE` in `.env`.
+- GitOps examples (`deploy/gitops`: Argo CD, Rancher Fleet, staging and production values).
+- Offline bundle (`selfhost/airgap/build-bundle.sh`, `load.sh`); `setup.sh` uses a loaded image
+  when it cannot download one. Publish builds it for amd64 and arm64.
+- Cloud templates (`deploy/cloud`): AWS ECS Fargate (CloudFormation), Azure Container Apps
+  (Bicep/ARM), Google Cloud Run (Terraform), and `install.sh --target aws|azure|gcp`.
+- Managed databases whose owner is not a superuser: a `service_role` bypass policy when
+  BYPASSRLS cannot be granted, and the owner joins `postgres` for default privileges. The database
+  address and passwords can be given as `DB_HOST`, `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, ...
+- Operator for OperatorHub/OLM (`deploy/operator`, `TechRadar` resource, channel alpha).
+- Documentation site (MkDocs, GitHub Pages `/docs`) with the whole guide as PDF and Word.
+
+**Fixed**
+
+- The chart's pods restarted on the first upgrade after an install: their secret checksum came
+  from freshly generated keys. It now hashes the values that set keys.
+
+**Tested** locally (GitHub Actions does not run on this repository):
+
+- Docker:
+  - `/metrics`;
+  - `rotate-secrets.sh all`;
+  - `pg-major-upgrade.sh 18` with data kept, and its rollback;
+  - the site on a managed-style PostgreSQL (owner not a superuser, with and without a `postgres` role);
+  - the offline bundle installed in a container with no network.
+- K3s 1.34:
+  - the operator: install, no upgrade on reconciles, one upgrade per spec change, keys kept;
+  - Helm with metrics, network policies (PostgreSQL blocked from other namespaces) and encryption;
+  - an S3 off-server copy decrypted to a file identical to the backup;
+  - an upgrade with a backup first.
+- Offline checks only:
+  - the cloud templates (cfn-lint, `az bicep build`, `terraform validate`);
+  - the operator bundle (`operator-sdk bundle validate`);
+  - the docs site and guide build.
+
+**Not yet:** a live cloud deployment, a real OpenShift cluster, the community operator catalogs.
+
 ## 0.1.11 — 2026-12-04 (pre-release)
 
 Kubernetes, Rancher and OpenShift, following EA-Hub self-host's chart.

@@ -68,6 +68,9 @@ below are the same steps by hand.
 
 ## Choose your platform
 
+All guides are also on the **[documentation site](https://e20e-tools.github.io/tech-radar-selfhost/docs/)**,
+with the whole guide as one PDF or Word file.
+
 Each platform has its own questions and needs, and some manage the address, the HTTPS certificate
 and backups themselves: see the **[platform comparison](docs/en/platforms.md)**.
 
@@ -80,7 +83,10 @@ and backups themselves: see the **[platform comparison](docs/en/platforms.md)**.
 | [Rancher](#4-rancher)                                       | Clusters managed by Rancher                              | [helm.md](docs/en/helm.md#rancher)                         |
 | OpenShift / OKD                                             | Red Hat clusters (a Route, random user ids)              | [helm.md](docs/en/helm.md#openshift)                       |
 | [Without containers](#5-without-containers)                 | Your own PostgreSQL and Node.js                          | [install.md](docs/en/install.md#without-containers)        |
-| AWS ECS, Azure Container Apps, Google Cloud Run             | Not packaged yet: the image runs there by hand           | [platforms.md](docs/en/platforms.md)                       |
+| AWS ECS, Azure Container Apps, Google Cloud Run             | Managed containers and database (templates, from 0.1.12) | [cloud.md](docs/en/cloud.md)                               |
+| GitOps (Argo CD, Rancher Fleet)                             | Staging and production driven from Git                   | [gitops.md](docs/en/gitops.md)                             |
+| No internet access                                          | Air-gapped networks (offline bundle)                     | [airgap.md](docs/en/airgap.md)                             |
+| OperatorHub (OLM)                                           | Clusters that install software through operators         | [operator.md](docs/en/operator.md)                         |
 
 ---
 
@@ -194,7 +200,10 @@ Your own PostgreSQL 17 and Node.js: `node selfhost/scripts/start.mjs`. See
 
 ## After installing
 
-- **Backups, restore, off-server copies:** [backups.md](docs/en/backups.md)
+- **Backups, restore, off-server copies (encrypted):** [backups.md](docs/en/backups.md)
+- **Updating, rotating passwords, a new PostgreSQL version:** [updating.md](docs/en/updating.md)
+- **Monitoring (Prometheus, alerts, Grafana):** [helm.md](docs/en/helm.md#monitoring); on Docker set
+  `METRICS_TOKEN` in `.env` and scrape `/metrics` with it
 - **Troubleshooting:** [troubleshooting.md](docs/en/troubleshooting.md)
 - **How Supabase and Vercel were replaced:** [architecture.md](docs/en/architecture.md)
 - **Health check:** `https://<your-address>/_selfhost/v1/health`. Server administration shows the

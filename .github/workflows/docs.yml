@@ -1,0 +1,99 @@
+# Tech Radar self-hosted: builds the documentation site (MkDocs, docs/en) and the PDF and Word
+# deployment guide on every change to the guides, and on main publishes them to GitHub Pages under
+# /docs/ on the gh-pages branch (the Helm repository there is left as it is).
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        "docs/en/**",
+        "mkdocs.yml",
+        "selfhost/docs-site/**",
+        "selfhost/VERSION",
+        ".github/workflows/docs.yml",
+      ]
+  pull_request:
+    paths:
+      [
+        "docs/en/**",
+        "mkdocs.yml",
+        "selfhost/docs-site/**",
+        "selfhost/VERSION",
+        ".github/workflows/docs.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: PDF and Word guide
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq pandoc fonts-dejavu-core >/dev/null
+          python3 -m venv /tmp/wp && /tmp/wp/bin/pip install -q weasyprint
+          PATH=/tmp/wp/bin:$PATH bash selfhost/docs-site/build-guide.sh
+          # A real document, not an empty one.
+          test "$(stat -c %s docs/en/Tech-Radar-Deployment-Guide.pdf)" -gt 100000
+          test "$(stat -c %s docs/en/Tech-Radar-Deployment-Guide.docx)" -gt 15000
+      - name: Site
+        run: |
+          python3 -m venv /tmp/mk && /tmp/mk/bin/pip install -q -r selfhost/docs-site/requirements.txt
+          /tmp/mk/bin/mkdocs build --strict
+          test -f site/index.html && test -f site/helm/index.html && test -f site/Tech-Radar-Deployment-Guide.pdf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-site
+          path: site
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: docs-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: selfhost/docs-site
+          path: src
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: gh-pages
+          path: pages
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-site
+          path: site
+      - name: Replace /docs on gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf pages/docs && cp -r site pages/docs
+          # The site root is also the Helm repository (index.yaml); the same page as publish-chart.sh writes.
+          sh src/selfhost/docs-site/pages-index.sh >pages/index.html
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs index.html
+          git diff --cached --quiet && { echo "no changes"; exit 0; }
+          git commit -m "Docs site ${GITHUB_SHA::7}"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          for i in 1 2 3 4 5; do   # a release may push the Helm index at the same time
+            git push "$remote" HEAD:refs/heads/gh-pages && exit 0
+            git pull --rebase "$remote" gh-pages || exit 1
+            sleep $((i * 5))
+          done
+          exit 1

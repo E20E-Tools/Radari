@@ -9,9 +9,12 @@ x-owner-url: &owner-url postgres://radar_owner:${DB_OWNER_PASSWORD:?run ./setup.
 
 services:
   db:
-    image: postgres:17-alpine
+    # A newer major version: selfhost/scripts/pg-major-upgrade.sh (sets POSTGRES_IMAGE in .env).
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     restart: unless-stopped
     environment:
+      # Fixed so PostgreSQL 18+ images (which default to a versioned folder) use the same volume path.
+      PGDATA: /var/lib/postgresql/data
       POSTGRES_DB: radar
       POSTGRES_USER: radar_owner
       POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?run ./setup.sh first}
@@ -53,6 +56,10 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       SELFHOST_LOG_ERRORS: ${SELFHOST_LOG_ERRORS:-}
+      # Off-server copies are encrypted with this public key (FILE.tar.enc) when it is set.
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
+      # Prometheus metrics at /metrics for scrapers that send this token (empty = off).
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
       # Optional deployment identity (Settings > System health > Architecture & diagrams).
       RADAR_DEPLOYMENT_ID: ${RADAR_DEPLOYMENT_ID:-}
       RADAR_ENV: ${RADAR_ENV:-}
@@ -99,7 +106,7 @@ services:
       JOB_BASE_URL: http://app:3000
 
   backup:
-    image: postgres:17-alpine
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     restart: unless-stopped
     depends_on:
       db:

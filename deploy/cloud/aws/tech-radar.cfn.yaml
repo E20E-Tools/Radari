@@ -1,0 +1,621 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Tech Radar (self-hosted) on ECS Fargate with RDS PostgreSQL 17, EFS for uploaded files, an
+  Application Load Balancer, Secrets Manager and a scheduled-jobs service. Works on a new account as
+  it is: without a VPC it creates one (2 public and 2 private subnets, a NAT gateway), and without a
+  domain it serves HTTPS through CloudFront on its own *.cloudfront.net address.
+  aws cloudformation deploy --stack-name tech-radar --template-file deploy/cloud/aws/tech-radar.cfn.yaml
+    --capabilities CAPABILITY_IAM
+  The first administrator is created in the browser at <Url>/setup with a one-time code (the
+  SetupCode output says how to print it).
+
+Metadata:
+  cfn-lint:
+    config:
+      # PublicSubnets / PrivateSubnets are empty unless VpcId is given (then a VPC is created).
+      ignore_checks: [W1030, W1035]
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: { default: Tech Radar }
+        Parameters:
+          [
+            Image,
+            RegistryCredentialsArn,
+            DesiredCount,
+            DbInstanceClass,
+            DbBackupRetentionDays,
+            DatabaseDeletionProtection,
+          ]
+      - Label:
+          { default: "Your own domain (optional: empty = HTTPS on a *.cloudfront.net address)" }
+        Parameters: [DomainName, CertificateArn]
+      - Label: { default: "An existing network (optional: empty = a new VPC is created)" }
+        Parameters: [VpcId, PublicSubnets, PrivateSubnets]
+
+Parameters:
+  Image:
+    Type: String
+    Default: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.12
+  RegistryCredentialsArn:
+    Type: String
+    Default: ""
+    Description: >-
+      Only for a private image: a Secrets Manager secret {"username": "...", "password": "<token
+      with read:packages>"}. Empty = the image is public.
+  DesiredCount:
+    Type: Number
+    Default: 1
+    MinValue: 1
+    MaxValue: 6
+    Description: Site tasks (uploads are on EFS, shared by all of them).
+  DbInstanceClass:
+    Type: String
+    Default: db.t4g.small
+    Description: On an AWS Free plan account use db.t4g.micro.
+  DbBackupRetentionDays:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 35
+    Description: Days of automatic database backups. An AWS Free plan account allows only 1.
+  DatabaseDeletionProtection:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: >-
+      true: the database cannot be deleted (set false before deleting the stack). A final snapshot
+      is always kept when it is deleted.
+  DomainName:
+    Type: String
+    Default: ""
+    Description: Your address, e.g. radar.example.com (point it to the LoadBalancerDns output). Empty = CloudFront.
+  CertificateArn:
+    Type: String
+    Default: ""
+    Description: ACM certificate for DomainName, in this region. Needed with DomainName.
+  VpcId:
+    Type: String
+    Default: ""
+    Description: An existing VPC (vpc-…). Empty = create one.
+  PublicSubnets:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: With VpcId, two public subnets (load balancer).
+  PrivateSubnets:
+    Type: CommaDelimitedList
+    Default: ""
+    Description: With VpcId, two private subnets with a NAT gateway (tasks, database, EFS).
+
+Conditions:
+  CreateVpc: !Equals [!Ref VpcId, ""]
+  OwnDomain: !Not [!Equals [!Ref DomainName, ""]]
+  UseCloudFront: !Equals [!Ref DomainName, ""]
+  PrivateImage: !Not [!Equals [!Ref RegistryCredentialsArn, ""]]
+
+Rules:
+  DomainNeedsCertificate:
+    RuleCondition: !Not [!Equals [!Ref DomainName, ""]]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref CertificateArn, ""]]
+        AssertDescription: DomainName needs CertificateArn (an ACM certificate in this region).
+  ExistingVpcNeedsSubnets:
+    RuleCondition: !Not [!Equals [!Ref VpcId, ""]]
+    Assertions:
+      # Rules allow no Fn::Join: an empty list parameter is [""].
+      - Assert: !Not [!Contains [!Ref PublicSubnets, ""]]
+        AssertDescription: With VpcId, give PublicSubnets (two).
+      - Assert: !Not [!Contains [!Ref PrivateSubnets, ""]]
+        AssertDescription: With VpcId, give PrivateSubnets (two, with a NAT gateway).
+
+Resources:
+  # ---------- network (only without VpcId) ----------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Condition: CreateVpc
+    Properties:
+      CidrBlock: 10.41.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Condition: CreateVpc
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Condition: CreateVpc
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway }
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: CreateVpc
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.41.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub "${AWS::StackName}-public-a" }]
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Condition: CreateVpc
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.41.1.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Sub "${AWS::StackName}-public-b" }]
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Condition: CreateVpc
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.41.10.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      Tags: [{ Key: Name, Value: !Sub "${AWS::StackName}-private-a" }]
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Condition: CreateVpc
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.41.11.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      Tags: [{ Key: Name, Value: !Sub "${AWS::StackName}-private-b" }]
+  PublicRoutes:
+    Type: AWS::EC2::RouteTable
+    Condition: CreateVpc
+    Properties: { VpcId: !Ref Vpc }
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    Condition: CreateVpc
+    DependsOn: GatewayAttachment
+    Properties:
+      {
+        RouteTableId: !Ref PublicRoutes,
+        DestinationCidrBlock: 0.0.0.0/0,
+        GatewayId: !Ref InternetGateway,
+      }
+  PublicRoutesA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: CreateVpc
+    Properties: { SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRoutes }
+  PublicRoutesB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: CreateVpc
+    Properties: { SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRoutes }
+  NatAddress:
+    Type: AWS::EC2::EIP
+    Condition: CreateVpc
+    DependsOn: GatewayAttachment
+    Properties: { Domain: vpc }
+  NatGateway:
+    Type: AWS::EC2::NatGateway
+    Condition: CreateVpc
+    Properties: { AllocationId: !GetAtt NatAddress.AllocationId, SubnetId: !Ref PublicSubnetA }
+  PrivateRoutes:
+    Type: AWS::EC2::RouteTable
+    Condition: CreateVpc
+    Properties: { VpcId: !Ref Vpc }
+  PrivateDefaultRoute:
+    Type: AWS::EC2::Route
+    Condition: CreateVpc
+    Properties:
+      {
+        RouteTableId: !Ref PrivateRoutes,
+        DestinationCidrBlock: 0.0.0.0/0,
+        NatGatewayId: !Ref NatGateway,
+      }
+  PrivateRoutesA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: CreateVpc
+    Properties: { SubnetId: !Ref PrivateSubnetA, RouteTableId: !Ref PrivateRoutes }
+  PrivateRoutesB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Condition: CreateVpc
+    Properties: { SubnetId: !Ref PrivateSubnetB, RouteTableId: !Ref PrivateRoutes }
+
+  # ---------- secrets ----------
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Tech Radar root key (APP_SECRET; never change it after the first start)
+      GenerateSecretString: { PasswordLength: 64, ExcludePunctuation: true }
+  DbAppPassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Password of the app's own database login role (radar_app)
+      GenerateSecretString: { PasswordLength: 32, ExcludePunctuation: true }
+  # CloudFront sends it to the load balancer, which answers nothing else: the site cannot be
+  # reached around CloudFront's HTTPS.
+  OriginSecret:
+    Type: AWS::SecretsManager::Secret
+    Condition: UseCloudFront
+    Properties:
+      Description: Header value CloudFront sends to the Tech Radar load balancer
+      GenerateSecretString: { PasswordLength: 40, ExcludePunctuation: true }
+
+  # ---------- security groups ----------
+  AlbSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tech Radar load balancer
+      VpcId: !If [CreateVpc, !Ref Vpc, !Ref VpcId]
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+  AppSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tech Radar tasks
+      VpcId: !If [CreateVpc, !Ref Vpc, !Ref VpcId]
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 3000, ToPort: 3000, SourceSecurityGroupId: !Ref AlbSg }
+  # The scheduled-jobs task calls the site tasks directly.
+  AppFromJobs:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref AppSg
+      IpProtocol: tcp
+      FromPort: 3000
+      ToPort: 3000
+      SourceSecurityGroupId: !Ref AppSg
+  DataSg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Tech Radar database and EFS
+      VpcId: !If [CreateVpc, !Ref Vpc, !Ref VpcId]
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref AppSg }
+        - { IpProtocol: tcp, FromPort: 2049, ToPort: 2049, SourceSecurityGroupId: !Ref AppSg }
+
+  # ---------- database ----------
+  DbSubnets:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Tech Radar
+      SubnetIds: !If [CreateVpc, [!Ref PrivateSubnetA, !Ref PrivateSubnetB], !Ref PrivateSubnets]
+  Database:
+    Type: AWS::RDS::DBInstance
+    Metadata:
+      cfn-lint:
+        config:
+          # A major version only: RDS picks the newest minor release of PostgreSQL 17.
+          ignore_checks: [W3691]
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: "17"
+      DBInstanceClass: !Ref DbInstanceClass
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: radar
+      # The database owner: the site creates its schema and its own login role (radar_app).
+      MasterUsername: postgres
+      # RDS generates the password and keeps it in Secrets Manager.
+      ManageMasterUserPassword: true
+      DBSubnetGroupName: !Ref DbSubnets
+      VPCSecurityGroups: [!Ref DataSg]
+      PubliclyAccessible: false
+      BackupRetentionPeriod: !Ref DbBackupRetentionDays
+      DeletionProtection: !Ref DatabaseDeletionProtection
+
+  # ---------- uploaded files ----------
+  Files:
+    Type: AWS::EFS::FileSystem
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Encrypted: true
+      BackupPolicy: { Status: ENABLED }
+  FilesMountA:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref Files
+      SubnetId: !If [CreateVpc, !Ref PrivateSubnetA, !Select [0, !Ref PrivateSubnets]]
+      SecurityGroups: [!Ref DataSg]
+  FilesMountB:
+    Type: AWS::EFS::MountTarget
+    Properties:
+      FileSystemId: !Ref Files
+      SubnetId: !If [CreateVpc, !Ref PrivateSubnetB, !Select [1, !Ref PrivateSubnets]]
+      SecurityGroups: [!Ref DataSg]
+  FilesAccessPoint:
+    Type: AWS::EFS::AccessPoint
+    Properties:
+      FileSystemId: !Ref Files
+      PosixUser: { Uid: "1000", Gid: "0" }
+      RootDirectory:
+        Path: /tech-radar
+        CreationInfo: { OwnerUid: "1000", OwnerGid: "0", Permissions: "775" }
+
+  # ---------- load balancer ----------
+  Alb:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Scheme: internet-facing
+      # A new VPC: created after its internet route (an internet-facing load balancer needs it).
+      Tags:
+        - Key: network
+          # A route's Ref is "rtb-…|0.0.0.0/0" and "|" is not allowed in a tag: keep the table id.
+          Value: !If [CreateVpc, !Select [0, !Split ["|", !Ref PublicDefaultRoute]], existing]
+      Subnets: !If [CreateVpc, [!Ref PublicSubnetA, !Ref PublicSubnetB], !Ref PublicSubnets]
+      SecurityGroups: [!Ref AlbSg]
+      LoadBalancerAttributes:
+        - { Key: idle_timeout.timeout_seconds, Value: "300" }
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      VpcId: !If [CreateVpc, !Ref Vpc, !Ref VpcId]
+      TargetType: ip
+      Protocol: HTTP
+      Port: 3000
+      HealthCheckPath: /_selfhost/v1/health
+      Matcher: { HttpCode: "200" }
+  # Your domain: HTTPS on the load balancer, plain HTTP redirected to it.
+  HttpsListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: OwnDomain
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Port: 443
+      Protocol: HTTPS
+      Certificates: [{ CertificateArn: !Ref CertificateArn }]
+      DefaultActions: [{ Type: forward, TargetGroupArn: !Ref TargetGroup }]
+  HttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Alb
+      Port: 80
+      Protocol: HTTP
+      DefaultActions: !If
+        - OwnDomain
+        - - Type: redirect
+            RedirectConfig: { Protocol: HTTPS, Port: "443", StatusCode: HTTP_301 }
+        # CloudFront: only requests that carry its secret header reach the site.
+        - - Type: fixed-response
+            FixedResponseConfig:
+              {
+                StatusCode: "403",
+                ContentType: text/plain,
+                MessageBody: "Open the site through its CloudFront address.",
+              }
+  FromCloudFront:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Condition: UseCloudFront
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 1
+      Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Origin-Verify
+            Values: [!Sub "{{resolve:secretsmanager:${OriginSecret}}}"]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref TargetGroup }]
+
+  # ---------- CloudFront (no domain of your own) ----------
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Condition: UseCloudFront
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "Tech Radar (${AWS::StackName})"
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        Origins:
+          - Id: alb
+            DomainName: !GetAtt Alb.DNSName
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+              HTTPPort: 80
+              OriginReadTimeout: 60
+              OriginKeepaliveTimeout: 60
+            OriginCustomHeaders:
+              - HeaderName: X-Origin-Verify
+                HeaderValue: !Sub "{{resolve:secretsmanager:${OriginSecret}}}"
+        DefaultCacheBehavior:
+          TargetOriginId: alb
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+          CachedMethods: [GET, HEAD]
+          Compress: true
+          # Managed policies: CachingDisabled, AllViewerExceptHostHeader (every header, cookie
+          # and query string reaches the site; the Host is the load balancer's).
+          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+          OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+
+  # ---------- ECS ----------
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /ecs/${AWS::StackName}
+      RetentionInDays: 30
+  Cluster:
+    Type: AWS::ECS::Cluster
+  # The scheduled-jobs task finds the site tasks by name: site.<stack>.internal.
+  Namespace:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties:
+      Name: !Sub "${AWS::StackName}.internal"
+      Vpc: !If [CreateVpc, !Ref Vpc, !Ref VpcId]
+  SiteDiscovery:
+    Type: AWS::ServiceDiscovery::Service
+    Properties:
+      Name: site
+      NamespaceId: !Ref Namespace
+      DnsConfig:
+        RoutingPolicy: MULTIVALUE
+        DnsRecords: [{ Type: A, TTL: 10 }]
+      HealthCheckCustomConfig: { FailureThreshold: 1 }
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - {
+              Effect: Allow,
+              Principal: { Service: ecs-tasks.amazonaws.com },
+              Action: sts:AssumeRole,
+            }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: read-tech-radar-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - !Ref AppSecret
+                  - !Ref DbAppPassword
+                  - !GetAtt Database.MasterUserSecret.SecretArn
+                  - !If [PrivateImage, !Ref RegistryCredentialsArn, !Ref AWS::NoValue]
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Ref AWS::StackName
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "1024"
+      Memory: "2048"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      Volumes:
+        - Name: uploads
+          EFSVolumeConfiguration:
+            FilesystemId: !Ref Files
+            TransitEncryption: ENABLED
+            AuthorizationConfig: { AccessPointId: !Ref FilesAccessPoint, IAM: DISABLED }
+      ContainerDefinitions:
+        - Name: tech-radar
+          Image: !Ref Image
+          RepositoryCredentials:
+            !If [
+              PrivateImage,
+              { CredentialsParameter: !Ref RegistryCredentialsArn },
+              !Ref AWS::NoValue,
+            ]
+          Essential: true
+          PortMappings: [{ ContainerPort: 3000, Protocol: tcp }]
+          MountPoints: [{ SourceVolume: uploads, ContainerPath: /data/storage }]
+          Environment:
+            - Name: SITE_URL
+              Value:
+                !If [
+                  OwnDomain,
+                  !Sub "https://${DomainName}",
+                  !Sub "https://${Distribution.DomainName}",
+                ]
+            - { Name: RADAR_PLATFORM, Value: ecs }
+            - { Name: DB_HOST, Value: !GetAtt Database.Endpoint.Address }
+            - { Name: DB_NAME, Value: radar }
+            - { Name: DB_OWNER_USER, Value: postgres }
+            - { Name: DATABASE_SSL, Value: require }
+            # The client's address is added by the load balancer, and before it by CloudFront.
+            - { Name: TRUST_PROXY_HOPS, Value: !If [UseCloudFront, "2", "1"] }
+          Secrets:
+            - { Name: APP_SECRET, ValueFrom: !Ref AppSecret }
+            - { Name: DB_APP_PASSWORD, ValueFrom: !Ref DbAppPassword }
+            - {
+                Name: DB_OWNER_PASSWORD,
+                ValueFrom: !Sub "${Database.MasterUserSecret.SecretArn}:password::",
+              }
+          HealthCheck:
+            Command:
+              [
+                "CMD",
+                "node",
+                "-e",
+                "fetch('http://127.0.0.1:3000/_selfhost/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+              ]
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 180
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: site
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: [HttpListener, FilesMountA, FilesMountB]
+    Properties:
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      DesiredCount: !Ref DesiredCount
+      LaunchType: FARGATE
+      HealthCheckGracePeriodSeconds: 240
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: !If [CreateVpc, [!Ref PrivateSubnetA, !Ref PrivateSubnetB], !Ref PrivateSubnets]
+          SecurityGroups: [!Ref AppSg]
+          AssignPublicIp: DISABLED
+      LoadBalancers:
+        - { ContainerName: tech-radar, ContainerPort: 3000, TargetGroupArn: !Ref TargetGroup }
+      ServiceRegistries:
+        - RegistryArn: !GetAtt SiteDiscovery.Arn
+
+  # ---------- scheduled jobs: one small task calls each job on the site when it is due ----------
+  JobsTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${AWS::StackName}-jobs"
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      Cpu: "256"
+      Memory: "512"
+      ExecutionRoleArn: !GetAtt ExecutionRole.Arn
+      RuntimePlatform: { CpuArchitecture: X86_64, OperatingSystemFamily: LINUX }
+      ContainerDefinitions:
+        - Name: jobs
+          Image: !Ref Image
+          RepositoryCredentials:
+            !If [
+              PrivateImage,
+              { CredentialsParameter: !Ref RegistryCredentialsArn },
+              !Ref AWS::NoValue,
+            ]
+          Essential: true
+          Command: [node, selfhost/scripts/cron.mjs]
+          Environment:
+            - { Name: JOB_BASE_URL, Value: !Sub "http://site.${AWS::StackName}.internal:3000" }
+          Secrets:
+            - { Name: APP_SECRET, ValueFrom: !Ref AppSecret }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: jobs
+  JobsService:
+    Type: AWS::ECS::Service
+    DependsOn: [Service]
+    Properties:
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref JobsTaskDefinition
+      DesiredCount: 1
+      LaunchType: FARGATE
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: !If [CreateVpc, [!Ref PrivateSubnetA, !Ref PrivateSubnetB], !Ref PrivateSubnets]
+          SecurityGroups: [!Ref AppSg]
+          AssignPublicIp: DISABLED
+
+Outputs:
+  Url:
+    Description: The site. /setup creates the first administrator; then sign in at /auth.
+    Value: !If [OwnDomain, !Sub "https://${DomainName}", !Sub "https://${Distribution.DomainName}"]
+  SetupCode:
+    Description: >-
+      Run this in AWS CloudShell to print the one-time code for <Url>/setup (derived from the
+      site's root key; it works until the first administrator exists).
+    Value: !Sub >-
+      aws secretsmanager get-secret-value --secret-id ${AppSecret} --query SecretString --output text |
+      node -e 'const c=require("crypto");let k="";process.stdin.on("data",d=>k+=d).on("end",()=>{const b=Buffer.from(c.hkdfSync("sha256",k.trim(),"tech-radar-selfhost","first-admin-setup-code",10));const a="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let o="";for(const x of b)o+=a[x%32];console.log(o.slice(0,5)+"-"+o.slice(5))})'
+  LoadBalancerDns:
+    Condition: OwnDomain
+    Description: Point DomainName (CNAME or Route 53 alias) to this address.
+    Value: !GetAtt Alb.DNSName

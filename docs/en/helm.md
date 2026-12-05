@@ -109,6 +109,70 @@ storage's snapshots). `backup.enabled=false` turns the CronJob and the hook off.
 
 To restore, see [backups.md](backups.md#on-kubernetes).
 
+**Off-server copies** (S3, SFTP, WebDAV, SMB) are set up in Server administration > Backups, as on
+Docker. The site pod copies each new backup, so it needs the backups volume: one site pod
+(`replicaCount: 1`, no autoscaling). **Encrypt them** with `backup.encryption.publicKey` (see
+[backups.md](backups.md#encrypted-off-server-copies)); the copies then leave as `FILE.tar.enc`.
+
+## Secrets
+
+The Secret `<release>` holds `app-secret`, `db-owner-password`, `db-app-password` and, with
+metrics, `metrics-token`. Never change `app-secret`: sessions, signed links and saved keys depend
+on it. To change a password (when you set it with `--set` or in your values, change it there
+instead and run `helm upgrade`):
+
+```sh
+NS=tech-radar R=tech-radar
+new=$(openssl rand -hex 24)
+# The app's database password: the site sets it on radar_app when it starts.
+kubectl -n $NS patch secret $R --type merge -p "{\"stringData\":{\"db-app-password\":\"$new\"}}"
+kubectl -n $NS rollout restart deploy/$R
+# The owner's password (built-in PostgreSQL): change it in the database first, then in the Secret.
+kubectl -n $NS exec sts/$R-postgres -- psql -U radar_owner -d radar -c "alter role radar_owner with password '$new'"
+kubectl -n $NS patch secret $R --type merge -p "{\"stringData\":{\"db-owner-password\":\"$new\"}}"
+kubectl -n $NS rollout restart deploy/$R
+```
+
+With an external database, change the owner's password with the provider's tools, then patch the
+Secret the same way. The metrics token: patch `metrics-token`, restart the site, and give the new
+value to Prometheus. On Docker, `selfhost/scripts/rotate-secrets.sh` does all of this
+([updating.md](updating.md#secrets)).
+
+## Monitoring
+
+`metrics.enabled=true` turns on `/metrics` (Prometheus text format) behind a bearer token, the
+`metrics-token` key of the Secret (generated once). The metrics: `radar_up`, `radar_database_up`,
+`radar_database_ping_seconds`, `radar_http_requests_total`, memory and uptime, and the backup
+state (`radar_backup_last_success_timestamp_seconds`, `..._last_failure_...`,
+`radar_backup_restore_test_failed`, `radar_backup_offsite_failed`).
+
+With the [Prometheus Operator](https://prometheus-operator.dev/) (kube-prometheus-stack) the chart
+also creates, each switchable under `metrics.*`:
+
+- a **ServiceMonitor** (`serviceMonitor.labels`: the labels your Prometheus selects on);
+- a **PrometheusRule**: site or database down, slow database, high memory
+  (`prometheusRule.memoryBytes`), no successful backup for two days, failed backup, failed restore
+  test, failed off-server copy;
+- a **Grafana dashboard** as a ConfigMap with the label `grafana_dashboard: "1"` (picked up by the
+  Grafana sidecar).
+
+Without the operator, set `metrics.serviceMonitor.enabled=false` and
+`metrics.prometheusRule.enabled=false`, and scrape `http://<release>.<namespace>/metrics` (the Service, port 80) with
+`Authorization: Bearer <metrics-token>`. On Docker, set `METRICS_TOKEN` in `.env`.
+
+## Scaling and network policies
+
+- `autoscaling.enabled=true`: a HorizontalPodAutoscaler (`minReplicas` 2, `maxReplicas` 6, CPU 70%).
+  Every pod must reach the uploaded files, so it needs `storage.accessMode=ReadWriteMany` (the chart
+  refuses otherwise). Backups still run as CronJobs; off-server copies need one site pod.
+- `podDisruptionBudget.enabled` (on by default): with more than one site pod, keeps one running while
+  nodes are drained.
+- `networkPolicy.enabled=true`: the site accepts connections on its port only from this release's
+  pods and from the namespaces in `networkPolicy.ingressNamespaceSelectors` (your ingress
+  controller, the OpenShift router, monitoring; empty = every namespace); the built-in PostgreSQL
+  only from this release's pods. Outgoing traffic (mail, AI providers, off-server copies) is not
+  limited.
+
 ## Rancher
 
 The chart carries a Rancher form (`questions.yaml`): site address, ingress, storage, backups, mail
