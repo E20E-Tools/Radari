@@ -24,6 +24,12 @@
 - Docs: in the 0.1.12 tag some scripts are stored as not executable; the update guide runs them
   with `sh`.
 
+**Published** (the Publish workflow on the tag, every job in one run): image, chart (OCI and Helm
+repository), operator and its bundle, offline bundles (amd64, arm64), the SBOM, and the GitHub
+Release with its notes. Signatures and attestations checked: `gh attestation verify` passes for the
+provenance of both images and the app image's SBOM; cosign signatures pushed for the app image,
+the operator image and the chart. The packages are still private.
+
 ## 0.1.12 — 2026-12-05 (pre-release)
 
 Phase D (operations, following EA-Hub self-host) and phase C (cloud templates, not deployed).
