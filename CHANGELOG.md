@@ -2,6 +2,12 @@
 
 ## 0.1.15 — unreleased
 
+- Upstream: merged Tech Radar main (16 changes, cdbda4d). The scheduled sync had never run; it
+  needs a `SYNC_TOKEN` secret because Tech Radar's repository is private.
+- CI: upstream's isolated suites run the app with `supabase-js` against their stand-in, as upstream
+  does (`vite.config.ts` test switch, refused by `vite build`); before, four suites failed on the
+  self-host client (`feature_state_unavailable`, `/_selfhost/v1` refused). See
+  docs/en/upstream-sync.md, "Upstream tests".
 - Publish: the Helm repository push sets its git identity in the clone, so its retry (a rebase
   when the docs site pushed to gh-pages at the same moment) can commit; in 0.1.14 the retry
   failed and the job was re-run by hand.

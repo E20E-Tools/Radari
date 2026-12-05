@@ -11,6 +11,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig, type Plugin } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+import { isDisposableDatabase } from "./scripts/disposable-db";
 
 // Vercel Crons (UTC; Riyadh = UTC+3). Added only when CRON_SECRET exists in the build environment,
 // so no job is ever called without its bearer secret. Each run still does nothing while its feature
@@ -66,9 +67,32 @@ function preloadEntryStaticImports(): Plugin {
   };
 }
 
+// Self-host test switch: the upstream isolated suites start the app against a local stand-in for
+// the hosted backend (supabase-js). In their throwaway-database runs (RADAR_DISPOSABLE_DB) and in the
+// CI job that runs them (SELFHOST_UPSTREAM_BACKEND=1), keep supabase-js so they test the shared app
+// code as upstream does. Never for a build: every installed site uses the in-app backend, which the
+// Self-host workflow tests.
+const upstreamBackend =
+  isDisposableDatabase(process.env) || process.env["SELFHOST_UPSTREAM_BACKEND"] === "1";
+
+// Self-host: supabase-js is replaced by the in-app backend client (src/selfhost/client).
+function selfhostAlias(command: string): Record<string, string> {
+  if (!upstreamBackend)
+    return {
+      "@supabase/supabase-js": fileURLToPath(
+        new URL("./src/selfhost/client/index.ts", import.meta.url),
+      ),
+    };
+  if (command === "build")
+    throw new Error("the upstream-backend test switch is for test runs only, never for a build");
+  return {};
+}
+
 // Self-host: the client ignores these; they only satisfy the app's start-up checks.
-process.env["VITE_SUPABASE_URL"] ||= "https://selfhost.invalid";
-process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||= "selfhost-anon";
+if (!upstreamBackend) {
+  process.env["VITE_SUPABASE_URL"] ||= "https://selfhost.invalid";
+  process.env["VITE_SUPABASE_PUBLISHABLE_KEY"] ||= "selfhost-anon";
+}
 
 // Opaque per-build identifier for the new-version notice (src/lib/build-id.ts); not sensitive.
 const BUILD_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -146,10 +170,7 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
-      // Self-host: supabase-js is replaced by the in-app backend client (src/selfhost/client).
-      "@supabase/supabase-js": fileURLToPath(
-        new URL("./src/selfhost/client/index.ts", import.meta.url),
-      ),
+      ...selfhostAlias(command),
     },
     dedupe: [
       "react",

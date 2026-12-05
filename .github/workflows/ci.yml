@@ -59,6 +59,9 @@ jobs:
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
     timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 40 || 15 }}
+    # Self-host: these upstream suites run the app with supabase-js against their local stand-in,
+    # as upstream does (vite.config.ts); the in-app backend is tested by the Self-host workflow.
+    env: { SELFHOST_UPSTREAM_BACKEND: "1" }
     strategy:
       fail-fast: false
       matrix:
