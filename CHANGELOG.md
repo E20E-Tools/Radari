@@ -2,6 +2,10 @@
 
 ## 0.1.15 — 2026-12-05 (pre-release)
 
+**Published** 2026-12-05: images, chart (OCI and the Helm repository), operator, offline bundles
+and the GitHub Release; every release file and the app image verify with `gh attestation verify`.
+Listed on Artifact Hub (e20e-tools/tech-radar).
+
 - Upstream: merged Tech Radar main (16 changes, cdbda4d). The scheduled sync had never run; it
   needs a `SYNC_TOKEN` secret because Tech Radar's repository is private.
 - CI: upstream's isolated suites run the app with `supabase-js` against their stand-in, as upstream
