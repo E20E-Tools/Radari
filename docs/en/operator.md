@@ -28,6 +28,10 @@ uninstalls it (the Secret, the uploaded files and the backups stay, as with `hel
 put passwords in the `spec`: it is stored in plain text. Use `secrets.create: false` with
 `secrets.existingSecret`.
 
+With the CloudNativePG operator in the cluster, `spec.postgres.cloudnativepg.enabled: true` runs the
+database as a CloudNativePG `Cluster` ([Helm guide](helm.md#postgresql-high-availability-cloudnativepg));
+the operator's permissions include it, and CI installs it this way on kind.
+
 ## Install the operator
 
 From a release, with the [Operator Lifecycle Manager](https://olm.operatorframework.io/) installed

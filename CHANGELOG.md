@@ -9,6 +9,14 @@
 - Publish: the app image, the operator image and the chart are signed with cosign (keyless); the
   images get build provenance, the app image an SPDX SBOM (attested, and a workflow artifact).
   How to check them: docs/en/install.md, "Checking the images".
+- Publish: the GitHub Release is created by the workflow (notes from this file, the chart, the
+  operator bundle, the offline bundles and the SBOM attached); a manual run for a published version
+  replaces its offline bundles. Artifact Hub: the chart carries this version's changes and
+  pre-release mark; the repository metadata (`deploy/helm/artifacthub-repo.yml`) is published once
+  its `repositoryID` is set.
+- CI: `helm upgrade` from the previous release (built from its tag) to this commit keeps the data,
+  the keys and the setup code, with the pre-upgrade backup; a `TechRadar` resource with
+  CloudNativePG through the operator.
 - Dependencies: development-only overrides for `cross-spawn` (7.1.2) and `minimatch` (11.0.10)
   clear the dependency audit (eslint's tool chain, development only).
 - Docs: in the 0.1.12 tag some scripts are stored as not executable; the update guide runs them

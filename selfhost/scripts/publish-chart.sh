@@ -46,6 +46,10 @@ fi
 mkdir -p "$work/pages/charts"
 cp "$chart" "$work/pages/charts/"
 touch "$work/pages/.nojekyll"
+# Artifact Hub repository metadata, once the repository is registered there (repositoryID set).
+if grep -Eq '^repositoryID: [0-9a-f-]{36}$' deploy/helm/artifacthub-repo.yml; then
+  cp deploy/helm/artifacthub-repo.yml "$work/pages/artifacthub-repo.yml"
+fi
 sh selfhost/docs-site/pages-index.sh >"$work/pages/index.html"
 merge=()
 [ ! -f "$work/pages/index.yaml" ] || merge=(--merge "$work/pages/index.yaml")
