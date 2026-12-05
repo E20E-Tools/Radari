@@ -55,9 +55,11 @@ merge=()
 [ ! -f "$work/pages/index.yaml" ] || merge=(--merge "$work/pages/index.yaml")
 helm repo index "$work/pages" --url "$URL" "${merge[@]}"
 cd "$work/pages"
+# Set in the clone, not only for the commit: the retry below rebases, which commits again.
+git config user.name "github-actions[bot]"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add -A
-git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-  commit -q -m "Helm chart $v"
+git commit -q -m "Helm chart $v"
 for i in 1 2 3 4 5; do
   git push -q "$remote" HEAD:refs/heads/gh-pages && { echo "published $URL/index.yaml ($v)"; exit 0; }
   git pull -q --rebase "$remote" gh-pages || exit 1

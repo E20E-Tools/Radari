@@ -1,6 +1,15 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.15 — unreleased
+
+- Publish: the Helm repository push sets its git identity in the clone, so its retry (a rebase
+  when the docs site pushed to gh-pages at the same moment) can commit; in 0.1.14 the retry
+  failed and the job was re-run by hand.
+
 ## 0.1.14 — 2026-12-05 (pre-release)
+
+**Published** 2026-12-05: images, chart (OCI and the Helm repository), operator, offline bundles
+and the GitHub Release; every release file and the app image verify with `gh attestation verify`.
 
 - Publish: every file attached to the GitHub Release (offline bundles, chart, operator bundle,
   SBOM) gets a build provenance attestation; check one with
