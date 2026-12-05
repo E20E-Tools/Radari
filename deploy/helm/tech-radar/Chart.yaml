@@ -3,9 +3,9 @@ name: tech-radar
 description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase or Vercel
 type: application
 # Chart version: set by selfhost/scripts/set-version.sh with the release.
-version: 0.1.15
+version: 0.1.16
 # Default image tag (ghcr.io/e20e-tools/tech-radar-selfhost:<appVersion>).
-appVersion: "0.1.15"
+appVersion: "0.1.16"
 # The "-0" suffix lets pre-release Kubernetes builds (e.g. v1.30.4-k3s1, OpenShift) match.
 kubeVersion: ">=1.25.0-0"
 icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
@@ -14,6 +14,7 @@ home: https://github.com/E20E-Tools/tech-radar-selfhost
 sources: [https://github.com/E20E-Tools/tech-radar-selfhost]
 maintainers:
   - name: E20E-Tools
+    email: ea@e20e.tools
     url: https://github.com/E20E-Tools
 annotations:
   # Artifact Hub (https://artifacthub.io/docs/topics/annotations/helm/)
@@ -21,7 +22,7 @@ annotations:
   artifacthub.io/prerelease: "false"
   artifacthub.io/images: |
     - name: tech-radar-selfhost
-      image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.15
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:0.1.16
       platforms: [linux/amd64, linux/arm64]
     - name: postgres
       image: postgres:17-alpine

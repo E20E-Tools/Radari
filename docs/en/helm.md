@@ -219,6 +219,22 @@ and AI keys. Two ways:
 Outside Rancher the same repository works with `helm repo add tech-radar
 https://e20e-tools.github.io/tech-radar-selfhost`.
 
+## Signing the chart (maintainers)
+
+The Publish workflow signs the chart with GPG when the repository has a `HELM_SIGNING_KEY` secret
+(an armored private key) and, if the key has one, `HELM_SIGNING_PASSPHRASE`. It then publishes
+`tech-radar-X.Y.Z.tgz.prov` and `pgp-public-key.asc` next to `index.yaml`, and stamps
+`artifacthub.io/signKey` so Artifact Hub shows the chart as signed. Without the secret the chart is
+published unsigned, as before (the OCI chart is always signed with cosign). To create a key:
+
+```sh
+gpg --quick-gen-key "E20E-Tools Helm charts <ea@e20e.tools>" rsa4096 sign 2y
+gpg --armor --export-secret-keys "E20E-Tools Helm charts" | gh secret set HELM_SIGNING_KEY -R E20E-Tools/tech-radar-selfhost
+gh secret set HELM_SIGNING_PASSPHRASE -R E20E-Tools/tech-radar-selfhost   # paste the passphrase
+```
+
+Keep a copy of the key offline; a new key needs no other change.
+
 ## OpenShift
 
 `--set openshift.enabled=true` gives the pods no fixed user ids (OpenShift's restricted-v2 assigns

@@ -2,7 +2,9 @@
 artifacthub.io/changes (the version's bullet points) and artifacthub.io/prerelease (from the
 "(pre-release)" mark of its heading).
 
-    python3 selfhost/ci/chart-annotations.py 0.1.13 deploy/helm/tech-radar/Chart.yaml
+    python3 selfhost/ci/chart-annotations.py 0.1.13 deploy/helm/tech-radar/Chart.yaml [FINGERPRINT]
+
+With a GPG key fingerprint (the chart is signed), it also stamps artifacthub.io/signKey.
 """
 
 import json
@@ -31,13 +33,40 @@ for line in lines:
 if heading is None:
     sys.exit(f"no CHANGELOG.md section for {version}")
 
+
+
+def kind(change: str) -> str:
+    """Artifact Hub change kind, from the wording of the changelog entry."""
+    text = change.lower()
+    if re.search(r"\b(security|cve-\d|vulnerab)", text):
+        return "security"
+    if re.search(r"\bfix", text):
+        return "fixed"
+    if re.search(r"\b(remove[sd]?|dropped)\b", text):
+        return "removed"
+    if re.search(r"\b(new|adds?|added)\b", text):
+        return "added"
+    return "changed"
+
+
 chart = chart_path.read_text(encoding="utf-8")
 prerelease = "true" if "pre-release" in heading else "false"
 chart = re.sub(r'artifacthub\.io/prerelease: "(true|false)"', f'artifacthub.io/prerelease: "{prerelease}"', chart)
 if changes and "artifacthub.io/changes" not in chart:
     # JSON strings are valid YAML double-quoted scalars: quotes and backslashes stay safe.
     block = "  artifacthub.io/changes: |\n" + "".join(
-        f"    - kind: changed\n      description: {json.dumps(c[:500])}\n" for c in changes[:25]
+        f"    - kind: {kind(c)}\n      description: {json.dumps(c[:500])}\n" for c in changes[:25]
+    )
+    chart = chart.replace("annotations:\n", "annotations:\n" + block, 1)
+# Signed charts (.prov, GPG): the key's fingerprint and where its public half is published.
+fingerprint = sys.argv[3] if len(sys.argv) > 3 else ""
+if fingerprint and "artifacthub.io/signKey" not in chart:
+    if not re.fullmatch(r"[0-9A-F]{40}", fingerprint):
+        sys.exit(f"not a GPG fingerprint: {fingerprint}")
+    block = (
+        "  artifacthub.io/signKey: |\n"
+        f"    fingerprint: {fingerprint}\n"
+        "    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc\n"
     )
     chart = chart.replace("annotations:\n", "annotations:\n" + block, 1)
 chart_path.write_text(chart, encoding="utf-8")

@@ -45,6 +45,10 @@ else
 fi
 mkdir -p "$work/pages/charts"
 cp "$chart" "$work/pages/charts/"
+# A signed chart: its provenance file next to it, and the public key Artifact Hub's signKey names.
+[ ! -f "$chart.prov" ] || cp "$chart.prov" "$work/pages/charts/"
+key="$(dirname "$chart")/pgp-public-key.asc"
+[ ! -f "$key" ] || cp "$key" "$work/pages/pgp-public-key.asc"
 touch "$work/pages/.nojekyll"
 # Artifact Hub repository metadata, once the repository is registered there (repositoryID set).
 if grep -Eq '^repositoryID: [0-9a-f-]{36}$' deploy/helm/artifacthub-repo.yml; then

@@ -1,0 +1,19 @@
+# Update PRs for the self-host workflows' actions and the image's base images. Nothing merges by
+# itself: each PR runs the usual checks and waits for review. Upstream's renovate.json is not used
+# here (the Renovate app is not installed on this repository).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message: { prefix: "CI" }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    commit-message: { prefix: "Image" }

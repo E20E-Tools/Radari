@@ -132,6 +132,11 @@ Releases up to 0.1.12 are not signed. From 0.1.14 the files attached to each Git
 bundles, chart, operator bundle, SBOM) also have a build provenance attestation:
 `gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`.
 
+When the chart is GPG-signed (a `.prov` file next to it in the Helm repository and on the GitHub
+Release), Helm checks it too: import the key from
+`https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc`, then
+`helm install --verify ...` or `helm verify tech-radar-X.Y.Z.tgz`.
+
 ## Without containers
 
 You need Node.js 22+, PostgreSQL 16 or 17 (with the `pgcrypto` extension available) and Bun 1.4+
