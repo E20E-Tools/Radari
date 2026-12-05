@@ -15,7 +15,7 @@ ARG NODE_VERSION=22
 
 FROM --platform=$BUILDPLATFORM oven/bun:1 AS bun
 # Off-server backup copies (SFTP, SMB, WebDAV, S3, a mounted folder): the app runs rclone itself.
-FROM rclone/rclone:1.71 AS rclone
+FROM rclone/rclone:1.76 AS rclone
 
 # ---------- build ----------
 # Runs on the build machine's own architecture: its output is JavaScript and empty folders, the
