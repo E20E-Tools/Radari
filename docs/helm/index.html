@@ -591,6 +591,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#signing-the-chart-maintainers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing the chart (maintainers)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#openshift" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1113,6 +1124,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#signing-the-chart-maintainers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing the chart (maintainers)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#openshift" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1382,6 +1404,17 @@ and AI keys. Two ways:</p>
 </ul>
 <p>Outside Rancher the same repository works with <code>helm repo add tech-radar
 https://e20e-tools.github.io/tech-radar-selfhost</code>.</p>
+<h2 id="signing-the-chart-maintainers">Signing the chart (maintainers)<a class="headerlink" href="#signing-the-chart-maintainers" title="Permanent link">&para;</a></h2>
+<p>The Publish workflow signs the chart with GPG when the repository has a <code>HELM_SIGNING_KEY</code> secret
+(an armored private key) and, if the key has one, <code>HELM_SIGNING_PASSPHRASE</code>. It then publishes
+<code>tech-radar-X.Y.Z.tgz.prov</code> and <code>pgp-public-key.asc</code> next to <code>index.yaml</code>, and stamps
+<code>artifacthub.io/signKey</code> so Artifact Hub shows the chart as signed. Without the secret the chart is
+published unsigned, as before (the OCI chart is always signed with cosign). To create a key:</p>
+<div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--quick-gen-key<span class="w"> </span><span class="s2">"E20E-Tools Helm charts &lt;ea@e20e.tools&gt;"</span><span class="w"> </span>rsa4096<span class="w"> </span>sign<span class="w"> </span>2y
+gpg<span class="w"> </span>--armor<span class="w"> </span>--export-secret-keys<span class="w"> </span><span class="s2">"E20E-Tools Helm charts"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_KEY<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost
+gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_PASSPHRASE<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost<span class="w">   </span><span class="c1"># paste the passphrase</span>
+</code></pre></div>
+<p>Keep a copy of the key offline; a new key needs no other change.</p>
 <h2 id="openshift">OpenShift<a class="headerlink" href="#openshift" title="Permanent link">&para;</a></h2>
 <p><code>--set openshift.enabled=true</code> gives the pods no fixed user ids (OpenShift's restricted-v2 assigns
 them), uses the Debian <code>postgres:17</code> image (it runs under any user id), and replaces the Ingress
