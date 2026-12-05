@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-05 — Remaining isolated CI failures (permissions-4)
+
+- A browser leaving a page mid-render is no longer recorded as a critical SSR error. h3 answers an aborted request with the same 500 as a crash, so every dropped connection queued an admin ops alert ("HTTPError: The operation was aborted"). Real SSR failures are still recorded.
+- English-only test waits for the first visible circle; with menu icons hidden below 1536 px, a bare `svg circle` matched a hidden icon and timed out.
+- Insights test unroutes each browser context before closing it, so a request still in flight no longer breaks the next context.
+- Isolated browser runs keep the local app's output and print its last 120 lines when a script fails, so the server error behind an intermittent ops alert shows in CI.
+- Removed the stray root file `1` (a UI-gate page list) added by accident in #94.
+
+## 2026-12-04 — CI on main green again after billing fix
+
+- Home cards with a custom background keep their high-contrast active filter chip; the Tayfi workspace rule no longer overrides it (contrast was 1.45 on a black card).
+- Header: at 1280 px and wider the site title no longer shrinks to an ellipsis. Long titles stop at 12rem (20rem from 1536 px) and the search field gives way first. Phones gain a few pixels from tighter gaps, so short titles fit in two lines. The Tayfi logo and tagline are unchanged.
+- The header test's measuring copy now keeps the title's letter spacing. The insights test reports which notification was queued if one appears; that CI failure did not reproduce locally.
+- Header menu icons now appear from 1536 px; at 1280 px an editor's full menu plus the brand overflowed the page by 66 px.
+- Touch screens: the security log's timestamp buttons and the feature-switch filters are 44 px tall.
+- CI: the `current` job may run 40 minutes; the UI gate had outgrown 12, which hid the failures below. The trends late-notice rehearsal now creates the `ai_trends` switch it needs, and the new-version test starts listening only after going offline (a check already under way had counted as an offline request).
+
 ## 2026-12-04 — Database types regenerated
 
 - `src/integrations/supabase/types.ts` regenerated from a throwaway local database with every migration (through 0168), never the hosted one (review L-5). 99 tables and functions were added; none were removed. The newer generator also lists computed fields and marks NOT NULL JSON columns as non-null.

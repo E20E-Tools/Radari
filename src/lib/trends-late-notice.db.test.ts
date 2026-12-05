@@ -40,7 +40,10 @@ describe.skipIf(!isolated)("trends late notice once per late period (0162)", () 
     const r = await psql(String.raw`
 BEGIN;
 ${staged}
-UPDATE public.feature_flags SET enabled = true WHERE key IN ('job_alerts','trends','ai_trends','ai');
+-- ai_trends is off by default and has no flag row on a fresh database, so insert the rows.
+INSERT INTO public.feature_flags(key, enabled)
+SELECT k, true FROM unnest(ARRAY['job_alerts','trends','ai_trends','ai']) k
+ON CONFLICT (key) DO UPDATE SET enabled = true;
 INSERT INTO public.ai_trends_state(id, weekly_enabled) VALUES (1, true) ON CONFLICT (id) DO NOTHING;
 DELETE FROM public.notification_outbox WHERE event_key LIKE 'ops:trends-late:%';
 ${late("now() - interval '10 days'")}

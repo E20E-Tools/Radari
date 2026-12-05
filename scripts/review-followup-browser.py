@@ -45,7 +45,7 @@ HEADER = r"""()=>{
  const lines=Math.round(r.height/lh);
  const ellipsis=cs.textOverflow==='ellipsis'&&t.scrollWidth>t.clientWidth+1;
  // Clamped only if the unclamped text (same width) is really taller; glyph overhang is not a clamp.
- const natural=(()=>{const c=t.cloneNode(true);c.removeAttribute('class');c.style.cssText=`position:absolute;visibility:hidden;display:block;width:${r.width}px;font:${cs.font};line-height:${cs.lineHeight};white-space:${cs.whiteSpace};overflow-wrap:${cs.overflowWrap}`;t.parentElement.appendChild(c);const h=c.getBoundingClientRect().height;c.remove();return h})();
+ const natural=(()=>{const c=t.cloneNode(true);c.removeAttribute('class');c.style.cssText=`position:absolute;visibility:hidden;display:block;width:${r.width}px;font:${cs.font};line-height:${cs.lineHeight};letter-spacing:${cs.letterSpacing};white-space:${cs.whiteSpace};overflow-wrap:${cs.overflowWrap}`;t.parentElement.appendChild(c);const h=c.getBoundingClientRect().height;c.remove();return h})();
  const clamp=cs.webkitLineClamp&&cs.webkitLineClamp!=='none'&&natural>r.height+2;
  const clippedByBox=r.bottom>box.bottom+1||r.top<box.top-1;
  const cutText=!ellipsis&&!clamp&&(t.scrollWidth>t.clientWidth+1||t.scrollHeight>t.clientHeight+1);

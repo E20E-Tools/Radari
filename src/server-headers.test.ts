@@ -115,3 +115,14 @@ describe("scheduled jobs called by Vercel Cron", () => {
     expect(cronRequest(page)).toBe(page);
   });
 });
+
+describe("SSR error monitoring", () => {
+  test("a request the browser abandoned is a disconnect, not a server failure", async () => {
+    const { isClientDisconnect } = await import("./server");
+    const left = new AbortController();
+    left.abort();
+    expect(isClientDisconnect(left.signal)).toBe(true);
+    expect(isClientDisconnect(new AbortController().signal)).toBe(false);
+    expect(isClientDisconnect(undefined)).toBe(false);
+  });
+});

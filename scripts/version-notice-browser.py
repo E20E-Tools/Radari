@@ -53,12 +53,17 @@ async def main():
                 # Offline. Full browser offline mode would make the dev server's live-reload client
                 # reload into an error page, so it is simulated in two parts: (1) navigator.onLine
                 # false skips the request entirely; (2) a network failure of /version.json is silent.
+                # Go offline first, then let any check already in flight settle before listening:
+                # the admin page's failed calls trigger throttled checks, and one could start just
+                # before the switch (CI saw exactly that request).
                 seen = []
-                page.on('request', lambda r: seen.append(r.url) if 'version.json' in r.url else None)
                 await page.evaluate("Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false})")
+                await page.wait_for_timeout(1000)
+                page.on('request', lambda r: seen.append(r.url) if 'version.json' in r.url else None)
+                n_loads = len(loads)
                 await page.wait_for_timeout(31000)  # past the 30 s gap
                 await page.evaluate('window.dispatchEvent(new Event("focus"))'); await page.wait_for_timeout(800)
-                assert not seen, ('request while offline', seen)
+                assert not seen, ('request while offline', seen, 'page loads', len(loads) - n_loads, page.url)
                 await page.evaluate("delete navigator.onLine")
                 served['id'] = 'ABORT'
                 await page.evaluate('window.dispatchEvent(new Event("focus"))'); await page.wait_for_timeout(1500)

@@ -58,7 +58,8 @@ jobs:
     runs-on: ubuntu-24.04
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
-    timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 40 || 15 }}
+    # "current" ends with the UI gate (51 pages, 4 views), which outgrew the 12-minute step limit.
+    timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || 15 }}
     strategy:
       fail-fast: false
       matrix:
@@ -121,7 +122,7 @@ jobs:
           tail -60 /tmp/u12-dev.log
           exit 1
       - name: Run isolated suite (no skipped tests)
-        timeout-minutes: ${{ startsWith(matrix.suite, 'permissions') && 37 || 12 }}
+        timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 37 || 12 }}
         env:
           SUITE: ${{ matrix.suite }}
         run: |

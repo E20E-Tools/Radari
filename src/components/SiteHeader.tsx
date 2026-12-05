@@ -189,7 +189,8 @@ export function SiteHeader() {
         data-status={on ? "active" : undefined}
         className="radar-nav-control site-nav-link flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-sm font-medium xl:px-3"
       >
-        <Icon className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
+        {/* Icons wait for 2xl: at 1280 px a full editor menu plus the brand left no room. */}
+        <Icon className="hidden size-4 shrink-0 opacity-80 2xl:block" aria-hidden />
         {item.label}
         {badge(item.to)}
       </Link>
@@ -286,7 +287,7 @@ export function SiteHeader() {
             className="radar-nav-control site-nav-link flex h-9 items-center gap-1 whitespace-nowrap rounded-full px-2 text-sm font-medium xl:px-3"
             data-status={groupActive ? "active" : undefined}
           >
-            <LayoutGrid className="hidden size-4 shrink-0 opacity-80 xl:block" aria-hidden />
+            <LayoutGrid className="hidden size-4 shrink-0 opacity-80 2xl:block" aria-hidden />
             {label(group)}
             {kids.some((c) => c.to === "/requests") && badge("/requests")}
             <ChevronDown className="size-3.5 opacity-70" aria-hidden />
@@ -367,7 +368,7 @@ export function SiteHeader() {
       className={
         compact
           ? "flex w-full min-w-0 flex-col items-start gap-3"
-          : `flex min-w-0 items-center gap-3 sm:gap-6 ${brandMinHeight}`
+          : `flex min-w-0 items-center gap-2 sm:gap-6 ${brandMinHeight}`
       }
     >
       <SiteBrandLogo
@@ -383,7 +384,7 @@ export function SiteHeader() {
         className={
           compact
             ? "flex min-w-0 flex-col items-start gap-2"
-            : `flex min-w-0 flex-col justify-center overflow-hidden ${titleColumnHeight}`
+            : `flex min-w-0 flex-col justify-center overflow-hidden xl:max-w-48 2xl:max-w-80 ${titleColumnHeight}`
         }
       >
         <span
@@ -455,7 +456,7 @@ export function SiteHeader() {
           entries={visibleEntries(isAdmin)}
         />
         <div
-          className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-3 transition-[height] duration-200 sm:flex sm:px-5 ${
+          className={`grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 px-3 transition-[height] sm:gap-2 duration-200 sm:flex sm:px-5 ${
             scrolled ? "h-16 sm:h-[58px]" : "h-16 sm:h-[74px]"
           }`}
         >
@@ -567,7 +568,7 @@ export function SiteHeader() {
             </SheetContent>
           </Sheet>
 
-          <div className="min-w-0 shrink sm:max-w-[58%] sm:shrink-0 lg:max-w-[34%] lg:shrink xl:max-w-[38%]">
+          <div className="min-w-0 shrink sm:max-w-[58%] sm:shrink-0 lg:max-w-[34%] lg:shrink xl:max-w-[38%] xl:shrink-0">
             {brand()}
           </div>
 
@@ -583,7 +584,7 @@ export function SiteHeader() {
             {extraLinks.filter((x) => x !== committeeLink).map(navLink)}
           </nav>
 
-          <div className="ms-auto flex min-w-0 shrink items-center gap-1">
+          <div className="ms-auto flex min-w-0 shrink items-center gap-0.5 sm:gap-1">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
