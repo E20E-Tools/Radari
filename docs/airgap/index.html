@@ -959,6 +959,10 @@ the release tag:</p>
 <div class="highlight"><pre><span></span><code>sha256sum<span class="w"> </span>-c<span class="w"> </span>tech-radar-airgap-&lt;version&gt;-amd64.tar.gz.sha256
 tar<span class="w"> </span>xzf<span class="w"> </span>tech-radar-airgap-&lt;version&gt;-amd64.tar.gz<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>tech-radar-airgap-&lt;version&gt;-amd64
 </code></pre></div>
+<p>From 0.1.14 every release file also has a build provenance attestation. On a computer with the
+<a href="https://cli.github.com">GitHub CLI</a>, before you copy the bundle in:</p>
+<div class="highlight"><pre><span></span><code>gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>tech-radar-airgap-&lt;version&gt;-amd64.tar.gz<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost
+</code></pre></div>
 <h2 id="docker-compose">Docker Compose<a class="headerlink" href="#docker-compose" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>./load.sh
 ./setup.sh
