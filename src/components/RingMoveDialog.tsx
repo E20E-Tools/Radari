@@ -8,7 +8,7 @@ import { useRadarStore } from "@/lib/radar-store";
 import { useTechnologyAccess } from "@/lib/use-technology-policy";
 import { prepareRingMove, suggestMoveReason } from "@/lib/ring-move";
 import type { RadarItem, RingId } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 export function RingMoveDialog({
   item,
@@ -59,7 +59,7 @@ export function RingMoveDialog({
           <DialogTitle>{tx("Move {name}", { name: item.name ?? "" })}</DialogTitle>
         </DialogHeader>
         <p className="text-sm">
-          {t(`ring.${item.ring}` as never)} → {t(`ring.${ring}` as never)}
+          {t(ringKey(item.ring))} → {t(ringKey(ring))}
         </p>
         <label className="text-sm">
           {tx("Reason for ring move (required)")}

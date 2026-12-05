@@ -8,7 +8,7 @@ import {
   stormCell,
   type DensityGrid,
 } from "@/lib/radar-doppler";
-import { fitLabel, labelRoom } from "./geometry";
+import { fitLabel, labelRoom, labelStyle } from "./geometry";
 import type { BlipShapeProps, QuadrantLabelProps, StyleLayerProps } from "./types";
 const REVEAL_SLICES = 36;
 const GLOW_SLICES = 24;
@@ -273,11 +273,11 @@ export function DopplerBlip({ uid, ring, r, active, echoBegin }: BlipShapeProps)
   );
 }
 
-export function DopplerLabel({ x, y, anchor, label, active }: QuadrantLabelProps) {
+export function DopplerLabel({ x, y, anchor, label, active, k = 1 }: QuadrantLabelProps) {
   const room = labelRoom(x, anchor) - 4;
-  const caps = label.length * 7.4 <= room;
+  const caps = label.length * 7.4 * k <= room;
   const text = caps ? label.toUpperCase() : label;
-  const shown = fitLabel(text, room, 7.4);
+  const shown = fitLabel(text, room, 7.4 * k);
   return (
     <text
       x={x}
@@ -289,7 +289,7 @@ export function DopplerLabel({ x, y, anchor, label, active }: QuadrantLabelProps
       strokeLinejoin="round"
       letterSpacing={caps ? "0.08em" : undefined}
       className={`${"dp-qlabel"} text-[10.5px] font-semibold ${active ? "underline" : ""}`}
-      style={active ? { textUnderlineOffset: 4 } : undefined}
+      style={labelStyle(10.5, k, active)}
       fill="var(--color-foreground)"
     >
       {shown !== text && <title>{label}</title>}

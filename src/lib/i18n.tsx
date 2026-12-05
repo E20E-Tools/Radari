@@ -85,6 +85,9 @@ export const dict = {
 
 export type TKey = keyof (typeof dict)["en"];
 
+/** Translation key for a ring id (`adopt` → `ring.adopt`); the one place that widens a ring to a key. */
+export const ringKey = (ring: string): TKey => `ring.${ring}` as TKey;
+
 export interface I18nValue {
   t: (key: TKey, vars?: Record<string, string | number>) => string;
   /** English pass-through with {var} substitution. */

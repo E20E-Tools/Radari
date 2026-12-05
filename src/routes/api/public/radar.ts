@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { EXPORT_SCHEMA_VERSION, publicCsv, toPublicRecord } from "@/lib/search";
+import { readAll } from "@/lib/read-all";
 
 // Read-only public export of the published radar (sanitized projection only). ?format=json|csv
 export const Route = createFileRoute("/api/public/radar")({
@@ -20,7 +21,15 @@ export const Route = createFileRoute("/api/public/radar")({
         );
         const { publicRecordStatus, toStatusDateMap } = await import("@/lib/item-status");
         const [{ data, error }, { data: dateRows }] = await Promise.all([
-          sb.from("radar_items_public").select("id,data,sort").order("sort").limit(5000),
+          // Paged: one response is capped by the server's max rows, which would cut the export short.
+          readAll((from, to) =>
+            sb
+              .from("radar_items_public")
+              .select("id,data,sort")
+              .order("sort")
+              .order("id")
+              .range(from, to),
+          ),
           sb.rpc("radar_item_status_dates"),
         ]);
         const dates = toStatusDateMap(dateRows);

@@ -1,7 +1,7 @@
 import { RING_COLOR_VAR } from "@/lib/radar-types";
 import { R_MAX, RING_OUTER } from "@/lib/radar-geometry";
 import { Rotating } from "./shared";
-import { fitLabel, labelRoom, wedge } from "./geometry";
+import { fitLabel, labelRoom, labelStyle, wedge } from "./geometry";
 import type { RadarStyleRenderer } from "./types";
 
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
@@ -148,8 +148,8 @@ export const missionStyle: RadarStyleRenderer = {
       )}
     </g>
   ),
-  QuadrantLabel: ({ x, y, anchor, label, active }) => {
-    const shown = fitLabel(label, labelRoom(x, anchor), 6.7);
+  QuadrantLabel: ({ x, y, anchor, label, active, k = 1 }) => {
+    const shown = fitLabel(label, labelRoom(x, anchor), 6.7 * k);
     return (
       <text
         x={x}
@@ -160,7 +160,7 @@ export const missionStyle: RadarStyleRenderer = {
         strokeWidth={3}
         strokeLinejoin="round"
         className={`font-mono text-[11px] font-semibold uppercase ${active ? "underline" : ""}`}
-        style={active ? { textUnderlineOffset: 4 } : undefined}
+        style={labelStyle(11, k, active)}
         fill="var(--color-foreground)"
       >
         {shown !== label && <title>{label}</title>}

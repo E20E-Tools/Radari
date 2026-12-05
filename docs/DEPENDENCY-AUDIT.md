@@ -5,6 +5,23 @@ raised from `high` to `--audit-level=moderate` on 2026-11-04, after `bun audit` 
 advisories; it must never be lowered again while moderates are at zero. Advisories are never
 suppressed.
 
+## Resolved (Dec 2026)
+
+- **cross-spawn GHSA-ghv9-86vm-4v8m (critical) and GHSA-m6qr-m48x-3xhh (high), >=7.0.0 <7.1.0** —
+  `eslint@9.39.5 > cross-spawn@7.0.6` (dev only; Windows batch-file spawning). Fixed with the global
+  override `"cross-spawn": "7.1.0"`, inside eslint's declared `^7.0.6` range.
+- **minimatch GHSA-cf2h-pxjq-68xw (high), GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (moderate),
+  <=11.0.7** — the parent-scoped override below (`typescript-estree`) moved from `11.0.4` to `11.0.10`,
+  a patch release of the same line. `minimatch@3.1.5` (eslint) is outside every affected range.
+  Verified: frozen install, lint, typecheck, unit tests and build (review 2026-12-04 B-2).
+
+## Accepted (low)
+
+- **katex GHSA-238p-pmpm-9mq7 (low, <0.18.2)** — `mermaid@11.17.2 > katex@0.16.47`, loaded in the
+  browser only when a diagram uses math. Needs existing prototype pollution to matter. mermaid 11
+  declares `^0.16.47`; the fix needs mermaid 12 (major). Below the CI gate (moderate). Review again by
+  2027-01-31 or with the next mermaid upgrade.
+
 ## Resolved (Nov 2026)
 
 - **esbuild GHSA-67mh-4wv8-2f99 (moderate, <=0.24.2)** — only vulnerable copy was `esbuild@0.18.20` via

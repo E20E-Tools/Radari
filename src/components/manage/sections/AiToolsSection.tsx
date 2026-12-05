@@ -14,6 +14,7 @@ import { useAiTool } from "@/components/ai-tools/use-ai-tool";
 import { TextFixesCard } from "@/components/ai-tools/WorkAiCards";
 import { quarterRange } from "@/lib/ai-work";
 import { serializeReport } from "@/lib/report-serialization";
+import { printReportHtml } from "@/lib/print-report";
 
 const SEV: Record<ConsistencyIssue["severity"], string> = {
   high: "bg-destructive/10 text-destructive",
@@ -242,20 +243,8 @@ function BriefingCard() {
             size="sm"
             onClick={() => {
               const { content } = serializeReport(briefingTables(b), "html", title);
-              const w = window.open("", "_blank");
-              if (!w) {
+              if (!printReportHtml(content))
                 toast.error(tx("Allow pop-ups for this site to print or save as PDF."));
-                return;
-              }
-              w.document.write(
-                content.replace(
-                  "<body>",
-                  "<style>body{font:12px system-ui,sans-serif;margin:24px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}</style><body>",
-                ),
-              );
-              w.document.close();
-              w.focus();
-              w.print();
             }}
           >
             <Printer className="size-4" aria-hidden="true" /> {tx("Print or save as PDF")}

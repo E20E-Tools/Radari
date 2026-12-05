@@ -16,7 +16,7 @@ export const getEmailCenter = createServerFn({ method: "GET" })
     const { emailConfigured } = await import("./email-sender.server");
     const db = (context as Ctx).supabase;
     const [{ data: topics }, { data: gov }] = await Promise.all([
-      db.from("email_topics" as never).select("key,enabled,updated_at"),
+      db.from("email_topics").select("key,enabled,updated_at"),
       db.from("gov_settings").select("notices_released").maybeSingle(),
     ]);
     return {
@@ -37,13 +37,10 @@ export const setEmailTopic = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await requireAuthRate(context.userId, "email:setEmailTopic");
-    const { error } = await (context as Ctx).supabase.rpc(
-      "email_topic_set" as never,
-      {
-        _key: data.key,
-        _enabled: data.enabled,
-      } as never,
-    );
+    const { error } = await (context as Ctx).supabase.rpc("email_topic_set", {
+      _key: data.key,
+      _enabled: data.enabled,
+    });
     if (error) throw dbError(error.message);
     return { ok: true };
   });

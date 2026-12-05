@@ -1,4 +1,4 @@
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { VB, type PlottedBlip } from "@/lib/radar-geometry";
 import {
   indicatorLabels,
@@ -46,7 +46,7 @@ export function RadarHoverCard({
         {hover.index}. {hover.item.name ?? ""}
       </div>
       <div className="text-muted-foreground">
-        {t(`ring.${hover.item.ring}` as never)} · {t(`status.${hover.item.status}` as never)}
+        {t(ringKey(hover.item.ring))} · {t(`status.${hover.item.status}` as never)}
         {hover.item.badge && ` · ${hover.item.badge ?? ""}`}
       </div>
       {(() => {

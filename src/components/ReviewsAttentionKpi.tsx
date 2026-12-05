@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, CalendarClock, UserX } from "lucide-react";
@@ -19,7 +20,7 @@ export function ReviewsAttentionKpi() {
     },
   });
   if (!stew.data) return null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const stats = reviewStats(buildRows(items, stew.data, today), today);
   const cards = [
     {

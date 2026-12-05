@@ -35,8 +35,8 @@ export async function sendRequestUpdateEmails(db: SupabaseClient, site: string) 
       text,
     });
     const saved = await db
-      .from("request_update_email_sends" as never)
-      .update({ code: result.code } as never)
+      .from("request_update_email_sends")
+      .update({ code: result.code })
       .eq("request_id", row.requestId)
       .eq("stage_key", row.stageKey)
       .eq("user_id", row.userId);

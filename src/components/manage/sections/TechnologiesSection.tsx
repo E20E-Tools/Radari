@@ -11,7 +11,7 @@ import { ConfirmDialog, useConfirmDialog } from "@/components/ConfirmDialog";
 import { ItemEditModal } from "@/components/ItemEditModal";
 import { PositioningSection } from "@/components/AdminSections";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { applyDefaults } from "@/lib/item-defaults";
 import { useCategoryLabel, useRadarStore } from "@/lib/radar-store";
 import { RINGS, type RadarItem, type RingId } from "@/lib/radar-types";
@@ -279,7 +279,7 @@ function TechnologyList({
             <option value="">{tx("All")}</option>
             {RINGS.map((r) => (
               <option key={r} value={r}>
-                {t(`ring.${r}` as never)}
+                {t(ringKey(r))}
               </option>
             ))}
           </select>
@@ -326,11 +326,7 @@ function TechnologyList({
             />
           )}
           {ring && (
-            <FilterChip
-              name={tx("Ring")}
-              value={t(`ring.${ring}` as never)}
-              onRemove={() => setRing("")}
-            />
+            <FilterChip name={tx("Ring")} value={t(ringKey(ring))} onRemove={() => setRing("")} />
           )}
           {indicator && (
             <FilterChip
@@ -395,7 +391,7 @@ function TechnologyList({
                 {bulkKind === "ring"
                   ? RINGS.map((r) => (
                       <option key={r} value={r}>
-                        {t(`ring.${r}` as never)}
+                        {t(ringKey(r))}
                       </option>
                     ))
                   : categories.map((cat) => (
@@ -465,7 +461,7 @@ function TechnologyList({
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium text-foreground">{item.name}</div>
                 <div className="truncate text-xs text-muted-foreground">
-                  {tl(catLabel(item.quadrant))} · {t(`ring.${item.ring}` as never)} ·{" "}
+                  {tl(catLabel(item.quadrant))} · {t(ringKey(item.ring))} ·{" "}
                   {t(`status.${item.status}` as never)}
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import type { PlottedBlip } from "@/lib/radar-geometry";
 import type { Category } from "@/lib/radar-types";
 import type { IndicatorKind } from "@/lib/radar-indicators";
@@ -33,7 +33,7 @@ function Console({
   const cat = categories.find((c) => c.id === q);
   const name = cat ? cat.name : null;
   const az = hover ? String(azimuthDeg(hover.x, hover.y)).padStart(3, "0") : "---";
-  const ring = hover ? t(`ring.${hover.item.ring}` as never) : "—";
+  const ring = hover ? t(ringKey(hover.item.ring)) : "—";
   return (
     <div
       className={`radar-stage-decor dp-legend${inline ? " dp-legend-inline" : ""}`}

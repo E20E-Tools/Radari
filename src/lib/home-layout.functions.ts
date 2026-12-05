@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertActiveAdmin } from "./admin-guard";
 import { requireFeature } from "./features.server";
 import {
+  assertHomeImagesAllowed,
   emptyHomeConfig,
   publishedHomeLayout,
   sanitizeHomeLayout,
@@ -58,7 +59,9 @@ export const saveHomeLayout = createServerFn({ method: "POST" })
         throw new Error("Type RESET to restore defaults");
       if (input.version && !/^[a-zA-Z0-9-]{1,80}$/.test(input.version))
         throw new Error("Invalid version");
-      return { ...input, layout: sanitizeHomeLayout(input.layout) };
+      const layout = sanitizeHomeLayout(input.layout);
+      assertHomeImagesAllowed(layout);
+      return { ...input, layout };
     },
   )
   .handler(async ({ context, data }) => {

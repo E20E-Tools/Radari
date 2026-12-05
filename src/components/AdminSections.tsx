@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { SettingsCard } from "@/components/manage/settings-ui";
 import { Button } from "@/components/ui/button";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
 import { RadarChart } from "@/components/RadarChart";
 import { locate } from "@/lib/radar-geometry";
@@ -106,7 +106,7 @@ export function PositioningSection() {
                 >
                   {RINGS.map((r) => (
                     <option key={r} value={r}>
-                      {t(`ring.${r}` as never)}
+                      {t(ringKey(r))}
                     </option>
                   ))}
                 </select>

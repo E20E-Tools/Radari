@@ -27,7 +27,7 @@ import { Link } from "@tanstack/react-router";
 import { teamOptions, itemUsedByTeam } from "@/lib/team-filter";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 import { useRadarSearch, matchesQuery } from "@/lib/radar-search";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { RING_COLOR_VAR, RING_TEXT_CLASS, type RadarItem, type RingId } from "@/lib/radar-types";
 import { X, LineChart } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -117,7 +117,7 @@ export function RadarPage({ preview = false }: { preview?: boolean }) {
 
   const sideHeading = sideList
     ? sideList.kind === "ring"
-      ? tx("Technologies in {name}", { name: t(`ring.${sideList.id}` as never) })
+      ? tx("Technologies in {name}", { name: t(ringKey(sideList.id)) })
       : tx("Technologies in {name}", { name: catLabel(sideList.id) })
     : "";
   const sideColor = sideList

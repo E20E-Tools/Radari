@@ -1,5 +1,5 @@
 import { useI18n } from "@/lib/i18n";
-import { Info } from "lucide-react";
+import { SiteBrandLogo } from "@/components/SiteBrandLogo";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { aboutInfo } from "@/lib/about-app";
 import { isValidLogoValue } from "@/lib/brand-logo";
@@ -36,15 +36,11 @@ export function AboutAppDialog({
         }}
       >
         <div className="flex items-center gap-4 pe-6">
-          {settings.logo && isValidLogoValue(settings.logo) ? (
-            <img
-              src={settings.logo}
-              alt={`${title} logo`}
-              className="h-16 w-20 shrink-0 object-contain"
-            />
-          ) : (
-            <Info className="size-10 shrink-0 text-primary" aria-hidden />
-          )}
+          <SiteBrandLogo
+            src={settings.logo && isValidLogoValue(settings.logo) ? settings.logo : ""}
+            alt={`${title} logo`}
+            className="h-16 w-20 shrink-0 object-contain"
+          />
           <div className="min-w-0">
             <DialogTitle className="break-words leading-snug">
               {tx("About {title}", { title })}

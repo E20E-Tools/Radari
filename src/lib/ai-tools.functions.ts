@@ -46,9 +46,10 @@ const requestId = z
 const text = (max: number) => z.string().trim().max(max);
 type Ctx = { supabase: import("@supabase/supabase-js").SupabaseClient; userId: string };
 
+/** Admin-only AI tools use the shared guard (live-session check + audited denial). */
 async function isAdmin(ctx: Ctx) {
-  const { data } = await typedRpc(ctx.supabase, "is_active_admin", { _user_id: ctx.userId });
-  return data === true;
+  const { isActiveAdminCaller } = await import("./admin-guard");
+  return isActiveAdminCaller(ctx, "ai_admin_tool");
 }
 async function canEdit(ctx: Ctx) {
   const { data } = await typedRpc(ctx.supabase, "can_edit_items", { _user_id: ctx.userId });

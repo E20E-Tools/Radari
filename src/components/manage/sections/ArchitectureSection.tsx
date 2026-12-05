@@ -46,6 +46,7 @@ import drawnForeignKeys from "../../../../diagrams/database-schema-fks.json";
 import diagramsMeta from "../../../../diagrams/diagrams-meta.json";
 import { SettingsCard } from "../settings-ui";
 import { DiagramViewer } from "./DiagramViewer";
+import { DomainMapCard, SystemMapCard } from "./EditorialDiagramCards";
 import { save } from "./diagram-render";
 
 const AdrMarkdown = lazy(() =>
@@ -129,6 +130,10 @@ const SKILLS: [string, string][] = [
     "Database relations from supabase/tests/schema-current.sql (every applied migration)",
   ],
   ["Live catalog", "Tables, row estimates and foreign keys read from the running database"],
+  [
+    "diagram-design",
+    "System map and database domains: hand-placed layouts in the site's colours, with counts and links read from the schema files",
+  ],
 ];
 
 const PREVIEW = {
@@ -654,6 +659,8 @@ export default function ArchitectureSection() {
           </a>
         </p>
       </SettingsCard>
+      <SystemMapCard />
+      <DomainMapCard />
       <div className="grid gap-4 lg:grid-cols-2">
         {DIAGRAMS.map((def) => (
           <DiagramCard key={def.id} def={def} />

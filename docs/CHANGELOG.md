@@ -1,5 +1,87 @@
 # Changelog
 
+## 2026-12-04 — Database types regenerated
+
+- `src/integrations/supabase/types.ts` regenerated from a throwaway local database with every migration (through 0168), never the hosted one (review L-5). 99 tables and functions were added; none were removed. The newer generator also lists computed fields and marks NOT NULL JSON columns as non-null.
+- 23 `as never` casts on table names, function names and their arguments are gone, so these calls are type-checked again. `member_activity_stats` keeps its cast because no migration creates it. Saving categories or settings now refuses an empty value instead of sending null to a NOT NULL column.
+
+## 2026-12-04 — Images only from the site and its storage
+
+- CSP `img-src` is now `'self' data: blob:` plus the backend storage origin, instead of any https site (review S-4).
+- The Home Builder saves an image only if it is a branding image or a file from the site's storage, and shows the reason next to the field. Layouts saved earlier still load; an older outside image shows its alt text instead of a blocked image.
+
+## 2026-12-04 — Top bar fits at 1024 px
+
+- At 1024–1279 px the top-bar links and the separator use slightly less padding, so the account button no longer pushes the page sideways (the UI quality gate caught it at 1024 px). Wider screens are unchanged.
+
+## 2026-12-04 — Readable radar axis labels on small radars
+
+- Ring and quadrant labels on every radar style now grow on small radars (embeds, phones) so they show at least 11px on screen, up to 1.8× their design size. Label fitting and wrapping widen with them. Large radars are unchanged: at full size the markup is identical (review D-12).
+
+## 2026-12-04 — Lighter ADR viewer
+
+- ADR code blocks are highlighted with 18 languages (bash, shell, C#, CSS, diff, Dockerfile, Go, INI/TOML, Java, JavaScript, JSON, Markdown, Python, SQL, TypeScript, XML/HTML, YAML, plain text) instead of `rehype-highlight`'s 37. Other languages show as plain code. The ADR chunk drops from 63 to 37 KB and all JavaScript from 1472 to 1446 KB (limit unchanged at 1480 KB).
+
+## 2026-12-04 — Review leftovers
+
+- Softer depth: menu and `shadow-lg` shadows drop to 7% alpha in light mode (borders carry the separation), and the decorative glow on the ring dots of the Technologies columns is gone.
+- One z-index scale (1, 10, 20–30, 40, 50, 60, 100) is documented in the interface rules and enforced by a test.
+- Seven more reads that asked for 2,000–10,000 rows in one request now read in pages of 1,000 (AI architecture tools, assistant facts, request decisions, member activity, monthly review); a test stops new single requests over 1,000 rows.
+- Shared code: one print helper for HTML reports, and the sitemap and emergency sign-in use the existing public Supabase client instead of their own copies.
+- Not changed: radar label sizes (they are in radar drawing units and feed label fitting and the home visual tests).
+
+## 2026-12-04 — Tayfi for every colour theme
+
+- The Tayfi workspace (calm canvas, card header, pill navigation, menus, 16px section cards) now applies with every colour theme, not only Hub. Colours come from the chosen theme.
+- The Hub palette is the Tayfi palette and is defined once, so the embed and theme previews match the workspace. It is now covered by the contrast tests: form-field edges were darkened to 3.3:1 and the dark chart blue lightened.
+- Help, API docs and other reading pages keep a readable column width instead of stretching across wide screens.
+- Smaller fixes: loading skeletons stop pulsing with reduced motion, the entry page title is a heading, update-strip buttons are 40px on phones, and Archy's greeting no longer opens over the filters on phones.
+
+## 2026-12-04 — Review clean-up
+
+- The public radar export (`/api/public/radar`, JSON and CSV) reads in pages of 1000 instead of one `.limit(5000)` request, so the server's row cap cannot cut it short. New `readAll` helper with tests.
+- Ring names use one typed helper, `ringKey()`, instead of 70 `as never` casts in 43 files.
+
+## 2026-12-04 — Dependency advisories
+
+- Cleared the critical and high `bun audit` advisories in development tools: `cross-spawn` 7.1.0 (eslint) and `minimatch` 11.0.10 (typescript-eslint). One low KaTeX advisory remains, accepted until the next mermaid upgrade (docs/DEPENDENCY-AUDIT.md).
+
+## 2026-12-04 — One "today" on every screen
+
+- Sixteen screens (dashboard, My week, reviews, table, timeline, lifecycle, exit plans, committee helpers, health scores and others) worked out "today" from the UTC day while the server and database use Riyadh. Between 21:00 and midnight UTC they disagreed about what was due or overdue. They now use `riyadhToday()`; a unit test stops new UTC "today" checks in screens. Download file names keep the UTC date.
+
+## 2026-12-04 — Security hardening
+
+- Admin-only actions that checked the role directly (weekly digest preview/test, AI owner suggestion, AI consistency check, executive briefing, request triage, Git sync status) now use the shared admin guard, so a revoked session is refused at once and denials are audited. A unit test lists the remaining direct role checks.
+- Admin-sent password-reset links use the configured site address instead of request headers. The help booklet download fetches from the site address, not the request's Host.
+- The emergency sign-in MFA step is rate-limited per account. Six job routes lost their unused GET handlers; every job route is POST-only (tested).
+- CSP `img-src` keeps `https:` because Home builder image blocks accept any https URL; noted in the code.
+
+## 2026-12-04 — Formatting gate restored
+
+- Formatted the seven files from the Tayfi changes that failed `bun run format:check`, so `bun run check` passes on main again. No behaviour change.
+
+## 2026-12-03 — Committee workspace
+
+- Updated the committee rail, meeting highlights and boardroom scorecard to use shared day and night colors.
+
+## 2026-12-03 — Tayfi navigation and color consistency
+
+- Unified workspace, dropdown and mobile drawer colors in light and dark mode. Adjusted header branding and the tracking board surfaces.
+
+## 2026-12-03 — Full-width Tayfi workspace
+
+- Applied the Hub canvas, warm panels and charcoal navigation across Radar routes. The embed retains its independent layout.
+
+## 2026-12-03 — System map and database domains
+
+- Settings → System health → Architecture & diagrams gains two diagrams drawn with diagram-design in the site's own colours, so they follow dark mode and colour themes: a **system map** (9 parts; PostgreSQL row-level security highlighted as where permissions are enforced) and a **database domain map** (145 tables in eight domains; the radar catalogue is the hub the other domains' keys point at). Domain counts and arrows are read from the generated schema files (`src/lib/schema-domains.ts`); an undrawn link is shown in the card and fails a unit test. The four existing diagrams, viewer and downloads are unchanged.
+- The same diagrams are committed as `diagrams/system-map.*` and `diagrams/domain-map.*`, shown in `diagrams/ARCHITECTURE.md` and in a new "How it is built" section of the README. Refresh with `bun scripts/diagrams/editorial-preview.tsx`; a test fails when the SVGs no longer match the data.
+
+## 2026-12-03 — Archy portrait
+
+- The chat, floating launcher and contextual help menu now share Archy's cyan-eyed portrait. The launcher responds to page activity and respects reduced motion.
+
 ## 2026-12-03 — 0168 applied
 
 - `0168_architecture_drift_notice` applied to production with owner approval and verified: `architecture_drift_notice(text, integer)` is a definer function with `search_path=public, pg_temp`, runnable by `service_role` only (not `anon` or `authenticated`); no notice was sent; the security advisor still shows the same 271 accepted findings and none for it. Moved byte-for-byte to `drizzle/migrations/`, journal entry 168.

@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -115,7 +116,7 @@ export function ExitPlanPanel({ item }: { item: RadarItem }) {
       </section>
     );
   }
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   const pct = percentComplete(plan.steps);
   const health = planHealth(plan, today);
   const replacementName = plan.replacement_id

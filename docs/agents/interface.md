@@ -43,3 +43,7 @@
 ## arabic-switch
 
 - Retired 2026-11-18 with Arabic support; `settings.arabicEnabled`/`arabicEnabled` in the public config remain stored but unused.
+
+## ui-z-01
+
+- Z-index layers: 1 app shell, 10 local overlap, 20–30 sticky page bars and in-page popovers, 40 site header, Archy dock and fixed save bars, 50 Radix dialogs/menus/sheets, 60 new-version notice, 100 skip link. Pick the existing layer; `src/lib/z-index-scale.test.ts` fails on any other value. Why: overlays stack predictably without z-index escalation.

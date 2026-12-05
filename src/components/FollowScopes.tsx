@@ -3,13 +3,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useRadarStore } from "@/lib/radar-store";
 import { RINGS, type RingId } from "@/lib/radar-types";
 import { Button } from "@/components/ui/button";
 
 type Scopes = { quadrants: string[]; rings: RingId[] };
-const table = () => supabase.from("user_follow_scopes" as never);
+const table = () => supabase.from("user_follow_scopes");
 
 /** Follow whole sections or rings: any change to a technology in them notifies you (in-app). */
 export function FollowScopes() {
@@ -46,7 +46,7 @@ export function FollowScopes() {
       quadrants: draft.quadrants,
       rings: draft.rings,
       updated_at: new Date().toISOString(),
-    } as never);
+    });
     setBusy(false);
     if (error) {
       toast.error(tx("Could not save what you follow."));
@@ -97,7 +97,7 @@ export function FollowScopes() {
                 checked={draft.rings.includes(r)}
                 onChange={() => toggle("rings", r)}
               />
-              {t(`ring.${r}` as never)}
+              {t(ringKey(r))}
             </label>
           ))}
         </div>

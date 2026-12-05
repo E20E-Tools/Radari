@@ -22,24 +22,8 @@ export const Route = createFileRoute("/sitemap.xml")({
         const techRoute = router.routesById["/tech/$itemId"];
         const sectionRoute = router.routesById["/sections/$sectionId"];
         if (isSitemapRouteIncluded(techRoute) || isSitemapRouteIncluded(sectionRoute)) {
-          const { createClient } = await import("@supabase/supabase-js");
-          const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
-          const supabase = createClient(process.env["SUPABASE_URL"]!, key, {
-            auth: { persistSession: false, autoRefreshToken: false },
-            global: {
-              fetch: (input, init) => {
-                const headers = new Headers(init?.headers);
-                if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`)
-                  headers.delete("Authorization");
-                headers.set("apikey", key);
-                return fetch(input, {
-                  ...init,
-                  headers,
-                  signal: init?.signal ?? AbortSignal.timeout(10_000),
-                });
-              },
-            },
-          });
+          const { publicClient } = await import("@/lib/public-api.server");
+          const supabase = publicClient();
 
           const pageSize = 1000;
           const sections = new Set<string>();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Volume2, VolumeX } from "lucide-react";
-import { MEDIA } from "@/lib/media";
+import archyPortrait from "@/assets/archy/archy.webp";
 import {
   ARCHY_HELLO,
   ARCHY_OPEN_LABEL,
@@ -18,29 +18,10 @@ import {
 import { useRouterState } from "@tanstack/react-router";
 
 import { Button } from "@/components/ui/button";
-import { loadViewer } from "./archy-viewer";
-import { applyArchyPalette } from "./archy-palette";
 import { ARCHY_MUTE_KEY, createArchyCleanup, voiceAllowed } from "./archy-voice";
 import { useI18n } from "@/lib/i18n";
 
 type Props = { open: boolean; onToggle: () => void };
-
-/**
- * Loaded from a self-hosted copy in public/ instead of imported from node_modules: bundling
- * the package would place its custom-element registration in the server bundle, where
- * HTMLElement does not exist and every page fails to render. Public files cannot be
- * imported, so it is attached as a module script tag carrying the page nonce, which the
- * strict content-security policy accepts. Refresh the file from the viewer package's
- * dist/model-viewer.min.js copy under node_modules.
- */
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
 
 function speak(text: string): boolean {
   let muted = true;
@@ -82,7 +63,7 @@ function hush() {
   }
 }
 
-/** Floating 3D mascot that opens the existing assistant panel. */
+/** Floating guide that opens the existing assistant panel. */
 export function ArchyGuide({ open, onToggle }: Props) {
   const { tx } = useI18n();
   const hello = tx(ARCHY_HELLO);
@@ -109,86 +90,29 @@ export function ArchyGuide({ open, onToggle }: Props) {
       hush();
     };
   }, []);
-  const [mode, setMode] = useState<"still" | "3d">("still");
-  const [loaded, setLoaded] = useState(false);
   const [anim, setAnim] = useState("Idle");
   const [bubble, setBubble] = useState("");
   const [typed, setTyped] = useState(0);
   const [sparkle, setSparkle] = useState(0);
-  const [tilt, setTilt] = useState(false);
-  const viewerRef = useRef<HTMLElement | null>(null);
   const welcomeRef = useRef(false);
-  const want3dRef = useRef(false);
-  const greetRef = useRef<() => void>(() => undefined);
   const [reducedMotion, setReducedMotion] = useState(false);
   const reducedRef = useRef(false);
 
-  // Follow reduced-motion changes made while Archy is on screen: drop the 3D viewer, stop speech,
-  // and suppress typewriter, tilt and sparkles. Turning it off again takes effect on the next visit.
+  // Follow reduced-motion changes while the guide is on screen.
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => {
       reducedRef.current = mq.matches;
       setReducedMotion(mq.matches);
       if (!mq.matches) return;
-      want3dRef.current = false;
       hush();
       speechCleanup.current.clear();
-      setTilt(false);
       setSparkle(0);
       setAnim("Idle");
-      setLoaded(false);
-      setMode("still");
     };
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
-
-  // Load the 3D viewer only after the page has settled, never during SSR.
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !hasWebGL()) return;
-    want3dRef.current = true;
-    let cancelled = false;
-    let idleId: number | undefined;
-    let fallback: ReturnType<typeof setTimeout> | undefined;
-    const start = () => {
-      loadViewer()
-        // Reduced motion may switch on while the viewer script is still loading.
-        .then(() => {
-          if (!cancelled && !reducedRef.current && want3dRef.current) setMode("3d");
-        })
-        .catch(() => {
-          want3dRef.current = false;
-          if (!cancelled) greetRef.current();
-        });
-    };
-    const idle = () => {
-      const ric = (window as Window & { requestIdleCallback?: (cb: () => void) => number })
-        .requestIdleCallback;
-      if (ric) idleId = ric(start);
-      else fallback = setTimeout(start, 1500);
-    };
-    // The ~3 MB 3D model waits for the visitor's first interaction (the still portrait shows
-    // meanwhile); phones and data-saver mode keep the still portrait only.
-    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-      ?.saveData;
-    if (saveData || window.matchMedia("(max-width: 639px)").matches) {
-      want3dRef.current = false;
-      return;
-    }
-    const events = ["pointerdown", "keydown", "scroll", "pointermove"] as const;
-    const first = () => {
-      events.forEach((e) => window.removeEventListener(e, first));
-      idle();
-    };
-    events.forEach((e) => window.addEventListener(e, first, { once: true, passive: true }));
-    return () => {
-      cancelled = true;
-      clearTimeout(fallback);
-      if (idleId !== undefined) window.cancelIdleCallback?.(idleId);
-      events.forEach((e) => window.removeEventListener(e, first));
-    };
   }, []);
 
   const dismiss = useCallback(() => {
@@ -199,6 +123,8 @@ export function ArchyGuide({ open, onToggle }: Props) {
   }, []);
 
   const greet = useCallback(() => {
+    // On phones the greeting bubble would cover the page's filters; Archy stays one tap away.
+    if (window.matchMedia?.("(max-width: 639px)").matches) return;
     let store: Storage | null = null;
     try {
       store = window.sessionStorage;
@@ -232,83 +158,24 @@ export function ArchyGuide({ open, onToggle }: Props) {
     speechCleanup.current.add(() => clearTimeout(speechTimer));
   }, []);
 
-  greetRef.current = greet;
-
-  // Still mode (reduced motion / no WebGL): greet with the bubble on mount.
   useEffect(() => {
-    const t = setTimeout(() => {
-      if (!want3dRef.current) greet();
-    }, 2500);
-    return () => clearTimeout(t);
-  }, [mode, loaded, greet]);
-
-  // Wire model-viewer events.
-  useEffect(() => {
-    const el = viewerRef.current;
-    if (mode !== "3d" || !el) return;
-    const onLoad = () => {
-      applyArchyPalette(el);
-      setLoaded(true);
-      let first = false;
-      try {
-        first = !window.sessionStorage.getItem("archy_welcomed_v1");
-      } catch {
-        first = false;
-      }
-      if (first) {
-        setAnim("Wave");
-        greet();
-      }
-    };
-    const onError = () => {
-      if (!want3dRef.current) return;
-      want3dRef.current = false;
-      setMode("still");
+    if (open) return;
+    const timer = setTimeout(() => {
       greet();
-    };
-    el.addEventListener("load", onLoad);
-    el.addEventListener("error", onError);
-    return () => {
-      el.removeEventListener("load", onLoad);
-      el.removeEventListener("error", onError);
-    };
-  }, [mode, greet]);
+      if (!reducedRef.current && welcomeRef.current) setAnim("Wave");
+    }, 2500);
+    return () => clearTimeout(timer);
+  }, [greet, open]);
 
-  // Re-tint when the site theme or light/dark mode changes while Archy is on screen.
   useEffect(() => {
-    if (mode !== "3d" || !loaded) return;
-    const obs = new MutationObserver(() => applyArchyPalette(viewerRef.current));
-    obs.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-design-theme", "data-color-theme"],
-    });
-    return () => obs.disconnect();
-  }, [mode, loaded]);
-
-  // Thinking loops until the answer is ready; other clips play a set number of times, then Idle.
-  useEffect(() => {
-    if (anim === "Idle") return;
-    const el = viewerRef.current as (HTMLElement & { play?: (o?: object) => void }) | null;
-    if (anim === "Think") {
-      el?.play?.();
-      return;
-    }
+    if (anim === "Idle" || anim === "Think") return;
     const move = ARCHY_MOVES[anim as ArchyMove];
-    el?.play?.({ repetitions: move?.repetitions ?? 1 });
-    const back = () => setAnim("Idle");
-    el?.addEventListener("finished", back);
-    const t = setTimeout(back, move ? move.ms : anim === "Wave" ? WAVE_FALLBACK_MS : 2300);
-    return () => {
-      clearTimeout(t);
-      el?.removeEventListener("finished", back);
-    };
+    const timer = setTimeout(
+      () => setAnim("Idle"),
+      move?.ms ?? (anim === "Wave" ? WAVE_FALLBACK_MS : 2300),
+    );
+    return () => clearTimeout(timer);
   }, [anim]);
-
-  useEffect(() => {
-    if (anim !== "Idle") return;
-    const el = viewerRef.current as (HTMLElement & { play?: () => void }) | null;
-    el?.play?.();
-  }, [anim, loaded]);
 
   // Typewriter + auto-dismiss.
   useEffect(() => {
@@ -329,11 +196,6 @@ export function ArchyGuide({ open, onToggle }: Props) {
     return () => clearTimeout(t);
   }, [bubble, dismiss]);
 
-  const modeRef = useRef(mode);
-  modeRef.current = mode;
-  const loadedRef = useRef(loaded);
-  loadedRef.current = loaded;
-
   // Thinking while the assistant prepares an answer; one-off reactions sent by other pages.
   useEffect(() => {
     const onMood = (e: Event) => {
@@ -341,12 +203,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
       if (detail?.move) {
         if (reducedRef.current) return;
         if (detail.move === "Hop") setSparkle((n) => n + 1);
-        if (modeRef.current === "3d" && loadedRef.current)
-          setAnim((a) => (a === "Idle" ? detail.move! : a));
-        else {
-          setTilt(true);
-          setTimeout(() => setTilt(false), 1200);
-        }
+        setAnim((a) => (a === "Idle" ? detail.move! : a));
         return;
       }
       const thinking = !!detail?.thinking;
@@ -365,8 +222,7 @@ export function ArchyGuide({ open, onToggle }: Props) {
     return () => clearTimeout(t);
   }, [pathname]);
 
-  // After a quiet spell: a little move (study, exercise, sport) with the 3D model, else a tilt.
-  // Never under reduced motion; never while the panel is open or a clip is playing.
+  // Rotate through quiet-period reactions while the launcher is visible and idle.
   const idleCount = useRef(0);
   const animRef = useRef(anim);
   animRef.current = anim;
@@ -374,21 +230,11 @@ export function ArchyGuide({ open, onToggle }: Props) {
   openRef.current = open;
   useEffect(() => {
     if (reducedMotion) return;
-    let inner: ReturnType<typeof setTimeout> | undefined;
-    let t = setTimeout(function cue() {
-      if (mode === "3d" && loaded && animRef.current === "Idle" && !openRef.current) {
-        setAnim(idleMove(idleCount.current++));
-      } else {
-        setTilt(true);
-        inner = setTimeout(() => setTilt(false), 1200);
-      }
-      t = setTimeout(cue, 22000);
+    const timer = setInterval(() => {
+      if (animRef.current === "Idle" && !openRef.current) setAnim(idleMove(idleCount.current++));
     }, 22000);
-    return () => {
-      clearTimeout(t);
-      clearTimeout(inner);
-    };
-  }, [reducedMotion, mode, loaded]);
+    return () => clearInterval(timer);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (open) dismiss();
@@ -416,9 +262,9 @@ export function ArchyGuide({ open, onToggle }: Props) {
     speechCleanup.current.clear();
     hush();
     setBubble("");
-    if (!open) {
-      if (mode === "3d" && loaded) setAnim("Hop");
-      if (!reducedRef.current) setSparkle((n) => n + 1);
+    if (!open && !reducedRef.current) {
+      setAnim("Hop");
+      setSparkle((n) => n + 1);
     }
     onToggle();
   };
@@ -488,32 +334,17 @@ export function ArchyGuide({ open, onToggle }: Props) {
             activate();
           }
         }}
-        className={`archy-body relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${tilt ? "archy-tilt" : ""}`}
+        className={`archy-body relative block cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`}
       >
         <span aria-hidden="true" className="archy-halo" />
         <div className="archy-float relative size-full">
           <img
-            src={MEDIA.archyHero}
+            src={archyPortrait}
             alt=""
             draggable={false}
-            className={`absolute inset-0 m-auto size-[72%] rounded-full border border-border bg-card object-cover shadow-lg transition-opacity duration-500 ${mode === "3d" && loaded ? "opacity-0" : "opacity-100"}`}
+            data-move={anim}
+            className="archy-portrait absolute inset-0 m-auto size-[88%] object-contain drop-shadow-md"
           />
-          {mode === "3d" && (
-            <model-viewer
-              ref={viewerRef}
-              src={MEDIA.archyModel}
-              animation-name={anim}
-              autoplay=""
-              interaction-prompt="none"
-              shadow-intensity="0"
-              exposure="1.15"
-              camera-orbit="30deg 72deg auto"
-              disable-zoom=""
-              disable-pan=""
-              aria-hidden="true"
-              className={`archy-viewer absolute inset-0 size-full transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`}
-            />
-          )}
         </div>
         {sparkle > 0 && (
           <span key={sparkle} aria-hidden="true" className="archy-sparkles pointer-events-none">

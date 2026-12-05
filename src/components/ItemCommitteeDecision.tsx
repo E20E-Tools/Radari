@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { useFeatures } from "@/lib/feature-provider";
 import { OUTCOME_LABEL } from "@/lib/gov";
 import { getPublicDecisions } from "@/lib/gov.functions";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 
 /**
  * Latest committee decision on this technology for signed-in accounts, from the public decision
@@ -43,7 +43,7 @@ export function ItemCommitteeDecision({ itemId }: { itemId: string }) {
         <Badge variant="secondary">{tl(OUTCOME_LABEL[d.outcome] ?? d.outcome)}</Badge>
         {d.proposed_ring && (
           <span>
-            → {t(`ring.${d.proposed_ring}` as never)}
+            → {t(ringKey(d.proposed_ring))}
             {d.applied ? "" : ` (${tx("not yet applied")})`}
           </span>
         )}

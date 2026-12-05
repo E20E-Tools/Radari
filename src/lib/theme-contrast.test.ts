@@ -66,7 +66,8 @@ describe("theme contrast (WCAG AA)", () => {
     // Each block above is checked alone; here every theme is resolved the way the cascade applies it
     // (base light/dark tokens, then the theme's light-only, dark-only and shared blocks).
     const base = tokenBlocks(css("src/styles.css"));
-    const pick = (sel: string) => base.find((b) => b.selector === sel)?.tokens ?? {};
+    const pick = (sel: string) =>
+      base.find((b) => b.selector.split(",").some((s) => s.trim() === sel))?.tokens ?? {};
     const light = pick(":root");
     const dark = { ...light, ...pick(".dark") };
     const themes: [string, Record<string, string>][] = [
@@ -129,7 +130,8 @@ describe("theme contrast (WCAG AA)", () => {
 
   test("red, warning, chart and field colours stay readable after the cascade", () => {
     const base = tokenBlocks(css("src/styles.css"));
-    const pick = (sel: string) => base.find((b) => b.selector === sel)?.tokens ?? {};
+    const pick = (sel: string) =>
+      base.find((b) => b.selector.split(",").some((s) => s.trim() === sel))?.tokens ?? {};
     const light = pick(":root");
     const dark = { ...light, ...pick(".dark") };
     const opaque = (v: string) => v.replace(/\s*\/\s*[\d.]+\s*\)$/, ")");
@@ -302,5 +304,26 @@ describe("theme contrast (WCAG AA)", () => {
       }
     expect(checked).toBeGreaterThan(10);
     expect(failures).toEqual([]);
+  });
+});
+
+describe("Tayfi (hub) palette", () => {
+  // Review 2026-12-04 D-2/D-3: the palette is defined once, in styles.css, where every test above
+  // reads it; the workspace layer only uses tokens.
+  test("the workspace layer defines no colour tokens of its own", () => {
+    expect(css("src/styles/hub-workspace.css")).not.toMatch(
+      /--(background|foreground|card|popover|primary|secondary|muted|accent|border|input|ring)\s*:/,
+    );
+  });
+
+  test("form-field edges keep 3:1 against the page, cards and muted fills in light and dark", () => {
+    const hub = tokenBlocks(css("src/styles.css")).filter(
+      (b) =>
+        b.selector.includes('[data-color-theme="hub"]') && b.tokens["--input"]?.startsWith("#"),
+    );
+    expect(hub).toHaveLength(2);
+    for (const b of hub)
+      for (const bg of ["--background", "--card", "--muted"])
+        expect(contrast(b.tokens["--input"]!, b.tokens[bg]!)!).toBeGreaterThanOrEqual(3);
   });
 });

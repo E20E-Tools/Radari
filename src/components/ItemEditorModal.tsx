@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { RequestAiAdvice } from "@/components/RequestAiAdvice";
 import type { Dispatch, SetStateAction } from "react";
 import { FeatureGate } from "@/lib/feature-provider";
@@ -17,7 +18,7 @@ import {
   type RadarItem,
   type RingId,
 } from "@/lib/radar-types";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { suggestMoveReason } from "@/lib/ring-move";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
 const field =
@@ -53,9 +54,7 @@ export function ItemEditorModal({
     policy.data?.installed === false ||
     (isNew ? (policy.data?.createQuadrants.length ?? 0) > 0 : capability?.metadata === true);
   const canSecurity = activePolicy && (isNew ? isAdmin : capability?.cybersecurity === true);
-  const reviewLimit = isNew
-    ? sixMonthLimit(new Date().toISOString().slice(0, 10))
-    : capability?.reviewLimit;
+  const reviewLimit = isNew ? sixMonthLimit(riyadhToday()) : capability?.reviewLimit;
   const allowedQuadrants = activePolicy
     ? isNew
       ? (policy.data?.createQuadrants ?? [])
@@ -137,7 +136,7 @@ export function ItemEditorModal({
             >
               {RINGS.map((r) => (
                 <option key={r} value={r}>
-                  {t(`ring.${r}` as never)}
+                  {t(ringKey(r))}
                 </option>
               ))}
             </select>

@@ -1,3 +1,4 @@
+import { riyadhToday } from "@/lib/riyadh-date";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,7 +37,7 @@ export function useHealthScores(items: readonly RadarItem[]): Map<string, Health
   const usageOn = on && allowed("team_usage");
   const stew = useStewardshipAll(on);
   const usage = useUsageTeamCounts(usageOn);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = riyadhToday();
   return useMemo(() => {
     if (!on || stew.isPending || (usageOn && usage.isPending)) return null;
     const owners = new Map(

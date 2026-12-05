@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { featureGuard } from "./features.functions";
 import { requireAuthRate } from "./auth-rate.server";
+import { isActiveAdminCaller } from "./admin-guard";
 import { typedRpc } from "./typed-rpc";
 import type { ToolResult } from "./ai-tools";
 import type { RadarItem } from "./radar-types";
@@ -33,6 +34,7 @@ import {
   type RequestDraftSuggestion,
 } from "./ai-architecture";
 import { riyadhToday } from "./riyadh-date";
+import { readAll } from "./read-all";
 
 /**
  * AI architecture assistants. Same rules as ai-tools/ai-work (docs/agents/ai.md root-19b/19c):
@@ -159,7 +161,15 @@ export const aiImpactAnalysis = createServerFn({ method: "POST" })
         .eq("item_id", item.id)
         .order("created_at", { ascending: false })
         .limit(30),
-      db.from("technology_stewardship").select("item_id,relations").limit(2000),
+      readAll(
+        (from, to) =>
+          db
+            .from("technology_stewardship")
+            .select("item_id,relations")
+            .order("item_id")
+            .range(from, to),
+        2000,
+      ),
     ]);
     const facts = impactFacts({
       item: item as RadarItem & { ring: ImpactFacts["fromRing"] },
@@ -404,7 +414,7 @@ export const aiOwnerSuggestion = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<FactsResult<OwnerFacts, OwnerAdvice>> => {
     await requireAuthRate(context.userId, "ai:aiOwnerSuggestion");
     // Owners are assigned by admins (technology_owner_set); only they see who did what.
-    if (!(await rpcTrue(context, "is_active_admin"))) return deny("Admins only.");
+    if (!(await isActiveAdminCaller(context, "ai_owner_suggestion"))) return deny("Admins only.");
     const db = context.supabase;
     const { loadRadarContext, itemFacts, runTool } = await import("./ai-tools.server");
     const ctx = await loadRadarContext(db);
@@ -418,10 +428,15 @@ export const aiOwnerSuggestion = createServerFn({ method: "POST" })
         .order("created_at", { ascending: false })
         .limit(200),
       db.from("technology_requests").select("user_id").eq("item_id", item.id).limit(100),
-      db
-        .from("technology_stewardship")
-        .select("item_id,owner_user_id,owner_team,relations")
-        .limit(2000),
+      readAll(
+        (from, to) =>
+          db
+            .from("technology_stewardship")
+            .select("item_id,owner_user_id,owner_team,relations")
+            .order("item_id")
+            .range(from, to),
+        2000,
+      ),
       db.from("team_usage").select("team_id").eq("item_id", item.id).limit(100),
       typedRpc(db, "team_owners_admin"),
     ]);

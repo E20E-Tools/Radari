@@ -2,8 +2,10 @@ import { useI18n } from "@/lib/i18n";
 import { type ChangeEvent } from "react";
 import {
   HOME_FONTS,
+  HOME_IMAGE_SOURCE_ERROR,
   HOME_TOKENS,
   colorSchema,
+  homeImageAllowed,
   contrastRatio,
   type HomeBlock,
   type HomeColor,
@@ -295,6 +297,11 @@ export function HomeBlockProperties({
                       onChange={(e) => setProp("src", e.target.value)}
                     />
                   </label>
+                  {!homeImageAllowed(block.props.src) && (
+                    <p role="alert" className="text-xs text-destructive">
+                      {tx(HOME_IMAGE_SOURCE_ERROR)}
+                    </p>
+                  )}
                   <label className="block text-xs">
                     {tx("Alt text (required)")}
                     <input

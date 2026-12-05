@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { VB, type PlottedBlip } from "@/lib/radar-geometry";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { ringJourney } from "@/lib/radar-momentum";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { useRadarStage, type StageData, type StageDecorProps } from "./stage-context";
@@ -73,7 +73,7 @@ function TimeRail({ counts, total, inline }: { counts: Counts; total: number; in
 function JourneyStrip({ hover }: { hover: PlottedBlip }) {
   const { t } = useI18n();
   const steps = ringJourney(hover.item).map((s, i, all) => ({
-    text: `${t(`ring.${s.ring}` as never)}${s.date && i < all.length - 1 ? ` ’${s.date.slice(2, 4)}` : ""}`,
+    text: `${t(ringKey(s.ring))}${s.date && i < all.length - 1 ? ` ’${s.date.slice(2, 4)}` : ""}`,
     current: i === all.length - 1,
   }));
   const shown = steps;

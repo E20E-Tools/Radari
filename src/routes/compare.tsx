@@ -8,7 +8,7 @@ import { Download, GitCompare, Link2, Printer, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useRadarStore, useCategoryLabel } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { listApprovedForCompare } from "@/lib/assessments.functions";
 import { RINGS, RING_COLOR_VAR } from "@/lib/radar-types";
@@ -85,7 +85,7 @@ function ComparePage() {
   const rows = buildCompareRows(chosen, {
     authorized,
     sectionLabel,
-    ringLabel: (r) => t(`ring.${r}` as never),
+    ringLabel: (r) => t(ringKey(r)),
     assessments,
   });
   const shown = diffOnly ? differencesOnly(rows) : rows;
@@ -238,7 +238,7 @@ function ComparePage() {
                     background: `color-mix(in oklab, ${RING_COLOR_VAR[r]} 10%, transparent)`,
                   }}
                 >
-                  <p className="font-medium text-foreground">{t(`ring.${r}` as never)}</p>
+                  <p className="font-medium text-foreground">{t(ringKey(r))}</p>
                   <ul className="mt-1 space-y-0.5">
                     {chosen
                       .filter((i) => i.ring === r)

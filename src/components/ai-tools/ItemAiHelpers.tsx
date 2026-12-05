@@ -8,7 +8,7 @@ import type { RadarItem } from "@/lib/radar-types";
 import { useAuth } from "@/lib/auth";
 import { FeatureGate } from "@/lib/feature-provider";
 import { useRadarStore } from "@/lib/radar-store";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, ringKey } from "@/lib/i18n";
 import { AiCard, BulletList } from "./AiCard";
 import { useAiTool } from "./use-ai-tool";
 
@@ -147,8 +147,8 @@ function ReviewNoteCard({ item }: { item: RadarItem }) {
         <>
           <p className="font-medium">
             {v.recommendation === "keep"
-              ? tx("Keep in {ring}", { ring: t(`ring.${v.ring}` as never) })
-              : tx("Consider moving to {ring}", { ring: t(`ring.${v.ring}` as never) })}
+              ? tx("Keep in {ring}", { ring: t(ringKey(v.ring)) })
+              : tx("Consider moving to {ring}", { ring: t(ringKey(v.ring)) })}
           </p>
           <p>{v.summary}</p>
           {v.checks.length > 0 && (
