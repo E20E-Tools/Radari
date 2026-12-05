@@ -91,7 +91,8 @@ restore_test() {
   file="$BACKUPS/$1"
   dir="$WORK/test"
   unpack "$file" "$dir" || return 1
-  scratch="radar_restore_test_$$"
+  # Unique per run: in a container the process number is often the same every time.
+  scratch="radar_restore_test_$(od -An -N4 -tx4 /dev/urandom | tr -dc '0-9a-f')"
   admin_url=$(echo "$DB_URL" | sed -E 's#/[^/?]+(\?|$)#/postgres\1#')
   test_url=$(echo "$DB_URL" | sed -E "s#/[^/?]+(\\?|\$)#/$scratch\\1#")
   psql -X -qtA -c "drop database if exists $scratch with (force)" -d "$admin_url" >/dev/null || return 1

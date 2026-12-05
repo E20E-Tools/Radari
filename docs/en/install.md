@@ -128,7 +128,9 @@ cosign verify ghcr.io/e20e-tools/charts/tech-radar:$v   --certificate-identity-r
 gh attestation verify oci://ghcr.io/e20e-tools/tech-radar-selfhost:$v -R E20E-Tools/tech-radar-selfhost
 ```
 
-Releases up to 0.1.12 are not signed.
+Releases up to 0.1.12 are not signed. From 0.1.14 the files attached to each GitHub Release (offline
+bundles, chart, operator bundle, SBOM) also have a build provenance attestation:
+`gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`.
 
 ## Without containers
 

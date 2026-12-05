@@ -19,6 +19,7 @@ jobs:
       packages: write
       id-token: write # keyless cosign signature (Sigstore) and attestations
       attestations: write
+      artifact-metadata: write # storage record linking the attestation to the pushed image
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -43,7 +44,7 @@ jobs:
       - name: Sign the image (keyless, by digest)
         run: cosign sign --yes "$IMAGE@$DIGEST"
       - name: Build provenance (SLSA, GitHub attestation)
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ env.DIGEST }}
@@ -57,7 +58,7 @@ jobs:
           upload-artifact: false
           upload-release-assets: false
       - name: SBOM attestation
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ env.DIGEST }}
@@ -134,6 +135,7 @@ jobs:
       packages: write
       id-token: write # keyless cosign signature (Sigstore) and attestations
       attestations: write
+      artifact-metadata: write # storage record linking the attestation to the pushed image
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -159,7 +161,7 @@ jobs:
       - name: Sign the operator image (keyless, by digest)
         run: cosign sign --yes "$OP@$DIGEST"
       - name: Build provenance (SLSA, GitHub attestation)
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ env.OP }}
           subject-digest: ${{ env.DIGEST }}
@@ -201,12 +203,24 @@ jobs:
       ${{ !cancelled() && needs.airgap.result == 'success' && (github.event_name == 'workflow_dispatch' ||
       (needs.image.result == 'success' && needs.chart.result == 'success' && needs.operator.result == 'success')) }}
     runs-on: ubuntu-24.04
-    permissions: { contents: write }
+    permissions:
+      contents: write
+      id-token: write # attestations of the release files
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: assets, merge-multiple: true }
+      # Provenance of every file attached to the release (offline bundles, chart, operator
+      # bundle, SBOM): `gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`.
+      - name: Build provenance of the release files
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            assets/*.tar.gz
+            assets/*.tgz
+            assets/*.spdx.json
       - name: Create or update the release
         env:
           GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
