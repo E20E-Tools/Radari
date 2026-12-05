@@ -1,13 +1,19 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.17 — 2026-12-05 (pre-release)
+
+- [fixed] Artifact Hub: a change's kind comes only from an explicit `[added]`, `[fixed]`,
+  `[removed]`, `[deprecated]` or `[security]` at the start of its changelog entry, else "changed".
+  0.1.16 guessed it from the wording and was listed as containing a security update; it does not.
+
 ## 0.1.16 — 2026-12-05 (pre-release)
 
 - Helm chart: GPG signing when the repository has a `HELM_SIGNING_KEY` secret; the `.prov` file
   and the public key are published next to `index.yaml` and on the GitHub Release, and the
   `artifacthub.io/signKey` annotation gives Artifact Hub's "Signed" badge. See docs/en/helm.md,
   "Signing the chart". Without the secret nothing changes.
-- Artifact Hub: change kinds (added, fixed, removed, security) from the changelog wording, and the
-  maintainer's contact address.
+- Artifact Hub: change kinds from the changelog wording, and the maintainer's contact address.
+  The wording rule marked this release as a security update by mistake; fixed in 0.1.17.
 - Dependabot: weekly update PRs for the workflows' actions and the image's base images; nothing
   merges by itself.
 
