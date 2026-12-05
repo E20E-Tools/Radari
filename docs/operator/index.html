@@ -923,6 +923,9 @@ through OLM (OpenShift's OperatorHub); otherwise <a href="../helm/">Helm</a> is 
 uninstalls it (the Secret, the uploaded files and the backups stay, as with <code>helm uninstall</code>). Never
 put passwords in the <code>spec</code>: it is stored in plain text. Use <code>secrets.create: false</code> with
 <code>secrets.existingSecret</code>.</p>
+<p>With the CloudNativePG operator in the cluster, <code>spec.postgres.cloudnativepg.enabled: true</code> runs the
+database as a CloudNativePG <code>Cluster</code> (<a href="../helm/#postgresql-high-availability-cloudnativepg">Helm guide</a>);
+the operator's permissions include it, and CI installs it this way on kind.</p>
 <h2 id="install-the-operator">Install the operator<a class="headerlink" href="#install-the-operator" title="Permanent link">&para;</a></h2>
 <p>From a release, with the <a href="https://olm.operatorframework.io/">Operator Lifecycle Manager</a> installed
 (OpenShift has it):</p>

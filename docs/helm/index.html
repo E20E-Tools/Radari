@@ -1290,8 +1290,9 @@ its read-write service (<code>&lt;release&gt;-pg-rw</code>), so a failover moves
 </ul>
 <h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
 <p>Run the same <code>helm upgrade --install</code> command with the new <code>--version</code> (or from a checkout of the
-new release tag) and your values, or <code>--reset-then-reuse-values</code> to keep them; the site brings the
-database up to date when it starts. From 0.1.11 on, the upgrade takes a backup first (a pre-upgrade
+new release tag) and your values, or <code>--reset-then-reuse-values</code> to keep them (not
+<code>--reuse-values</code>: it leaves out the defaults of settings added since, and the upgrade fails); the
+site brings the database up to date when it starts. From 0.1.11 on, the upgrade takes a backup first (a pre-upgrade
 hook; the first upgrade from 0.1.10 or older has no backup volume yet, so take one by hand).</p>
 <h2 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h2>
 <p>A CronJob (<code>backup.schedule</code>, default 02:00 in <code>cron.timeZone</code>, UTC) writes one <code>.tar</code> file (the
