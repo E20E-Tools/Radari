@@ -79,12 +79,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - name: Package and push
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          # Optional: an armored GPG private key (and its passphrase) to sign the chart (.prov) for
+          # `helm verify` and Artifact Hub's "Signed" badge. Without it the chart is packaged unsigned.
+          HELM_SIGNING_KEY: "${{ secrets.HELM_SIGNING_KEY }}"
+          HELM_SIGNING_PASSPHRASE: "${{ secrets.HELM_SIGNING_PASSPHRASE }}"
         run: |
           grep -qx "version: $GITHUB_REF_NAME" deploy/helm/tech-radar/Chart.yaml
-          # Artifact Hub: this version's changes and pre-release mark from CHANGELOG.md.
-          python3 selfhost/ci/chart-annotations.py "$GITHUB_REF_NAME" deploy/helm/tech-radar/Chart.yaml
-          helm package deploy/helm/tech-radar
+          sign=()
+          fingerprint=""
+          if [ -n "$HELM_SIGNING_KEY" ]; then
+            export GNUPGHOME="$RUNNER_TEMP/gnupg"
+            mkdir -m 700 "$GNUPGHOME"
+            printf '%s\n' "$HELM_SIGNING_KEY" | gpg --batch --import
+            fingerprint=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')
+            uid=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "uid" { print $10; exit }')
+            # Helm reads the legacy keyring format.
+            printf '%s' "$HELM_SIGNING_PASSPHRASE" >"$RUNNER_TEMP/passphrase"
+            gpg --batch --pinentry-mode loopback --passphrase-file "$RUNNER_TEMP/passphrase" \
+              --export-secret-keys "$fingerprint" >"$RUNNER_TEMP/secring.gpg"
+            gpg --batch --armor --export "$fingerprint" >pgp-public-key.asc
+            sign=(--sign --key "$uid" --keyring "$RUNNER_TEMP/secring.gpg" --passphrase-file "$RUNNER_TEMP/passphrase")
+          fi
+          # Artifact Hub: this version's changes and pre-release mark from CHANGELOG.md, and the
+          # signing key when the chart is signed.
+          python3 selfhost/ci/chart-annotations.py "$GITHUB_REF_NAME" deploy/helm/tech-radar/Chart.yaml $fingerprint
+          helm package deploy/helm/tech-radar "${sign[@]}"
+          rm -f "$RUNNER_TEMP/passphrase" "$RUNNER_TEMP/secring.gpg"
+          if [ -n "$fingerprint" ]; then
+            gpg --batch --export "$fingerprint" >"$RUNNER_TEMP/pubring.gpg"
+            helm verify --keyring "$RUNNER_TEMP/pubring.gpg" "tech-radar-$GITHUB_REF_NAME.tgz"
+          fi
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           set -o pipefail
           helm push "tech-radar-$GITHUB_REF_NAME.tgz" oci://ghcr.io/e20e-tools/charts 2>&1 | tee /tmp/push.log
@@ -108,7 +134,12 @@ jobs:
             --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
             artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: chart, path: "tech-radar-*.tgz" }
+        with:
+          name: chart
+          path: |
+            tech-radar-*.tgz
+            tech-radar-*.tgz.prov
+            pgp-public-key.asc
 
   # Classic Helm repository (index.yaml) on the gh-pages branch, for Rancher repositories, OpenShift
   # HelmChartRepository and `helm repo add`: https://e20e-tools.github.io/tech-radar-selfhost
