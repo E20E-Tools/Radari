@@ -1,6 +1,6 @@
 # Changelog — Tech Radar self-hosted
 
-## 0.1.14 — unreleased
+## 0.1.14 — 2026-12-05 (pre-release)
 
 - Publish: every file attached to the GitHub Release (offline bundles, chart, operator bundle,
   SBOM) gets a build provenance attestation; check one with
