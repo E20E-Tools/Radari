@@ -37,7 +37,7 @@ spec:
         name: {{ if .Values.secrets.create }}{{ $name }}{{ else }}{{ .Values.secrets.existingSecret }}{{ end }}-pg-owner
       # radar_owner is a superuser, as in the built-in database: the setup takes membership in
       # the "postgres" role (a superuser in CloudNativePG) for upstream migrations.
-      postInitSQL:
+      postInitApplicationSQL:
         - ALTER ROLE radar_owner SUPERUSER
   storage:
     size: {{ .Values.postgres.storage.size }}

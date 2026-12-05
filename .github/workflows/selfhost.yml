@@ -288,17 +288,40 @@ jobs:
             --set backup.beforeUpgrade=false --timeout 10m
           kubectl -n tech-radar wait cluster/tech-radar-pg --for=condition=Ready --timeout=10m
           kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
-      - name: Health, setup code and a backup
+      - name: Health, setup code, a backup and its restore test
         run: |
           kubectl -n tech-radar port-forward svc/tech-radar 8080:80 >/dev/null 2>&1 &
           sleep 5
           curl -fsS http://localhost:8080/_selfhost/v1/health
           kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}'
-          kubectl -n tech-radar create job --from=cronjob/tech-radar-backup backup-now
-          kubectl -n tech-radar wait --for=condition=complete job/backup-now --timeout=5m
-          kubectl -n tech-radar logs job/backup-now | tail -5
-      - name: Failover of the primary; the site keeps working
+          # One task of the backup CronJob's pod (database dump as radar_owner, then a restore
+          # into a scratch database).
+          task() {
+            kubectl -n tech-radar get cronjob tech-radar-backup -o json | jq --arg n "$1" --arg k "$2" --arg f "${3:-}" '
+              {apiVersion: "batch/v1", kind: "Job", metadata: {name: $n},
+               spec: (.spec.jobTemplate.spec
+                 | .template.spec.containers[0].command = (["/bin/sh", "/opt/backup/backup.sh", "once", $k] + (if $f == "" then [] else [$f] end)))}' \
+              | kubectl -n tech-radar apply -f -
+            kubectl -n tech-radar wait --for=condition=complete "job/$1" --timeout=5m
+          }
+          task backup-now backup
+          file=$(kubectl -n tech-radar logs job/backup-now | tail -n 1)
+          echo "backup: $file"
+          task restore-test-now restore-test "$file"
+          kubectl -n tech-radar logs job/restore-test-now | tail -5
+      - name: Failover of the primary; the site's database connection follows it
         run: |
+          # The app's own DATABASE_URL (through <release>-pg-rw) reaches a writable primary.
+          db_check() {
+            kubectl -n tech-radar exec deploy/tech-radar -- node --input-type=module -e '
+              import postgres from "postgres";
+              const sql = postgres(process.env.DATABASE_URL, { max: 1, connect_timeout: 10 });
+              const [r] = await sql`select pg_is_in_recovery() as standby, current_user as who`;
+              await sql.end();
+              if (r.standby) process.exit(1);
+              console.log("primary ok as", r.who);'
+          }
+          db_check
           primary=$(kubectl -n tech-radar get cluster tech-radar-pg -o jsonpath='{.status.currentPrimary}')
           echo "deleting primary $primary"
           kubectl -n tech-radar delete pod "$primary" --wait=false
@@ -310,10 +333,7 @@ jobs:
           echo "new primary: $now"
           test "$now" != "$primary"
           kubectl -n tech-radar wait cluster/tech-radar-pg --for=condition=Ready --timeout=10m
-          for i in $(seq 1 30); do
-            kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}' && ok=1 && break
-            sleep 5
-          done
+          for i in $(seq 1 30); do db_check && ok=1 && break; sleep 5; done
           test "${ok:-}" = 1
       - name: Diagnostics on failure
         if: failure()

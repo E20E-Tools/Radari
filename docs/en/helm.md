@@ -94,10 +94,13 @@ helm upgrade --install tech-radar <chart> -n tech-radar --create-namespace   --s
 - The daily backups and their restore test work as before. `postgres.cloudnativepg.backup` takes
   CloudNativePG's own `backup` section (WAL archiving to object storage, point-in-time recovery);
   `postgres.cloudnativepg.podMonitor` adds a PodMonitor for the Prometheus Operator.
+- To change the owner's password, put the same new value in `db-owner-password` (release Secret)
+  and in `password` of `<release>-pg-owner`; CloudNativePG sets it on `radar_owner`. Then restart
+  the site. (The `sts/<release>-postgres` command under Updates is for the built-in database.)
 - Choose it when you install. Switching an existing release does not move its data: back up,
   install the new mode, then restore the backup.
-- Tested in CI on kind with 2 instances: install, a backup, and the site still working after the
-  primary is deleted.
+- Tested in CI on kind with 2 instances: install, a backup and its restore test, and the site's
+  database connection reaching the new primary after the old one is deleted.
 
 ## Updates
 

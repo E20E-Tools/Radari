@@ -4,7 +4,8 @@
 
 - Helm: `postgres.cloudnativepg.enabled` runs PostgreSQL as a CloudNativePG `Cluster` (high
   availability, 3 instances by default) instead of the StatefulSet; the operator's RBAC covers it.
-  CI installs it on kind with 2 instances, takes a backup and deletes the primary.
+  CI installs it on kind with 2 instances, runs a backup and its restore test, deletes the
+  primary and checks that the site's connection reaches the new one.
 - Publish: the app image, the operator image and the chart are signed with cosign (keyless); the
   images get build provenance, the app image an SPDX SBOM (attested, and a workflow artifact).
   How to check them: docs/en/install.md, "Checking the images".
