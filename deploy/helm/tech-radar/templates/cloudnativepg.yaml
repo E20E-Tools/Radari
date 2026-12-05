@@ -1,0 +1,57 @@
+{{- if include "tech-radar.cnpg" . }}
+{{- $name := include "tech-radar.fullname" . }}
+{{- if .Values.secrets.create }}
+{{- $existing := (lookup "v1" "Secret" .Release.Namespace $name) | default dict }}
+{{- $old := $existing.data | default dict }}
+# The database owner for CloudNativePG: same password as the release's db-owner-password key.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}-pg-owner
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: kubernetes.io/basic-auth
+data:
+  username: {{ "radar_owner" | b64enc }}
+  password: {{ include "tech-radar.ownerPasswordB64" (dict "root" . "old" $old) }}
+---
+{{- end }}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ $name }}-pg
+  labels:
+    {{- include "tech-radar.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+spec:
+  instances: {{ .Values.postgres.cloudnativepg.instances }}
+  # Same major version as the backup tools (postgres.image): pg_dump cannot dump a newer server.
+  imageName: {{ .Values.postgres.cloudnativepg.imageName | default "ghcr.io/cloudnative-pg/postgresql:17" }}
+  bootstrap:
+    initdb:
+      database: radar
+      owner: radar_owner
+      secret:
+        name: {{ if .Values.secrets.create }}{{ $name }}{{ else }}{{ .Values.secrets.existingSecret }}{{ end }}-pg-owner
+      # radar_owner is a superuser, as in the built-in database: the setup takes membership in
+      # the "postgres" role (a superuser in CloudNativePG) for upstream migrations.
+      postInitSQL:
+        - ALTER ROLE radar_owner SUPERUSER
+  storage:
+    size: {{ .Values.postgres.storage.size }}
+    {{- with .Values.postgres.storage.storageClass }}
+    storageClass: {{ . }}
+    {{- end }}
+  resources:
+    {{- toYaml .Values.postgres.resources | nindent 4 }}
+  {{- with .Values.postgres.cloudnativepg.backup }}
+  backup:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- if .Values.postgres.cloudnativepg.podMonitor }}
+  monitoring:
+    enablePodMonitor: true
+  {{- end }}
+{{- end }}

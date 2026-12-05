@@ -30,10 +30,10 @@ Several sites on one server: `selfhost/scripts/instances.sh update NAME`.
 ## Secrets
 
 ```sh
-selfhost/scripts/rotate-secrets.sh app-db     # the app's database password (radar_app)
-selfhost/scripts/rotate-secrets.sh owner      # the database owner's password (radar_owner)
-selfhost/scripts/rotate-secrets.sh metrics    # the /metrics token
-selfhost/scripts/rotate-secrets.sh all        # all of them (the metrics token only when it is set)
+sh selfhost/scripts/rotate-secrets.sh app-db     # the app's database password (radar_app)
+sh selfhost/scripts/rotate-secrets.sh owner      # the database owner's password (radar_owner)
+sh selfhost/scripts/rotate-secrets.sh metrics    # the /metrics token
+sh selfhost/scripts/rotate-secrets.sh all        # all of them (the metrics token only when it is set)
 ```
 
 The new values go into `.env` (the old file is kept as `.env.bak-<time>`) and are never printed;
@@ -46,7 +46,7 @@ Tech Radar updates never change PostgreSQL's major version: its data files need 
 restore. When you choose to move:
 
 ```sh
-selfhost/scripts/pg-major-upgrade.sh 18
+sh selfhost/scripts/pg-major-upgrade.sh 18
 ```
 
 It takes a backup and the database roles, stops the site, **copies the old data volume** to

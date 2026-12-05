@@ -77,6 +77,20 @@ replicaCount: 1
 # Built-in PostgreSQL 17 (a StatefulSet with its own volume).
 postgres:
   enabled: true
+  # PostgreSQL high availability: a CloudNativePG Cluster instead of the StatefulSet. Needs the
+  # CloudNativePG operator in the cluster (https://cloudnative-pg.io). Choose it at install time:
+  # switching an existing release does not move its data (restore a backup into the new cluster).
+  cloudnativepg:
+    enabled: false
+    instances: 3
+    # -- Empty = ghcr.io/cloudnative-pg/postgresql:17, the same major version as postgres.image
+    # (used by the backup jobs: pg_dump cannot dump a newer server). Change both together.
+    imageName: ""
+    # -- Raw CloudNativePG "backup" section (barmanObjectStore etc.) for continuous WAL
+    # archiving and point-in-time recovery; see the CloudNativePG documentation.
+    backup: {}
+    # -- Create a PodMonitor for the Prometheus Operator.
+    podMonitor: false
   # -- With openshift.enabled the default becomes postgres:17 (Debian: supports random user ids).
   image: postgres:17-alpine
   storage:

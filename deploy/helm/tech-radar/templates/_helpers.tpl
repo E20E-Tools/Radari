@@ -27,8 +27,14 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if .Values.secrets.create -}}{{ include "tech-radar.fullname" . }}{{- else -}}{{ required "secrets.existingSecret is required when secrets.create=false" .Values.secrets.existingSecret }}{{- end -}}
 {{- end -}}
 
+{{/* CloudNativePG runs the database (postgres.cloudnativepg.enabled) instead of the StatefulSet. */}}
+{{- define "tech-radar.cnpg" -}}
+{{- if and .Values.postgres.enabled .Values.postgres.cloudnativepg.enabled -}}true{{- end -}}
+{{- end -}}
+
 {{- define "tech-radar.dbHost" -}}
-{{- if .Values.postgres.enabled -}}{{ include "tech-radar.fullname" . }}-postgres{{- else -}}{{ required "externalDatabase.host is required when postgres.enabled=false" .Values.externalDatabase.host }}{{- end -}}
+{{- if include "tech-radar.cnpg" . -}}{{ include "tech-radar.fullname" . }}-pg-rw
+{{- else if .Values.postgres.enabled -}}{{ include "tech-radar.fullname" . }}-postgres{{- else -}}{{ required "externalDatabase.host is required when postgres.enabled=false" .Values.externalDatabase.host }}{{- end -}}
 {{- end -}}
 
 {{- define "tech-radar.dbAddress" -}}
@@ -219,6 +225,21 @@ template:
           claimName: {{ .Values.storage.existingClaim | default (printf "%s-storage" (include "tech-radar.fullname" .)) }}
       - name: tmp
         emptyDir: {}
+{{- end -}}
+
+{{/* The owner password, base64: rendered by two templates (the release Secret and the CloudNativePG
+     owner Secret), so a generated value is kept in .Values for the second one. */}}
+{{- define "tech-radar.ownerPasswordB64" -}}
+{{- $root := .root -}}
+{{- if $root.Values.secrets.dbOwnerPassword -}}{{ $root.Values.secrets.dbOwnerPassword | b64enc }}
+{{- else if hasKey .old "db-owner-password" -}}{{ index .old "db-owner-password" }}
+{{- else -}}
+{{- /* Not under .Values.secrets: tech-radar.secretChecksum hashes that. */ -}}
+{{- if not (hasKey $root.Values "generatedOwnerPassword") -}}
+{{- $_ := set $root.Values "generatedOwnerPassword" (randAlphaNum 32) -}}
+{{- end -}}
+{{ $root.Values.generatedOwnerPassword | b64enc }}
+{{- end -}}
 {{- end -}}
 
 {{/* Secret value: from values.yaml, else the one already in the cluster, else random. */}}

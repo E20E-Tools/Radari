@@ -1,5 +1,18 @@
 # Changelog — Tech Radar self-hosted
 
+## 0.1.13 — unreleased
+
+- Helm: `postgres.cloudnativepg.enabled` runs PostgreSQL as a CloudNativePG `Cluster` (high
+  availability, 3 instances by default) instead of the StatefulSet; the operator's RBAC covers it.
+  CI installs it on kind with 2 instances, takes a backup and deletes the primary.
+- Publish: the app image, the operator image and the chart are signed with cosign (keyless); the
+  images get build provenance, the app image an SPDX SBOM (attested, and a workflow artifact).
+  How to check them: docs/en/install.md, "Checking the images".
+- Dependencies: development-only overrides for `cross-spawn` (7.1.2) and `minimatch` (11.0.10)
+  clear the dependency audit (eslint's tool chain, development only).
+- Docs: in the 0.1.12 tag some scripts are stored as not executable; the update guide runs them
+  with `sh`.
+
 ## 0.1.12 — 2026-12-05 (pre-release)
 
 Phase D (operations, following EA-Hub self-host) and phase C (cloud templates, not deployed).

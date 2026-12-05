@@ -37,6 +37,11 @@ jobs:
           helm lint deploy/helm/tech-radar --set siteUrl=https://radar.example.com
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com >/dev/null
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set openshift.enabled=true >/dev/null
+          # CloudNativePG mode: a Cluster instead of the StatefulSet, the app on its read-write service.
+          out=$(helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set postgres.cloudnativepg.enabled=true)
+          echo "$out" | grep -q '^kind: Cluster$'
+          echo "$out" | grep -q 't-tech-radar-pg-rw:5432/radar'
+          if echo "$out" | grep -q '^kind: StatefulSet$'; then exit 1; fi
           # Optional operations objects (metrics, alerts, dashboard, autoscaling, network policies).
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set metrics.enabled=true \
             --set networkPolicy.enabled=true --set autoscaling.enabled=true --set storage.accessMode=ReadWriteMany >/dev/null
@@ -254,3 +259,66 @@ jobs:
           kubectl -n tech-radar get all || true
           kubectl -n tech-radar-operator logs deploy/tech-radar-operator --tail=150 || true
           kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true
+
+  cloudnativepg:
+    name: PostgreSQL high availability (CloudNativePG, 2 instances, failover)
+    runs-on: ubuntu-24.04
+    env:
+      CNPG_VERSION: 1.30.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with: { cluster_name: tech-radar }
+      - name: CloudNativePG operator
+        run: |
+          kubectl apply --server-side -f "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v$CNPG_VERSION/cnpg-$CNPG_VERSION.yaml"
+          kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=5m
+      - name: Build the image and load it into kind
+        run: |
+          docker build -t tech-radar-selfhost:ci .
+          kind load docker-image tech-radar-selfhost:ci --name tech-radar
+      - name: helm install with CloudNativePG
+        run: |
+          helm upgrade --install tech-radar deploy/helm/tech-radar -n tech-radar --create-namespace \
+            --set siteUrl=http://localhost:8080 \
+            --set image.repository=tech-radar-selfhost --set image.tag=ci --set image.pullPolicy=Never \
+            --set postgres.cloudnativepg.enabled=true --set postgres.cloudnativepg.instances=2 \
+            --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi \
+            --set backup.beforeUpgrade=false --timeout 10m
+          kubectl -n tech-radar wait cluster/tech-radar-pg --for=condition=Ready --timeout=10m
+          kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
+      - name: Health, setup code and a backup
+        run: |
+          kubectl -n tech-radar port-forward svc/tech-radar 8080:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS http://localhost:8080/_selfhost/v1/health
+          kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}'
+          kubectl -n tech-radar create job --from=cronjob/tech-radar-backup backup-now
+          kubectl -n tech-radar wait --for=condition=complete job/backup-now --timeout=5m
+          kubectl -n tech-radar logs job/backup-now | tail -5
+      - name: Failover of the primary; the site keeps working
+        run: |
+          primary=$(kubectl -n tech-radar get cluster tech-radar-pg -o jsonpath='{.status.currentPrimary}')
+          echo "deleting primary $primary"
+          kubectl -n tech-radar delete pod "$primary" --wait=false
+          for i in $(seq 1 60); do
+            now=$(kubectl -n tech-radar get cluster tech-radar-pg -o jsonpath='{.status.currentPrimary}')
+            [ -n "$now" ] && [ "$now" != "$primary" ] && break
+            sleep 5
+          done
+          echo "new primary: $now"
+          test "$now" != "$primary"
+          kubectl -n tech-radar wait cluster/tech-radar-pg --for=condition=Ready --timeout=10m
+          for i in $(seq 1 30); do
+            kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}' && ok=1 && break
+            sleep 5
+          done
+          test "${ok:-}" = 1
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n tech-radar get cluster -o yaml | tail -40 || true
+          kubectl -n tech-radar get all || true
+          kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true
+          kubectl -n cnpg-system logs deploy/cnpg-controller-manager --tail=80 || true

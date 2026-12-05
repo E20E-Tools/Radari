@@ -194,9 +194,9 @@ spec:
         {{- else }}
         - namespaceSelector: {}
         {{- end }}
-{{- if .Values.postgres.enabled }}
+{{- if and .Values.postgres.enabled (not .Values.postgres.cloudnativepg.enabled) }}
 ---
-# PostgreSQL: only pods of this release (site, backups) may connect.
+# PostgreSQL (CloudNativePG manages its own pods): only pods of this release (site, backups) may connect.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
