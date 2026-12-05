@@ -3,9 +3,10 @@
 ## 0.1.14 — unreleased
 
 - Publish: every file attached to the GitHub Release (offline bundles, chart, operator bundle,
-  SBOM) gets a build provenance attestation (`gh attestation verify FILE -R
-  E20E-Tools/tech-radar-selfhost`); attestations use `actions/attest`, which replaces the
-  deprecated `actions/attest-sbom`, with the permission for the image storage record.
+  SBOM) gets a build provenance attestation; check one with
+  `gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`. Attestations use
+  `actions/attest`, which replaces the deprecated `actions/attest-sbom`, with the permission for
+  the image storage record.
 - Backups: the restore test's scratch database has a random name (it used the process number,
   which is often the same in a container, so two tests at once could drop each other's database).
 - CI: the CloudNativePG backup task's file name is read by its pattern (the log mixes the progress
