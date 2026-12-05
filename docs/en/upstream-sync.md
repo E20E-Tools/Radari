@@ -11,9 +11,11 @@ This repository never edits the app's files; everything self-host lives in its o
 | `Dockerfile`, `docker-compose.yml`, `*.sh`, `setup.ps1`, `selfhost.env.example`                               | Installation                               |
 | `docs/en/`, `README.md`, `CHANGELOG.md`, `.github/workflows/selfhost.yml`, `publish.yml`, `upstream-sync.yml` | Docs and CI                                |
 
-Four upstream files carry small self-host changes; a sync that changes them needs a look:
+Five upstream files carry small self-host changes; a sync that changes them needs a look:
 
-- `vite.config.ts`: the alias of `@supabase/supabase-js` to `src/selfhost/client`.
+- `vite.config.ts`: the alias of `@supabase/supabase-js` to `src/selfhost/client`, except in the
+  upstream test runs (below).
+- `.github/workflows/ci.yml`: `SELFHOST_UPSTREAM_BACKEND=1` on the isolated tests job.
 - `src/server.ts`: hands `/_selfhost/*` requests to the self-host backend.
 - `package.json` / `bun.lock`: `postgres` moves to dependencies, `nodemailer` (+ types) is added.
   On a conflict take upstream's files, then run `bun add postgres nodemailer@^10` and
@@ -47,6 +49,15 @@ upstream repository: keep that condition when a sync touches the file.
 Run locally on Windows, two unit tests (`scripts/tooling-quality.test.ts`, `src/lib/limits.test.ts`)
 and Prettier fail on files Git checked out with CRLF line endings; they pass in a fresh clone with
 `core.autocrlf=false`, which is what the checks before a release use.
+
+## Upstream tests
+
+The CI workflow runs upstream's checks and isolated suites. Those suites start the app against a
+local stand-in for the hosted backend, so in their runs the app keeps `supabase-js`: in a
+throwaway-database run (`RADAR_DISPOSABLE_DB`, set by `scripts/db-test*.ts`) and in the CI job
+(`SELFHOST_UPSTREAM_BACKEND=1`). They test the shared app code exactly as upstream does. `vite build`
+refuses to run with that switch, so no installed site can get it; the in-app backend is tested by
+the Self-host workflow (native, Compose, Helm, upgrade and CloudNativePG runs).
 
 ## Database changes from upstream
 
