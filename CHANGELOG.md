@@ -17,6 +17,8 @@
 - CI: `helm upgrade` from the previous release (built from its tag) to this commit keeps the data,
   the keys and the setup code, with the pre-upgrade backup; a `TechRadar` resource with
   CloudNativePG through the operator.
+- Docs: Helm updates need `--reset-then-reuse-values`; `--reuse-values` fails on settings added
+  since the installed version (found by the new upgrade test, from 0.1.11).
 - Dependencies: development-only overrides for `cross-spawn` (7.1.2) and `minimatch` (11.0.10)
   clear the dependency audit (eslint's tool chain, development only).
 - Docs: in the 0.1.12 tag some scripts are stored as not executable; the update guide runs them

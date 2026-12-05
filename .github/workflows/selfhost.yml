@@ -305,9 +305,12 @@ jobs:
         with: { cluster_name: tech-radar }
       - name: The previous release, built from its tag (its chart and image)
         run: |
-          now=$(cat selfhost/VERSION)
-          prev=$(git tag --list '[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -vx "$now" | head -1)
-          echo "previous release: $prev (this commit: $now)"
+          # The newest release tag behind this commit (the one before it when this commit is tagged).
+          prev=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' HEAD)
+          if [ "$(git rev-list -n 1 "$prev")" = "$(git rev-parse HEAD)" ]; then
+            prev=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' HEAD^)
+          fi
+          echo "previous release: $prev"
           echo "PREV=$prev" >>"$GITHUB_ENV"
           git worktree add -q /tmp/prev "refs/tags/$prev"
           docker build -t tech-radar-selfhost:prev /tmp/prev
@@ -332,7 +335,9 @@ jobs:
           kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eo '[A-Z2-9]{5}-[A-Z2-9]{5}' >/tmp/code
       - name: helm upgrade to this commit (a backup runs first)
         run: |
-          helm upgrade tech-radar deploy/helm/tech-radar -n tech-radar --reuse-values \
+          # As the update guide says: --reset-then-reuse-values (the new chart's defaults plus the
+          # values set at install); --reuse-values would leave out the defaults of keys added since.
+          helm upgrade tech-radar deploy/helm/tech-radar -n tech-radar --reset-then-reuse-values \
             --set image.tag=ci --timeout 10m
           kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
           kubectl -n tech-radar get jobs

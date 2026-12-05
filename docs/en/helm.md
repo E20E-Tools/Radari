@@ -105,8 +105,9 @@ helm upgrade --install tech-radar <chart> -n tech-radar --create-namespace   --s
 ## Updates
 
 Run the same `helm upgrade --install` command with the new `--version` (or from a checkout of the
-new release tag) and your values, or `--reset-then-reuse-values` to keep them; the site brings the
-database up to date when it starts. From 0.1.11 on, the upgrade takes a backup first (a pre-upgrade
+new release tag) and your values, or `--reset-then-reuse-values` to keep them (not
+`--reuse-values`: it leaves out the defaults of settings added since, and the upgrade fails); the
+site brings the database up to date when it starts. From 0.1.11 on, the upgrade takes a backup first (a pre-upgrade
 hook; the first upgrade from 0.1.10 or older has no backup volume yet, so take one by hand).
 
 ## Backups
