@@ -20,7 +20,7 @@ param location string = resourceGroup().location
 param name string = 'techradar'
 
 @description('Container image of Tech Radar.')
-param image string = 'ghcr.io/e20e-tools/tech-radar-selfhost:0.1.14'
+param image string = 'ghcr.io/e20e-tools/tech-radar-selfhost:0.1.15'
 
 @description('Root key of the site (APP_SECRET, 32+ characters). Never change it after the first start.')
 @secure()
