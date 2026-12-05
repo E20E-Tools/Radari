@@ -1,6 +1,6 @@
 # Changelog — Tech Radar self-hosted
 
-## 0.1.15 — unreleased
+## 0.1.15 — 2026-12-05 (pre-release)
 
 - Upstream: merged Tech Radar main (16 changes, cdbda4d). The scheduled sync had never run; it
   needs a `SYNC_TOKEN` secret because Tech Radar's repository is private.
