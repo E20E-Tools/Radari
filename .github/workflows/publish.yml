@@ -4,9 +4,14 @@
 name: Publish
 on:
   push: { tags: ["[0-9]+.[0-9]+.[0-9]+*"] }
+  # Rebuild only the offline bundles of a release already published (run from main).
+  workflow_dispatch:
+    inputs:
+      version: { description: "Published release (tag), e.g. 0.1.12", required: true }
 permissions: { contents: read, packages: write }
 jobs:
   image:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,6 +34,7 @@ jobs:
 
   # The chart as an OCI artifact: oci://ghcr.io/e20e-tools/charts/tech-radar
   chart:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,6 +67,7 @@ jobs:
   # OperatorHub operator (Helm-based, the same chart): multi-arch image and the OLM bundle image;
   # the bundle as a file for the GitHub Release.
   operator:
+    if: github.event_name == 'push'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,16 +94,25 @@ jobs:
   # Offline (air-gapped) bundles of the published image, for the GitHub Release (docs/en/airgap.md).
   airgap:
     needs: image
+    # After the image job on a tag push; on its own when run by hand for a published version.
+    if: ${{ !cancelled() && (needs.image.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
     strategy:
       matrix: { arch: [amd64, arm64] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, ref: "refs/tags/${{ inputs.version }}" }
       - name: Build the bundle
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          VERSION: "${{ inputs.version || github.ref_name }}"
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          selfhost/airgap/build-bundle.sh "$GITHUB_REF_NAME" "${{ matrix.arch }}" dist
+          # The bundle's scripts keep these modes (tags before 0.1.13 stored some as not executable).
+          chmod +x setup.sh update.sh selfhost/airgap/load.sh selfhost/scripts/*.sh
+          bash selfhost/airgap/build-bundle.sh "$VERSION" "${{ matrix.arch }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "airgap-${{ matrix.arch }}", path: "dist/*" }
