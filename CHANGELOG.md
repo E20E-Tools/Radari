@@ -1,6 +1,6 @@
 # Changelog — Tech Radar self-hosted
 
-## 0.1.13 — unreleased
+## 0.1.13 — 2026-12-05 (pre-release)
 
 - Helm: `postgres.cloudnativepg.enabled` runs PostgreSQL as a CloudNativePG `Cluster` (high
   availability, 3 instances by default) instead of the StatefulSet; the operator's RBAC covers it.
