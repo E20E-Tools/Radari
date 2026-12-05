@@ -18,7 +18,7 @@ jobs:
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash
-          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh"
+          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh selfhost/ci/release-notes.sh"
           bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh selfhost/airgap/build-bundle.sh selfhost/airgap/load.sh"
           for f in $files; do dash -n "$f"; done
           for f in $bash_files; do bash -n "$f"; done
@@ -45,6 +45,11 @@ jobs:
           # Optional operations objects (metrics, alerts, dashboard, autoscaling, network policies).
           helm template t deploy/helm/tech-radar --set siteUrl=https://radar.example.com --set metrics.enabled=true \
             --set networkPolicy.enabled=true --set autoscaling.enabled=true --set storage.accessMode=ReadWriteMany >/dev/null
+          # Publish's release helpers: notes and Artifact Hub annotations for the current version.
+          v=$(cat selfhost/VERSION)
+          sh selfhost/ci/release-notes.sh "$v" | grep -q .
+          cp -r deploy/helm/tech-radar /tmp/chart && python3 selfhost/ci/chart-annotations.py "$v" /tmp/chart/Chart.yaml
+          grep -q 'artifacthub.io/changes' /tmp/chart/Chart.yaml && helm lint /tmp/chart --set siteUrl=https://radar.example.com
           # The GitOps example values stay valid as the chart changes.
           for f in deploy/gitops/values/*.yaml; do helm template t deploy/helm/tech-radar -f "$f" >/dev/null; done
           bash deploy/kubernetes/render.sh
@@ -252,13 +257,113 @@ jobs:
           sleep 5
           curl -fsS http://localhost:8080/_selfhost/v1/health
           kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eq '[A-Z2-9]{5}-[A-Z2-9]{5}'
+      - name: A TechRadar resource with CloudNativePG (the operator's RBAC covers the Cluster)
+        run: |
+          kubectl apply --server-side -f "https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.30.2/cnpg-1.30.2.yaml"
+          kubectl -n cnpg-system rollout status deploy/cnpg-controller-manager --timeout=5m
+          kubectl create namespace tech-radar-ha
+          cat <<'YAML' | kubectl -n tech-radar-ha apply -f -
+          apiVersion: tech-radar.e20e-tools.github.io/v1alpha1
+          kind: TechRadar
+          metadata:
+            name: tech-radar
+          spec:
+            siteUrl: http://localhost:8081
+            image: { repository: tech-radar-selfhost, tag: ci, pullPolicy: Never }
+            backup: { storage: { size: 1Gi } }
+            storage: { size: 1Gi }
+            postgres: { storage: { size: 1Gi }, cloudnativepg: { enabled: true, instances: 1 } }
+          YAML
+          kubectl -n tech-radar-ha wait techradar/tech-radar --for=condition=Deployed --timeout=10m
+          for i in $(seq 1 60); do kubectl -n tech-radar-ha get cluster/tech-radar-pg >/dev/null 2>&1 && break; sleep 5; done
+          kubectl -n tech-radar-ha wait cluster/tech-radar-pg --for=condition=Ready --timeout=10m
+          kubectl -n tech-radar-ha rollout status deploy/tech-radar --timeout=10m
+          if kubectl -n tech-radar-ha get statefulset tech-radar-postgres >/dev/null 2>&1; then exit 1; fi
+          kubectl -n tech-radar-ha exec deploy/tech-radar -- node --input-type=module -e '
+            import postgres from "postgres";
+            const sql = postgres(process.env.DATABASE_URL, { max: 1, connect_timeout: 10 });
+            const [r] = await sql`select pg_is_in_recovery() as standby`;
+            await sql.end();
+            if (r.standby) process.exit(1);
+            console.log("site connected to the CloudNativePG primary");'
       - name: Diagnostics on failure
         if: failure()
         run: |
           kubectl -n tech-radar get techradar -o yaml | tail -40 || true
+          kubectl -n tech-radar-ha get techradar,cluster,pods || true
           kubectl -n tech-radar get all || true
           kubectl -n tech-radar-operator logs deploy/tech-radar-operator --tail=150 || true
           kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true
+
+  upgrade:
+    name: Helm upgrade from the previous release (data and keys kept)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with: { cluster_name: tech-radar }
+      - name: The previous release, built from its tag (its chart and image)
+        run: |
+          # The newest release tag behind this commit (the one before it when this commit is tagged).
+          prev=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' HEAD)
+          if [ "$(git rev-list -n 1 "$prev")" = "$(git rev-parse HEAD)" ]; then
+            prev=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' HEAD^)
+          fi
+          echo "previous release: $prev"
+          echo "PREV=$prev" >>"$GITHUB_ENV"
+          git worktree add -q /tmp/prev "refs/tags/$prev"
+          docker build -t tech-radar-selfhost:prev /tmp/prev
+          docker build -t tech-radar-selfhost:ci .
+          kind load docker-image tech-radar-selfhost:prev tech-radar-selfhost:ci --name tech-radar
+      - name: Install the previous release and leave some data
+        run: |
+          helm install tech-radar /tmp/prev/deploy/helm/tech-radar -n tech-radar --create-namespace \
+            --set siteUrl=http://localhost:8080 \
+            --set image.repository=tech-radar-selfhost --set image.tag=prev --set image.pullPolicy=Never \
+            --set postgres.storage.size=1Gi --set storage.size=1Gi --set backup.storage.size=1Gi --timeout 10m
+          kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
+          # A marker the upgrade must keep, written with the site's own owner connection.
+          kubectl -n tech-radar exec deploy/tech-radar -- node --input-type=module -e '
+            import postgres from "postgres";
+            const sql = postgres(process.env.DATABASE_OWNER_URL, { max: 1 });
+            await sql`create schema if not exists ci_upgrade`;
+            await sql`create table if not exists ci_upgrade.marker (v text)`;
+            await sql`insert into ci_upgrade.marker values (${process.env.HOSTNAME})`;
+            await sql.end();'
+          kubectl -n tech-radar get secret tech-radar -o jsonpath='{.data}' | sha256sum >/tmp/keys
+          kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eo '[A-Z2-9]{5}-[A-Z2-9]{5}' >/tmp/code
+      - name: helm upgrade to this commit (a backup runs first)
+        run: |
+          # As the update guide says: --reset-then-reuse-values (the new chart's defaults plus the
+          # values set at install); --reuse-values would leave out the defaults of keys added since.
+          helm upgrade tech-radar deploy/helm/tech-radar -n tech-radar --reset-then-reuse-values \
+            --set image.tag=ci --timeout 10m
+          kubectl -n tech-radar rollout status deploy/tech-radar --timeout=10m
+          kubectl -n tech-radar get jobs
+          kubectl -n tech-radar wait --for=condition=complete job/tech-radar-backup-before-upgrade --timeout=1m
+      - name: The data, the keys and the setup code are unchanged
+        run: |
+          kubectl -n tech-radar exec deploy/tech-radar -- node --input-type=module -e '
+            import postgres from "postgres";
+            const sql = postgres(process.env.DATABASE_OWNER_URL, { max: 1 });
+            const [r] = await sql`select count(*)::int as n from ci_upgrade.marker`;
+            await sql.end();
+            if (r.n !== 1) process.exit(1);
+            console.log("marker kept");'
+          kubectl -n tech-radar get secret tech-radar -o jsonpath='{.data}' | sha256sum | diff - /tmp/keys
+          kubectl -n tech-radar exec deploy/tech-radar -- node selfhost/scripts/setup-code.mjs | grep -Eo '[A-Z2-9]{5}-[A-Z2-9]{5}' | diff - /tmp/code
+          test "$(kubectl -n tech-radar get deploy tech-radar -o jsonpath='{.spec.template.spec.containers[0].image}')" = tech-radar-selfhost:ci
+          kubectl -n tech-radar port-forward svc/tech-radar 8080:80 >/dev/null 2>&1 &
+          sleep 5
+          curl -fsS http://localhost:8080/_selfhost/v1/health
+          helm -n tech-radar history tech-radar
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n tech-radar get all,jobs || true
+          kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true
+          kubectl -n tech-radar logs job/tech-radar-backup-before-upgrade --tail=40 || true
 
   cloudnativepg:
     name: PostgreSQL high availability (CloudNativePG, 2 instances, failover)

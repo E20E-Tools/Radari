@@ -81,6 +81,8 @@ jobs:
         env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
         run: |
           grep -qx "version: $GITHUB_REF_NAME" deploy/helm/tech-radar/Chart.yaml
+          # Artifact Hub: this version's changes and pre-release mark from CHANGELOG.md.
+          python3 selfhost/ci/chart-annotations.py "$GITHUB_REF_NAME" deploy/helm/tech-radar/Chart.yaml
           helm package deploy/helm/tech-radar
           echo "$GH_TOKEN" | helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           set -o pipefail
@@ -94,6 +96,16 @@ jobs:
         run: |
           echo "$GH_TOKEN" | cosign login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           cosign sign --yes "ghcr.io/e20e-tools/charts/tech-radar@$DIGEST"
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+      - name: Artifact Hub metadata for the OCI repository (once repositoryID is set)
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          cd deploy/helm
+          grep -Eq '^repositoryID: [0-9a-f-]{36}$' artifacthub-repo.yml || { echo "no repositoryID yet"; exit 0; }
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          oras push ghcr.io/e20e-tools/charts/tech-radar:artifacthub.io \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: chart, path: "tech-radar-*.tgz" }
 
@@ -180,3 +192,33 @@ jobs:
           bash selfhost/airgap/build-bundle.sh "$VERSION" "${{ matrix.arch }}" dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "airgap-${{ matrix.arch }}", path: "dist/*" }
+
+  # The GitHub Release: notes from CHANGELOG.md, every file above attached. A manual run (offline
+  # bundles rebuilt for a published version) replaces those files on the existing release.
+  release:
+    needs: [image, chart, operator, airgap]
+    if: >-
+      ${{ !cancelled() && needs.airgap.result == 'success' && (github.event_name == 'workflow_dispatch' ||
+      (needs.image.result == 'success' && needs.chart.result == 'success' && needs.operator.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { path: assets, merge-multiple: true }
+      - name: Create or update the release
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          VERSION: "${{ inputs.version || github.ref_name }}"
+        run: |
+          ls -l assets
+          if gh release view "$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" assets/* --clobber -R "$GITHUB_REPOSITORY"
+            exit 0
+          fi
+          sh selfhost/ci/release-notes.sh "$VERSION" >notes.md
+          pre=""
+          grep -m1 "^## $VERSION " CHANGELOG.md | grep -q 'pre-release' && pre=--prerelease
+          gh release create "$VERSION" assets/* -R "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$VERSION" --notes-file notes.md $pre
