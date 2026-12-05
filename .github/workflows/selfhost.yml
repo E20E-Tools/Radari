@@ -407,10 +407,27 @@ jobs:
                spec: (.spec.jobTemplate.spec
                  | .template.spec.containers[0].command = (["/bin/sh", "/opt/backup/backup.sh", "once", $k] + (if $f == "" then [] else [$f] end)))}' \
               | kubectl -n tech-radar apply -f -
-            kubectl -n tech-radar wait --for=condition=complete "job/$1" --timeout=5m
+            # Stop at the first outcome; a failed task prints its pods' output.
+            for _ in $(seq 150); do
+              state=$(kubectl -n tech-radar get "job/$1" -o jsonpath='{.status.conditions[?(@.status=="True")].type}')
+              case "$state" in
+                *Complete*) return 0 ;;
+                *Failed*)
+                  echo "task $1 failed:"
+                  kubectl -n tech-radar logs -l "job-name=$1" --tail=50 --prefix || true
+                  return 1 ;;
+              esac
+              sleep 2
+            done
+            echo "task $1 did not finish in 5 minutes"
+            kubectl -n tech-radar logs -l "job-name=$1" --tail=50 --prefix || true
+            return 1
           }
           task backup-now backup
-          file=$(kubectl -n tech-radar logs job/backup-now | tail -n 1)
+          # The task's log mixes its stderr progress line with the file name on stdout, in
+          # either order: take the name by its pattern.
+          file=$(kubectl -n tech-radar logs job/backup-now | grep -Eo 'radar-[0-9]{8}-[0-9]{6}-manual\.tar' | tail -n 1)
+          test -n "$file"
           echo "backup: $file"
           task restore-test-now restore-test "$file"
           kubectl -n tech-radar logs job/restore-test-now | tail -5
