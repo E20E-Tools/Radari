@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Architecture snapshots (drizzle/migrations/0167_architecture_snapshots.sql, applied 2026-12-03) rehearsed on the
-// current schema, inside a rolled-back transaction. Nothing is applied anywhere else.
+// Architecture snapshots (drizzle/migrations/0167_architecture_snapshots.sql, applied 2026-12-03), checked as
+// installed in the test snapshot, inside a rolled-back transaction.
 // Run alone: bun run test:db:current src/lib/architecture-snapshots.db.test.ts
-const staged = readFileSync(
-  new URL("../../drizzle/migrations/0167_architecture_snapshots.sql", import.meta.url),
-  "utf8",
-);
 
 const A = "c4000000-0000-4000-8000-000000000001"; // admin
 const E = "c4000000-0000-4000-8000-000000000002"; // editor
@@ -24,7 +19,6 @@ INSERT INTO auth.users(id, email) VALUES
   ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.user_roles(user_id, role) VALUES ('${A}','admin'), ('${E}','editor')
   ON CONFLICT (user_id) DO UPDATE SET role = excluded.role;
-${staged}
 CREATE FUNCTION pg_temp.as_user(_u text) RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub',_u,'role','authenticated','aal','aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.err(_sql text) RETURNS text LANGUAGE plpgsql AS $$

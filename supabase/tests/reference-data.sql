@@ -89,6 +89,9 @@ INSERT INTO public.feature_registry VALUES ('ai_duplicate_check', false, false, 
 INSERT INTO public.feature_registry VALUES ('ai_request_writer', false, false, '{ai}', '{}');
 INSERT INTO public.feature_registry VALUES ('ai_committee_questions', false, false, '{ai}', '{}');
 INSERT INTO public.feature_registry VALUES ('ai_owner_suggestion', false, false, '{ai}', '{}');
+INSERT INTO public.feature_registry VALUES ('ai_report_builder', false, false, '{ai}', '{}');
+INSERT INTO public.feature_registry VALUES ('ai_dashboard_builder', false, false, '{ai}', '{}');
+INSERT INTO public.feature_registry VALUES ('request_comments', false, false, '{requests}', '{}');
 INSERT INTO public.gov_settings VALUES (true, 'auto', 0, 'simple', 14, 5, '[{"key": "owner", "label": "Owner named"}, {"key": "security", "label": "Security review done"}, {"key": "assessment", "label": "Assessment attached"}, {"key": "summary", "label": "Short summary written"}]', false, '2026-11-20 20:53:54.447124+03', NULL);
 INSERT INTO public.governance_policy VALUES (true, 2, false, true, false, '{"triage": 2, "security": 5, "committee": 7, "financial": 5, "architecture": 5}', '2026-10-30 00:46:54.614456+03', NULL, 'proposal', true);
 INSERT INTO public.integration_connectors VALUES ('entra', false, '{}', false, 'not_configured', NULL, NULL, NULL, '2026-11-01 15:10:21.52821+03', NULL);
