@@ -256,3 +256,7 @@ code comes unchanged from upstream.
   [Troubleshooting](docs/en/troubleshooting.md) · [Known limits](docs/en/known-limits.md)
 - The app itself (features, settings, security model): the upstream documentation in [docs/](docs/)
   applies, except where it describes Supabase, Vercel or the hosted service.
+
+## License
+
+MIT; see [LICENSE](LICENSE).
