@@ -8,6 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { getCodeMap, type CodeMapView } from "@/lib/code-map.functions";
 import {
   KIND_LABELS,
+  folderLabel,
   routeLabel,
   LINK_DYNAMIC,
   LINK_TYPE_ONLY,
@@ -272,8 +273,8 @@ function AreaMap({ ix, onOpenFile }: { ix: CodeIndex; onOpenFile: (i: number) =>
   if (!area) return null;
   const node = (l: { area: string; links: number }): DiagramNode => ({
     key: l.area,
-    label: l.area,
-    title: `${l.area}: ${l.links}`,
+    label: folderLabel(l.area),
+    title: `${folderLabel(l.area)}: ${l.links}`,
     weight: l.links,
   });
   const path = (i: number) => ix.map.modules[i]!.path;
@@ -298,18 +299,18 @@ function AreaMap({ ix, onOpenFile }: { ix: CodeIndex; onOpenFile: (i: number) =>
         >
           {ordered.map((a) => (
             <option key={a.area} value={a.area}>
-              {`src/${a.area === "." ? "" : a.area} (${a.modules.length})`}
+              {`${folderLabel(a.area)} (${a.modules.length})`}
             </option>
           ))}
         </select>
       </div>
       <FocusDiagram
-        label={tx("Folder src/{area}: used by {left} folders, uses {right} folders.", {
-          area: area.area,
+        label={tx("Folder {area}: used by {left} folders, uses {right} folders.", {
+          area: folderLabel(area.area),
           left: area.usedBy.length,
           right: area.uses.length,
         })}
-        center={`src/${area.area}`}
+        center={folderLabel(area.area)}
         left={area.usedBy.map(node)}
         right={area.uses.map(node)}
         onPick={setPicked}
@@ -319,7 +320,7 @@ function AreaMap({ ix, onOpenFile }: { ix: CodeIndex; onOpenFile: (i: number) =>
           title={tx("Used by these folders")}
           items={area.usedBy.map((l) => ({
             key: l.area,
-            text: `src/${l.area}`,
+            text: folderLabel(l.area),
             note: tx("{n} links", { n: l.links }),
             onClick: () => setPicked(l.area),
           }))}
@@ -328,7 +329,7 @@ function AreaMap({ ix, onOpenFile }: { ix: CodeIndex; onOpenFile: (i: number) =>
           title={tx("Uses these folders")}
           items={area.uses.map((l) => ({
             key: l.area,
-            text: `src/${l.area}`,
+            text: folderLabel(l.area),
             note: tx("{n} links", { n: l.links }),
             onClick: () => setPicked(l.area),
           }))}
@@ -420,7 +421,7 @@ function FileExplorer({
   });
   const facts: [string, ReactNode][] = [
     ["Kind", tx(KIND_LABELS[mod.kind])],
-    ["Folder", `src/${mod.area === "." ? "" : mod.area}`],
+    ["Folder", folderLabel(mod.area)],
     ["Lines", mod.lines.toLocaleString("en")],
   ];
   if (mod.route) facts.push(["Route", routeLabel(mod.route)]);
