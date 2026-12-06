@@ -9,7 +9,8 @@ const isolated =
 async function run(body: string) {
   if (!isolated)
     throw new Error("dependency monitoring tests require the disposable database runner");
-  const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `begin; ${body}; rollback;`], {
+  const p = Bun.spawn(["psql", "-v", "ON_ERROR_STOP=1", "-At"], {
+    stdin: new TextEncoder().encode(`begin; ${body}; rollback;`),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -18,7 +19,7 @@ async function run(body: string) {
     new Response(p.stderr).text(),
     p.exited,
   ]);
-  return { ok: code === 0, out: (out + err).trim() };
+  return { ok: code === 0, out: (out + err).replace(/\r\n/g, "\n").trim() };
 }
 
 const A = "e0300000-0000-4000-8000-000000000001"; // admin

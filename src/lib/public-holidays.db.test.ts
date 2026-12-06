@@ -24,7 +24,7 @@ SELECT 'anon-table:' || has_table_privilege('anon','public.public_holidays','SEL
 SELECT 'auth-table:' || has_table_privilege('authenticated','public.public_holidays','SELECT');
 SELECT 'auth-workday:' || has_function_privilege('authenticated','public.is_working_day(date)','EXECUTE');
 SELECT 'anon-save:' || has_function_privilege('anon','public.public_holiday_save(date,text)','EXECUTE');
-SELECT set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true) \g /dev/null
+SELECT set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000002","role":"authenticated"}',true) \gset _jwt_
 SET LOCAL ROLE authenticated;
 SELECT 'viewer-list:' || jsonb_array_length(public.request_sla_get()->'holidays');
 DO $$ BEGIN PERFORM public.public_holiday_save('2027-12-01','Test'); RAISE NOTICE 'viewer-save:allowed';
@@ -32,7 +32,7 @@ DO $$ BEGIN PERFORM public.public_holiday_save('2027-12-01','Test'); RAISE NOTIC
 DO $$ BEGIN PERFORM public.public_holiday_remove('2027-09-23'); RAISE NOTICE 'viewer-remove:allowed';
   EXCEPTION WHEN others THEN RAISE NOTICE 'viewer-remove:%', SQLERRM; END $$;
 RESET ROLE;
-SELECT set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \g /dev/null
+SELECT set_config('request.jwt.claims','{"sub":"d1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \gset _jwt_
 SET LOCAL ROLE authenticated;
 SELECT 'admin-add:' || (public.public_holiday_save('2027-12-01','  Company day  ')->'holidays' @> '[{"day":"2027-12-01","name":"Company day"}]');
 SELECT 'admin-rename:' || (public.public_holiday_save('2027-12-01','Renamed')->'holidays' @> '[{"day":"2027-12-01","name":"Renamed"}]');

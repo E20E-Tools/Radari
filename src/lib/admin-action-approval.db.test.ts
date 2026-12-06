@@ -15,7 +15,10 @@ function run(sql: string) {
     ["psql", "-v", "ON_ERROR_STOP=1", "-At", "-c", `BEGIN; ${setup} ${sql} ROLLBACK;`],
     { stdout: "pipe", stderr: "pipe" },
   );
-  return { ok: result.exitCode === 0, out: result.stdout.toString() + result.stderr.toString() };
+  return {
+    ok: result.exitCode === 0,
+    out: (result.stdout.toString() + result.stderr.toString()).replace(/\r\n/g, "\n"),
+  };
 }
 test("R03 direct admin demotion is denied even with a forged local flag", () => {
   const r = run(

@@ -28,7 +28,7 @@ async function sql(body: string): Promise<{ ok: boolean; out: string }> {
     new Response(proc.stderr).text(),
     proc.exited,
   ]);
-  return { ok: code === 0, out: out + err };
+  return { ok: code === 0, out: (out + err).replace(/\r\n/g, "\n") };
 }
 
 const newUser = (id: string) =>
