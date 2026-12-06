@@ -2,7 +2,7 @@
 
 ## 1.0.6 — 2026-12-06
 
-Automatic release after upstream sync #57.
+Automatic release after #57 (CI reliability; the first release opened by auto-release.yml).
 
 - [changed] Re-run failed CI once on automated pull requests; Helm upgrade check waits 20 minutes
 
