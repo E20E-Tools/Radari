@@ -30,7 +30,7 @@ jobs:
     # Self-hosted edition: upstream's diagrams arrive with each sync, so this runs only upstream.
     if: github.actor != 'github-actions[bot]' && github.repository == 'E20E-Tools/tech-radar-v2'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
       - uses: oven-sh/setup-bun@v2
