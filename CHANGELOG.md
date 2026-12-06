@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.7 — 2026-12-06
+
+Weekly release of the changes merged since 1.0.6.
+
+- [changed] Warn before SYNC_TOKEN expires, close resolved CI issues, release main weekly (#61)
+
 ## 1.0.6 — 2026-12-06
 
 Automatic release after #57 (CI reliability; the first release opened by auto-release.yml).
