@@ -269,7 +269,7 @@ function Overview({
               <li key={r.resource}>
                 <button
                   type="button"
-                  className="w-full text-start hover:underline focus-visible:underline"
+                  className="w-full text-start hover:underline focus-visible:underline pointer-coarse:min-h-11"
                   onClick={() => onOpen({ resource: r.resource })}
                 >
                   <span className="flex justify-between gap-3">
