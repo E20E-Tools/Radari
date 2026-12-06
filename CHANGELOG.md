@@ -1,5 +1,13 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.2 — 2026-12-06
+
+- [added] MIT license: `LICENSE` in the repository and the Helm chart, `artifacthub.io/license`
+  on the chart and `org.opencontainers.image.licenses` on the image.
+- [changed] The image and the Helm chart on ghcr.io are public: they pull without signing in.
+- [changed] Weekly upstream sync PRs (`upstream-sync/` branches) keep a merge commit when they
+  merge by themselves.
+
 ## 1.0.1 — 2026-12-06
 
 - [added] Settings -> System health -> Component map: the app's modules, what each depends on and
