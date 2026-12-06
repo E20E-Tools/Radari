@@ -152,7 +152,12 @@
       ):not([type="hidden"]) {
       color: var(--foreground);
     }
-    & #main-content .radar-filter-control:not([data-ring])[aria-pressed="true"] {
+    /* Custom-background home cards keep their own high-contrast active chip (home-layout.css). */
+    &
+      #main-content
+      .radar-filter-control:not([data-ring])[aria-pressed="true"]:not(
+        .home-layout-block[data-home-custom-background="true"] *
+      ) {
       background: var(--accent);
       color: var(--accent-foreground);
       border-color: var(--ring);

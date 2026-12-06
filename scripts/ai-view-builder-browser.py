@@ -65,7 +65,13 @@ def panels(user):
     return sql(f"select count(*) from public.ai_dashboard_panels where owner_id='{USERS[user].id}'")
 
 async def no_overflow(p, where):
-    assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'overflow {where}'
+    # On failure, name the elements that stick out past the viewport.
+    wide = await p.evaluate('''()=>document.documentElement.scrollWidth<=innerWidth ? [] :
+      [...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1)
+        .slice(-8).map(e=>`${e.tagName}.${String(e.className).slice(0,80)} r=${Math.round(e.getBoundingClientRect().right)}`)
+        .concat([...(document.querySelector('header.site-header > div:last-child')?.children ?? [])]
+          .map(e=>`header ${e.tagName} w=${Math.round(e.getBoundingClientRect().width)}`))''')
+    assert not wide, (f'overflow {where}', wide)
     assert await p.evaluate('document.documentElement.dir') == 'ltr'
 
 async def main():
