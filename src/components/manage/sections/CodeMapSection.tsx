@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useId, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { FolderTree, Network, Search, Target, TriangleAlert } from "lucide-react";
@@ -23,6 +23,14 @@ import {
   type CodeIndex,
 } from "@/lib/code-map.shared";
 import { SettingsCard } from "../settings-ui";
+
+// Views and checks (codeflow's view menu and issue list) load as their own chunk.
+const CodeMapViewsCard = lazy(() =>
+  import("./CodeMapViews").then((m) => ({ default: m.CodeMapViewsCard })),
+);
+const CodeChecksCard = lazy(() =>
+  import("./CodeMapViews").then((m) => ({ default: m.CodeChecksCard })),
+);
 
 /** Most nodes drawn on each side of a focus diagram; the lists below always show everything. */
 const SIDE_LIMIT = 10;
@@ -643,11 +651,17 @@ function CodeMapBody({ view }: { view: CodeMapView }) {
   return (
     <div className="space-y-5">
       <Summary ix={ix} view={view} />
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+        <CodeMapViewsCard ix={ix} onOpenFile={open} />
+      </Suspense>
       <AreaMap ix={ix} onOpenFile={open} />
       <div className="scroll-mt-24">
         <FileExplorer ix={ix} selected={selected} onSelect={open} headingId={headingId} />
       </div>
       <Hotspots ix={ix} onSelect={open} />
+      <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}>
+        <CodeChecksCard ix={ix} onOpenFile={open} />
+      </Suspense>
     </div>
   );
 }

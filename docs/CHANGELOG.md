@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Component map views and checks (codeflow's view menu)
+
+- Settings → System health → Component map gains a **Views** card with eight ways to draw the same map, after codeflow's view menu: Graph (folders as a force layout), Treemap (every file sized by lines), Matrix (folder × folder import counts), Tree (the folder tree with every file), Flow (Sankey from importing to imported folders), Cluster (folder boxes with one dot per file), Bundle (folders on a circle with curved import links) and Layers (pages → components → hooks → server functions → server-only → integrations → modules, with imports that go against that order dashed). Colour by top folder or kind of file; pick a folder to highlight its links, or a file to open it in the file explorer.
+- A **Checks** card, after codeflow's issue list, from file-level facts only: wide change impact (a quarter of all files or more), large files (600+ lines), many imports (15+), import cycles, and files no other file imports (worded as "no importer found", since some files are loaded by name).
+- Not carried over: codeflow's Code view and function-level checks (they need source or function data, which the map deliberately does not hold), churn colouring (git history), 3D (a new dependency) and share links. Layouts are hand-written and deterministic in `src/lib/code-map-views.ts`; no new dependency. The views load as their own 9 KB chunk. Every picture has a table or list with the same facts.
+
 ## 2026-12-06 — Component map folder names
 
 - The src root folder reads "src/" everywhere on the Component map (lists, diagram and file facts showed "src/." in some places), and the folder diagram boxes show the same "src/..." names as the lists.
