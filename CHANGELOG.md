@@ -1,5 +1,13 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.5 — 2026-12-06
+
+Automatic release after upstream sync #54.
+
+- [changed] Refresh the current-schema test snapshot to migration 0168 (tech-radar-v2#105)
+- [changed] Each merged upstream sync is released by itself once its full CI passes, signed
+  (auto-release.yml); auto-merge now merges with SYNC_TOKEN so that release can start.
+
 ## 1.0.4 — 2026-12-06
 
 - [added] Component map: more views of the app's modules and checks on them (tech-radar-v2#103).
