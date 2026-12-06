@@ -7,7 +7,8 @@ name: Auto-merge
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review]
+    # synchronize too: a missed "opened" event (seen on the first sync PR, #48) is caught on the next push.
+    types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
   contents: write
