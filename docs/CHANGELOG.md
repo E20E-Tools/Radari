@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06 — Component map: faster view switching
+
+- Views and checks on the Component map now build closed tables, tree branches and check lists only when they are opened, and work out each layout once per page visit. Before, every view drew all of its hidden rows (up to 1,600 cells or 833 tree files) on each switch, which took 0.4–1.3 s; the check calculation itself was already about 15 ms.
+
 ## 2026-12-06 — Component map views and checks (codeflow's view menu)
 
 - Settings → System health → Component map gains a **Views** card with eight ways to draw the same map, after codeflow's view menu: Graph (folders as a force layout), Treemap (every file sized by lines), Matrix (folder × folder import counts), Tree (the folder tree with every file), Flow (Sankey from importing to imported folders), Cluster (folder boxes with one dot per file), Bundle (folders on a circle with curved import links) and Layers (pages → components → hooks → server functions → server-only → integrations → modules, with imports that go against that order dashed). Colour by top folder or kind of file; pick a folder to highlight its links, or a file to open it in the file explorer.

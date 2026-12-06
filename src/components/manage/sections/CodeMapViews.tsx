@@ -40,6 +40,44 @@ const clip = (text: string, chars: number) =>
   chars < 2 ? "" : text.length <= chars ? text : text.slice(0, Math.max(1, chars - 1)) + "…";
 const areaName = (area: string) => (area === "." ? "src/" : area);
 
+/**
+ * Layouts are worked out once per map and kept while the page is open, so switching views or
+ * returning to one does not redo them (the map only changes with a new deploy).
+ */
+const layoutCache = new WeakMap<CodeIndex, Map<string, unknown>>();
+function cached<T>(ix: CodeIndex, key: string, make: () => T): T {
+  let m = layoutCache.get(ix);
+  if (!m) layoutCache.set(ix, (m = new Map()));
+  if (!m.has(key)) m.set(key, make());
+  return m.get(key) as T;
+}
+
+/**
+ * A native disclosure whose content is only rendered while it is open: closed tables, tree
+ * branches and check lists would otherwise put thousands of hidden rows on the page.
+ */
+function Disclosure({
+  summary,
+  summaryClassName,
+  className,
+  initialOpen = false,
+  children,
+}: {
+  summary: ReactNode;
+  summaryClassName: string;
+  className?: string;
+  initialOpen?: boolean;
+  children: () => ReactNode;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  return (
+    <details open={open} className={className} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className={summaryClassName}>{summary}</summary>
+      {open && children()}
+    </details>
+  );
+}
+
 interface ViewProps {
   ix: CodeIndex;
   colorBy: ColorBy;
@@ -69,7 +107,8 @@ function Picture({
   label: string;
   height: number;
   children: ReactNode;
-  text: ReactNode;
+  /** The same facts as a table; built only when the disclosure is opened. */
+  text: () => ReactNode;
 }) {
   const { tx } = useI18n();
   return (
@@ -87,19 +126,22 @@ function Picture({
       <p className="text-sm text-muted-foreground sm:hidden">
         {tx("The picture needs a wider screen. The table below has the same facts.")}
       </p>
-      <details className="rounded-lg border border-border">
-        <summary className="flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium">
-          {tx("Same facts as a table")}
-        </summary>
-        <div
-          className="max-h-[28rem] overflow-auto border-t border-border p-3"
-          tabIndex={0}
-          role="region"
-          aria-label={tx("Same facts as a table")}
-        >
-          {text}
-        </div>
-      </details>
+      <Disclosure
+        className="rounded-lg border border-border"
+        summaryClassName="flex min-h-10 cursor-pointer items-center px-3 text-sm font-medium"
+        summary={tx("Same facts as a table")}
+      >
+        {() => (
+          <div
+            className="max-h-[28rem] overflow-auto border-t border-border p-3"
+            tabIndex={0}
+            role="region"
+            aria-label={tx("Same facts as a table")}
+          >
+            {text()}
+          </div>
+        )}
+      </Disclosure>
     </div>
   );
 }
@@ -176,9 +218,9 @@ function FileButton({
 function GraphView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
   const { tx } = useI18n();
   const H = 600;
-  const fs = useMemo(() => folders(ix), [ix]);
-  const links = useMemo(() => folderLinks(ix), [ix]);
-  const pts = useMemo(() => {
+  const fs = cached(ix, "folders", () => folders(ix));
+  const links = cached(ix, "links", () => folderLinks(ix));
+  const pts = cached(ix, "graph", () => {
     const pos = new Map(fs.map((f, n) => [f.area, n]));
     return forceLayout(
       fs.length,
@@ -186,7 +228,7 @@ function GraphView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
       W,
       H,
     );
-  }, [fs, links]);
+  });
   const pos = new Map(fs.map((f, n) => [f.area, n]));
   const max = Math.max(1, ...links.map((l) => l.links));
   const on = (l: FolderLink) => !focus || l.from === focus || l.to === focus;
@@ -194,13 +236,13 @@ function GraphView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
     <Picture
       label="graph"
       height={H}
-      text={
+      text={() => (
         <SimpleTable
           caption={tx("Imports between folders")}
           head={["From folder", "To folder", "Imports"]}
           rows={linkRows(links)}
         />
-      }
+      )}
     >
       {links.map((l) => {
         const a = pts[pos.get(l.from)!]!;
@@ -263,13 +305,13 @@ function GraphView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
 function TreemapView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
   const { tx } = useI18n();
   const H = 620;
-  const layout = useMemo(() => treemapLayout(ix, W, H), [ix]);
-  const fs = useMemo(() => folders(ix), [ix]);
+  const layout = cached(ix, "treemap", () => treemapLayout(ix, W, H));
+  const fs = cached(ix, "folders", () => folders(ix));
   return (
     <Picture
       label="treemap"
       height={H}
-      text={
+      text={() => (
         <SimpleTable
           caption={tx("Folders by size")}
           head={["Folder", "Files", "Lines", "Largest file"]}
@@ -282,7 +324,7 @@ function TreemapView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
               f.files[0] === undefined ? "" : fileName(ix.map.modules[f.files[0]]!.path),
             ])}
         />
-      }
+      )}
     >
       {layout.map((f) => (
         <g key={f.area}>
@@ -340,7 +382,7 @@ function TreemapView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
 
 function MatrixView({ ix, focus, setFocus }: ViewProps) {
   const { tx } = useI18n();
-  const mx = useMemo(() => folderMatrix(ix), [ix]);
+  const mx = cached(ix, "matrix", () => folderMatrix(ix));
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
@@ -428,50 +470,58 @@ function Branch({
 }) {
   const { tx } = useI18n();
   return (
-    <details open={depth === 0} className="ps-1">
-      <summary className="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-muted">
-        <span className="font-mono font-medium">{depth === 0 ? "src/" : `${node.name}/`}</span>
-        <span className="text-xs text-muted-foreground">
-          {tx("{n} files, {lines} lines", {
-            n: node.count,
-            lines: node.lines.toLocaleString("en"),
-          })}
-        </span>
-      </summary>
-      <div className="ms-3 border-s border-border ps-2">
-        {node.folders.map((f) => (
-          <Branch key={f.path} ix={ix} node={f} depth={depth + 1} onOpenFile={onOpenFile} />
-        ))}
-        {node.files.length > 0 && (
-          <ul className="space-y-0.5 py-1">
-            {node.files.map((i) => {
-              const m = ix.map.modules[i]!;
-              return (
-                <li key={i} className="flex flex-wrap items-center gap-x-2">
-                  <button
-                    type="button"
-                    onClick={() => onOpenFile(i)}
-                    className="min-h-7 rounded-md px-1 text-start font-mono text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
-                  >
-                    {fileName(m.path)}
-                  </button>
-                  <span className="text-xs text-muted-foreground">
-                    {tx(KIND_LABELS[m.kind])}, {tx("{n} lines", { n: m.lines })}
-                    {m.route ? ` · ${m.route}` : ""}
-                  </span>
-                </li>
-              );
+    <Disclosure
+      initialOpen={depth === 0}
+      className="ps-1"
+      summaryClassName="flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 text-sm hover:bg-muted"
+      summary={
+        <>
+          <span className="font-mono font-medium">{depth === 0 ? "src/" : `${node.name}/`}</span>
+          <span className="text-xs text-muted-foreground">
+            {tx("{n} files, {lines} lines", {
+              n: node.count,
+              lines: node.lines.toLocaleString("en"),
             })}
-          </ul>
-        )}
-      </div>
-    </details>
+          </span>
+        </>
+      }
+    >
+      {() => (
+        <div className="ms-3 border-s border-border ps-2">
+          {node.folders.map((f) => (
+            <Branch key={f.path} ix={ix} node={f} depth={depth + 1} onOpenFile={onOpenFile} />
+          ))}
+          {node.files.length > 0 && (
+            <ul className="space-y-0.5 py-1">
+              {node.files.map((i) => {
+                const m = ix.map.modules[i]!;
+                return (
+                  <li key={i} className="flex flex-wrap items-center gap-x-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenFile(i)}
+                      className="min-h-7 rounded-md px-1 text-start font-mono text-xs hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:min-h-11"
+                    >
+                      {fileName(m.path)}
+                    </button>
+                    <span className="text-xs text-muted-foreground">
+                      {tx(KIND_LABELS[m.kind])}, {tx("{n} lines", { n: m.lines })}
+                      {m.route ? ` · ${m.route}` : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </Disclosure>
   );
 }
 
 function TreeView({ ix, onOpenFile }: ViewProps) {
   const { tx } = useI18n();
-  const tree = useMemo(() => folderTree(ix), [ix]);
+  const tree = cached(ix, "tree", () => folderTree(ix));
   return (
     <div
       className="max-h-[36rem] overflow-auto rounded-lg border border-border p-2"
@@ -490,9 +540,9 @@ function TreeView({ ix, onOpenFile }: ViewProps) {
 function FlowView({ ix, colors, colorBy }: ViewProps) {
   const { tx } = useI18n();
   const H = 560;
-  const links = useMemo(() => folderLinks(ix), [ix]);
-  const flow = useMemo(() => flowLayout(links, H - 40), [links]);
-  const fs = useMemo(() => new Map(folders(ix).map((f) => [f.area, f])), [ix]);
+  const links = cached(ix, "links", () => folderLinks(ix));
+  const flow = cached(ix, "flow", () => flowLayout(links, H - 40));
+  const fs = cached(ix, "folderByArea", () => new Map(folders(ix).map((f) => [f.area, f])));
   const color = (key: string) => {
     const f = fs.get(key);
     return f ? folderColor(ix, f, colorBy, colors) : "#94a3b8";
@@ -505,13 +555,13 @@ function FlowView({ ix, colors, colorBy }: ViewProps) {
     <Picture
       label="flow"
       height={H}
-      text={
+      text={() => (
         <SimpleTable
           caption={tx("Imports from folders (left) to folders (right)")}
           head={["Importing folder", "Imported folder", "Imports"]}
           rows={flow.links.map((l) => [label(l.from), label(l.to), l.links])}
         />
-      }
+      )}
     >
       <g transform="translate(0 20)">
         {flow.links.map((l) => (
@@ -557,7 +607,7 @@ function FlowView({ ix, colors, colorBy }: ViewProps) {
 
 function ClusterView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
   const { tx } = useI18n();
-  const fs = useMemo(() => folders(ix), [ix]);
+  const fs = cached(ix, "folders", () => folders(ix));
   const COLS = 6;
   const BW = W / COLS;
   const BH = 130;
@@ -566,7 +616,7 @@ function ClusterView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
     <Picture
       label="cluster"
       height={H}
-      text={
+      text={() => (
         <SimpleTable
           caption={tx("Files of each kind in each folder")}
           head={["Folder", ...KIND_ORDER.map((k) => KIND_LABELS[k])]}
@@ -575,7 +625,7 @@ function ClusterView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
             ...KIND_ORDER.map((k) => f.files.filter((i) => ix.map.modules[i]!.kind === k).length),
           ])}
         />
-      }
+      )}
     >
       {fs.map((f, n) => {
         const x = (n % COLS) * BW + 4;
@@ -623,8 +673,8 @@ function ClusterView({ ix, colorBy, colors, onOpenFile }: ViewProps) {
 function BundleView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
   const { tx } = useI18n();
   const H = 780;
-  const fs = useMemo(() => folders(ix), [ix]);
-  const links = useMemo(() => folderLinks(ix), [ix]);
+  const fs = cached(ix, "folders", () => folders(ix));
+  const links = cached(ix, "links", () => folderLinks(ix));
   const cx = W / 2;
   const cy = H / 2;
   const R = 230;
@@ -636,13 +686,13 @@ function BundleView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
     <Picture
       label="bundle"
       height={H}
-      text={
+      text={() => (
         <SimpleTable
           caption={tx("Imports between folders")}
           head={["From folder", "To folder", "Imports"]}
           rows={linkRows(links)}
         />
-      }
+      )}
     >
       {ordered.map((l) => {
         const a = pts[pos.get(l.from)!]!;
@@ -706,7 +756,7 @@ function BundleView({ ix, colorBy, colors, focus, setFocus }: ViewProps) {
 
 function LayersView({ ix, colors }: ViewProps) {
   const { tx } = useI18n();
-  const { layers, counts } = useMemo(() => kindLayers(ix), [ix]);
+  const { layers, counts } = cached(ix, "layers", () => kindLayers(ix));
   const BOX_H = 54;
   const GAP = 22;
   const H = layers.length * (BOX_H + GAP) + 10;
@@ -723,13 +773,13 @@ function LayersView({ ix, colors }: ViewProps) {
       <Picture
         label="layers"
         height={H}
-        text={
+        text={() => (
           <SimpleTable
             caption={tx("Imports from each kind of file (row) to each kind (column)")}
             head={["From \\ To", ...KIND_ORDER.map((k) => KIND_LABELS[k])]}
             rows={KIND_ORDER.map((k, r) => [label(k), ...counts[r]!])}
           />
-        }
+        )}
       >
         {arcs.map(({ a, b, v }) => {
           const y0 = ymid(a);
@@ -919,7 +969,7 @@ export function CodeChecksCard({
   onOpenFile: (i: number) => void;
 }) {
   const { tx } = useI18n();
-  const checks = useMemo(() => codeChecks(ix), [ix]);
+  const checks = cached(ix, "checks", () => codeChecks(ix));
   return (
     <SettingsCard
       title={tx("Checks")}
@@ -932,51 +982,59 @@ export function CodeChecksCard({
       <ul className="space-y-2">
         {checks.map((c) => (
           <li key={c.id} className="rounded-lg border border-border" data-code-check={c.id}>
-            <details>
-              <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 px-3 py-2">
-                <span className="font-medium">{tx(c.title)}</span>
-                <span
-                  className={`rounded-full px-2 text-xs font-semibold tabular-nums ${c.files.length ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"}`}
-                >
-                  {c.groups
-                    ? tx("{n} cycles", { n: c.groups.length })
-                    : tx("{n} files", { n: c.files.length })}
-                </span>
-                <span className="text-xs text-muted-foreground">{tx(c.rule)}</span>
-              </summary>
-              <div className="space-y-2 border-t border-border p-3">
-                <p className="text-sm">
-                  <span className="font-medium">{tx("Suggestion:")}</span> {tx(c.action)}
-                </p>
-                {c.files.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{tx("Nothing found.")}</p>
-                ) : c.groups ? (
-                  <ul className="list-disc space-y-1 ps-5 font-mono text-xs">
-                    {c.groups.map((g) => (
-                      <li key={g.join("-")}>{g.map((i) => ix.map.modules[i]!.path).join(" → ")}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <ul className="flex flex-col">
-                    {c.files.slice(0, SHOW).map((i) => (
-                      <li key={i} className="flex flex-wrap items-center gap-x-2">
-                        <FileButton ix={ix} i={i} onOpenFile={onOpenFile} />
-                        <span className="text-xs text-muted-foreground">
-                          {c.id === "imports"
-                            ? tx("imports {n}", { n: ix.uses[i]!.length })
-                            : tx("{n} lines", { n: ix.map.modules[i]!.lines })}
-                        </span>
-                      </li>
-                    ))}
-                    {c.files.length > SHOW && (
-                      <li className="px-1.5 text-xs text-muted-foreground">
-                        {tx("…and {n} more.", { n: c.files.length - SHOW })}
-                      </li>
-                    )}
-                  </ul>
-                )}
-              </div>
-            </details>
+            <Disclosure
+              summaryClassName="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 px-3 py-2"
+              summary={
+                <>
+                  <span className="font-medium">{tx(c.title)}</span>
+                  <span
+                    className={`rounded-full px-2 text-xs font-semibold tabular-nums ${c.files.length ? "bg-amber-500/15 text-amber-800 dark:text-amber-300" : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300"}`}
+                  >
+                    {c.groups
+                      ? tx("{n} cycles", { n: c.groups.length })
+                      : tx("{n} files", { n: c.files.length })}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{tx(c.rule)}</span>
+                </>
+              }
+            >
+              {() => (
+                <div className="space-y-2 border-t border-border p-3">
+                  <p className="text-sm">
+                    <span className="font-medium">{tx("Suggestion:")}</span> {tx(c.action)}
+                  </p>
+                  {c.files.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{tx("Nothing found.")}</p>
+                  ) : c.groups ? (
+                    <ul className="list-disc space-y-1 ps-5 font-mono text-xs">
+                      {c.groups.map((g) => (
+                        <li key={g.join("-")}>
+                          {g.map((i) => ix.map.modules[i]!.path).join(" → ")}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul className="flex flex-col">
+                      {c.files.slice(0, SHOW).map((i) => (
+                        <li key={i} className="flex flex-wrap items-center gap-x-2">
+                          <FileButton ix={ix} i={i} onOpenFile={onOpenFile} />
+                          <span className="text-xs text-muted-foreground">
+                            {c.id === "imports"
+                              ? tx("imports {n}", { n: ix.uses[i]!.length })
+                              : tx("{n} lines", { n: ix.map.modules[i]!.lines })}
+                          </span>
+                        </li>
+                      ))}
+                      {c.files.length > SHOW && (
+                        <li className="px-1.5 text-xs text-muted-foreground">
+                          {tx("…and {n} more.", { n: c.files.length - SHOW })}
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </Disclosure>
           </li>
         ))}
       </ul>
