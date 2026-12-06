@@ -996,8 +996,20 @@ and run the smoke test on a test installation:</p>
 </code></pre></div>
 <p>The <code>Upstream sync</code> workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret <code>SYNC_TOKEN</code>: a fine-grained
-token with read access to <code>E20E-Tools/tech-radar-v2</code> and write access to contents and pull requests
-of this repository. For a rehearsal without the checks: <code>SYNC_CHECKS=0 upstream-sync.sh</code>.</p>
+token with read access to <code>E20E-Tools/tech-radar-v2</code> and write access to contents, pull requests
+and workflows of this repository. For a rehearsal without the checks:
+<code>SYNC_CHECKS=0 upstream-sync.sh</code>.</p>
+<p>From there nothing waits for a person (owner's choice, 6 December 2026):</p>
+<ol>
+<li>The sync pull request merges by itself once the required checks pass (<code>auto-merge.yml</code>).</li>
+<li>When every CI job on it has passed, isolated suites included, <code>auto-release.yml</code> opens
+   <code>release/X.Y.(Z+1)</code> with the version bump and a changelog entry listing the upstream changes.
+   That pull request merges by itself too.</li>
+<li>Its merge is tagged with the new version, and <code>publish.yml</code> publishes the signed release.</li>
+</ol>
+<p>A failed CI job stops the chain before anything is released. To skip a release, close the
+<code>release/*</code> pull request before it merges. A <code>release/*</code> pull request opened by hand is tagged the
+same way once it merges.</p>
 <p>An upstream edit to a workflow this repository removed (<code>staging-smoke.yml</code>) is resolved by keeping
 it removed. <code>architecture-diagrams.yml</code> stays (upstream tests read it), but its job runs only in the
 upstream repository: keep that condition when a sync touches the file.</p>
