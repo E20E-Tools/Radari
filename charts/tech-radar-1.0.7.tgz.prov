@@ -1,0 +1,75 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "Warn before SYNC_TOKEN expires, close resolved CI issues, release main weekly (#61)"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.7
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+apiVersion: v2
+appVersion: 1.0.7
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/tech-radar-selfhost
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/tech-radar-selfhost
+type: application
+version: 1.0.7
+
+...
+files:
+  tech-radar-1.0.7.tgz: sha256:78803bc1ec75fb3fc8e0b57c5476438604a43ef210eb8d9f273c48d03455df3b
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrFdqCCRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3Jn6b1EG4iXgefJs4aPHcF8XS/LH/7wBfzzXIjO8+EDa1AW
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAAU3kQAJU/53BbsdJ+7uDUyDJtklR9dPR+
+2e2bfXl7MV5STWVS0chjfwdFajr0n1AGBa9S6tY3VZBFwZk91JWryFFYigqxf75g
+trBoWxAHJti7m3r06nlfH+S2Qxbk9ZziIGd+V9bfm5WUu9MY7oK6vcamHLyU40Q1
+OliYN63Zu/xnKv3+9VHB7+0/04fsZAPyIhuYG7DwxRMgxlOTvTqlzeDuESS7V4iP
+wvXdFbSbiEqe4tn8UkDKSHOD/itKaeShoRng/ZVbVC3V3ZsueprzBe5fsKA0TZx0
+J5S28Eve+Y5VOW0sw9nlIWz7qapG/f7IuGdK+/d13WGil4n5uQSy8QZDjS6wDdrX
+BD2zkfzn37/yDC2ezSayMkuUToBekT1FeKLFrJQEPpVOG1vHKDzhbGsO9BEH85yV
+R8K58/4Wn6FppqBB2C5k5t5U4NLREO91BdKfG8FyWnZPwfEycxX1yFpuXreJDc36
+Nt6Y8JEV1FKb4xG/kxat38LlwsZceRIH4IS9T+c91YzaWoUAbhUx12vRsuCXgVTC
+5WRkRR68INh/rjwF70obUvPHsSiXpOe2AS3qc9X0yM7qC/VMcizC6P/2vPIeijPP
+Hdz3cVJF5bKm9O/ynwe393fWsAPysd50whuHtZj2kggJ+7xkocKDT1Q3WH3eC6dk
+sEW+pq8bpCpRMwHt
+-----END PGP SIGNATURE-----
