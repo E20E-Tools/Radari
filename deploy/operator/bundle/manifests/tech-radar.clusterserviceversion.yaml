@@ -4,7 +4,7 @@
 apiVersion: operators.coreos.com/v1alpha1
 kind: ClusterServiceVersion
 metadata:
-  name: tech-radar.v1.0.5
+  name: tech-radar.v1.0.6
   namespace: placeholder
   annotations:
     alm-examples: |-
@@ -25,7 +25,7 @@ metadata:
       ]
     capabilities: Seamless Upgrades
     categories: Developer Tools,Application Runtime
-    containerImage: ghcr.io/e20e-tools/tech-radar-operator:1.0.5
+    containerImage: ghcr.io/e20e-tools/tech-radar-operator:1.0.6
     createdAt: "2026-12-05T00:00:00Z"
     description: Self-hosted Tech Radar (technology radar, requests and governance) with its own PostgreSQL, backups and monitoring.
     repository: https://github.com/E20E-Tools/tech-radar-selfhost
@@ -84,7 +84,7 @@ spec:
     * optional: the Prometheus Operator for `metrics.enabled: true`
 
     Documentation: https://e20e-tools.github.io/tech-radar-selfhost/docs/
-  version: 1.0.5
+  version: 1.0.6
   minKubeVersion: 1.25.0
   maturity: alpha
   provider:
@@ -334,7 +334,7 @@ spec:
                 terminationGracePeriodSeconds: 10
                 containers:
                   - name: manager
-                    image: ghcr.io/e20e-tools/tech-radar-operator:1.0.5
+                    image: ghcr.io/e20e-tools/tech-radar-operator:1.0.6
                     args:
                       - --leader-elect
                       - --leader-election-id=tech-radar-operator
