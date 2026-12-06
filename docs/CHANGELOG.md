@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 — Test snapshot refreshed to migration 0168
+
+- `supabase/tests/schema-current.sql` and `reference-data.sql` now include migrations 0156–0168 (they stopped at 0155). Built offline in a PostgreSQL 17 container: the previous snapshot plus each migration in order, then `scripts/db-snapshot-current.sh`; no hosted database was read.
+- Four rehearsal tests re-applied a migration that cannot run twice, so they now check the installed state: architecture snapshots (0167) and drift notice (0168) run their checks without re-applying; the read-policy merge (0166) checks each person's reads against the pre-merge results; the committee vote lock (0158) drops the case that showed the old race. The other rehearsals still re-apply their idempotent migration.
+
 ## 2026-12-06 — Component map: faster view switching
 
 - Views and checks on the Component map now build closed tables, tree branches and check lists only when they are opened, and work out each layout once per page visit. Before, every view drew all of its hidden rows (up to 1,600 cells or 833 tree files) on each switch, which took 0.4–1.3 s; the check calculation itself was already about 15 ms.

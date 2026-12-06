@@ -3,8 +3,8 @@
 --
 
 
--- Dumped from database version 17.12
--- Dumped by pg_dump version 17.12
+-- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
+-- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -729,6 +729,72 @@ END $_$;
 
 
 --
+-- Name: ai_dashboard_panel_pins_touch(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_dashboard_panel_pins_touch() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  NEW.user_id := OLD.user_id;
+  NEW.panel_id := OLD.panel_id;
+  NEW.updated_at := now();
+  RETURN NEW;
+END $$;
+
+
+--
+-- Name: ai_dashboard_panels_audit(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_dashboard_panels_audit() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF (TG_OP = 'DELETE' AND OLD.shared) OR (TG_OP <> 'DELETE' AND (NEW.shared OR (TG_OP = 'UPDATE' AND OLD.shared))) THEN
+    INSERT INTO public.admin_activity(user_id, action, target, details, source, outcome, trusted)
+    VALUES (auth.uid(), 'shared_ai_panel.' || lower(TG_OP), COALESCE(NEW.title, OLD.title), '', 'database', 'success', true);
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END $$;
+
+
+--
+-- Name: ai_dashboard_panels_limit(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_dashboard_panels_limit() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('ai_dashboard_panels:' || NEW.owner_id::text));
+  IF (SELECT count(*) FROM public.ai_dashboard_panels WHERE owner_id = NEW.owner_id) >= 24 THEN
+    RAISE EXCEPTION 'panel_limit' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END $$;
+
+
+--
+-- Name: ai_dashboard_panels_touch(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_dashboard_panels_touch() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  NEW.owner_id := OLD.owner_id;
+  NEW.created_at := OLD.created_at;
+  NEW.updated_at := now();
+  RETURN NEW;
+END $$;
+
+
+--
 -- Name: ai_finish_observed(uuid, text, integer, integer, integer, integer, text, boolean, text[], integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1058,6 +1124,24 @@ END $$;
 
 
 --
+-- Name: ai_view_spec_ok(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_view_spec_ok(_s jsonb) RETURNS boolean
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT coalesce(
+    jsonb_typeof(_s) = 'object'
+    AND _s->>'version' = '1'
+    AND _s->>'kind' = 'dashboard'
+    AND jsonb_typeof(_s->'blocks') = 'array'
+    AND jsonb_array_length(_s->'blocks') BETWEEN 1 AND 6
+    AND pg_column_size(_s) < 16000, false)
+$$;
+
+
+--
 -- Name: api_key_create(text, text[], timestamp with time zone, text, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1190,6 +1274,97 @@ BEGIN
     FROM api_rate_limits r WHERE r.limited_count > 0 AND r.window_start > now() - interval '1 day'
     GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 20;
 END $$;
+
+
+--
+-- Name: architecture_catalog(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.architecture_catalog() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+    AS $$
+  SELECT jsonb_build_object(
+    'postgres', current_setting('server_version'),
+    'tables', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+               'schema', n.nspname, 'name', c.relname,
+               'rows', GREATEST(c.reltuples, 0)::bigint) ORDER BY n.nspname, c.relname)
+      FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE c.relkind IN ('r', 'p') AND n.nspname IN ('public', 'auth', 'storage')
+    ), '[]'::jsonb),
+    'foreign_keys', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+               'from', fn.nspname || '.' || fc.relname,
+               'columns', (SELECT jsonb_agg(a.attname ORDER BY k.ord)
+                           FROM unnest(con.conkey) WITH ORDINALITY AS k(attnum, ord)
+                           JOIN pg_attribute a ON a.attrelid = con.conrelid AND a.attnum = k.attnum),
+               'to', tn.nspname || '.' || tc.relname,
+               'on_delete', CASE con.confdeltype WHEN 'c' THEN 'cascade' WHEN 'n' THEN 'set null'
+                              WHEN 'r' THEN 'restrict' WHEN 'd' THEN 'set default' ELSE 'no action' END)
+             ORDER BY fn.nspname, fc.relname, con.conname)
+      FROM pg_constraint con
+      JOIN pg_class fc ON fc.oid = con.conrelid JOIN pg_namespace fn ON fn.oid = fc.relnamespace
+      JOIN pg_class tc ON tc.oid = con.confrelid JOIN pg_namespace tn ON tn.oid = tc.relnamespace
+      WHERE con.contype = 'f' AND fn.nspname IN ('public', 'auth', 'storage')
+    ), '[]'::jsonb)
+  );
+$$;
+
+
+--
+-- Name: architecture_drift_notice(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.architecture_drift_notice(_key text, _count integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $_$
+DECLARE
+  ob bigint;
+  made integer := 0;
+  title text;
+BEGIN
+  IF _key IS NULL OR _key !~ '^[0-9a-f]{8}$' OR _count IS NULL OR _count < 1 OR _count > 10000 THEN
+    RAISE EXCEPTION 'invalid drift notice' USING ERRCODE = '22023';
+  END IF;
+  title := 'The database diagram is out of date: ' || _count
+           || CASE WHEN _count = 1 THEN ' foreign key differs' ELSE ' foreign keys differ' END
+           || ' from the live database.';
+  INSERT INTO public.notification_outbox(event_key, kind, item_id, payload, processed_at)
+    VALUES ('architecture_drift:' || _key, 'architecture', NULL,
+            jsonb_build_object('title_en', title), now())
+  ON CONFLICT (event_key) DO NOTHING
+  RETURNING id INTO ob;
+  IF ob IS NULL THEN RETURN 0; END IF;
+  INSERT INTO public.notifications(user_id, outbox_id, dedupe_key, kind, title_en, title_ar, delivery, email_status)
+  SELECT r.user_id, ob, 'architecture_drift:' || _key, 'architecture', title, '', 'instant', 'not_requested'
+  FROM public.user_roles r
+  LEFT JOIN public.notification_preferences p ON p.user_id = r.user_id
+  WHERE r.role = 'admin' AND public.is_active_admin(r.user_id)
+    AND NOT coalesce(p.unsubscribed_all, false)
+  ON CONFLICT (user_id, dedupe_key) DO NOTHING;
+  GET DIAGNOSTICS made = ROW_COUNT;
+  RETURN made;
+END $_$;
+
+
+--
+-- Name: architecture_snapshots_keep_newest(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.architecture_snapshots_keep_newest() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  DELETE FROM public.architecture_snapshots
+  WHERE id IN (
+    SELECT id FROM public.architecture_snapshots ORDER BY created_at DESC, id DESC OFFSET 24
+  );
+  RETURN NULL;
+END;
+$$;
 
 
 --
@@ -3611,8 +3786,11 @@ CREATE FUNCTION public.gov_vote_write(_item uuid, _member uuid, _vote text, _by 
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-DECLARE ch text := public.gov_vote_open(_item); m public.gov_members;
+DECLARE ch text; m public.gov_members;
 BEGIN
+  -- Serialise with gov_decide (which holds FOR UPDATE on the item) before checking the channel.
+  PERFORM 1 FROM public.gov_items WHERE id = _item FOR SHARE;
+  ch := public.gov_vote_open(_item);
   IF ch IS NULL THEN RAISE EXCEPTION 'Voting is not open for this item.'; END IF;
   SELECT * INTO m FROM public.gov_members WHERE id = _member;
   IF NOT FOUND OR NOT public.gov_is_voter(m) THEN RAISE EXCEPTION 'Only active chairs and members vote.'; END IF;
@@ -4419,7 +4597,7 @@ CREATE FUNCTION public.lifecycle_finish(_token uuid, _result jsonb) RETURNS json
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public', 'pg_temp'
     AS $$
-DECLARE s public.lifecycle_state; p record; due integer := 0; sent integer := 0; key text;
+DECLARE s public.lifecycle_state; p record; due integer := 0; sent integer := 0; key text; lic_sent integer := 0;
  today date := (now() AT TIME ZONE 'Asia/Riyadh')::date; out jsonb;
 BEGIN
  SELECT * INTO s FROM public.lifecycle_state WHERE id=1 FOR UPDATE;
@@ -4437,10 +4615,43 @@ BEGIN
    END IF;
   END LOOP;
  END IF;
+ -- Licence notices held while the committee hold was on (M3) go out on the first run after release.
+ IF public.feature_enabled('lifecycle_data') THEN lic_sent := public.lifecycle_licence_notices_release(); END IF;
  out := jsonb_build_object('run', CASE WHEN jsonb_typeof(_result)='object' AND length(_result::text) < 4000 THEN _result ELSE '{}'::jsonb END,
-  'eolNoticesDue', due, 'eolNoticesSent', sent, 'delivery', CASE WHEN s.delivery_released THEN 'released' ELSE 'held' END);
+  'eolNoticesDue', due, 'eolNoticesSent', sent, 'licenceNoticesSent', lic_sent, 'delivery', CASE WHEN s.delivery_released THEN 'released' ELSE 'held' END);
  UPDATE public.lifecycle_state SET lease_token=NULL, lease_until=NULL, last_run_at=now(), last_result=out WHERE id=1;
  RETURN jsonb_build_object('ok',true) || out;
+END $$;
+
+
+--
+-- Name: lifecycle_licence_notices_release(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.lifecycle_licence_notices_release() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE q record; cur text; sent integer := 0;
+BEGIN
+ IF NOT public.feature_enabled('governance_committee')
+    OR NOT coalesce((SELECT notices_released FROM public.gov_settings WHERE id), false) THEN
+  RETURN 0;
+ END IF;
+ FOR q IN SELECT * FROM public.lifecycle_licence_notice_queue WHERE settled_at IS NULL
+          ORDER BY held_at, event_key FOR UPDATE SKIP LOCKED LOOP
+  SELECT licence INTO cur FROM public.technology_lifecycle WHERE item_id = q.item_id;
+  IF cur IS NULL OR upper(cur) <> upper(q.licence_to) THEN
+   UPDATE public.lifecycle_licence_notice_queue SET settled_at = now(), outcome = 'superseded'
+    WHERE event_key = q.event_key;
+   CONTINUE;
+  END IF;
+  PERFORM public.notify_users(ARRAY(SELECT r.user_id FROM public.user_roles r WHERE public.gov_can_read(r.user_id)),
+   q.event_key, 'committee', q.item_id, q.message, '');
+  UPDATE public.lifecycle_licence_notice_queue SET settled_at = now(), outcome = 'sent' WHERE event_key = q.event_key;
+  sent := sent + 1;
+ END LOOP;
+ RETURN sent;
 END $$;
 
 
@@ -4470,7 +4681,7 @@ CREATE FUNCTION public.lifecycle_record(_token uuid, _item text, _facts jsonb) R
     SET search_path TO 'public', 'pg_temp'
     AS $_$
 DECLARE s public.lifecycle_state; old public.technology_lifecycle; f jsonb; err text; lic text;
- changed boolean := false; name text; held boolean;
+ changed boolean := false; name text; held boolean; key text; msg text;
 BEGIN
  SELECT * INTO s FROM public.lifecycle_state WHERE id=1 FOR UPDATE;
  IF _token IS NULL OR s.lease_token IS DISTINCT FROM _token OR s.lease_until <= now() THEN RETURN jsonb_build_object('ok',false,'code','lease_lost'); END IF;
@@ -4528,11 +4739,16 @@ BEGIN
   -- Committee notice through the existing committee path and hold.
   held := NOT public.feature_enabled('governance_committee')
           OR NOT coalesce((SELECT notices_released FROM public.gov_settings WHERE id), false);
+  SELECT left(coalesce(data->>'name',id),120) INTO name FROM public.radar_items WHERE id=_item;
+  key := 'lifecycle:licence:' || _item || ':' || md5(upper(old.licence) || '>' || upper(lic));
+  msg := left('Licence change for ' || name || ': ' || old.licence || ' → ' || lic || '. Check the terms before new use.',300);
   IF NOT held THEN
-   SELECT left(coalesce(data->>'name',id),120) INTO name FROM public.radar_items WHERE id=_item;
    PERFORM public.notify_users(ARRAY(SELECT r.user_id FROM public.user_roles r WHERE public.gov_can_read(r.user_id)),
-    'lifecycle:licence:' || _item || ':' || md5(upper(old.licence) || '>' || upper(lic)), 'committee', _item,
-    left('Licence change for ' || name || ': ' || old.licence || ' → ' || lic || '. Check the terms before new use.',300), '');
+    key, 'committee', _item, msg, '');
+  ELSE
+   -- Held, not dropped (review 2026-11-27 M3): queued and sent by lifecycle_finish once released.
+   INSERT INTO public.lifecycle_licence_notice_queue(event_key, item_id, licence_from, licence_to, message)
+   VALUES (key, _item, left(old.licence,200), lic, msg) ON CONFLICT (event_key) DO NOTHING;
   END IF;
   RETURN jsonb_build_object('ok',true,'licenceChanged',true,'committeeNotice',CASE WHEN held THEN 'held' ELSE 'sent' END);
  END IF;
@@ -5647,7 +5863,8 @@ BEGIN
  IF s.updated_at IS NOT NULL AND s.updated_at > now() - interval '8 days' THEN RETURN false; END IF;
  PERFORM public.notify_users(ARRAY(SELECT DISTINCT r.user_id FROM public.user_roles r
    WHERE r.role = 'admin' AND public.is_active_admin(r.user_id)),
-   'ops:trends-late:' || date_trunc('week', now() AT TIME ZONE 'UTC')::date::text, 'ops_alert', 'ai-trends',
+   'ops:trends-late:since:' || coalesce(to_char(s.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS'), 'never'),
+   'ops_alert', 'ai-trends',
    'The weekly AI trends report is late. Check Monitoring, Scheduled jobs (the schedule needs CRON_SECRET), or run it from the Trends page.', '');
  RETURN true;
 END $$;
@@ -7404,6 +7621,132 @@ BEGIN
   b := public.review_cover_for(NEW.reviewer_id);
   IF b IS NOT NULL THEN NEW.reviewer_id := b; END IF;
   RETURN NEW;
+END $$;
+
+
+--
+-- Name: request_comment_access(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_comment_access(_request uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT auth.uid() IS NOT NULL
+     AND public.feature_allowed('requests', auth.uid())
+     AND public.feature_allowed('request_comments', auth.uid())
+     AND EXISTS (
+       SELECT 1 FROM public.technology_requests r
+        WHERE r.id = _request
+          AND (r.user_id = auth.uid()
+               OR public.has_role(auth.uid(), 'admin'::public.app_role)
+               OR public.can_edit_items(auth.uid())))
+$$;
+
+
+--
+-- Name: request_comment_add(uuid, uuid, text, uuid[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_comment_add(_request uuid, _parent uuid, _body text, _mentions uuid[] DEFAULT '{}'::uuid[]) RETURNS uuid
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  uid uuid := auth.uid();
+  new_id uuid;
+  body text := btrim(coalesce(_body, ''));
+  allowed uuid[];
+  key text;
+  starter uuid;
+BEGIN
+  IF NOT public.request_comment_access(_request) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF length(body) < 1 OR length(body) > 4000 THEN
+    RAISE EXCEPTION 'Comments are 1 to 4000 characters.' USING ERRCODE = '22023';
+  END IF;
+  IF _parent IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.request_comments c
+     WHERE c.id = _parent AND c.request_id = _request AND c.parent_id IS NULL) THEN
+    RAISE EXCEPTION 'Replies go to a comment on the same request.' USING ERRCODE = '22023';
+  END IF;
+  -- Only people who could be mentioned on this request, never the author, at most 10.
+  SELECT coalesce(array_agg(DISTINCT m), '{}') INTO allowed
+    FROM unnest(coalesce(_mentions, '{}')) m
+   WHERE m <> uid
+     AND m IN (SELECT p.user_id FROM public.request_comment_people(_request) p);
+  allowed := allowed[1:10];
+  INSERT INTO public.request_comments(request_id, parent_id, author_id, body, mentions)
+  VALUES (_request, _parent, uid, body, allowed)
+  RETURNING id INTO new_id;
+  IF cardinality(allowed) > 0 THEN
+    key := 'request-comment:' || new_id;
+    PERFORM public.notify_users(allowed, key, 'request_stage', NULL,
+      'You were mentioned in a comment on a request.', '');
+    UPDATE public.notifications SET request_id = _request WHERE dedupe_key = key;
+  END IF;
+  -- A reply tells the thread starter, unless they wrote it, were just mentioned, or lost access.
+  IF _parent IS NOT NULL THEN
+    SELECT c.author_id INTO starter FROM public.request_comments c WHERE c.id = _parent;
+    IF starter IS NOT NULL AND starter <> uid AND NOT (starter = ANY(allowed))
+       AND public.feature_allowed('requests', starter)
+       AND public.feature_allowed('request_comments', starter)
+       AND (starter IN (SELECT p.user_id FROM public.request_comment_people(_request) p)
+            OR public.can_edit_items(starter)) THEN
+      key := 'request-comment-reply:' || new_id;
+      PERFORM public.notify_users(ARRAY[starter], key, 'request_stage', NULL,
+        'Someone replied to your comment on a request.', '');
+      UPDATE public.notifications SET request_id = _request WHERE dedupe_key = key;
+    END IF;
+  END IF;
+  RETURN new_id;
+END $$;
+
+
+--
+-- Name: request_comment_people(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_comment_people(_request uuid) RETURNS TABLE(user_id uuid, display_name text)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  IF NOT public.request_comment_access(_request) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT u.id, split_part(u.email, '@', 1)
+      FROM auth.users u
+     WHERE u.id IN (SELECT r.user_id FROM public.technology_requests r WHERE r.id = _request)
+        OR u.id IN (SELECT a FROM unnest(public.active_admin_ids()) a)
+     ORDER BY 2
+     LIMIT 50;
+END $$;
+
+
+--
+-- Name: request_comment_resolve(uuid, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.request_comment_resolve(_comment uuid, _resolved boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE c public.request_comments;
+BEGIN
+  SELECT * INTO c FROM public.request_comments WHERE id = _comment;
+  IF NOT FOUND OR c.parent_id IS NOT NULL OR NOT public.request_comment_access(c.request_id) THEN
+    RAISE EXCEPTION 'not_authorized' USING ERRCODE = '42501';
+  END IF;
+  IF c.author_id <> auth.uid() AND NOT public.is_active_admin(auth.uid()) THEN
+    RAISE EXCEPTION 'Only the author or an admin can resolve a thread.' USING ERRCODE = '42501';
+  END IF;
+  UPDATE public.request_comments
+     SET resolved_at = CASE WHEN _resolved THEN now() END,
+         resolved_by = CASE WHEN _resolved THEN auth.uid() END
+   WHERE id = _comment;
 END $$;
 
 
@@ -11071,6 +11414,38 @@ CREATE TABLE public.ai_block_history (
 
 
 --
+-- Name: ai_dashboard_panel_pins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_dashboard_panel_pins (
+    panel_id uuid NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    pinned boolean NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ai_dashboard_panels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_dashboard_panels (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    owner_id uuid DEFAULT auth.uid() NOT NULL,
+    title text NOT NULL,
+    spec jsonb NOT NULL,
+    pinned boolean DEFAULT true NOT NULL,
+    shared boolean DEFAULT false NOT NULL,
+    "position" integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_dashboard_panels_position_check CHECK ((("position" >= 0) AND ("position" <= 1000))),
+    CONSTRAINT ai_dashboard_panels_spec_check CHECK (public.ai_view_spec_ok(spec)),
+    CONSTRAINT ai_dashboard_panels_title_check CHECK (((char_length(title) >= 1) AND (char_length(title) <= 120)))
+);
+
+
+--
 -- Name: ai_provider_settings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11258,6 +11633,23 @@ CREATE TABLE public.api_rate_limits (
     window_start timestamp with time zone NOT NULL,
     request_count integer DEFAULT 0 NOT NULL,
     limited_count integer DEFAULT 0 NOT NULL
+);
+
+
+--
+-- Name: architecture_snapshots; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.architecture_snapshots (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    source text NOT NULL,
+    deployment_id text NOT NULL,
+    created_by uuid,
+    data jsonb NOT NULL,
+    CONSTRAINT architecture_snapshots_data_check CHECK (((jsonb_typeof(data) = 'object'::text) AND (octet_length((data)::text) < 500000))),
+    CONSTRAINT architecture_snapshots_deployment_id_check CHECK (((length(deployment_id) >= 1) AND (length(deployment_id) <= 200))),
+    CONSTRAINT architecture_snapshots_source_check CHECK ((source = ANY (ARRAY['first_run'::text, 'manual'::text, 'monthly'::text])))
 );
 
 
@@ -11940,6 +12332,28 @@ CREATE TABLE public.item_comments (
     hidden_by uuid,
     hidden_reason text,
     CONSTRAINT item_comments_body_len CHECK (((char_length(body) >= 1) AND (char_length(body) <= 2000)))
+);
+
+
+--
+-- Name: lifecycle_licence_notice_queue; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lifecycle_licence_notice_queue (
+    event_key text NOT NULL,
+    item_id text NOT NULL,
+    licence_from text NOT NULL,
+    licence_to text NOT NULL,
+    message text NOT NULL,
+    held_at timestamp with time zone DEFAULT now() NOT NULL,
+    settled_at timestamp with time zone,
+    outcome text,
+    CONSTRAINT lifecycle_licence_notice_queue_from_check CHECK ((length(licence_from) <= 200)),
+    CONSTRAINT lifecycle_licence_notice_queue_key_check CHECK (((event_key ~~ 'lifecycle:licence:%'::text) AND (length(event_key) <= 400))),
+    CONSTRAINT lifecycle_licence_notice_queue_message_check CHECK ((length(message) <= 300)),
+    CONSTRAINT lifecycle_licence_notice_queue_outcome_check CHECK ((outcome = ANY (ARRAY['sent'::text, 'superseded'::text]))),
+    CONSTRAINT lifecycle_licence_notice_queue_settled_check CHECK (((settled_at IS NULL) = (outcome IS NULL))),
+    CONSTRAINT lifecycle_licence_notice_queue_to_check CHECK ((length(licence_to) <= 200))
 );
 
 
@@ -12655,6 +13069,25 @@ CREATE TABLE public.request_assignments (
     assigned_by uuid NOT NULL,
     assigned_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT request_assignments_stage_check CHECK ((stage = ANY (ARRAY['triage'::text, 'architecture'::text, 'security'::text, 'financial'::text, 'committee'::text])))
+);
+
+
+--
+-- Name: request_comments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.request_comments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    request_id uuid NOT NULL,
+    parent_id uuid,
+    author_id uuid NOT NULL,
+    body text NOT NULL,
+    mentions uuid[] DEFAULT '{}'::uuid[] NOT NULL,
+    resolved_at timestamp with time zone,
+    resolved_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT request_comments_body_check CHECK (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 4000))),
+    CONSTRAINT request_comments_mentions_check CHECK ((cardinality(mentions) <= 10))
 );
 
 
@@ -13608,6 +14041,22 @@ ALTER TABLE ONLY public.ai_block_history
 
 
 --
+-- Name: ai_dashboard_panel_pins ai_dashboard_panel_pins_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_dashboard_panel_pins
+    ADD CONSTRAINT ai_dashboard_panel_pins_pkey PRIMARY KEY (panel_id, user_id);
+
+
+--
+-- Name: ai_dashboard_panels ai_dashboard_panels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_dashboard_panels
+    ADD CONSTRAINT ai_dashboard_panels_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: ai_provider_settings ai_provider_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13701,6 +14150,14 @@ ALTER TABLE ONLY public.api_keys
 
 ALTER TABLE ONLY public.api_rate_limits
     ADD CONSTRAINT api_rate_limits_pkey PRIMARY KEY (client_hash, endpoint, window_start);
+
+
+--
+-- Name: architecture_snapshots architecture_snapshots_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.architecture_snapshots
+    ADD CONSTRAINT architecture_snapshots_pkey PRIMARY KEY (id);
 
 
 --
@@ -14037,6 +14494,14 @@ ALTER TABLE ONLY public.integration_connectors
 
 ALTER TABLE ONLY public.item_comments
     ADD CONSTRAINT item_comments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lifecycle_licence_notice_queue lifecycle_licence_notice_queue_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lifecycle_licence_notice_queue
+    ADD CONSTRAINT lifecycle_licence_notice_queue_pkey PRIMARY KEY (event_key);
 
 
 --
@@ -14405,6 +14870,14 @@ ALTER TABLE ONLY public.radar_snapshots
 
 ALTER TABLE ONLY public.request_assignments
     ADD CONSTRAINT request_assignments_pkey PRIMARY KEY (request_id, stage);
+
+
+--
+-- Name: request_comments request_comments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.request_comments
+    ADD CONSTRAINT request_comments_pkey PRIMARY KEY (id);
 
 
 --
@@ -14833,6 +15306,20 @@ CREATE INDEX ai_block_history_user_time ON public.ai_block_history USING btree (
 
 
 --
+-- Name: ai_dashboard_panel_pins_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_dashboard_panel_pins_user_idx ON public.ai_dashboard_panel_pins USING btree (user_id);
+
+
+--
+-- Name: ai_dashboard_panels_owner_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_dashboard_panels_owner_idx ON public.ai_dashboard_panels USING btree (owner_id);
+
+
+--
 -- Name: ai_security_events_user_time; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -14893,6 +15380,27 @@ CREATE INDEX ai_usage_user_started_idx ON public.ai_usage USING btree (user_id, 
 --
 
 CREATE INDEX api_rate_limits_window ON public.api_rate_limits USING btree (window_start);
+
+
+--
+-- Name: architecture_snapshots_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX architecture_snapshots_created ON public.architecture_snapshots USING btree (created_at DESC);
+
+
+--
+-- Name: architecture_snapshots_first_run; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX architecture_snapshots_first_run ON public.architecture_snapshots USING btree (deployment_id) WHERE (source = 'first_run'::text);
+
+
+--
+-- Name: architecture_snapshots_manual_by; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX architecture_snapshots_manual_by ON public.architecture_snapshots USING btree (created_by, created_at) WHERE (source = 'manual'::text);
 
 
 --
@@ -15064,6 +15572,13 @@ CREATE INDEX item_comments_parent_id_fk_idx ON public.item_comments USING btree 
 
 
 --
+-- Name: lifecycle_licence_notice_queue_pending_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX lifecycle_licence_notice_queue_pending_idx ON public.lifecycle_licence_notice_queue USING btree (held_at) WHERE (settled_at IS NULL);
+
+
+--
 -- Name: notifications_outbox_id_fk_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -15173,6 +15688,20 @@ CREATE INDEX radar_events_time ON public.radar_events USING btree (created_at);
 --
 
 CREATE INDEX request_assignments_reviewer ON public.request_assignments USING btree (reviewer_id);
+
+
+--
+-- Name: request_comments_parent_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX request_comments_parent_id_idx ON public.request_comments USING btree (parent_id);
+
+
+--
+-- Name: request_comments_request_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX request_comments_request_idx ON public.request_comments USING btree (request_id, created_at);
 
 
 --
@@ -15302,6 +15831,13 @@ CREATE INDEX ticket_queue_item ON public.ticket_queue USING btree (item_id) WHER
 
 
 --
+-- Name: usage_aliases_item_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX usage_aliases_item_id_idx ON public.usage_aliases USING btree (item_id);
+
+
+--
 -- Name: usage_findings_package_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -15348,6 +15884,55 @@ CREATE TRIGGER admin_activity_no_truncate BEFORE TRUNCATE ON public.admin_activi
 --
 
 CREATE TRIGGER admin_identity_role_guard BEFORE INSERT OR DELETE OR UPDATE ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.admin_identity_role_guard();
+
+
+--
+-- Name: ai_dashboard_panel_pins ai_dashboard_panel_pins_feature_write; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panel_pins_feature_write BEFORE INSERT OR DELETE OR UPDATE ON public.ai_dashboard_panel_pins FOR EACH ROW EXECUTE FUNCTION public.feature_table_write_gate('ai_dashboard_builder');
+
+
+--
+-- Name: ai_dashboard_panel_pins ai_dashboard_panel_pins_touch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panel_pins_touch BEFORE UPDATE ON public.ai_dashboard_panel_pins FOR EACH ROW EXECUTE FUNCTION public.ai_dashboard_panel_pins_touch();
+
+
+--
+-- Name: ai_dashboard_panels ai_dashboard_panels_audit; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panels_audit AFTER INSERT OR DELETE OR UPDATE ON public.ai_dashboard_panels FOR EACH ROW EXECUTE FUNCTION public.ai_dashboard_panels_audit();
+
+
+--
+-- Name: ai_dashboard_panels ai_dashboard_panels_feature_write; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panels_feature_write BEFORE INSERT OR DELETE OR UPDATE ON public.ai_dashboard_panels FOR EACH ROW EXECUTE FUNCTION public.feature_table_write_gate('ai_dashboard_builder');
+
+
+--
+-- Name: ai_dashboard_panels ai_dashboard_panels_limit; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panels_limit BEFORE INSERT ON public.ai_dashboard_panels FOR EACH ROW EXECUTE FUNCTION public.ai_dashboard_panels_limit();
+
+
+--
+-- Name: ai_dashboard_panels ai_dashboard_panels_touch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER ai_dashboard_panels_touch BEFORE UPDATE ON public.ai_dashboard_panels FOR EACH ROW EXECUTE FUNCTION public.ai_dashboard_panels_touch();
+
+
+--
+-- Name: architecture_snapshots architecture_snapshots_keep_newest; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER architecture_snapshots_keep_newest AFTER INSERT ON public.architecture_snapshots FOR EACH STATEMENT EXECUTE FUNCTION public.architecture_snapshots_keep_newest();
 
 
 --
@@ -15963,11 +16548,27 @@ ALTER TABLE ONLY public.adopt_security_reviews
 
 
 --
+-- Name: ai_dashboard_panel_pins ai_dashboard_panel_pins_panel_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_dashboard_panel_pins
+    ADD CONSTRAINT ai_dashboard_panel_pins_panel_id_fkey FOREIGN KEY (panel_id) REFERENCES public.ai_dashboard_panels(id) ON DELETE CASCADE;
+
+
+--
 -- Name: ai_suggestion_requests ai_suggestion_requests_suggestion_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ai_suggestion_requests
     ADD CONSTRAINT ai_suggestion_requests_suggestion_id_fkey FOREIGN KEY (suggestion_id) REFERENCES public.ai_suggestions(id) ON DELETE CASCADE;
+
+
+--
+-- Name: architecture_snapshots architecture_snapshots_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.architecture_snapshots
+    ADD CONSTRAINT architecture_snapshots_created_by_fkey FOREIGN KEY (created_by) REFERENCES auth.users(id) ON DELETE SET NULL;
 
 
 --
@@ -16299,6 +16900,22 @@ ALTER TABLE ONLY public.request_assignments
 
 
 --
+-- Name: request_comments request_comments_parent_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.request_comments
+    ADD CONSTRAINT request_comments_parent_id_fkey FOREIGN KEY (parent_id) REFERENCES public.request_comments(id) ON DELETE CASCADE;
+
+
+--
+-- Name: request_comments request_comments_request_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.request_comments
+    ADD CONSTRAINT request_comments_request_id_fkey FOREIGN KEY (request_id) REFERENCES public.technology_requests(id) ON DELETE CASCADE;
+
+
+--
 -- Name: request_decisions request_decisions_request_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16418,13 +17035,6 @@ CREATE POLICY "Active admins read credential requests" ON public.admin_credentia
 
 
 --
--- Name: radar_change_events Admins and editors read change events; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "Admins and editors read change events" ON public.radar_change_events FOR SELECT TO authenticated USING (public.can_edit_items(( SELECT auth.uid() AS uid)));
-
-
---
 -- Name: security_viewers Admins and self read security viewers; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -16485,6 +17095,13 @@ CREATE POLICY "Admins read activity" ON public.admin_activity FOR SELECT TO auth
 --
 
 CREATE POLICY "Admins read ai usage" ON public.ai_usage FOR SELECT TO authenticated USING ((public.is_active_admin(( SELECT auth.uid() AS uid)) AND public.feature_enabled('ai'::text)));
+
+
+--
+-- Name: architecture_snapshots Admins read architecture snapshots; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Admins read architecture snapshots" ON public.architecture_snapshots FOR SELECT TO authenticated USING (public.is_active_admin(( SELECT auth.uid() AS uid)));
 
 
 --
@@ -16579,10 +17196,12 @@ CREATE POLICY "Anyone reads publish policy" ON public.radar_publish_policy FOR S
 
 
 --
--- Name: technology_requests Committee members read requests; Type: POLICY; Schema: public; Owner: -
+-- Name: ai_dashboard_panel_pins Change own panel pins; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "Committee members read requests" ON public.technology_requests FOR SELECT TO authenticated USING (public.can_edit_items(( SELECT auth.uid() AS uid)));
+CREATE POLICY "Change own panel pins" ON public.ai_dashboard_panel_pins FOR UPDATE TO authenticated USING (((user_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid)))) WITH CHECK (((user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM public.ai_dashboard_panels p
+  WHERE ((p.id = ai_dashboard_panel_pins.panel_id) AND p.shared)))));
 
 
 --
@@ -16590,6 +17209,13 @@ CREATE POLICY "Committee members read requests" ON public.technology_requests FO
 --
 
 CREATE POLICY "Committee reads AI drafts" ON public.ai_suggestions FOR SELECT TO authenticated USING (public.can_edit_items(( SELECT auth.uid() AS uid)));
+
+
+--
+-- Name: ai_dashboard_panels Create own AI panels; only admins share; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Create own AI panels; only admins share" ON public.ai_dashboard_panels FOR INSERT TO authenticated WITH CHECK (((owner_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid)) AND ((NOT shared) OR public.is_active_admin(( SELECT auth.uid() AS uid)))));
 
 
 --
@@ -16609,10 +17235,24 @@ CREATE POLICY "Current edition pointer is public" ON public.radar_current_public
 
 
 --
+-- Name: ai_dashboard_panels Delete own AI panels or admins delete shared; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Delete own AI panels or admins delete shared" ON public.ai_dashboard_panels FOR DELETE TO authenticated USING ((((owner_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid))) OR (shared AND public.is_active_admin(( SELECT auth.uid() AS uid)))));
+
+
+--
 -- Name: saved_views Delete own views or admins delete shared; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY "Delete own views or admins delete shared" ON public.saved_views FOR DELETE TO authenticated USING (((owner_id = ( SELECT auth.uid() AS uid)) OR (shared AND public.is_active_admin(( SELECT auth.uid() AS uid)))));
+
+
+--
+-- Name: ai_dashboard_panels Edit own AI panels or admins edit shared; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Edit own AI panels or admins edit shared" ON public.ai_dashboard_panels FOR UPDATE TO authenticated USING ((((owner_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid))) OR (shared AND public.is_active_admin(( SELECT auth.uid() AS uid))))) WITH CHECK ((((owner_id = ( SELECT auth.uid() AS uid)) OR public.is_active_admin(( SELECT auth.uid() AS uid))) AND ((NOT shared) OR public.is_active_admin(( SELECT auth.uid() AS uid)))));
 
 
 --
@@ -16707,10 +17347,33 @@ CREATE POLICY "Own prefs update" ON public.notification_preferences FOR UPDATE T
 
 
 --
--- Name: technology_requests Owners and admins read requests; Type: POLICY; Schema: public; Owner: -
+-- Name: technology_requests Owners, committee and admins read requests; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "Owners and admins read requests" ON public.technology_requests FOR SELECT TO authenticated USING (((user_id = ( SELECT auth.uid() AS uid)) OR public.has_role(( SELECT auth.uid() AS uid), 'admin'::public.app_role)));
+CREATE POLICY "Owners, committee and admins read requests" ON public.technology_requests FOR SELECT TO authenticated USING ((public.can_edit_items(( SELECT auth.uid() AS uid)) OR (user_id = ( SELECT auth.uid() AS uid)) OR public.has_role(( SELECT auth.uid() AS uid), 'admin'::public.app_role)));
+
+
+--
+-- Name: ai_dashboard_panel_pins Pin shared panels you can see; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Pin shared panels you can see" ON public.ai_dashboard_panel_pins FOR INSERT TO authenticated WITH CHECK (((user_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM public.ai_dashboard_panels p
+  WHERE ((p.id = ai_dashboard_panel_pins.panel_id) AND p.shared)))));
+
+
+--
+-- Name: request_comments Read comments on readable requests; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Read comments on readable requests" ON public.request_comments FOR SELECT TO authenticated USING (public.request_comment_access(request_id));
+
+
+--
+-- Name: ai_dashboard_panels Read own or shared AI panels; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Read own or shared AI panels" ON public.ai_dashboard_panels FOR SELECT TO authenticated USING ((((owner_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid))) OR (shared AND public.is_role_holder(( SELECT auth.uid() AS uid)))));
 
 
 --
@@ -16718,6 +17381,20 @@ CREATE POLICY "Owners and admins read requests" ON public.technology_requests FO
 --
 
 CREATE POLICY "Read own or shared views" ON public.saved_views FOR SELECT TO authenticated USING ((((owner_id = ( SELECT auth.uid() AS uid)) AND public.is_not_suspended(( SELECT auth.uid() AS uid))) OR (shared AND public.is_role_holder(( SELECT auth.uid() AS uid)))));
+
+
+--
+-- Name: ai_dashboard_panel_pins Read own panel pins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Read own panel pins" ON public.ai_dashboard_panel_pins FOR SELECT TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
+
+
+--
+-- Name: ai_dashboard_panel_pins Remove own panel pins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Remove own panel pins" ON public.ai_dashboard_panel_pins FOR DELETE TO authenticated USING ((user_id = ( SELECT auth.uid() AS uid)));
 
 
 --
@@ -16739,6 +17416,13 @@ CREATE POLICY "Request participants read decisions" ON public.request_decisions 
 --
 
 CREATE POLICY "Role holders read approved refs, admins all" ON public.external_references FOR SELECT TO authenticated USING ((((status = 'approved'::text) AND public.can_edit_items(( SELECT auth.uid() AS uid))) OR public.is_active_admin(( SELECT auth.uid() AS uid))));
+
+
+--
+-- Name: radar_change_events Role holders read change events; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Role holders read change events" ON public.radar_change_events FOR SELECT TO authenticated USING ((public.can_edit_items(( SELECT auth.uid() AS uid)) OR public.has_role(( SELECT auth.uid() AS uid), 'admin'::public.app_role) OR public.has_role(( SELECT auth.uid() AS uid), 'editor'::public.app_role) OR public.has_role(( SELECT auth.uid() AS uid), 'viewer'::public.app_role)));
 
 
 --
@@ -16767,13 +17451,6 @@ CREATE POLICY "Role holders read security re-checks" ON public.adopt_security_re
 --
 
 CREATE POLICY "Role holders read stewardship" ON public.technology_stewardship FOR SELECT TO authenticated USING (public.is_role_holder(( SELECT auth.uid() AS uid)));
-
-
---
--- Name: radar_change_events Role holders read trends; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY "Role holders read trends" ON public.radar_change_events FOR SELECT TO authenticated USING ((public.has_role(( SELECT auth.uid() AS uid), 'admin'::public.app_role) OR public.has_role(( SELECT auth.uid() AS uid), 'editor'::public.app_role) OR public.has_role(( SELECT auth.uid() AS uid), 'viewer'::public.app_role)));
 
 
 --
@@ -16847,7 +17524,7 @@ CREATE POLICY "Visitors read published editions" ON public.radar_publications FO
 -- Name: admin_account_action_requests active_admin_read; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY active_admin_read ON public.admin_account_action_requests FOR SELECT TO authenticated USING (public.is_active_admin(auth.uid()));
+CREATE POLICY active_admin_read ON public.admin_account_action_requests FOR SELECT TO authenticated USING (public.is_active_admin(( SELECT auth.uid() AS uid)));
 
 
 --
@@ -16923,6 +17600,18 @@ ALTER TABLE public.ai_account_blocks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_block_history ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: ai_dashboard_panel_pins; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_dashboard_panel_pins ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_dashboard_panels; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_dashboard_panels ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_provider_settings; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -16988,6 +17677,12 @@ CREATE POLICY api_keys_admin_read ON public.api_keys FOR SELECT TO authenticated
 --
 
 ALTER TABLE public.api_rate_limits ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: architecture_snapshots; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.architecture_snapshots ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: assessment_criteria; Type: ROW SECURITY; Schema: public; Owner: -
@@ -17478,6 +18173,12 @@ CREATE POLICY item_comments_read ON public.item_comments FOR SELECT TO authentic
 
 
 --
+-- Name: lifecycle_licence_notice_queue; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.lifecycle_licence_notice_queue ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: lifecycle_state; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -17787,6 +18488,12 @@ ALTER TABLE public.radar_snapshots ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.request_assignments ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: request_comments; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.request_comments ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: request_decisions; Type: ROW SECURITY; Schema: public; Owner: -
@@ -18350,6 +19057,38 @@ GRANT ALL ON FUNCTION public.ai_begin_scheduled_before_trends(_key text, _input_
 
 
 --
+-- Name: FUNCTION ai_dashboard_panel_pins_touch(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ai_dashboard_panel_pins_touch() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_dashboard_panel_pins_touch() TO service_role;
+
+
+--
+-- Name: FUNCTION ai_dashboard_panels_audit(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ai_dashboard_panels_audit() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_dashboard_panels_audit() TO service_role;
+
+
+--
+-- Name: FUNCTION ai_dashboard_panels_limit(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ai_dashboard_panels_limit() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_dashboard_panels_limit() TO service_role;
+
+
+--
+-- Name: FUNCTION ai_dashboard_panels_touch(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.ai_dashboard_panels_touch() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.ai_dashboard_panels_touch() TO service_role;
+
+
+--
 -- Name: FUNCTION ai_finish_observed(_id uuid, _status text, _latency integer, _output_chars integer, _tokens_in integer, _tokens_out integer, _error text, _estimated boolean, _request_ids text[], _calls integer); Type: ACL; Schema: public; Owner: -
 --
 
@@ -18512,6 +19251,29 @@ GRANT ALL ON FUNCTION public.api_rate_hit_window(_client text, _endpoint text, _
 REVOKE ALL ON FUNCTION public.api_rate_top() FROM PUBLIC;
 GRANT ALL ON FUNCTION public.api_rate_top() TO authenticated;
 GRANT ALL ON FUNCTION public.api_rate_top() TO service_role;
+
+
+--
+-- Name: FUNCTION architecture_catalog(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.architecture_catalog() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.architecture_catalog() TO service_role;
+
+
+--
+-- Name: FUNCTION architecture_drift_notice(_key text, _count integer); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.architecture_drift_notice(_key text, _count integer) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.architecture_drift_notice(_key text, _count integer) TO service_role;
+
+
+--
+-- Name: FUNCTION architecture_snapshots_keep_newest(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.architecture_snapshots_keep_newest() FROM PUBLIC;
 
 
 --
@@ -19708,6 +20470,14 @@ GRANT ALL ON FUNCTION public.lifecycle_finish(_token uuid, _result jsonb) TO ser
 
 
 --
+-- Name: FUNCTION lifecycle_licence_notices_release(); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.lifecycle_licence_notices_release() FROM PUBLIC;
+GRANT ALL ON FUNCTION public.lifecycle_licence_notices_release() TO service_role;
+
+
+--
 -- Name: FUNCTION lifecycle_may_edit(_uid uuid, _item text); Type: ACL; Schema: public; Owner: -
 --
 
@@ -20612,6 +21382,38 @@ GRANT ALL ON FUNCTION public.request_act(_id uuid, _action text, _reason text, _
 --
 
 REVOKE ALL ON FUNCTION public.request_assignment_cover() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION request_comment_access(_request uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_comment_access(_request uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_comment_access(_request uuid) TO authenticated;
+
+
+--
+-- Name: FUNCTION request_comment_add(_request uuid, _parent uuid, _body text, _mentions uuid[]); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_comment_add(_request uuid, _parent uuid, _body text, _mentions uuid[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_comment_add(_request uuid, _parent uuid, _body text, _mentions uuid[]) TO authenticated;
+
+
+--
+-- Name: FUNCTION request_comment_people(_request uuid); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_comment_people(_request uuid) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_comment_people(_request uuid) TO authenticated;
+
+
+--
+-- Name: FUNCTION request_comment_resolve(_comment uuid, _resolved boolean); Type: ACL; Schema: public; Owner: -
+--
+
+REVOKE ALL ON FUNCTION public.request_comment_resolve(_comment uuid, _resolved boolean) FROM PUBLIC;
+GRANT ALL ON FUNCTION public.request_comment_resolve(_comment uuid, _resolved boolean) TO authenticated;
 
 
 --
@@ -21817,6 +22619,22 @@ GRANT ALL ON TABLE public.ai_block_history TO service_role;
 
 
 --
+-- Name: TABLE ai_dashboard_panel_pins; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.ai_dashboard_panel_pins TO authenticated;
+GRANT ALL ON TABLE public.ai_dashboard_panel_pins TO service_role;
+
+
+--
+-- Name: TABLE ai_dashboard_panels; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE public.ai_dashboard_panels TO authenticated;
+GRANT ALL ON TABLE public.ai_dashboard_panels TO service_role;
+
+
+--
 -- Name: TABLE ai_provider_settings; Type: ACL; Schema: public; Owner: -
 --
 
@@ -21888,6 +22706,14 @@ GRANT ALL ON TABLE public.api_keys TO service_role;
 --
 
 GRANT ALL ON TABLE public.api_rate_limits TO service_role;
+
+
+--
+-- Name: TABLE architecture_snapshots; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.architecture_snapshots TO authenticated;
+GRANT ALL ON TABLE public.architecture_snapshots TO service_role;
 
 
 --
@@ -22209,6 +23035,13 @@ GRANT ALL ON TABLE public.integration_connectors TO service_role;
 
 GRANT SELECT ON TABLE public.item_comments TO authenticated;
 GRANT ALL ON TABLE public.item_comments TO service_role;
+
+
+--
+-- Name: TABLE lifecycle_licence_notice_queue; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT ALL ON TABLE public.lifecycle_licence_notice_queue TO service_role;
 
 
 --
@@ -22560,6 +23393,13 @@ GRANT ALL ON TABLE public.radar_snapshots TO service_role;
 
 GRANT SELECT ON TABLE public.request_assignments TO authenticated;
 GRANT ALL ON TABLE public.request_assignments TO service_role;
+
+
+--
+-- Name: TABLE request_comments; Type: ACL; Schema: public; Owner: -
+--
+
+GRANT SELECT ON TABLE public.request_comments TO authenticated;
 
 
 --

@@ -1,17 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
 );
 
-// Drift notice (drizzle/migrations/0168_architecture_drift_notice.sql, applied 2026-12-03) rehearsed on the current
-// test snapshot, inside a rolled-back transaction.
+// Drift notice (drizzle/migrations/0168_architecture_drift_notice.sql, applied 2026-12-03), checked as installed
+// in the test snapshot, inside a rolled-back transaction.
 // Run alone: bun run test:db:current src/lib/architecture-drift-notice.db.test.ts
-const staged = readFileSync(
-  new URL("../../drizzle/migrations/0168_architecture_drift_notice.sql", import.meta.url),
-  "utf8",
-);
 
 const A = "c5000000-0000-4000-8000-000000000001"; // active admin
 const B = "c5000000-0000-4000-8000-000000000002"; // admin who unsubscribed from everything
@@ -28,7 +23,6 @@ INSERT INTO public.user_roles(user_id, role) VALUES ('${A}','admin'), ('${B}','a
   ON CONFLICT (user_id) DO UPDATE SET role = excluded.role;
 INSERT INTO public.notification_preferences(user_id, unsubscribed_all) VALUES ('${B}', true)
   ON CONFLICT (user_id) DO UPDATE SET unsubscribed_all = true;
-${staged}
 CREATE FUNCTION pg_temp.err(_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN EXECUTE _sql; RETURN 'ok'; EXCEPTION WHEN others THEN RETURN SQLSTATE || ' ' || SQLERRM; END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated, anon, service_role;

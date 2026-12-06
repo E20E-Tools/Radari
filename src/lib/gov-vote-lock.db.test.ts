@@ -1,17 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 
 // Committee vote lock (drizzle/migrations/0158_gov_vote_item_lock.sql, review 2026-11-27 M2; applied 2026-11-27),
-// rehearsed with two real sessions on the throwaway database. Run alone:
+// checked as installed in the test snapshot with two real sessions. Run alone:
 //   bun run test:db:current src/lib/gov-vote-lock.db.test.ts
+// The case that showed the race on the pre-0158 function was removed once the snapshot included 0158.
 // The fixture is committed (two sessions cannot share an open transaction); the database is
 // disposable and built fresh for this file.
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,
-);
-const staged = readFileSync(
-  new URL("../../drizzle/migrations/0158_gov_vote_item_lock.sql", import.meta.url),
-  "utf8",
 );
 
 const ITEM = "0a7e0000-0000-4000-8000-000000000001";
@@ -101,19 +97,7 @@ async function raceOnce() {
 }
 
 describe.skipIf(!isolated)("committee vote lock (0158, M2)", () => {
-  test("today's function: a vote cast during the decision lands on the decided item (the race)", async () => {
-    const r = await raceOnce();
-    expect(r.decide.code).toBe(0);
-    expect(r.vote.code).toBe(0);
-    expect(r.vote.val("vote")).toBe("ok");
-    expect(r.after.val("status")).toBe("decided");
-    expect(r.after.val("votes")).toBe("1"); // counted after the tally: the bug
-  }, 30_000);
-
   test("0158 function: the vote waits for the decision and is then refused", async () => {
-    const apply = await psql(`${staged}\n${staged}`); // applying twice changes nothing
-    expect(apply.err).toBe("");
-    expect(apply.code).toBe(0);
     const started = Date.now();
     const r = await raceOnce();
     expect(r.decide.code).toBe(0);
