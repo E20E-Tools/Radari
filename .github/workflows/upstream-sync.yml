@@ -22,7 +22,11 @@ jobs:
           echo "branch=$(git branch --show-current)" >>"$GITHUB_OUTPUT"
       - name: Open the pull request
         if: steps.sync.outputs.branch != 'main'
-        env: { GH_TOKEN: "${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}" }
+        env:
+          GH_TOKEN: "${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}"
+          BRANCH: "${{ steps.sync.outputs.branch }}"
         run: |
-          git push -u origin "${{ steps.sync.outputs.branch }}"
-          gh pr create --fill --base main --body "Automatic upstream sync. Checks run by the workflow: typecheck, unit tests, migrations, build. Run the self-host smoke test before merging."
+          # A rerun on the same day replaces that day's sync branch.
+          git push --force -u origin "$BRANCH"
+          # -R: the sync script adds an "upstream" remote, which gh would otherwise pick as the base.
+          gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --fill --body "Automatic upstream sync. Checks run by the workflow: typecheck, unit tests, migrations, build. Merges by itself once main's required checks pass (auto-merge.yml)."
