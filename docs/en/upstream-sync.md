@@ -39,8 +39,21 @@ SMOKE_URL=https://test-radar.example.com SMOKE_ADMIN_FILE=admin.txt node selfhos
 
 The `Upstream sync` workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret `SYNC_TOKEN`: a fine-grained
-token with read access to `E20E-Tools/tech-radar-v2` and write access to contents and pull requests
-of this repository. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
+token with read access to `E20E-Tools/tech-radar-v2` and write access to contents, pull requests
+and workflows of this repository. For a rehearsal without the checks:
+`SYNC_CHECKS=0 upstream-sync.sh`.
+
+From there nothing waits for a person (owner's choice, 6 December 2026):
+
+1. The sync pull request merges by itself once the required checks pass (`auto-merge.yml`).
+2. When every CI job on it has passed, isolated suites included, `auto-release.yml` opens
+   `release/X.Y.(Z+1)` with the version bump and a changelog entry listing the upstream changes.
+   That pull request merges by itself too.
+3. Its merge is tagged with the new version, and `publish.yml` publishes the signed release.
+
+A failed CI job stops the chain before anything is released. To skip a release, close the
+`release/*` pull request before it merges. A `release/*` pull request opened by hand is tagged the
+same way once it merges.
 
 An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
 it removed. `architecture-diagrams.yml` stays (upstream tests read it), but its job runs only in the
