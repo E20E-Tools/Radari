@@ -1,5 +1,6 @@
-# Update PRs for the self-host workflows' actions and the image's base images. Nothing merges by
-# itself: each PR runs the usual checks and waits for review. Upstream's renovate.json is not used
+# Update PRs for the self-host workflows' actions and the image's base images. Minor and patch
+# updates merge by themselves once main's required checks pass (dependabot-auto-merge.yml);
+# major updates wait for review. Upstream's renovate.json is not used
 # here (the Renovate app is not installed on this repository).
 version: 2
 updates:
