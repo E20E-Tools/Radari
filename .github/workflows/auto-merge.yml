@@ -28,4 +28,7 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.html_url }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # SYNC_TOKEN: a merge done with the workflow's own token starts no other workflow, so
+          # auto-release.yml never saw sync PR #54 merge. Dependabot runs get no Actions secrets and
+          # fall back to the workflow token (they need no release).
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
