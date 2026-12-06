@@ -5,6 +5,7 @@ import {
   areaGraph,
   byDistance,
   dependenciesOf,
+  folderLabel,
   importCycles,
   impactOf,
   indexCodeMap,
@@ -125,6 +126,11 @@ describe("component map helpers", () => {
     expect(routeLabel("/_authenticated/")).toBe("/");
     expect(routeLabel("/api/public/jobs/$job")).toBe("/api/public/jobs/$job");
     expect(routeLabel("/tech/$itemId")).toBe("/tech/$itemId");
+  });
+
+  test("folder labels name the src root once", () => {
+    expect(folderLabel(".")).toBe("src/");
+    expect(folderLabel("lib")).toBe("src/lib");
   });
 
   test("bad links are ignored", () => {
