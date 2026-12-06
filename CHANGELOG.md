@@ -1,5 +1,12 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.1 — 2026-12-06
+
+- [added] Settings -> System health -> Component map: the app's modules, what each depends on and
+  what a change to it affects. Built from the code at image build time; admins only; file paths
+  and counts, no source code.
+- [changed] Every PR from this repository merges by itself once the required checks pass.
+
 ## 1.0.0 — 2026-12-06
 
 First stable release. Upgrading from 0.1.17 needs no manual steps: data, keys and settings are kept.
