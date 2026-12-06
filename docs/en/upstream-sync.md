@@ -51,7 +51,9 @@ From there nothing waits for a person (owner's choice, 6 December 2026):
    That pull request merges by itself too.
 3. Its merge is tagged with the new version, and `publish.yml` publishes the signed release.
 
-A failed CI job stops the chain before anything is released. To skip a release, close the
+A failed CI or Self-host run on a sync, release or Dependabot pull request is re-run once, failed
+jobs only (`ci-retry.yml`); if it fails again, an issue names the pull request and the failed jobs,
+and the chain stops there before anything is released. To skip a release, close the
 `release/*` pull request before it merges. A `release/*` pull request opened by hand is tagged the
 same way once it merges.
 

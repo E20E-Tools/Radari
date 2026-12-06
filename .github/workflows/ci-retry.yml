@@ -1,0 +1,61 @@
+name: CI retry
+
+# Automated pull requests (upstream syncs, releases, Dependabot) merge by themselves, so a flaky
+# job would leave them stuck. A failed CI or Self-host run on one of them is re-run once (failed
+# jobs only); if the second attempt fails too, an issue names the pull request and the jobs.
+on:
+  workflow_run:
+    workflows: [CI, Self-host]
+    types: [completed]
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: read
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'failure' &&
+      (startsWith(github.event.workflow_run.head_branch, 'upstream-sync/') ||
+       startsWith(github.event.workflow_run.head_branch, 'sync/') ||
+       startsWith(github.event.workflow_run.head_branch, 'release/') ||
+       startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Re-run the failed jobs once
+        if: github.event.workflow_run.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: gh run rerun "$RUN" --failed -R "$GITHUB_REPOSITORY"
+      - name: Open an issue after the second failure
+        if: github.event.workflow_run.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          pr=$(gh pr list -R "$R" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          jobs=$(gh run view "$RUN" -R "$R" --attempt "$ATTEMPT" --json jobs \
+            --jq '.jobs[]|select(.conclusion=="failure")|"- "+.name' | head -20)
+          title="CI failed twice: $WORKFLOW on $BRANCH"
+          body=$(printf '%s failed again after one automatic re-run.\n\nPull request: %s\nRun: %s (attempt %s)\n\nFailed jobs:\n%s\n' \
+            "$WORKFLOW" "${pr:+#$pr}" "$URL" "$ATTEMPT" "$jobs")
+          # One open issue per workflow and branch: later failures add a comment.
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" -R "$R" --body "$body"
+          else
+            gh issue create -R "$R" --title "$title" --body "$body"
+          fi
