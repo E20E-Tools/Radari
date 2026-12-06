@@ -1,7 +1,7 @@
 {
   // Build tooling only (vite.config.ts). Kept apart from the app program so plugin
   // typings (which pull in Bun/Node globals) never leak into application type checks.
-  "include": ["vite.config.ts"],
+  "include": ["vite.config.ts", "scripts/code-map.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
