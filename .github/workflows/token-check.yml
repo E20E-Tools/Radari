@@ -1,0 +1,67 @@
+name: SYNC_TOKEN check
+
+# SYNC_TOKEN (a fine-grained personal access token) drives the upstream sync, auto-merge and
+# auto-release. When it expires or is revoked those stop quietly, so this check opens an issue
+# 14 days before the expiry date GitHub reports, or at once if the token is missing or refused,
+# and closes that issue once the token is fine again.
+on:
+  schedule:
+    - cron: "41 5 * * *" # daily 05:41 UTC
+  workflow_dispatch:
+    inputs:
+      warn_days:
+        description: Warn when the token expires within this many days (a large value tests the issue)
+        default: "14"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    if: github.repository == 'E20E-Tools/tech-radar-selfhost'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the token and its expiry date
+        env:
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          WARN_DAYS: ${{ inputs.warn_days || '14' }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          title="SYNC_TOKEN needs renewing"
+          problem=
+          urgent=1 # comment on an open issue only when urgent: refused, missing, or 3 days or less
+          if [ -z "$SYNC_TOKEN" ]; then
+            problem="The SYNC_TOKEN secret is missing."
+          else
+            code=$(curl -sS -o /dev/null -D "$RUNNER_TEMP/h" -w '%{http_code}' \
+              -H "Authorization: Bearer $SYNC_TOKEN" "https://api.github.com/repos/$R")
+            if [ "$code" != 200 ]; then
+              problem="GitHub refused SYNC_TOKEN (HTTP $code): it has expired or was revoked."
+            else
+              exp=$(grep -i '^github-authentication-token-expiration:' "$RUNNER_TEMP/h" | cut -d: -f2- | tr -d '\r' | sed 's/^ *//')
+              if [ -n "$exp" ]; then
+                days=$(( ($(date -d "$exp" +%s) - $(date +%s)) / 86400 ))
+                echo "SYNC_TOKEN expires $exp ($days days)"
+                [ "$days" -le "$WARN_DAYS" ] && problem="SYNC_TOKEN expires on $exp, in $days days."
+                [ "$days" -le 3 ] || urgent=
+              else
+                echo "SYNC_TOKEN works and GitHub reports no expiry date"
+              fi
+            fi
+          fi
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -z "$problem" ]; then
+            if [ -n "$n" ]; then gh issue close "$n" -R "$R" --comment "SYNC_TOKEN works again; closing."; fi
+            exit 0
+          fi
+          echo "::warning::$problem"
+          body=$(printf '%s\n\nUntil it is renewed, the upstream sync, auto-merge and auto-release stop.\n\nRenew: https://github.com/settings/personal-access-tokens (Regenerate, same permissions: contents, pull requests and workflows read and write on %s), then paste the new value at https://github.com/%s/settings/secrets/actions/SYNC_TOKEN.\n' "$problem" "$R" "$R")
+          if [ -n "$n" ]; then
+            if [ -n "$urgent" ]; then gh issue comment "$n" -R "$R" --body "$problem"; fi
+          else
+            gh issue create -R "$R" --title "$title" --body "$body"
+          fi

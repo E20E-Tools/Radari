@@ -1,50 +1,104 @@
-# Owner's choice (6 Dec 2026): each merged upstream sync is released by itself, signed, with no
-# review. Nothing is released unless every CI job passed on the sync, isolated suites included.
+# Owner's choice (6 Dec 2026): changes are released by themselves, signed, with no review.
+# Nothing is released unless the CI and Self-host runs on the released commit passed, isolated
+# suites included.
 #   1. An upstream-sync/* PR merges -> wait for its full CI -> open release/X.Y.(Z+1) with the
-#      version bump and a changelog entry listing the upstream changes (auto-merge.yml merges it).
-#   2. Any release/* PR merges -> tag its merge commit with selfhost/VERSION -> publish.yml runs.
+#      version bump and a changelog entry (auto-merge.yml merges it).
+#   2. Thursdays (and on demand): if main has changes since the last release tag, such as merged
+#      Dependabot updates, and main's CI passed -> the same release PR.
+#   3. Any release/* PR merges -> tag its merge commit with selfhost/VERSION -> publish.yml runs.
 # Tags and PRs use SYNC_TOKEN: pushes made with the workflow's own token start no other workflow.
 name: Auto-release
 
 on:
   pull_request:
     types: [closed]
+  schedule:
+    - cron: "17 6 * * 4" # Thursdays 06:17 UTC, away from Monday's upstream sync
+  workflow_dispatch:
 
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 jobs:
   release-pr:
     if: >-
       github.repository == 'E20E-Tools/tech-radar-selfhost' &&
-      github.event.pull_request.merged &&
-      startsWith(github.event.pull_request.head.ref, 'upstream-sync/')
+      (github.event_name != 'pull_request' ||
+       (github.event.pull_request.merged &&
+        startsWith(github.event.pull_request.head.ref, 'upstream-sync/')))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     concurrency: { group: auto-release-pr, cancel-in-progress: false }
     steps:
-      - name: Wait for the sync's full CI
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          for _ in $(seq 60); do
-            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow CI --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-            [ -n "$id" ] && break
-            sleep 30
-          done
-          [ -n "$id" ] || { echo "no CI run for $SHA"; exit 1; }
-          gh run watch "$id" -R "$GITHUB_REPOSITORY" --exit-status >/dev/null
-          echo "CI run $id passed"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: main, fetch-depth: 0, token: "${{ secrets.SYNC_TOKEN }}" }
+      - name: What to release
+        id: what
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --json headRefName \
+            --jq '.[]|select(.headRefName|startswith("release/"))|.headRefName')
+          if [ -n "$open" ]; then
+            echo "a release PR is already open: $open"; echo "skip=1" >>"$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            base=$PR_BASE; head=$PR_HEAD
+            case "$PR_BODY" in
+              "Automatic upstream sync."*)
+                intro="Automatic release after upstream sync #$PR."; title="upstream sync #$PR"; upstream=--upstream ;;
+              *)
+                intro="Automatic release after #$PR ($PR_TITLE)."; title="#$PR"; upstream= ;;
+            esac
+          else
+            head=$(git rev-parse HEAD)
+            base=$(git describe --tags --abbrev=0 --match '[0-9]*.[0-9]*.[0-9]*' HEAD)
+            if [ "$(cat selfhost/VERSION)" != "$base" ]; then
+              echo "VERSION is $(cat selfhost/VERSION) but the last tag is $base: a release is in flight"
+              echo "skip=1" >>"$GITHUB_OUTPUT"; exit 0
+            fi
+            if [ -z "$(git log --no-merges --format=%s "$base..$head" | grep -viE '^(release|merge) ' || true)" ]; then
+              echo "nothing merged since $base"; echo "skip=1" >>"$GITHUB_OUTPUT"; exit 0
+            fi
+            intro="Weekly release of the changes merged since $base."; title="changes since $base"; upstream=
+          fi
+          git log --no-merges --format='%s' "$base..$head" >"$RUNNER_TEMP/changes"
+          {
+            echo "skip=0"; echo "sha=$head"; echo "upstream=$upstream"; echo "title=$title"
+            echo "intro<<INTRO_EOF"; echo "$intro"; echo "INTRO_EOF"
+          } >>"$GITHUB_OUTPUT"
+      - name: Wait for the full CI on that commit
+        if: steps.what.outputs.skip == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.what.outputs.sha }}
+        run: |
+          for wf in CI Self-host; do
+            id=
+            for _ in $(seq 60); do
+              id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$wf" --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+              [ -n "$id" ] && break
+              sleep 30
+            done
+            [ -n "$id" ] || { echo "no $wf run for $SHA"; exit 1; }
+            gh run watch "$id" -R "$GITHUB_REPOSITORY" --exit-status >/dev/null
+            echo "$wf run $id passed"
+          done
       - name: Open the release PR
+        if: steps.what.outputs.skip == '0'
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          SYNC_PR: ${{ github.event.pull_request.number }}
+          INTRO: ${{ steps.what.outputs.intro }}
+          TITLE: ${{ steps.what.outputs.title }}
+          UPSTREAM: ${{ steps.what.outputs.upstream }}
         run: |
           current=$(cat selfhost/VERSION)
           echo "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a stable version: $current"; exit 1; }
@@ -53,20 +107,20 @@ jobs:
             echo "tag $next exists"; exit 1
           fi
           selfhost/scripts/set-version.sh "$next" >/dev/null
-          git log --no-merges --format='%s' "$BASE..$HEAD" >"$RUNNER_TEMP/changes"
-          python3 selfhost/ci/release-changelog.py "$next" "$SYNC_PR" "$RUNNER_TEMP/changes"
+          python3 selfhost/ci/release-changelog.py "$next" "$INTRO" "$RUNNER_TEMP/changes" $UPSTREAM
           git config user.name "tech-radar-selfhost release"
           git config user.email "noreply@github.com"
           git checkout -b "release/$next"
-          git commit -qam "Release $next (upstream sync #$SYNC_PR)"
+          git commit -qam "Release $next ($TITLE)"
           git push -u origin "release/$next"
           gh pr create -R "$GITHUB_REPOSITORY" --base main --head "release/$next" \
-            --title "Release $next (upstream sync #$SYNC_PR)" \
-            --body "Automatic release after upstream sync #$SYNC_PR passed its full CI. Merges by itself once the required checks pass; the merge is then tagged $next and published (auto-release.yml)."
+            --title "Release $next ($TITLE)" \
+            --body "$INTRO The CI and Self-host runs on the released commit passed. Merges by itself once the required checks pass; the merge is then tagged $next and published (auto-release.yml)."
 
   tag:
     if: >-
       github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event_name == 'pull_request' &&
       github.event.pull_request.merged &&
       startsWith(github.event.pull_request.head.ref, 'release/')
     runs-on: ubuntu-24.04

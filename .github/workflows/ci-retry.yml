@@ -2,7 +2,8 @@ name: CI retry
 
 # Automated pull requests (upstream syncs, releases, Dependabot) merge by themselves, so a flaky
 # job would leave them stuck. A failed CI or Self-host run on one of them is re-run once (failed
-# jobs only); if the second attempt fails too, an issue names the pull request and the jobs.
+# jobs only); if the second attempt fails too, an issue names the pull request and the jobs. A
+# later passing run on the same branch closes that issue.
 on:
   workflow_run:
     workflows: [CI, Self-host]
@@ -59,3 +60,32 @@ jobs:
           else
             gh issue create -R "$R" --title "$title" --body "$body"
           fi
+
+  resolved:
+    # A later run of the same workflow on the same branch passed: close its open failure issue.
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success' &&
+      (startsWith(github.event.workflow_run.head_branch, 'upstream-sync/') ||
+       startsWith(github.event.workflow_run.head_branch, 'sync/') ||
+       startsWith(github.event.workflow_run.head_branch, 'release/') ||
+       startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ github.event.workflow_run.name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          title="CI failed twice: $WORKFLOW on $BRANCH"
+          gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' |
+            while read -r n; do
+              gh issue close "$n" -R "$R" --comment "Resolved: $WORKFLOW passed on $BRANCH ($URL)."
+            done
