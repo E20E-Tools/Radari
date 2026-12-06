@@ -997,8 +997,9 @@ and run the smoke test on a test installation:</p>
 <p>The <code>Upstream sync</code> workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret <code>SYNC_TOKEN</code>: a fine-grained
 token with read access to <code>E20E-Tools/tech-radar-v2</code> and write access to contents, pull requests
-and workflows of this repository. For a rehearsal without the checks:
-<code>SYNC_CHECKS=0 upstream-sync.sh</code>.</p>
+and workflows of this repository. <code>token-check.yml</code> checks it daily and opens an issue 14 days
+before its expiry date, or at once if GitHub refuses it; the issue closes once the token works
+again. For a rehearsal without the checks: <code>SYNC_CHECKS=0 upstream-sync.sh</code>.</p>
 <p>From there nothing waits for a person (owner's choice, 6 December 2026):</p>
 <ol>
 <li>The sync pull request merges by itself once the required checks pass (<code>auto-merge.yml</code>).</li>
@@ -1007,9 +1008,14 @@ and workflows of this repository. For a rehearsal without the checks:
    That pull request merges by itself too.</li>
 <li>Its merge is tagged with the new version, and <code>publish.yml</code> publishes the signed release.</li>
 </ol>
+<p>Every Thursday (or on demand from the Actions tab) <code>auto-release.yml</code> also releases whatever main
+has gained since the last release tag, such as merged Dependabot updates, once main's CI and
+Self-host runs have passed. Nothing is released when nothing changed or a <code>release/*</code> pull request
+is already open.</p>
 <p>A failed CI or Self-host run on a sync, release or Dependabot pull request is re-run once, failed
 jobs only (<code>ci-retry.yml</code>); if it fails again, an issue names the pull request and the failed jobs,
-and the chain stops there before anything is released. To skip a release, close the
+and the chain stops there before anything is released. A later passing run on the same branch
+closes that issue. To skip a release, close the
 <code>release/*</code> pull request before it merges. A <code>release/*</code> pull request opened by hand is tagged the
 same way once it merges.</p>
 <p>An upstream edit to a workflow this repository removed (<code>staging-smoke.yml</code>) is resolved by keeping
