@@ -1,5 +1,13 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.3 — 2026-12-06
+
+- [added] The Helm chart is signed with GPG: `tech-radar-1.0.3.tgz.prov` and `pgp-public-key.asc`
+  are published next to `index.yaml`; check with `helm install --verify` (see docs/en/install.md).
+- [fixed] Component map: one folder name for files directly in `src/` (tech-radar-v2#102).
+- [fixed] The weekly upstream sync opens its PR in this repository (it picked tech-radar-v2), and
+  auto-merge also arms on later pushes to a PR.
+
 ## 1.0.2 — 2026-12-06
 
 - [added] MIT license: `LICENSE` in the repository and the Helm chart, `artifacthub.io/license`
