@@ -216,7 +216,7 @@ export function FeatureSwitches() {
             />
           </div>
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="w-44" aria-label={tx("Filter services")}>
+            <SelectTrigger className="w-44 pointer-coarse:h-11" aria-label={tx("Filter services")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -388,7 +388,7 @@ export function FeatureSwitches() {
                               disabled={!state.enabled || f.core || !installedKeys?.has(f.key)}
                             >
                               <SelectTrigger
-                                className="w-full"
+                                className="w-full pointer-coarse:h-11"
                                 aria-label={`${name(f.key)} ${tl("audience")}`}
                               >
                                 <SelectValue />

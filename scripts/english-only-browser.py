@@ -43,7 +43,8 @@ async def main():
         await check('3-technologies', '/technologies?lang=ar', 'text=English Only Item')
         await check('4-technology', '/tech/eo-item?lang=ar', 'h1')
         await page.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))', backend.issue(USERS['admin']))
-        await check('2-radar-home', '/?lang=ar', 'svg circle')
+        # First visible circle: a bare 'svg circle' first matches nav icons that are hidden below 2xl.
+        await check('2-radar-home', '/?lang=ar', 'svg circle >> visible=true')
         # Settings rebuild (1 Dec 2026): the old Branding section is the "Name, logo & About" tab of
         # Site look, and the landing page lists sections in group cards instead of a side menu.
         await check('5-settings', '/manage?section=branding&lang=ar', 'role=tab[name="Name, logo & About"]')

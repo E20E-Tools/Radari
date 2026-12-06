@@ -2,6 +2,10 @@
  * Shared runner for isolated browser acceptance: starts a local app wired to the fake local
  * backend (all outbound traffic blocked) and runs one Playwright script against it.
  */
+import { closeSync, openSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { isDisposableDatabase } from "./disposable-db";
 export const ISOLATED_APP_ENV = {
   VITE_SUPABASE_URL: "https://e2e-isolated-local.supabase.co",
@@ -73,6 +77,10 @@ export async function runIsolatedBrowser(
   extra: Record<string, string> = {},
 ): Promise<{ code: number; out: string }> {
   const env = { ...process.env, ...ISOLATED_APP_ENV, ...extra };
+  // The app's own output stays on disk and is shown only when the script fails, so a server-side
+  // error (for example an SSR failure recorded as a critical ops alert) is visible in CI.
+  const appLog = join(tmpdir(), "isolated-app-8091.log");
+  const appLogFd = openSync(appLog, "w");
   const server = Bun.spawn(
     [
       "bun",
@@ -85,7 +93,7 @@ export async function runIsolatedBrowser(
       "8091",
       "--strictPort",
     ],
-    { env, stdout: "ignore", stderr: "ignore" },
+    { env, stdout: appLogFd, stderr: appLogFd },
   );
   try {
     let ready = false;
@@ -98,9 +106,28 @@ export async function runIsolatedBrowser(
       }
       if (!ready) await Bun.sleep(1000);
     }
-    if (!ready) return { code: 1, out: "local app did not start" };
-    return await runStreaming(["python3", script], env);
+    if (!ready) {
+      await showAppLog(appLog);
+      return { code: 1, out: "local app did not start" };
+    }
+    const result = await runStreaming(["python3", script], env);
+    if (result.code !== 0) await showAppLog(appLog);
+    return result;
   } finally {
     await stopServer(server);
+    closeSync(appLogFd);
   }
+}
+
+/** Prints the end of the local app's log (synthetic data only: fake keys, disposable DB). */
+async function showAppLog(path: string, lines = 120) {
+  const file = Bun.file(path);
+  if (!(await file.exists())) return;
+  const tail = (await file.text())
+    .split(/\r\n|\n/)
+    .slice(-lines)
+    .join("\n");
+  process.stderr.write(
+    `\n--- local app log (last ${lines} lines) ---\n${tail}\n--- end of app log ---\n`,
+  );
 }

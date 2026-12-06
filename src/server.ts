@@ -50,9 +50,21 @@ async function getServerEntry(): Promise<ServerEntry> {
   return serverEntryPromise;
 }
 
+/**
+ * A browser that leaves mid-render (navigation, closed tab) aborts the request signal, and h3
+ * answers with the same 500 "HTTPError" as a crash. That is not a server failure: recording it as
+ * a critical SSR error queued an admin alert for every dropped connection (CI, 5 Dec 2026).
+ */
+export function isClientDisconnect(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
+}
+
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+async function normalizeCatastrophicSsrResponse(
+  response: Response,
+  signal: AbortSignal,
+): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
@@ -61,8 +73,10 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   if (!isH3SwallowedErrorBody(body)) return response;
 
   const captured = consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`);
-  console.error(captured);
-  await reportSsrFailure(captured, "ssr");
+  if (!isClientDisconnect(signal)) {
+    console.error(captured);
+    await reportSsrFailure(captured, "ssr");
+  }
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -163,10 +177,16 @@ export default {
         const { recordJobRun } = await import("./lib/job-runs.server");
         await recordJobRun(pathname, request, response);
       }
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), nonce, embed);
+      return withSecurityHeaders(
+        await normalizeCatastrophicSsrResponse(response, incoming.signal),
+        nonce,
+        embed,
+      );
     } catch (error) {
-      console.error(error);
-      await reportSsrFailure(error, new URL(request.url).pathname);
+      if (!isClientDisconnect(incoming.signal)) {
+        console.error(error);
+        await reportSsrFailure(error, new URL(request.url).pathname);
+      }
       return withSecurityHeaders(
         new Response(renderErrorPage(), {
           status: 500,

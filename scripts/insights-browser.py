@@ -44,7 +44,7 @@ async def main():
             await expect(p.get_by_text(t['thanks'])).to_be_visible(timeout=20000); votes += 1
             assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'overflow tech {lang} {width}'
             assert await p.evaluate('document.documentElement.dir') == 'ltr'
-            await c.close()
+            await c.unroute_all(behavior='ignoreErrors'); await c.close()
             c, p = await page_for(browser, backend, 'admin', lang, width)
             await p.goto(APP + '/manage?section=insights&tab=searches', wait_until='domcontentloaded')
             await p.get_by_role('heading', name=t['searches']).wait_for(timeout=60000)
@@ -58,16 +58,19 @@ async def main():
             await expect(p.get_by_text('Needs a newer version note').first).to_be_visible(timeout=30000)
             await p.screenshot(path=str(OUT / f'feedback-{lang}-{width}.png'))
             assert await p.evaluate('document.documentElement.scrollWidth<=innerWidth'), f'overflow feedback {lang} {width}'
-            await c.close()
+            await c.unroute_all(behavior='ignoreErrors'); await c.close()
             # The account may vote once per 30 days; clear it so the next run can vote again.
             sql("delete from public.tech_feedback where voter_kind='account'")
         # Guest vote through the public route (browser token, no account).
         c, p = await page_for(browser, backend, None, 'en', 375)
         r = await p.evaluate("""async()=>{const r=await fetch('/api/public/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({itemId:'fb-fixture',helpful:true,browser:"guestTokenAAAAAAAAAAAAAAAAAA"})});return [r.status, await r.text()]}""")
         print('guest vote', r)
-        await c.close()
+        await c.unroute_all(behavior='ignoreErrors'); await c.close()
         assert sql("select count(*) from public.tech_feedback where voter_kind='browser'") == 1, 'guest vote missing'
-        assert sql("select count(*) from public.notification_outbox") == before
+        after = sql("select count(*) from public.notification_outbox")
+        assert after == before, ('notifications queued', before, after,
+          sql("select coalesce(jsonb_agg(jsonb_build_object('kind',kind,'event_key',event_key)),'[]') from (select kind, event_key from public.notification_outbox order by id desc limit 5) n"),
+          sql("select coalesce(jsonb_agg(jsonb_build_object('module',module,'category',category,'severity',severity,'message',left(message,300))),'[]') from public.ops_error_groups"))
         await browser.close()
         print('insights browser passed: widget + both admin views, en/ar, desktop/phone, guest vote; nothing queued')
     finally:

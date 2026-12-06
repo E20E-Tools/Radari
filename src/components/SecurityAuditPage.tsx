@@ -269,7 +269,7 @@ function Overview({
               <li key={r.resource}>
                 <button
                   type="button"
-                  className="w-full text-start hover:underline focus-visible:underline"
+                  className="w-full text-start hover:underline focus-visible:underline pointer-coarse:min-h-11"
                   onClick={() => onOpen({ resource: r.resource })}
                 >
                   <span className="flex justify-between gap-3">
@@ -316,7 +316,7 @@ function Overview({
                   <TableCell className="whitespace-nowrap">
                     <button
                       type="button"
-                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline"
+                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline pointer-coarse:min-h-11"
                       onClick={() => onOpen({ eventId: e.eventId })}
                     >
                       {fmt(e.occurredAt)}
@@ -498,7 +498,7 @@ function Investigate({ initial }: { initial: { eventId?: string; resource?: stri
                   <TableCell className="whitespace-nowrap">
                     <button
                       type="button"
-                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline"
+                      className="inline-flex min-h-6 items-center hover:underline focus-visible:underline pointer-coarse:min-h-11"
                       onClick={() => setOpen(e)}
                     >
                       {fmt(e.occurredAt)}
