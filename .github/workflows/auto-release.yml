@@ -1,0 +1,90 @@
+# Owner's choice (6 Dec 2026): each merged upstream sync is released by itself, signed, with no
+# review. Nothing is released unless every CI job passed on the sync, isolated suites included.
+#   1. An upstream-sync/* PR merges -> wait for its full CI -> open release/X.Y.(Z+1) with the
+#      version bump and a changelog entry listing the upstream changes (auto-merge.yml merges it).
+#   2. Any release/* PR merges -> tag its merge commit with selfhost/VERSION -> publish.yml runs.
+# Tags and PRs use SYNC_TOKEN: pushes made with the workflow's own token start no other workflow.
+name: Auto-release
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  release-pr:
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'upstream-sync/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    concurrency: { group: auto-release-pr, cancel-in-progress: false }
+    steps:
+      - name: Wait for the sync's full CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for _ in $(seq 60); do
+            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow CI --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$id" ] && break
+            sleep 30
+          done
+          [ -n "$id" ] || { echo "no CI run for $SHA"; exit 1; }
+          gh run watch "$id" -R "$GITHUB_REPOSITORY" --exit-status >/dev/null
+          echo "CI run $id passed"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: main, fetch-depth: 0, token: "${{ secrets.SYNC_TOKEN }}" }
+      - name: Open the release PR
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SYNC_PR: ${{ github.event.pull_request.number }}
+        run: |
+          current=$(cat selfhost/VERSION)
+          echo "$current" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "not a stable version: $current"; exit 1; }
+          next=$(echo "$current" | awk -F. '{print $1"."$2"."$3+1}')
+          if git ls-remote --exit-code --tags origin "refs/tags/$next" >/dev/null; then
+            echo "tag $next exists"; exit 1
+          fi
+          selfhost/scripts/set-version.sh "$next" >/dev/null
+          git log --no-merges --format='%s' "$BASE..$HEAD" >"$RUNNER_TEMP/changes"
+          python3 selfhost/ci/release-changelog.py "$next" "$SYNC_PR" "$RUNNER_TEMP/changes"
+          git config user.name "tech-radar-selfhost release"
+          git config user.email "noreply@github.com"
+          git checkout -b "release/$next"
+          git commit -qam "Release $next (upstream sync #$SYNC_PR)"
+          git push -u origin "release/$next"
+          gh pr create -R "$GITHUB_REPOSITORY" --base main --head "release/$next" \
+            --title "Release $next (upstream sync #$SYNC_PR)" \
+            --body "Automatic release after upstream sync #$SYNC_PR passed its full CI. Merges by itself once the required checks pass; the merge is then tagged $next and published (auto-release.yml)."
+
+  tag:
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'release/')
+    runs-on: ubuntu-24.04
+    concurrency: { group: auto-release-tag, cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          token: ${{ secrets.SYNC_TOKEN }}
+      - name: Tag the release
+        env:
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          v=$(cat selfhost/VERSION)
+          grep -q "^## $v " CHANGELOG.md || { echo "CHANGELOG.md has no $v section"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/$v" >/dev/null; then
+            echo "tag $v exists; nothing to do"; exit 0
+          fi
+          git tag "$v" "$SHA"
+          git push origin "refs/tags/$v"
+          echo "tagged $v at $SHA; publish.yml takes it from here"
