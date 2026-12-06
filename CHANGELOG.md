@@ -1,5 +1,17 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.0 — 2026-12-06
+
+First stable release. Upgrading from 0.1.17 needs no manual steps: data, keys and settings are kept.
+
+- [changed] Image: rclone 1.76 (backups to S3 and other remote storage).
+- [fixed] App: header no longer overflows at 1280 px; touch-sized controls on the security page
+  and feature filters; a browser leaving mid-render is no longer recorded as a critical error
+  (it queued an admin alert).
+- [fixed] Every isolated test suite passes again in CI (UI quality gate, permissions,
+  architecture snapshots).
+- [changed] CI: actions/checkout 7, actions/setup-python 7, actions/upload-artifact 7.0.2.
+
 ## 0.1.17 — 2026-12-05 (pre-release)
 
 - [fixed] Artifact Hub: a change's kind comes only from an explicit `[added]`, `[fixed]`,
