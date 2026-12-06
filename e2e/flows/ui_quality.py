@@ -318,6 +318,33 @@ async def code_map_checks(page, variant):
     if await page.locator("main [role=alert]").count():
         issues.append("an alert is shown")
     await page.screenshot(path=str(shots / f"{variant}.png"), full_page=True)
+    # Every view of the Views card renders (picture or HTML view) and passes the page checks.
+    views = await page.get_by_label("View", exact=True).evaluate(
+        "s => [...s.options].map(o => o.value)")
+    if len(views) < 8:
+        issues.append(f"view menu has {len(views)} views")
+    for v in views:
+        await page.get_by_label("View", exact=True).select_option(v)
+        shape = {"matrix": "table:has(caption:text('Number of imports'))",
+                 "tree": "[data-code-map-tree] details"}.get(v, f"svg[data-code-map-picture={v}]")
+        try:
+            await page.locator(shape).first.wait_for(state="attached", timeout=15000)
+        except Exception:
+            issues.append(f"view {v} did not render")
+            continue
+        try:
+            res = await run_check(page)
+        except asyncio.TimeoutError:
+            issues.append(f"view {v}: page did not answer within {CHECK_SECONDS} s")
+            continue
+        issues += [f"view {v}: axe: {a}" for a in res["axe"]]
+        if res["hscroll"]:
+            issues.append(f"view {v}: page scrolls sideways: {res['hscroll']}")
+        issues += [f"view {v}: target under 24px: {t}" for t in res["small"]]
+        issues += [f"view {v}: touch target under 44px: {t}" for t in res["touchSmall"]]
+        issues += [f"view {v}: control without a name: {u}" for u in res["unnamed"]]
+        if v in ("graph", "treemap", "bundle"):
+            await page.screenshot(path=str(shots / f"{variant}-{v}.png"), full_page=True)
     print(f"{variant:14} {CODE_MAP + ' [content]':52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}",
           flush=True)
     return [f"{variant} component map: {i}" for i in issues]

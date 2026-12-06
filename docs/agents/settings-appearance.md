@@ -89,6 +89,7 @@
 ## manage-10
 
 - Component map (System health → Component map) reads only `virtual:code-map`, built by `scripts/code-map.ts` at build time and imported only by `code-map.server.ts` through the admin `getCodeMap`; the plugin refuses the client build and `scripts/code-map.test.ts` checks the map holds paths/names only. Why: a private repository's file layout is admin information, and the deployed app has no source to analyse at request time.
+- Component map views and checks (`CodeMapViews.tsx`, layouts in `lib/code-map-views.ts`) use only the map's paths, kinds, line counts and links; layouts are deterministic (no random seeds or animation) and every SVG picture is `aria-hidden` with the same facts in a table or list (Matrix and Tree are HTML). The UI gate switches through every view. Why: views stay stable in the gate and never need source data.
 - The daily `component-map.yml` workflow only reads: it reports changes and keeps the map as an artifact, and never commits, opens PRs or deploys (tested in `scripts/code-map.test.ts`). Why: every merge deploys production and needs the owner, so a scheduled job must not create changes.
 
 ## manage-09
