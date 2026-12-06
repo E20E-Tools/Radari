@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 — Last two isolated CI failures (found in self-host)
+
+- Touch screens: the security page's "Most targeted endpoints" buttons are 44 px tall; the UI gate's phone view flagged them at 30 px once it ran to the end.
+- Architecture snapshot test: the first-run row is dated after the 30 rows before it. All share `now()`, and the keep-24 trim broke the tie by random id, so about one run in 25 trimmed the first run at once and the duplicate went in.
+
 ## 2026-12-05 — Remaining isolated CI failures (permissions-4)
 
 - A browser leaving a page mid-render is no longer recorded as a critical SSR error. h3 answers an aborted request with the same 500 as a crash, so every dropped connection queued an admin ops alert ("HTTPError: The operation was aborted"). Real SSR failures are still recorded.
