@@ -16,6 +16,8 @@ if (!files.length) throw new Error("No unit tests selected");
 // Files that must load the real framework/auth modules, which other files replace with module mocks;
 // they run in their own process so no mock leaks in either direction.
 const OWN_PROCESS = new Set([
+  // Replaces the admin guard and the component map module.
+  "src/lib/code-map-guard.test.ts",
   // Renders real page components (router, Start), which other files replace with module mocks.
   "src/components/dependencies/dependencies-render.test.tsx",
   "src/lib/assistant-run-budget.test.ts",
