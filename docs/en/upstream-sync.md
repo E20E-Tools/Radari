@@ -40,8 +40,9 @@ SMOKE_URL=https://test-radar.example.com SMOKE_ADMIN_FILE=admin.txt node selfhos
 The `Upstream sync` workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret `SYNC_TOKEN`: a fine-grained
 token with read access to `E20E-Tools/tech-radar-v2` and write access to contents, pull requests
-and workflows of this repository. For a rehearsal without the checks:
-`SYNC_CHECKS=0 upstream-sync.sh`.
+and workflows of this repository. `token-check.yml` checks it daily and opens an issue 14 days
+before its expiry date, or at once if GitHub refuses it; the issue closes once the token works
+again. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
 
 From there nothing waits for a person (owner's choice, 6 December 2026):
 
@@ -51,9 +52,15 @@ From there nothing waits for a person (owner's choice, 6 December 2026):
    That pull request merges by itself too.
 3. Its merge is tagged with the new version, and `publish.yml` publishes the signed release.
 
+Every Thursday (or on demand from the Actions tab) `auto-release.yml` also releases whatever main
+has gained since the last release tag, such as merged Dependabot updates, once main's CI and
+Self-host runs have passed. Nothing is released when nothing changed or a `release/*` pull request
+is already open.
+
 A failed CI or Self-host run on a sync, release or Dependabot pull request is re-run once, failed
 jobs only (`ci-retry.yml`); if it fails again, an issue names the pull request and the failed jobs,
-and the chain stops there before anything is released. To skip a release, close the
+and the chain stops there before anything is released. A later passing run on the same branch
+closes that issue. To skip a release, close the
 `release/*` pull request before it merges. A `release/*` pull request opened by hand is tagged the
 same way once it merges.
 
