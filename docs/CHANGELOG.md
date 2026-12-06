@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Component map in Settings
+
+- Settings → System health → Component map (admins only): every file under `src/` (tests excluded) and its imports, a folder-level diagram, a file diagram (what it uses, what uses it), and "what a change here can affect" (every file that imports it directly or through others, with the pages it reaches). Also lists the most depended-on files and any import cycles. Idea from codeflow (MIT); the analysis is our own, on the repository's TypeScript compiler (`scripts/code-map.ts`).
+- The map is made from the code during every build (`virtual:code-map`, server bundle only), so it always matches the running version without a scheduled job, Actions minutes or a commit. The browser gets it only from the admin server function `getCodeMap` (registered under `settings_access`); the build refuses to put it in the browser bundle. It holds paths, names and counts only, never source text.
+- Daily workflow `component-map.yml` (05:11 UTC, read-only): rebuilds the map from `main`, runs its tests, keeps it as a 30-day artifact and writes what changed since the previous run (files added or removed, counts, new import cycles, most depended-on files) to the run summary. It never commits, opens pull requests or deploys.
+
 ## 2026-12-06 — Last two isolated CI failures (found in self-host)
 
 - Touch screens: the security page's "Most targeted endpoints" buttons are 44 px tall; the UI gate's phone view flagged them at 30 px once it ran to the end.

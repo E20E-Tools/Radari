@@ -82,6 +82,7 @@ PAGES = [
     ("settings-permission-changes", "/manage?section=activity&tab=permissions"),
     ("settings-monitoring", "/manage?section=health&tab=monitoring"),
     ("settings-architecture", "/manage?section=health&tab=architecture"),
+    ("settings-code-map", "/manage?section=health&tab=code-map"),
     ("settings-old-link", "/manage?section=appearance"),
     ("whats-new", "/whats-new"),
     ("editions", "/editions"),
@@ -288,6 +289,40 @@ VARIANTS = [
 FULL = ("desktop-light", "phone")
 
 
+CODE_MAP = "/manage?section=health&tab=code-map"
+
+
+async def code_map_checks(page, variant):
+    """The component map really loads through the admin server function (an error notice would
+    still pass the page checks), search finds a file, and picking it shows its change impact."""
+    issues = []
+    shots = Path(os.environ.get("TMPDIR") or os.environ.get("TEMP") or "/tmp") / "ui-gate-code-map"
+    shots.mkdir(parents=True, exist_ok=True)
+    await go(page, CODE_MAP)
+    try:
+        await page.get_by_role("heading", name="Files and change impact").wait_for(timeout=60000)
+    except Exception:
+        alert = await page.locator("main [role=alert]").all_inner_texts()
+        return [f"{variant} component map: did not load ({'; '.join(alert) or 'no content'})"]
+    await page.get_by_label("Find a file, page, server function or table").fill("manage-sections")
+    await page.get_by_role("button", name="lib/manage-sections.ts").first.click()
+    await page.wait_for_timeout(500)
+    main = await page.locator("main").inner_text()
+    if "src/lib/manage-sections.ts" not in main:
+        issues.append("picking a search match did not select it")
+    if not re.search(r"A change to this file can affect \d+ files and \d+ routes", main):
+        issues.append("no change-impact summary")
+    focused = await page.evaluate("() => document.activeElement && document.activeElement.textContent")
+    if "Files and change impact" not in (focused or ""):
+        issues.append(f"focus did not move to the file card heading ({(focused or '')[:40]!r})")
+    if await page.locator("main [role=alert]").count():
+        issues.append("an alert is shown")
+    await page.screenshot(path=str(shots / f"{variant}.png"), full_page=True)
+    print(f"{variant:14} {CODE_MAP + ' [content]':52} {'OK' if not issues else str(len(issues)) + ' issue(s)'}",
+          flush=True)
+    return [f"{variant} component map: {i}" for i in issues]
+
+
 async def new_page(browser, backend, size, theme):
     # bypass_csp only lets this test inject axe; the app itself still sends its strict CSP.
     # Phone-sized views are touch screens, so touch-only rules (44px targets) apply and are checked.
@@ -435,6 +470,8 @@ async def main():
                 problems += await check_runs(page, errors, variant, runs)
                 if not only or match("/manage?section=site-look"):
                     problems += await settings_tab_back(page, variant)
+                if not only or match(CODE_MAP):
+                    problems += await code_map_checks(page, variant)
                 if not only or match("/requests"):
                     errors.clear()
                     problems += await request_checks(page, variant)

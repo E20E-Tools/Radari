@@ -1,0 +1,54 @@
+name: Component map (daily)
+
+# Daily check of Settings -> System health -> Component map (scripts/code-map.ts).
+# The app builds its own map from the code at every deploy, so this workflow changes nothing in the
+# app: it rebuilds the map from main, runs its tests, keeps the map as a 30-day artifact and writes
+# what changed since the previous run (files added/removed, counts, new import cycles, most
+# depended-on files) to the run summary. It never commits, opens pull requests or deploys, and the
+# map holds file paths and counts only (no source code).
+on:
+  schedule:
+    - cron: "11 5 * * *" # daily, 05:11 UTC (08:11 Riyadh)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to download the previous run's map for the comparison
+
+concurrency:
+  group: component-map
+  cancel-in-progress: false
+
+jobs:
+  map:
+    # Copies of this repository (e.g. the self-host fork) do not run it.
+    if: github.repository == 'E20E-Tools/tech-radar-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with: { bun-version: "1.4.4" }
+      - name: Install
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Test the analyser
+        run: bun test --preload ./scripts/unit-network-guard.ts scripts/code-map.test.ts src/lib/code-map.test.ts
+      - name: Previous map
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The last successful run's artifact; a first run (or an expired artifact) compares with nothing.
+          prev=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow component-map.yml --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$prev" ]; then
+            gh run download "$prev" --repo "$GITHUB_REPOSITORY" --name component-map --dir previous || true
+          fi
+      - name: Build the map and compare
+        run: bun scripts/code-map.ts --out code-map.json --compare previous/code-map.json --summary "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: component-map
+          path: code-map.json
+          retention-days: 30
+          if-no-files-found: error

@@ -121,6 +121,7 @@ const HEALTH_TABS: ManageTabDef[] = [
   { id: "monitoring", title: "Monitoring", visible: admin },
   { id: "features", title: "Features", visible: admin },
   { id: "architecture", title: "Architecture & diagrams", visible: admin },
+  { id: "code-map", title: "Component map", visible: admin },
 ];
 const ACTIVITY_TABS: ManageTabDef[] = [
   { id: "log", title: "Change log", visible: admin },
@@ -387,7 +388,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
     group: "platform",
     title: "System health",
     description:
-      "What is running, held or off; security, error and dependency monitoring; the feature switches; and architecture diagrams.",
+      "What is running, held or off; security, error and dependency monitoring; the feature switches; architecture diagrams; and the component map.",
     keywords: [
       "status",
       "health",
@@ -413,6 +414,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "diagrams",
       "schema",
       "code graph",
+      "components",
+      "impact",
     ],
     tabs: HEALTH_TABS,
     visible: anyTab(HEALTH_TABS),
@@ -790,6 +793,12 @@ export const SETTING_INDEX: SettingEntry[] = [
     section: "health",
     tab: "architecture",
     keywords: ["code graph", "schema", "foreign keys", "complexity", "snapshot"],
+  },
+  {
+    label: "Component map and change impact",
+    section: "health",
+    tab: "code-map",
+    keywords: ["components", "dependencies", "imports", "impact", "blast radius", "modules"],
   },
   {
     label: "Dependency monitoring",

@@ -365,8 +365,9 @@ export const FEATURES: readonly FeatureDefinition[] = [
   }),
   feature("settings_access", "content", "Settings & menu administration", ["/manage"], {
     core: true,
-    // System health -> Architecture & diagrams (admin-only; snapshot table staged in supabase/pending).
-    serverFns: ["getArchitecture", "refreshArchitecture", "rebuildDiagrams"],
+    // System health -> Architecture & diagrams (admin-only; snapshot table staged in supabase/pending)
+    // and Component map (admin-only; map built from the code at build time, no database).
+    serverFns: ["getArchitecture", "refreshArchitecture", "rebuildDiagrams", "getCodeMap"],
     jobs: ["/api/public/jobs/architecture-snapshot"],
   }),
   feature(

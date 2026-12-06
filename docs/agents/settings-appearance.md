@@ -86,6 +86,11 @@
 
 - Settings search uses the shared combobox; browser recent history is filtered through visible sections and capped at four. SectionBoundary wraps lazy sections/overview; Retry reloads the current URL to clear rejected module cache. Why: keyboard access, audience-safe history and genuine recovery without new network reads for landing facts.
 
+## manage-10
+
+- Component map (System health → Component map) reads only `virtual:code-map`, built by `scripts/code-map.ts` at build time and imported only by `code-map.server.ts` through the admin `getCodeMap`; the plugin refuses the client build and `scripts/code-map.test.ts` checks the map holds paths/names only. Why: a private repository's file layout is admin information, and the deployed app has no source to analyse at request time.
+- The daily `component-map.yml` workflow only reads: it reports changes and keeps the map as an artifact, and never commits, opens PRs or deploys (tested in `scripts/code-map.test.ts`). Why: every merge deploys production and needs the owner, so a scheduled job must not create changes.
+
 ## manage-09
 
 - Shared saves report each labelled form outcome sequentially and never discard failures. Why: partial success must remain visible and retryable.

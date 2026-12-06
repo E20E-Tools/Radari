@@ -11,6 +11,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig, type Plugin } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
+import { codeMapPlugin } from "./scripts/code-map";
 import { isDisposableDatabase } from "./scripts/disposable-db";
 
 // Vercel Crons (UTC; Riyadh = UTC+3). Added only when CRON_SECRET exists in the build environment,
@@ -120,6 +121,8 @@ export default defineConfig(({ command }) => ({
       : []),
     viteReact(),
     preloadEntryStaticImports(),
+    // Settings -> System health -> Component map: built from src/ at build time, server bundle only.
+    codeMapPlugin(fileURLToPath(new URL(".", import.meta.url))),
   ],
   // Browser bundle only: fold what every page needs at start-up into a few chunks, and lazily loaded
   // icons into one, instead of ~350 files (164 under 2 KB) with ~108 modulepreloads on first load.

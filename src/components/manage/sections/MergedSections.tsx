@@ -128,6 +128,11 @@ const HEALTH: Panels = {
       default: m.default as ComponentType<SectionProps>,
     })),
   ),
+  "code-map": lazy(() =>
+    import("./CodeMapSection").then((m) => ({
+      default: m.default as ComponentType<SectionProps>,
+    })),
+  ),
 };
 export function HealthSection(props: SectionProps) {
   return <TabbedSection {...props} label="System health" panels={HEALTH} />;
