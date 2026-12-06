@@ -1,0 +1,77 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: added
+      description: "Component map: more views of the app's modules and checks on them (tech-radar-v2#103)."
+    - kind: changed
+      description: "Component map: switching between views is faster (tech-radar-v2#104)."
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.4
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+apiVersion: v2
+appVersion: 1.0.4
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/tech-radar-selfhost
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/tech-radar-selfhost
+type: application
+version: 1.0.4
+
+...
+files:
+  tech-radar-1.0.4.tgz: sha256:86c8a9357583b9478ceca32eb3da1e03b46db244f76bf888873c3cfec1cdd0ae
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrFUG2CRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnxIv2bACCD3neeDo05+78hBU1RSMIGiSQaHZxffSFrhQW
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAAScUP/j2dKx46PXi/mt850/N7wcIcKX+O
+DQ5QSARYSW68FWsLWk7AZhhuBD9Hf4C3c2Tr924XQlx+UISuE8wj1dMue0m/9GMM
+bOIOm6vprovKb79H/mXQkOR5GQy/7UZoCJsquBRlFZ7rOpEoCmW6mVudCwjrTkFK
+NLA7irSJXSVfOlFEyCoYfYAObny38GiFpIFt0iOHyDv8PmzCOfkE+DQFf475+Rxa
+hxIb4YuLgoXaeOI0Kp2MivQYaaKrXF70++5gSrLq7k3ADKJoS/dVAwyjHivRn5lt
+hpQyuG4DQVtJcRXaFZ/apxiEVmKqwVws+RCRlPOkeMb21V4R+WMNb5AGsFiWTxYk
+GFvVqbEwCYvOmmqdl93nJ0BGroviBRnG8A5i/YTeVD3Z1Pl73FIrZuOPsKcCtQVn
+MRVKHZVhjWQDWVUxOk9FSCBIXjLG/M/fj38yVKK8w2TA/P2feFTXho7BQvibAZ6C
+Lay772HPr8Ts+Rb7EanAtkNAVNDWFXQaJn4/d/qEgQojHS6vUJRAXwu9qE7RxAWn
+mOpcZThL93Iyh0FFM3cBfuPiW6AJenbhMsfZ5ug6eLqolTg/fk03gAG3zndVrTAK
+zB7lW4LObYmBm/8eMI9EY1ft9osAXSUKPwwMlyO4iwYYq/qh7adPYFmL+Y+j5XY2
+W82g+bNcdF+u0X9j
+-----END PGP SIGNATURE-----
