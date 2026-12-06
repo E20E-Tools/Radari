@@ -9,6 +9,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  retry-selftest:
+    name: ci-retry self-test (fails on purpose)
+    runs-on: ubuntu-24.04
+    steps:
+      - run: exit 1
   scripts:
     name: Scripts and configuration
     runs-on: ubuntu-24.04
