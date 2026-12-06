@@ -1007,7 +1007,9 @@ and workflows of this repository. For a rehearsal without the checks:
    That pull request merges by itself too.</li>
 <li>Its merge is tagged with the new version, and <code>publish.yml</code> publishes the signed release.</li>
 </ol>
-<p>A failed CI job stops the chain before anything is released. To skip a release, close the
+<p>A failed CI or Self-host run on a sync, release or Dependabot pull request is re-run once, failed
+jobs only (<code>ci-retry.yml</code>); if it fails again, an issue names the pull request and the failed jobs,
+and the chain stops there before anything is released. To skip a release, close the
 <code>release/*</code> pull request before it merges. A <code>release/*</code> pull request opened by hand is tagged the
 same way once it merges.</p>
 <p>An upstream edit to a workflow this repository removed (<code>staging-smoke.yml</code>) is resolved by keeping
