@@ -26,9 +26,9 @@ export const CURRENT_TESTS = [
   "src/lib/ticketing-chat.db.test.ts",
   // Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql).
   "src/lib/quarterly-report-schedule.db.test.ts",
-  // Architecture snapshots (drizzle/migrations/0167, applied 2026-12-03), rehearsed and rolled back.
+  // Architecture snapshots (0167, applied 2026-12-03), as installed in the snapshot; rolled back.
   "src/lib/architecture-snapshots.db.test.ts",
-  // Architecture drift notice (drizzle/migrations/0168, applied 2026-12-03), rolled back.
+  // Architecture drift notice (0168, applied 2026-12-03), as installed in the snapshot; rolled back.
   "src/lib/architecture-drift-notice.db.test.ts",
   // UI quality gate: key pages in light, dark and phone (see docs/agents/testing.md).
   "src/lib/ui-quality-browser.db.test.ts",
@@ -59,19 +59,20 @@ export const CURRENT_TESTS = [
   "src/lib/ai-view-builder.db.test.ts",
   // Its browser acceptance (Linux disposable database + isolated app, like ui-quality-browser).
   "src/lib/ai-view-builder-browser.db.test.ts",
-  // Committee vote lock (0158, review M2; the snapshot predates it): two real sessions.
+  // The snapshot includes migrations up to 0168 (refreshed 2026-12-06). Files below whose migration is
+  // idempotent still re-apply it (twice) to prove that; the others check the installed state.
+  // Committee vote lock (0158, review M2), installed: two real sessions.
   "src/lib/gov-vote-lock.db.test.ts",
-  // Request comments (0163, applied 2026-11-28) and reply notice (0164, applied 2026-11-29);
-  // the snapshot predates both, rolled back.
+  // Request comments (0163) and reply notice (0164), re-applied idempotently, rolled back.
   "src/lib/request-comments.db.test.ts",
-  // Trends-late notice once per late period (0162, applied 2026-11-28), rolled back.
+  // Trends-late notice once per late period (0162), re-applied idempotently, rolled back.
   "src/lib/trends-late-notice.db.test.ts",
-  // Held licence-notice queue (0159, review M3), applied on top of the snapshot.
+  // Held licence-notice queue (0159, review M3), re-applied idempotently.
   "src/lib/lifecycle-licence-queue.db.test.ts",
-  // Per-person pins for shared AI panels (0160, review L5), applied on top of 0156.
+  // Per-person pins for shared AI panels (0160, review L5), re-applied idempotently.
   "src/lib/ai-panel-pins.db.test.ts",
-  // Least-privilege follow-up to 0148 (0161); the snapshot predates it.
+  // Least-privilege follow-up to 0148 (0161), re-applied idempotently.
   "src/lib/revoke-extra-table-privileges.db.test.ts",
-  // Merge of duplicate permissive read policies (0166, applied 2026-12-01); the snapshot predates it, rolled back.
+  // Merge of duplicate permissive read policies (0166), installed: same reads as before the merge, rolled back.
   "src/lib/merge-read-policies.db.test.ts",
 ];
