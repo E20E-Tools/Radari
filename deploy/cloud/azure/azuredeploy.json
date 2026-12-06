@@ -27,7 +27,7 @@
     },
     "image": {
       "type": "string",
-      "defaultValue": "ghcr.io/e20e-tools/tech-radar-selfhost:1.0.2",
+      "defaultValue": "ghcr.io/e20e-tools/tech-radar-selfhost:1.0.3",
       "metadata": {
         "description": "Container image of Tech Radar."
       }

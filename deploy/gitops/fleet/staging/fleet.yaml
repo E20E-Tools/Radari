@@ -4,6 +4,6 @@ helm:
   releaseName: tech-radar
   repo: https://e20e-tools.github.io/tech-radar-selfhost
   chart: tech-radar
-  version: 1.0.2
+  version: 1.0.3
   valuesFiles:
     - ../../values/staging.yaml
