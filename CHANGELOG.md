@@ -1,5 +1,10 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.4 — 2026-12-06
+
+- [added] Component map: more views of the app's modules and checks on them (tech-radar-v2#103).
+- [changed] Component map: switching between views is faster (tech-radar-v2#104).
+
 ## 1.0.3 — 2026-12-06
 
 - [added] The Helm chart is signed with GPG: `tech-radar-1.0.3.tgz.prov` and `pgp-public-key.asc`
