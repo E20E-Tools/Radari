@@ -58,6 +58,11 @@ export function routeLabel(route: string): string {
   return "/" + parts.join("/");
 }
 
+/** Display name of a folder: "src/" for the src root ("."), "src/lib" otherwise. */
+export function folderLabel(area: string): string {
+  return area === "." ? "src/" : `src/${area}`;
+}
+
 export interface Neighbour {
   index: number;
   flags: number;

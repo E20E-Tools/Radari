@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-06 — Component map folder names
+
+- The src root folder reads "src/" everywhere on the Component map (lists, diagram and file facts showed "src/." in some places), and the folder diagram boxes show the same "src/..." names as the lists.
+
 ## 2026-12-06 — Component map in Settings
 
 - Settings → System health → Component map (admins only): every file under `src/` (tests excluded) and its imports, a folder-level diagram, a file diagram (what it uses, what uses it), and "what a change here can affect" (every file that imports it directly or through others, with the pages it reaches). Also lists the most depended-on files and any import cycles. Idea from codeflow (MIT); the analysis is our own, on the repository's TypeScript compiler (`scripts/code-map.ts`).
