@@ -41,7 +41,10 @@ SELECT 'catalog-no-rows:' || (public.architecture_catalog()::text NOT LIKE '%arc
 INSERT INTO public.architecture_snapshots(source, deployment_id, data)
   SELECT 'manual', 'dpl-' || g, '{"version":1}'::jsonb FROM generate_series(1, 30) g;
 SELECT 'kept:' || count(*) FROM public.architecture_snapshots;
-INSERT INTO public.architecture_snapshots(source, deployment_id, data) VALUES ('first_run', 'dpl-x', '{}');
+-- Later than the 30 rows above: all share now(), and the keep-24 trim breaks ties by random id,
+-- so without this the first run was sometimes trimmed at once and the duplicate went in.
+INSERT INTO public.architecture_snapshots(source, deployment_id, data, created_at)
+  VALUES ('first_run', 'dpl-x', '{}', now() + interval '1 second');
 SELECT 'dup-first-run:' || pg_temp.err($q$INSERT INTO public.architecture_snapshots(source, deployment_id, data) VALUES ('first_run', 'dpl-x', '{}')$q$);
 SELECT 'bad-source:' || pg_temp.err($q$INSERT INTO public.architecture_snapshots(source, deployment_id, data) VALUES ('hourly', 'dpl-y', '{}')$q$);
 SELECT 'not-object:' || pg_temp.err($q$INSERT INTO public.architecture_snapshots(source, deployment_id, data) VALUES ('manual', 'dpl-y', '[]')$q$);
