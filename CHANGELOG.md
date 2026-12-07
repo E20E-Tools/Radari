@@ -1,5 +1,12 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.12 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.11.
+
+- [changed] Demo removal keeps examples an administrator changed; smoke checks guests see none after (#81)
+- [changed] New installations start with the hosted look and demo data; admins can remove it (#80)
+
 ## 1.0.11 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.10.

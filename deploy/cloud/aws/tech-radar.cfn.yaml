@@ -35,7 +35,7 @@ Metadata:
 Parameters:
   Image:
     Type: String
-    Default: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.11
+    Default: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.12
   RegistryCredentialsArn:
     Type: String
     Default: ""
