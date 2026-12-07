@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.9 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.8.
+
+- [changed] Re-run timed-out CI; weekly release re-check; signing key expiry warning (#68)
+
 ## 1.0.8 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.7.
