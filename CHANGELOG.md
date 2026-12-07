@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.10 — 2026-12-07
+
+Automatic release after upstream sync #75.
+
+- [changed] test: make seven database tests pass on Windows (tech-radar-v2#106)
+
 ## 1.0.9 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.8.
