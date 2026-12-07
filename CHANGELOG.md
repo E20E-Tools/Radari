@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.8 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.7.
+
+- [changed] Check each release after publishing and bound every job's run time (#65)
+
 ## 1.0.7 — 2026-12-06
 
 Weekly release of the changes merged since 1.0.6.
