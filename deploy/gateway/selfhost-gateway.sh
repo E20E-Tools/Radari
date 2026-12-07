@@ -1,4 +1,5 @@
-# shellcheck shell=sh
+#!/bin/sh
+# Sourced, not run: . deploy/gateway/selfhost-gateway.sh
 # Shared self-host gateway: one pair of ports 80/443 for every self-hosted app on one server
 # (Tech Radar, EA-Hub, and any later app built the same way). The SAME file ships in every app at
 # deploy/gateway/selfhost-gateway.sh, next to the same deploy/gateway/router.mjs: keep the copies
@@ -105,6 +106,7 @@ sg_port() { # sg_port HTTP_PORT|HTTPS_PORT DEFAULT: from gateway.env
 # sg_holder [HTTP_PORT HTTPS_PORT]: what publishes one of these ports (default: the gateway's).
 # Prints a Compose project name (or a container name), "host:<program>" for a program outside
 # Docker, or nothing when both are free.
+# shellcheck disable=SC2120 # the arguments are optional; setup.sh passes them
 sg_holder() {
   _hp=${1:-$(sg_port HTTP_PORT 80)}
   _sp=${2:-$(sg_port HTTPS_PORT 443)}
