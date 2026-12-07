@@ -69,8 +69,17 @@ class SelfhostClient {
   }
 
   private runner() {
-    return async (spec: any, signal?: AbortSignal) =>
-      this.t.query(spec, await this.token(), signal);
+    return async (spec: any, signal?: AbortSignal) => {
+      const token = await this.token();
+      const r = await this.t.query(spec, token, signal);
+      // A stored sign-in the server no longer accepts (expired early, signed out elsewhere, or
+      // from an earlier installation of this site): refresh it or sign out, then retry once.
+      if (token && (r as any)?.error?.code === "PGRST301") {
+        const next = await this.auth.tokenRejected(token);
+        if (next !== token) return this.t.query(spec, next, signal);
+      }
+      return r;
+    };
   }
 
   from(table: string) {

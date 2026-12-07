@@ -215,6 +215,19 @@ export class AuthClient {
     return this.opts.headerToken;
   }
 
+  /**
+   * The server refused `token`. If it is the stored session's, refresh it; when that fails too
+   * (refresh token unknown: e.g. the site was reinstalled) the session is dropped and SIGNED_OUT
+   * emitted, so the app continues as a guest instead of failing every read. Returns the token to
+   * retry with (the same one when nothing changed).
+   */
+  async tokenRejected(token: string): Promise<string | undefined> {
+    await this.ready;
+    if (!this.session || this.session.access_token !== token) return this.accessToken();
+    await this.refresh();
+    return this.session?.access_token ?? this.opts.headerToken;
+  }
+
   /** For the client: apply a new session from an MFA step. */
   async applySession(s: Session, event: AuthEvent) {
     this.store(s);
