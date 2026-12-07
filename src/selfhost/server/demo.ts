@@ -90,8 +90,10 @@ export async function seedDemo(): Promise<void> {
 /** Demo technologies still on the radar (for Server administration). */
 export async function demoStatus(): Promise<{ count: number }> {
   return inTx(async (tx, asService) => {
-    const ids = (await readState(tx))?.ids ?? [];
-    if (!ids.length) return { count: 0 };
+    const state = await readState(tx);
+    const ids = state?.ids ?? [];
+    // After removal, examples an administrator changed are theirs: nothing is left to remove.
+    if (!ids.length || state?.removed_at) return { count: 0 };
     await asService();
     const [{ n }] = await tx.unsafe(
       `select count(*)::int as n from public.radar_items where id = any($1::text[])`,
@@ -101,25 +103,45 @@ export async function demoStatus(): Promise<{ count: number }> {
   });
 }
 
-/** Removes the demo technologies (and only those); the look and quadrant names stay. */
-export async function removeDemo(): Promise<{ removed: number }> {
+/**
+ * Removes the demo technologies; the look and quadrant names stay. An example whose name,
+ * description or rationale an administrator changed is treated as their own and kept.
+ */
+export async function removeDemo(): Promise<{ removed: number; kept: number }> {
   return inTx(async (tx, asService, asLogin) => {
     await tx.unsafe(`select pg_advisory_xact_lock(${LOCK})`);
-    const ids = (await readState(tx))?.ids ?? [];
+    const ids = new Set((await readState(tx))?.ids ?? []);
     let removed = 0;
-    if (ids.length) {
+    let kept = 0;
+    if (ids.size) {
+      const seeded = DEMO_ITEMS.filter((it) => ids.has(it.id)).map((it) => ({
+        id: it.id,
+        name: it.name,
+        description: it.description ?? "",
+        rationale: it.rationale ?? "",
+      }));
       await asService();
       const gone = await tx.unsafe(
-        `delete from public.radar_items where id = any($1::text[]) returning id`,
-        [ids],
+        `delete from public.radar_items r
+           using jsonb_to_recordset($1::jsonb) as s(id text, name text, description text, rationale text)
+          where r.id = s.id and r.data->>'name' = s.name
+            and coalesce(r.data->>'description', '') = s.description
+            and coalesce(r.data->>'rationale', '') = s.rationale
+          returning r.id`,
+        [JSON.stringify(seeded)],
       );
       removed = gone.length;
+      const [{ n }] = await tx.unsafe(
+        `select count(*)::int as n from public.radar_items where id = any($1::text[])`,
+        [[...ids]],
+      );
+      kept = n as number;
       await asLogin();
       await tx.unsafe(
         `update selfhost.settings set value = value || $1::jsonb, updated_at = now() where key = 'demo'`,
         [JSON.stringify({ removed_at: new Date().toISOString() })],
       );
     }
-    return { removed };
+    return { removed, kept };
   });
 }
