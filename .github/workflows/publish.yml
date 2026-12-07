@@ -14,6 +14,7 @@ jobs:
   image:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -71,6 +72,7 @@ jobs:
   chart:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
       packages: write
@@ -146,6 +148,7 @@ jobs:
   helm-repo:
     needs: chart
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,6 +164,7 @@ jobs:
   operator:
     if: github.event_name == 'push'
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -206,6 +210,7 @@ jobs:
     # After the image job on a tag push; on its own when run by hand for a published version.
     if: ${{ !cancelled() && (needs.image.result == 'success' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       matrix: { arch: [amd64, arm64] }
     steps:
@@ -234,6 +239,7 @@ jobs:
       ${{ !cancelled() && needs.airgap.result == 'success' && (github.event_name == 'workflow_dispatch' ||
       (needs.image.result == 'success' && needs.chart.result == 'success' && needs.operator.result == 'success')) }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write # attestations of the release files

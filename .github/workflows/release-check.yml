@@ -1,0 +1,120 @@
+name: Release check
+
+# After every release tag is published, check it the way a user would: the GitHub Release has its
+# files, the Helm repository on GitHub Pages lists the chart, the chart's signature verifies with
+# the published key (whose fingerprint is pinned here), and the image's provenance attestation
+# verifies. A failed Publish run, or a failed check, opens an issue; a later passing check of the
+# same version closes it. Run it by hand to check an existing release.
+on:
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      version: { description: "Published release (tag), e.g. 1.0.7", required: true }
+
+permissions:
+  contents: read
+  issues: write
+  packages: read
+  attestations: read
+
+env:
+  # The chart signing key (selfhost/docs: chart signing). Changing the key means changing this.
+  KEY_FINGERPRINT: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+  PAGES: https://e20e-tools.github.io/tech-radar-selfhost
+  IMAGE: ghcr.io/e20e-tools/tech-radar-selfhost
+
+jobs:
+  publish-failed:
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Open an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          VERSION: ${{ github.event.workflow_run.head_branch }}
+          URL: ${{ github.event.workflow_run.html_url }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          jobs=$(gh run view "$RUN" -R "$R" --json jobs \
+            --jq '.jobs[]|select(.conclusion!="success" and .conclusion!="skipped")|"- \(.name) (\(.conclusion))"' | head -20)
+          title="Publish failed: $VERSION"
+          body=$(printf 'Publishing release %s ended with "%s"; the release may be missing files, images or the chart.\n\nRun: %s\n\nFailed jobs:\n%s\n\nRe-run the failed jobs from the run page. This issue closes when a Release check of %s passes.\n' \
+            "$VERSION" "$CONCLUSION" "$URL" "$jobs" "$VERSION")
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$R" --body "$body"
+          else gh issue create -R "$R" --title "$title" --body "$body"; fi
+
+  check:
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
+    steps:
+      - name: GitHub Release has its files
+        run: |
+          n=$(gh release view "$VERSION" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets|length')
+          echo "Release $VERSION: $n files"
+          [ "$n" -gt 0 ]
+      - name: Helm repository lists the chart
+        run: |
+          # GitHub Pages can take a few minutes to serve the new index.yaml and chart.
+          for i in $(seq 40); do
+            curl -sf "$PAGES/index.yaml" -o index.yaml && grep -q "version: $VERSION\$" index.yaml &&
+              curl -sfo /dev/null "$PAGES/charts/tech-radar-$VERSION.tgz.prov" && exit 0
+            sleep 15
+          done
+          echo "::error::$PAGES does not list chart $VERSION after 10 minutes"; exit 1
+      - name: Chart signature verifies with the pinned key
+        run: |
+          mkdir -p chk && cd chk
+          curl -sfO "$PAGES/charts/tech-radar-$VERSION.tgz"
+          curl -sfO "$PAGES/charts/tech-radar-$VERSION.tgz.prov"
+          curl -sf "$PAGES/pgp-public-key.asc" -o key.asc
+          fpr=$(gpg --show-keys --with-colons key.asc | awk -F: '/^fpr/ { print $10; exit }')
+          [ "$fpr" = "$KEY_FINGERPRINT" ] || { echo "::error::Published key is $fpr, expected $KEY_FINGERPRINT"; exit 1; }
+          gpg --dearmor <key.asc >key.gpg
+          helm verify --keyring key.gpg "tech-radar-$VERSION.tgz"
+      - name: Image provenance attestation verifies
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin >/dev/null
+          gh attestation verify "oci://$IMAGE:$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null
+          echo "Attestation of $IMAGE:$VERSION verified"
+      - name: Open an issue
+        if: failure()
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          title="Release check failed: $VERSION"
+          body=$(printf 'Release %s was published, but checking it as a user would failed.\n\nRun: %s\n\nThis issue closes when a later Release check of %s passes (run it by hand with the version).\n' \
+            "$VERSION" "$URL" "$VERSION")
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$R" --body "$body"
+          else gh issue create -R "$R" --title "$title" --body "$body"; fi
+      - name: Close issues about this release
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          for title in "Publish failed: $VERSION" "Release check failed: $VERSION"; do
+            gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+              jq -r --arg t "$title" '.[]|select(.title==$t)|.number' |
+              while read -r n; do gh issue close "$n" -R "$R" --comment "Resolved: release $VERSION checked ($URL)."; done
+          done

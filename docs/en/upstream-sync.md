@@ -64,6 +64,14 @@ closes that issue. To skip a release, close the
 `release/*` pull request before it merges. A `release/*` pull request opened by hand is tagged the
 same way once it merges.
 
+After each publish, `release-check.yml` checks the release as a user would: the GitHub Release has
+its files, the Helm repository on GitHub Pages lists the chart, the chart signature verifies with
+the published key (fingerprint pinned in the workflow) and the image attestation verifies. A failed
+publish or check opens an issue (`Publish failed: X.Y.Z` or `Release check failed: X.Y.Z`), closed
+by a later passing check; run it by hand from the Actions tab with the version. Merged branches are
+deleted automatically (repository setting), and every job has a `timeout-minutes` so a hung job
+cannot hold the chain for GitHub's six-hour default.
+
 An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
 it removed. `architecture-diagrams.yml` stays (upstream tests read it), but its job runs only in the
 upstream repository: keep that condition when a sync touches the file.
