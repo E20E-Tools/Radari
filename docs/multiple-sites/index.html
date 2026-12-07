@@ -464,6 +464,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#several-apps-on-one-server-tech-radar-ea-hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several apps on one server (Tech Radar, EA-Hub, ...)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-a-name-finds-its-site" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -893,6 +904,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#several-apps-on-one-server-tech-radar-ea-hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Several apps on one server (Tech Radar, EA-Hub, ...)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#how-a-name-finds-its-site" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -927,7 +949,7 @@
 <p>Each site is a separate Tech Radar: its own folder (<code>instances/&lt;name&gt;</code>, a clone of the release),
 <code>.env</code>, database, uploaded files, backups, certificates and CPU/memory limits. Sites share nothing
 and do not depend on each other.</p>
-<p>One small <strong>edge router</strong> listens on ports 80 and 443. It does not decrypt anything: it reads the
+<p>One small <strong>gateway</strong> listens on ports 80 and 443. It does not decrypt anything: it reads the
 requested name (TLS SNI, or the HTTP Host header), and passes the connection unchanged to that
 site's own Caddy, which holds the site's certificates. So each site's address change and
 "New SSL certificate" in Server administration work exactly as on a single installation.</p>
@@ -939,21 +961,73 @@ selfhost/scripts/instances.sh<span class="w"> </span>backup<span class="w"> </sp
 selfhost/scripts/instances.sh<span class="w"> </span>stop<span class="w"> </span>hr<span class="w"> </span><span class="p">|</span><span class="w"> </span>start<span class="w"> </span>hr<span class="w"> </span><span class="p">|</span><span class="w"> </span>restart<span class="w"> </span>hr
 selfhost/scripts/instances.sh<span class="w"> </span>logs<span class="w"> </span>hr<span class="w"> </span>app<span class="w">           </span><span class="c1"># the last lines of a service's log</span>
 selfhost/scripts/instances.sh<span class="w"> </span>remove<span class="w"> </span>hr<span class="w">             </span><span class="c1"># asks for the name; --delete-data also deletes its volumes</span>
+selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>status<span class="w"> </span><span class="p">|</span><span class="w"> </span>routes<span class="w"> </span><span class="p">|</span><span class="w"> </span>logs<span class="w"> </span><span class="p">|</span><span class="w"> </span>restart
 </code></pre></div>
 <p><code>create</code> prints the site's setup code. Inside <code>instances/&lt;name&gt;</code> the usual commands work
 (<code>docker compose ...</code>, <code>./update.sh</code>).</p>
 <h2 id="moving-a-single-installation-into-a-site">Moving a single installation into a site<a class="headerlink" href="#moving-a-single-installation-into-a-site" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>migrate<span class="w"> </span>main
+<div class="highlight"><pre><span></span><code>selfhost/scripts/instances.sh<span class="w"> </span>migrate<span class="w"> </span>main<span class="w"> </span><span class="o">[</span>--address<span class="w"> </span>radar.example.com<span class="o">]</span><span class="w"> </span><span class="o">[</span>--yes<span class="o">]</span>
 </code></pre></div>
-<p>The installation keeps its Compose project name, so it keeps its database, files, backups and
-certificates. If it does not start as a site, the single installation is started again.</p>
+<p>A backup is taken first. The installation keeps its Compose project name, so it keeps its database,
+files, backups and certificates, and its automatic updates (<code>update.sh --auto</code>) move with it. If it
+does not start as a site, the single installation is started again.</p>
+<h2 id="several-apps-on-one-server-tech-radar-ea-hub">Several apps on one server (Tech Radar, EA-Hub, ...)<a class="headerlink" href="#several-apps-on-one-server-tech-radar-ea-hub" title="Permanent link">&para;</a></h2>
+<p>The gateway is shared by every self-hosted app built the same way (Tech Radar, EA-Hub, and later
+ones). Each app ships the same <code>deploy/gateway/selfhost-gateway.sh</code> and <code>router.mjs</code>; the gateway
+lives in <code>/opt/selfhost-gateway</code> (Compose project <code>selfhost-gateway</code>), whichever app started it.</p>
+<p>Nothing extra is needed: install the second app as usual (<code>./setup.sh</code>). When its setup finds ports
+80/443 taken by another app, it does not fail:</p>
+<ol>
+<li>The other app is moved behind the shared gateway by its own <code>instances.sh</code> (a backup first, same
+   data, same address; it needs a release that knows the shared gateway, so update it first).</li>
+<li>The new app becomes site <code>main</code> behind the same gateway.</li>
+<li>If both would use the server's bare IP address (<code>https://203-0-113-7.sslip.io</code>), the new app gets
+   its own name under it: <code>https://radar.203-0-113-7.sslip.io</code> (EA-Hub: <code>hub.</code>). Domain names are
+   kept as given; point each app's domain at the server.</li>
+</ol>
+<p>A program outside Docker on ports 80/443 (nginx, Apache) is not moved: setup stops and says so.</p>
+<p>On a server that already runs both apps as single installations (the second one without its
+Caddy, because the ports were taken), update the one that holds the ports, then run the other's
+<code>./setup.sh</code> again; see each app's update notes.</p>
+<p>Layout of <code>/opt/selfhost-gateway</code> (a user without write access to <code>/opt</code> gets <code>~/.selfhost-gateway</code>;
+<code>SELFHOST_GATEWAY_DIR</code> chooses another folder):</p>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sites.d/&lt;app&gt;--&lt;site&gt;.env</code></td>
+<td>one file per site, written by its app's <code>instances.sh</code></td>
+</tr>
+<tr>
+<td><code>config/sites</code></td>
+<td>generated list the router reads (site, its Caddy, the path where it answers "is this name mine?")</td>
+</tr>
+<tr>
+<td><code>router.mjs</code></td>
+<td>the newest router any app brought</td>
+</tr>
+<tr>
+<td><code>gateway.env</code></td>
+<td>the ports (<code>HTTP_PORT</code>/<code>HTTPS_PORT</code>, e.g. behind another proxy), then <code>gateway restart</code></td>
+</tr>
+</tbody>
+</table>
+<p>Adding or removing a site of any app only connects or disconnects the gateway from that site's
+network: the other sites are not interrupted. <code>gateway restart</code> from either app restarts it for all.</p>
+<p>Kubernetes, OpenShift and the cloud templates need none of this: each app gets its own Ingress or
+load balancer name, and the cluster's ingress controller shares the ports.</p>
 <h2 id="how-a-name-finds-its-site">How a name finds its site<a class="headerlink" href="#how-a-name-finds-its-site" title="Permanent link">&para;</a></h2>
-<p>The router asks each site's Caddy whether the site serves that name (the same question Caddy asks
+<p>The gateway asks each site's Caddy whether the site serves that name (the same question Caddy asks
 before requesting a certificate). The first site that says yes keeps the name while it still says
-yes; a name two sites claim is refused. The table is in <code>instances/.gateway/data/routes.json</code>.</p>
-<p>Isolation: every site has its own internal Docker network shared only by the router and that site's
-Caddy. Each site's Caddy accepts the PROXY protocol (to see visitors' addresses) only from private
-network addresses, and HTTP/3 is off behind the router.</p>
+yes; a name two sites claim is refused. <code>instances.sh gateway routes</code> shows the table.</p>
+<p>Isolation: every site has its own internal Docker network shared only by the gateway and that
+site's Caddy. Each site's Caddy accepts the PROXY protocol (to see visitors' addresses) only from
+private network addresses, and HTTP/3 is off behind the gateway.</p>
 <p>Requires Docker Compose 2.24.4 or newer.</p>
 
 
