@@ -15,7 +15,8 @@ on:
     - cron: "47 6 * * 2" # Tuesday 06:47 UTC: clear of Monday's sync and Thursday's release
   workflow_dispatch:
     inputs:
-      version: { description: "Published release (tag), e.g. 1.0.7; empty: the latest", required: false }
+      version:
+        { description: "Published release (tag), e.g. 1.0.7; empty: the latest", required: false }
       key_warn_days:
         description: Warn when the signing key expires within this many days (a large value tests the issue)
         default: "60"
