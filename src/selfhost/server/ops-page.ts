@@ -30,6 +30,9 @@ label{display:grid;gap:.2rem;font-weight:600;font-size:.9rem}.grid{display:grid;
 <div class="row"><label>New address<input id="newAddr" placeholder="radar.example.com" autocomplete="off"></label>
 <button id="moveAddr" class="primary">Move to this address</button><button id="renew">New SSL certificate</button></div>
 <p class="mut">Create the DNS record first (an A or AAAA record pointing to this server). The certificate is issued on the first visit; the old address keeps redirecting.</p></section>
+<section id="demo" hidden><h2>Demo data</h2><p id="demoNow"></p>
+<p class="mut">This installation started with example technologies so the radar is not empty. Remove them when you are ready to enter your own; only these examples are deleted, and the look and quadrant names stay.</p>
+<div class="row"><button id="demoRemove" class="danger">Remove demo data</button></div></section>
 <section><h2>Backups</h2><div class="row"><button id="backupNow" class="primary">Back up now</button>
 <label>Upload a backup (.dump)<input id="upload" type="file" accept=".dump"></label></div>
 <table><thead><tr><th>Backup</th><th>Size</th><th>Restore test</th><th>Off-server copy</th><th></th></tr></thead><tbody id="backups"></tbody></table>
@@ -67,6 +70,7 @@ async function load(){
  $('health').textContent='Version '+s.version+' · platform '+s.platform+' · database '+s.database.version+' ('+size(s.database.size)+')'+(s.disk?' · disk free '+size(s.disk.free)+' of '+size(s.disk.total):'');
  const w=$('warnings');w.replaceChildren();for(const x of s.warnings){const p=document.createElement('p');p.className='warn';p.textContent=x;w.appendChild(p)}
  $('addrNow').textContent='Current address: '+s.address.current+(s.address.previous.length?' (old addresses redirect: '+s.address.previous.join(', ')+')':'');
+ const dc=(s.demo&&s.demo.count)||0;$('demo').hidden=!dc;$('demoNow').textContent=dc+' demo '+(dc===1?'technology is':'technologies are')+' on the radar.';
  $('addr').hidden=s.platform!=='compose';$('backupNow').disabled=s.platform!=='compose';
  const tb=$('backups');tb.replaceChildren();
  for(const b of s.backups){const tr=document.createElement('tr');cell(tr,when(b.created_at)+' · '+b.kind+(b.status!=='ok'?' · '+b.status:''));cell(tr,size(b.bytes));
@@ -90,5 +94,7 @@ $('mailTest').onclick=async()=>{try{await api('mail-test');msg('Test e-mail sent
 $('offSave').onclick=async()=>{const b={type:$('offType').value,path:$('offPath').value,endpoint:$('offEndpoint').value,region:$('offRegion').value,bucket:$('offBucket').value,accessKey:$('offAccess').value,secretKey:$('offSecret').value,host:$('offHost').value,port:$('offPort').value,user:$('offUser').value,password:$('offPass').value,url:$('offUrl').value,knownHosts:$('offKnown').value};
  try{const r=await api('offsite',b);if(r.error)throw new Error(r.error);msg('Saved.');load()}catch(e){msg(e.message,true)}};
 $('offCopy').onclick=()=>task('offsite-copy');
+$('demoRemove').onclick=async()=>{const c=prompt('This deletes the demo technologies from the radar. Your own technologies are not touched. It can be undone only by restoring a backup. Type REMOVE to continue.');if(!c)return;
+ try{const r=await api('demo-remove',{confirm:c});msg('Removed '+r.removed+' demo technologies.');load()}catch(e){msg(e.message,true)}};
 load();setInterval(()=>{if(!$('app').hidden)load()},30000);
 </script></body></html>`;

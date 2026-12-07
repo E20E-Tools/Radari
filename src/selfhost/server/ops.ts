@@ -18,6 +18,7 @@ import { mailConfigured, sendMail } from "./mail";
 import { decrypt, encrypt, readSignedValue, signValue } from "./tokens";
 import { siteUrl } from "./auth";
 import { runOffsiteCopy, offsiteSummary } from "./offsite";
+import { demoStatus, removeDemo } from "./demo";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const json = (b: unknown, status = 200) =>
@@ -230,6 +231,7 @@ export async function status() {
       locked: [...envLocked],
     },
     offsite: await offsiteSummary(),
+    demo: await demoStatus().catch(() => ({ count: 0 })),
     backups,
     tasks,
     warnings,
@@ -355,6 +357,11 @@ export async function opsApi(op: string, req: Request, caller: Caller): Promise<
       [kind, arg, uid],
     );
     return json({ ok: true, id: (t as any).id });
+  }
+
+  if (op === "demo-remove") {
+    if (body["confirm"] !== "REMOVE") return json({ error: "Type REMOVE to confirm." }, 400);
+    return json({ ok: true, ...(await removeDemo()) });
   }
 
   if (op === "download-link") {
