@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.14 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.13.
+
+- [changed] Accept the site address as Origin when a CDN forwards another Host (#85)
+
 ## 1.0.13 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.12.
