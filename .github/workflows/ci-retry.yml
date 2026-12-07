@@ -1,8 +1,8 @@
 name: CI retry
 
 # Automated pull requests (upstream syncs, releases, Dependabot) merge by themselves, so a flaky
-# job would leave them stuck. A failed CI or Self-host run on one of them is re-run once (failed
-# jobs only); if the second attempt fails too, an issue names the pull request and the jobs. A
+# job would leave them stuck. A failed (or timed-out) CI or Self-host run on one of them is re-run
+# once (failed jobs only); if the second attempt fails too, an issue names the pull request and the jobs. A
 # later passing run on the same branch closes that issue.
 on:
   workflow_run:
@@ -14,6 +14,7 @@ permissions:
   issues: write
   pull-requests: read
   contents: read
+  checks: read # job annotations: tell a timeout from a cancel
 
 jobs:
   retry:
@@ -21,7 +22,9 @@ jobs:
       github.repository == 'E20E-Tools/tech-radar-selfhost' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
-      github.event.workflow_run.conclusion == 'failure' &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'timed_out' ||
+       github.event.workflow_run.conclusion == 'cancelled') &&
       (startsWith(github.event.workflow_run.head_branch, 'upstream-sync/') ||
        startsWith(github.event.workflow_run.head_branch, 'sync/') ||
        startsWith(github.event.workflow_run.head_branch, 'release/') ||
@@ -29,14 +32,36 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      # A job stopped by its timeout-minutes can end the run as "cancelled", like a run cancelled
+      # on purpose (a newer push, a person). Only a timeout counts as a failure here.
+      - name: Was a cancelled run stopped by a timeout?
+        id: kind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          if [ "$CONCLUSION" != cancelled ]; then echo "go=1" >>"$GITHUB_OUTPUT"; exit 0; fi
+          R="$GITHUB_REPOSITORY"
+          for job in $(gh run view "$RUN" -R "$R" --attempt "$ATTEMPT" --json jobs \
+              --jq '.jobs[]|select(.conclusion=="cancelled" or .conclusion=="timed_out")|.databaseId'); do
+            if ! notes=$(gh api "repos/$R/check-runs/$job/annotations" --jq '.[].message'); then
+              echo "::warning::Could not read the annotations of job $job"; continue
+            fi
+            if printf '%s\n' "$notes" | grep -q 'exceeded the maximum execution time'; then
+              echo "Job $job hit its timeout"; echo "go=1" >>"$GITHUB_OUTPUT"; exit 0
+            fi
+          done
+          echo "Cancelled without a timeout: nothing to do"
       - name: Re-run the failed jobs once
-        if: github.event.workflow_run.run_attempt == 1
+        if: steps.kind.outputs.go && github.event.workflow_run.run_attempt == 1
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
         run: gh run rerun "$RUN" --failed -R "$GITHUB_REPOSITORY"
       - name: Open an issue after the second failure
-        if: github.event.workflow_run.run_attempt > 1
+        if: steps.kind.outputs.go && github.event.workflow_run.run_attempt > 1
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ github.event.workflow_run.id }}
@@ -48,9 +73,9 @@ jobs:
           R="$GITHUB_REPOSITORY"
           pr=$(gh pr list -R "$R" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           jobs=$(gh run view "$RUN" -R "$R" --attempt "$ATTEMPT" --json jobs \
-            --jq '.jobs[]|select(.conclusion=="failure")|"- "+.name' | head -20)
+            --jq '.jobs[]|select(.conclusion!="success" and .conclusion!="skipped" and .conclusion!=null)|"- \(.name) (\(.conclusion))"' | head -20)
           title="CI failed twice: $WORKFLOW on $BRANCH"
-          body=$(printf '%s failed again after one automatic re-run.\n\nPull request: %s\nRun: %s (attempt %s)\n\nFailed jobs:\n%s\n' \
+          body=$(printf '%s failed (or timed out) again after one automatic re-run.\n\nPull request: %s\nRun: %s (attempt %s)\n\nFailed jobs:\n%s\n' \
             "$WORKFLOW" "${pr:+#$pr}" "$URL" "$ATTEMPT" "$jobs")
           # One open issue per workflow and branch: later failures add a comment.
           n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |

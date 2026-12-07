@@ -4,14 +4,22 @@ name: Release check
 # files, the Helm repository on GitHub Pages lists the chart, the chart's signature verifies with
 # the published key (whose fingerprint is pinned here), and the image's provenance attestation
 # verifies. A failed Publish run, or a failed check, opens an issue; a later passing check of the
-# same version closes it. Run it by hand to check an existing release.
+# same version closes it. Every Tuesday the latest release is checked again (files, chart or
+# image removed or changed later), and the published signing key's expiry date is watched: an
+# issue opens 60 days before it. Run it by hand to check an existing release.
 on:
   workflow_run:
     workflows: [Publish]
     types: [completed]
+  schedule:
+    - cron: "47 6 * * 2" # Tuesday 06:47 UTC: clear of Monday's sync and Thursday's release
   workflow_dispatch:
     inputs:
-      version: { description: "Published release (tag), e.g. 1.0.7", required: true }
+      version:
+        { description: "Published release (tag), e.g. 1.0.7; empty: the latest", required: false }
+      key_warn_days:
+        description: Warn when the signing key expires within this many days (a large value tests the issue)
+        default: "60"
 
 permissions:
   contents: read
@@ -58,14 +66,21 @@ jobs:
   check:
     if: >-
       github.repository == 'E20E-Tools/tech-radar-selfhost' &&
-      (github.event_name == 'workflow_dispatch' ||
+      (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ inputs.version || github.event.workflow_run.head_branch }}
     steps:
+      - name: Which release
+        env:
+          WANTED: ${{ inputs.version || github.event.workflow_run.head_branch }}
+        run: |
+          # Empty on the weekly schedule (or a manual run without a version): the latest release.
+          v=${WANTED:-$(gh release view -R "$GITHUB_REPOSITORY" --json tagName --jq .tagName)}
+          echo "VERSION=$v" >>"$GITHUB_ENV"
+          echo "Checking release $v"
       - name: GitHub Release has its files
         run: |
           n=$(gh release view "$VERSION" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets|length')
@@ -118,3 +133,47 @@ jobs:
               jq -r --arg t "$title" '.[]|select(.title==$t)|.number' |
               while read -r n; do gh issue close "$n" -R "$R" --comment "Resolved: release $VERSION checked ($URL)."; done
           done
+
+  signing-key:
+    # An expired key can make chart signatures fail to verify. Each release republishes the key
+    # (publish-chart.sh copies pgp-public-key.asc to Pages), so an extended key shows up there.
+    if: >-
+      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the published key's expiry date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WARN_DAYS: ${{ inputs.key_warn_days || '60' }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          title="Chart signing key needs renewing"
+          curl -sf "$PAGES/pgp-public-key.asc" -o key.asc
+          # The earliest expiry of the primary key and its subkeys (field 7: seconds since 1970).
+          exp=$(gpg --show-keys --with-colons key.asc | awk -F: '/^(pub|sub)/ && $7 != "" { print $7 }' | sort -n | head -1)
+          problem=
+          if [ -z "$exp" ]; then
+            echo "The signing key has no expiry date"
+          else
+            date=$(date -u -d "@$exp" +%F)
+            days=$(( (exp - $(date +%s)) / 86400 ))
+            echo "Signing key $KEY_FINGERPRINT expires on $date ($days days)"
+            [ "$days" -le "$WARN_DAYS" ] && problem="The chart signing key expires on $date, in $days days."
+          fi
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -z "$problem" ]; then
+            if [ -n "$n" ]; then gh issue close "$n" -R "$R" --comment "The published signing key is valid for more than $WARN_DAYS days; closing."; fi
+            exit 0
+          fi
+          echo "::warning::$problem"
+          body=$(printf '%s\n\nAfter that date chart signatures are likely to stop verifying and signing new releases may fail.\n\nRenew without changing the fingerprint (pinned in release-check.yml and in users'"'"' keyrings):\n\n1. Where the private key is kept: `gpg --quick-set-expire %s 2y` (and `gpg --quick-set-expire %s 2y "*"` for the subkeys).\n2. `gpg --armor --export-secret-keys %s` and paste it at https://github.com/%s/settings/secrets/actions/HELM_SIGNING_KEY (passphrase unchanged).\n3. Publish a release (Actions, Auto-release, Run workflow): it publishes the extended public key, and this issue closes at the next check.\n' \
+            "$problem" "$KEY_FINGERPRINT" "$KEY_FINGERPRINT" "$KEY_FINGERPRINT" "$R")
+          if [ -n "$n" ]; then
+            [ "$days" -le 7 ] && gh issue comment "$n" -R "$R" --body "$problem"
+          else
+            gh issue create -R "$R" --title "$title" --body "$body"
+          fi
+          exit 0
