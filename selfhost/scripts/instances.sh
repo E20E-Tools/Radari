@@ -182,7 +182,11 @@ case "$cmd" in
   gateway)
     case "${1:-status}" in
       status) sg_compose ps ;;
-      routes) docker exec "$(sg_compose ps -q gateway)" cat /state/routes.json 2>/dev/null || say "no routes yet" ;;
+      routes)
+        sg_compose exec -T gateway node -e \
+          "try{const r=JSON.parse(require('fs').readFileSync('/state/routes.json','utf8')).routes;for(const[n,s]of Object.entries(r))console.log(n.padEnd(40),s)}catch{console.log('(no names yet)')}" ||
+          die "the gateway is not running"
+        ;;
       logs) sg_compose logs --tail 200 gateway ;;
       join) gateway_up ;;
       restart) SG_RECREATE=1; gateway_up ;;
