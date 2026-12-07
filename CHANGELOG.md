@@ -1,5 +1,13 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.15 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.14.
+
+- [changed] Self-host: UPDATE with returned rows returns only the table's columns (#89)
+- [changed] Shared gateway: several self-hosted apps on one server (#87)
+- [changed] CI: Bump actions/upload-artifact from 4.6.2 to 7.0.2 (#88)
+
 ## 1.0.14 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.13.
