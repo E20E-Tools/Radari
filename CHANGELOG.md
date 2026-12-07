@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.16 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.15.
+
+- [changed] CI: shared gateway copy check, two-app test, draft releases, retry on main (#93)
+
 ## 1.0.15 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.14.
