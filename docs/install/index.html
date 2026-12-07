@@ -391,6 +391,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A Linux server">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#demo-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo data
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -954,6 +971,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="A Linux server">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#demo-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo data
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1176,6 +1210,17 @@ Open https://radar.example.com/setup to create the first administrator.
 </code></pre></div>
 <p>Open that page, enter the code, an e-mail address and a password. The page closes for good once an
 administrator exists. To print the code again: <code>docker compose exec app node selfhost/scripts/setup-code.mjs</code>.</p>
+<h3 id="demo-data">Demo data<a class="headerlink" href="#demo-data" title="Permanent link">&para;</a></h3>
+<p>A new installation (every type: Docker, Kubernetes, Helm, OpenShift, cloud, native, air-gapped)
+starts with the look of the hosted radar at radar.e20e.tools and its public example technologies, so
+the radar is not empty. When you are ready to enter your own technologies, open <strong>Server
+administration</strong> (<code>/server-admin</code>) → <strong>Demo data</strong> → <strong>Remove demo data</strong> and type <code>REMOVE</code>. Only
+the examples are deleted; your own technologies, the look and the quadrant names stay. This happens
+once per database: the examples never come back after removal, a restore or an update, and an
+installation that already has technologies or saved quadrants never gets them. Change the look in
+Settings → Appearance.</p>
+<p>Maintainers refresh the examples from the hosted radar's public feed with
+<code>node selfhost/scripts/demo-refresh.mjs</code> (only what guests can already see).</p>
 <p>No questions: <code>./setup.sh radar.example.com</code> (the database password is generated).</p>
 <h2 id="a-windows-or-mac-computer">A Windows or Mac computer<a class="headerlink" href="#a-windows-or-mac-computer" title="Permanent link">&para;</a></h2>
 <ol>
