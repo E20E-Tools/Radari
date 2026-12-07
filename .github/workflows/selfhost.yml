@@ -9,6 +9,12 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  timeout-probe: # TEST ONLY (draft PR, never merged): exercises ci-retry.yml's timeout path
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: sleep 150
+
   scripts:
     name: Scripts and configuration
     runs-on: ubuntu-24.04
