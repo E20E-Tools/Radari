@@ -12,6 +12,7 @@ jobs:
   scripts:
     name: Scripts and configuration
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -59,6 +60,7 @@ jobs:
   cloud:
     name: Cloud templates (offline checks, nothing is deployed)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -83,6 +85,7 @@ jobs:
   native:
     name: Native run (PostgreSQL 17, smoke test, backups)
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:17-alpine
@@ -131,6 +134,7 @@ jobs:
   image:
     name: Image and Docker Compose
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -153,6 +157,7 @@ jobs:
   operator:
     name: Operator (bundle checks, run on kind)
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       CSV: deploy/operator/bundle/manifests/tech-radar.clusterserviceversion.yaml
       SDK_VERSION: v1.42.3
@@ -298,6 +303,7 @@ jobs:
   upgrade:
     name: Helm upgrade from the previous release (data and keys kept)
     runs-on: ubuntu-24.04
+    timeout-minutes: 75 # install, upgrade and rollout wait up to 20 minutes each
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -369,6 +375,7 @@ jobs:
   cloudnativepg:
     name: PostgreSQL high availability (CloudNativePG, 2 instances, failover)
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     env:
       CNPG_VERSION: 1.30.2
     steps:
