@@ -68,9 +68,12 @@ After each publish, `release-check.yml` checks the release as a user would: the 
 its files, the Helm repository on GitHub Pages lists the chart, the chart signature verifies with
 the published key (fingerprint pinned in the workflow) and the image attestation verifies. A failed
 publish or check opens an issue (`Publish failed: X.Y.Z` or `Release check failed: X.Y.Z`), closed
-by a later passing check; run it by hand from the Actions tab with the version. Merged branches are
-deleted automatically (repository setting), and every job has a `timeout-minutes` so a hung job
-cannot hold the chain for GitHub's six-hour default.
+by a later passing check; run it by hand from the Actions tab with the version (empty: the latest).
+It also re-checks the latest release every Tuesday, and opens `Chart signing key needs renewing` 60
+days before the published key expires (currently 5 December 2028), with the steps to extend it
+without changing the fingerprint. Merged branches are deleted automatically (repository setting),
+and every job has a `timeout-minutes` so a hung job cannot hold the chain for GitHub's six-hour
+default; a run stopped by a timeout is re-run and reported by `ci-retry.yml` like a failed one.
 
 An upstream edit to a workflow this repository removed (`staging-smoke.yml`) is resolved by keeping
 it removed. `architecture-diagrams.yml` stays (upstream tests read it), but its job runs only in the
