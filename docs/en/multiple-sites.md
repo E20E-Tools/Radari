@@ -59,12 +59,12 @@ Caddy, because the ports were taken), update the one that holds the ports, then 
 Layout of `/opt/selfhost-gateway` (a user without write access to `/opt` gets `~/.selfhost-gateway`;
 `SELFHOST_GATEWAY_DIR` chooses another folder):
 
-| Path | What |
-| --- | --- |
-| `sites.d/<app>--<site>.env` | one file per site, written by its app's `instances.sh` |
-| `config/sites` | generated list the router reads (site, its Caddy, the path where it answers "is this name mine?") |
-| `router.mjs` | the newest router any app brought |
-| `gateway.env` | the ports (`HTTP_PORT`/`HTTPS_PORT`, e.g. behind another proxy), then `gateway restart` |
+| Path                        | What                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------- |
+| `sites.d/<app>--<site>.env` | one file per site, written by its app's `instances.sh`                                            |
+| `config/sites`              | generated list the router reads (site, its Caddy, the path where it answers "is this name mine?") |
+| `router.mjs`                | the newest router any app brought                                                                 |
+| `gateway.env`               | the ports (`HTTP_PORT`/`HTTPS_PORT`, e.g. behind another proxy), then `gateway restart`           |
 
 Adding or removing a site of any app only connects or disconnects the gateway from that site's
 network: the other sites are not interrupted. `gateway restart` from either app restarts it for all.
