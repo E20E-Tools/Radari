@@ -36,7 +36,7 @@ jobs:
        (github.event.pull_request.merged &&
         startsWith(github.event.pull_request.head.ref, 'upstream-sync/')))
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     concurrency: { group: auto-release-pr, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -102,7 +102,17 @@ jobs:
               sleep 30
             done
             [ -n "$id" ] || { echo "no $wf run for $SHA"; exit 1; }
-            gh run watch "$id" -R "$GITHUB_REPOSITORY" --exit-status >/dev/null
+            # ci-retry.yml re-runs a failed run on main once (a flaky test): wait for that attempt.
+            ok=
+            for _ in 1 2; do
+              if gh run watch "$id" -R "$GITHUB_REPOSITORY" --exit-status >/dev/null; then ok=1; break; fi
+              tried=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json attempt --jq .attempt)
+              for _ in $(seq 20); do
+                sleep 30
+                [ "$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json attempt --jq .attempt)" -gt "$tried" ] && break
+              done
+            done
+            [ -n "$ok" ] || { echo "$wf run $id failed"; exit 1; }
             echo "$wf run $id passed"
           done
       - name: Open the release PR
