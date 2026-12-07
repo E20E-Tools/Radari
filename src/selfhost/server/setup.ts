@@ -28,7 +28,10 @@ button,a.btn{margin-top:1.3rem;width:100%;padding:.75rem;border:0;border-radius:
       "content-security-policy":
         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
       "x-frame-options": "DENY",
-      "referrer-policy": "no-referrer",
+      // Not "no-referrer": with it, browsers send the form's POST with "Origin: null", which
+      // sameSite() rightly refuses, so no first administrator could be created (found on
+      // Docker Desktop, 1.0.10). "same-origin" still sends nothing to other sites.
+      "referrer-policy": "same-origin",
     },
   });
 }

@@ -92,9 +92,20 @@ if (adminFile && process.env.SMOKE_SETUP === "1" && !existsSync(adminFile)) {
       password,
       confirm: password,
     });
+    // Send the Origin a browser would: a form posted from a page served with
+    // "Referrer-Policy: no-referrer" carries "Origin: null" (Fetch standard), which the
+    // site refuses. Node's fetch sends no Origin at all, which hid that in 1.0.10.
+    const page = await fetch(`${base}/setup`);
+    const policy = (page.headers.get("referrer-policy") ?? "").toLowerCase();
+    await page.text();
+    const origin = policy.split(",").pop().trim() === "no-referrer" ? "null" : new URL(base).origin;
     const r = await fetch(`${base}/setup`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", origin: base },
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        origin,
+        "sec-fetch-site": "same-origin",
+      },
       body: form,
     });
     const text = await r.text();
