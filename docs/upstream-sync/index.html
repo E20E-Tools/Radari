@@ -1018,6 +1018,13 @@ and the chain stops there before anything is released. A later passing run on th
 closes that issue. To skip a release, close the
 <code>release/*</code> pull request before it merges. A <code>release/*</code> pull request opened by hand is tagged the
 same way once it merges.</p>
+<p>After each publish, <code>release-check.yml</code> checks the release as a user would: the GitHub Release has
+its files, the Helm repository on GitHub Pages lists the chart, the chart signature verifies with
+the published key (fingerprint pinned in the workflow) and the image attestation verifies. A failed
+publish or check opens an issue (<code>Publish failed: X.Y.Z</code> or <code>Release check failed: X.Y.Z</code>), closed
+by a later passing check; run it by hand from the Actions tab with the version. Merged branches are
+deleted automatically (repository setting), and every job has a <code>timeout-minutes</code> so a hung job
+cannot hold the chain for GitHub's six-hour default.</p>
 <p>An upstream edit to a workflow this repository removed (<code>staging-smoke.yml</code>) is resolved by keeping
 it removed. <code>architecture-diagrams.yml</code> stays (upstream tests read it), but its job runs only in the
 upstream repository: keep that condition when a sync touches the file.</p>
