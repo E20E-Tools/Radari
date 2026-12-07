@@ -19,7 +19,7 @@ jobs:
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash
-          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh selfhost/ci/release-notes.sh"
+          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh deploy/gateway/selfhost-gateway.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh selfhost/ci/release-notes.sh"
           bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh selfhost/airgap/build-bundle.sh selfhost/airgap/load.sh"
           for f in $files; do dash -n "$f"; done
           for f in $bash_files; do bash -n "$f"; done

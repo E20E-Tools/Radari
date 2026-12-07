@@ -1,5 +1,6 @@
 // Tech Radar self-hosted: unit tests for the parts of the self-host layer that need no database.
 // The database paths are covered by selfhost/tests/smoke.mjs against a running installation.
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 
@@ -105,6 +106,72 @@ describe("query compiler helpers", () => {
   test("top-level split keeps nested parentheses", () => {
     expect(compile.splitTop("a,b(c,d),e")).toEqual(["a", "b(c,d)", "e"]);
   });
+});
+
+describe("shared gateway (several apps on one server)", () => {
+  test("site lines carry each app's probe path; EA-Hub's is the default", async () => {
+    const gw = await import("../../deploy/gateway/router.mjs");
+    const s = gw.parseSites(
+      "# generated\ntech-radar--main radar-main-caddy /_selfhost/tls/allowed\nea-hub--main site-main\nBAD x\nx--y up no-leading-slash\n",
+    );
+    expect(s.get("tech-radar--main")).toEqual({
+      upstream: "radar-main-caddy",
+      probe: "/_selfhost/tls/allowed",
+    });
+    expect(s.get("ea-hub--main")).toEqual({ upstream: "site-main", probe: gw.DEFAULT_PROBE });
+    expect(s.size).toBe(2);
+    expect(gw.GATEWAY_VERSION).toBeGreaterThanOrEqual(2);
+  });
+
+  test("each site is asked on its own probe path; one owner per name", async () => {
+    const gw = await import("../../deploy/gateway/router.mjs");
+    const asked: string[] = [];
+    const sites = new Map([
+      ["tech-radar--main", { upstream: "radar-main-caddy", probe: "/_selfhost/tls/allowed" }],
+      ["ea-hub--main", { upstream: "site-main", probe: "/api/selfhost/tls/allowed" }],
+    ]);
+    const owner: Record<string, string> = {
+      "radar.1-2-3-4.sslip.io": "radar-main-caddy",
+      "1-2-3-4.sslip.io": "site-main",
+    };
+    const r = gw.createResolver({
+      sites: () => sites,
+      log: () => {},
+      ask: async (t: { upstream: string; probe: string }, name: string) => {
+        asked.push(`${t.upstream}${t.probe}`);
+        return owner[name] === t.upstream ? "yes" : "no";
+      },
+    });
+    expect(await r.resolve("radar.1-2-3-4.sslip.io")).toBe("tech-radar--main");
+    expect(await r.resolve("1-2-3-4.sslip.io")).toBe("ea-hub--main");
+    expect(await r.resolve("other.example")).toBeNull();
+    expect(asked).toContain("radar-main-caddy/_selfhost/tls/allowed");
+    expect(asked).toContain("site-main/api/selfhost/tls/allowed");
+  });
+
+  // The installer scripts run on Linux and macOS servers (POSIX sh), not on Windows.
+  test.skipIf(process.platform === "win32")(
+    "an address on the server's bare IP gets the app's own name when it joins",
+    () => {
+      const out = (url: string, prefix: string) =>
+        execFileSync(
+          "sh",
+          [
+            "-c",
+            `. deploy/gateway/selfhost-gateway.sh && sg_join_address "$1" "$2"`,
+            "sh",
+            url,
+            prefix,
+          ],
+          { encoding: "utf8" },
+        ).trim();
+      expect(out("https://165-232-142-142.sslip.io", "radar")).toBe(
+        "https://radar.165-232-142-142.sslip.io",
+      );
+      expect(out("https://radar.example.com", "radar")).toBe("https://radar.example.com");
+      expect(out("http://localhost", "radar")).toBe("http://localhost");
+    },
+  );
 });
 
 describe("same-site check behind a CDN", () => {

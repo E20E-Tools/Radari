@@ -153,6 +153,29 @@ elif ! docker compose pull --quiet app 2>/dev/null; then
 fi
 # Created here (not by Docker) so it belongs to this user; mount-offsite.sh mounts a share on it.
 mkdir -p offsite-folder
+
+# Several apps on one server: when another self-hosted app (EA-Hub, ...) or the shared gateway
+# already uses ports 80/443, this installation becomes a site behind the shared gateway
+# (deploy/gateway/selfhost-gateway.sh) instead of failing to start.
+if ! grep -q '^EDGE_NETWORK=' .env && [ -f deploy/gateway/selfhost-gateway.sh ]; then
+  . deploy/gateway/selfhost-gateway.sh
+  # The ports this installation publishes: held by itself (a re-run) is not a conflict.
+  holder=$(sg_holder "$(sg_val .env HTTP_PORT)" "$(sg_val .env HTTPS_PORT)")
+  own=$(sg_val .env COMPOSE_PROJECT_NAME)
+  [ -n "$holder" ] && [ "$(sg_project_dir "$holder")" = "$(pwd -P)" ] && holder=""
+  case "$holder" in
+    "" | "${own:-tech-radar}") ;;
+    host:*) die "ports 80/443 are used by ${holder#host:}, outside Docker: stop it (e.g. sudo systemctl disable --now nginx), then run ./setup.sh again" ;;
+    *)
+      say "Ports 80/443 are used by $holder: Tech Radar joins the shared gateway of this server."
+      if [ "$holder" != "$SG_PROJECT" ]; then sg_move_other "$holder" || exit 1; fi
+      url=$(sed -n 's/^SITE_URL=//p' .env | tail -n 1)
+      joined=$(sg_join_address "$url" radar)
+      [ "$joined" = "$url" ] || say "Site address: $joined (the apps of this server share its IP address)"
+      exec sh selfhost/scripts/instances.sh migrate main --yes --address "$joined"
+      ;;
+  esac
+fi
 docker compose up -d
 
 say "Waiting for Tech Radar to start..."

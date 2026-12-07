@@ -25,3 +25,7 @@ public/fonts/**
 diagrams/code-graph.html
 diagrams/code-graph-report.md
 diagrams/*.json
+
+# Shared verbatim with the other self-hosted apps (EA-Hub), formatted there.
+deploy/gateway/router.mjs
+deploy/gateway/router.d.mts
