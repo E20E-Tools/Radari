@@ -94,7 +94,7 @@ $('mailTest').onclick=async()=>{try{await api('mail-test');msg('Test e-mail sent
 $('offSave').onclick=async()=>{const b={type:$('offType').value,path:$('offPath').value,endpoint:$('offEndpoint').value,region:$('offRegion').value,bucket:$('offBucket').value,accessKey:$('offAccess').value,secretKey:$('offSecret').value,host:$('offHost').value,port:$('offPort').value,user:$('offUser').value,password:$('offPass').value,url:$('offUrl').value,knownHosts:$('offKnown').value};
  try{const r=await api('offsite',b);if(r.error)throw new Error(r.error);msg('Saved.');load()}catch(e){msg(e.message,true)}};
 $('offCopy').onclick=()=>task('offsite-copy');
-$('demoRemove').onclick=async()=>{const c=prompt('This deletes the demo technologies from the radar. Your own technologies are not touched. It can be undone only by restoring a backup. Type REMOVE to continue.');if(!c)return;
- try{const r=await api('demo-remove',{confirm:c});msg('Removed '+r.removed+' demo technologies.');load()}catch(e){msg(e.message,true)}};
+$('demoRemove').onclick=async()=>{const c=prompt('This deletes the demo technologies from the radar, with their comments and assessments. Examples whose name, description or rationale you changed are kept as your own, and technologies you added are not touched. It can be undone only by restoring a backup. Type REMOVE to continue.');if(!c)return;
+ try{const r=await api('demo-remove',{confirm:c});msg('Removed '+r.removed+' demo technologies'+(r.kept?'; kept '+r.kept+' you changed':'')+'.');load()}catch(e){msg(e.message,true)}};
 load();setInterval(()=>{if(!$('app').hidden)load()},30000);
 </script></body></html>`;

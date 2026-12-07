@@ -20,6 +20,11 @@ const anon = {
   origin: base,
 };
 let failed = 0;
+// A new installation this run sets up (no administrator file yet): demo data is checked and removed.
+const fresh =
+  process.env.SMOKE_SETUP === "1" &&
+  !!process.env.SMOKE_ADMIN_FILE &&
+  !existsSync(process.env.SMOKE_ADMIN_FILE);
 
 async function check(name, fn) {
   try {
@@ -59,7 +64,7 @@ await check("zero-argument function (anonymous)", async () => {
   const r = await post("/query", spec({ kind: "rpc", fn: "radar_config_public" }));
   expect(!r.json.error, JSON.stringify(r.json.error));
 });
-if (process.env.SMOKE_SETUP === "1") {
+if (fresh) {
   // A new installation starts with the hosted look and demo technologies (src/selfhost/server/demo.ts).
   await check("new installation has the hosted look and demo data", async () => {
     let cfg, items;
@@ -179,7 +184,7 @@ if (adminFile && existsSync(adminFile)) {
       );
       return `${r.json.platform}, ${r.json.backups.length} backups`;
     });
-    if (process.env.SMOKE_SETUP === "1") {
+    if (fresh) {
       await check("administrator removes the demo data", async () => {
         const before = await post("/ops/status", {}, auth);
         const count = before.json.demo?.count ?? 0;
@@ -190,6 +195,9 @@ if (adminFile && existsSync(adminFile)) {
         expect(r.json.removed === count, `removed ${JSON.stringify(r.json)}`);
         const after = await post("/ops/status", {}, auth);
         expect((after.json.demo?.count ?? 0) === 0, "demo technologies still listed");
+        const guests = await post("/query", spec({ table: "radar_items_public", select: "id" }));
+        const left = Array.isArray(guests.json.data) ? guests.json.data.length : -1;
+        expect(left === 0, `guests still see ${left} technologies`);
         return `${count} removed`;
       });
     }
