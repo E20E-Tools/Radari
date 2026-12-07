@@ -16,7 +16,7 @@ INSERT INTO public.user_roles(user_id, role) VALUES
 INSERT INTO public.technology_requests(id, user_id, kind, status, payload, stage)
 VALUES ('e2000000-0000-4000-8000-000000000001','e1000000-0000-4000-8000-000000000003','add','pending','{"name":"Late One"}','triage');
 UPDATE public.technology_requests SET stage_due_at = now() - interval '2 days' WHERE id = 'e2000000-0000-4000-8000-000000000001';
-SELECT set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \g /dev/null
+SELECT set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \gset _jwt_
 SET LOCAL ROLE authenticated;
 SELECT 'first:' || (public.request_escalate_overdue() >= 1);
 SELECT 'second:' || public.request_escalate_overdue();
@@ -26,7 +26,7 @@ SELECT 'notified:' || (count(*) > 0) FROM public.notifications
   WHERE dedupe_key LIKE 'request-overdue:e2000000-0000-4000-8000-000000000001:%'
     AND request_id = 'e2000000-0000-4000-8000-000000000001'
     AND user_id = 'e1000000-0000-4000-8000-000000000001';
-SELECT set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated"}',true) \g /dev/null
+SELECT set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated"}',true) \gset _jwt_
 SET LOCAL ROLE authenticated;
 DO $$ BEGIN PERFORM public.data_cleanup(true); RAISE NOTICE 'viewer-cleanup:allowed';
   EXCEPTION WHEN others THEN RAISE NOTICE 'viewer-cleanup:%', SQLERRM; END $$;

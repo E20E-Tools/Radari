@@ -11,7 +11,13 @@ async function run(body: string) {
     new Response(p.stderr).text(),
     p.exited,
   ]);
-  return { ok: code === 0, out: (out + err).trim().replace(/\nROLLBACK$/, "") };
+  return {
+    ok: code === 0,
+    out: (out + err)
+      .replace(/\r\n/g, "\n")
+      .trim()
+      .replace(/\nROLLBACK$/, ""),
+  };
 }
 const isolated = Boolean(
   process.env.RADAR_DISPOSABLE_DB && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB,

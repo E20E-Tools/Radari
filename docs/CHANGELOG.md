@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 — Database tests pass on Windows
+
+- Seven database tests failed only on Windows because of how they called psql, not because of a database fault. Three discarded a result with \g /dev/null and now use \gset. Four read psql output without allowing for Windows line endings and now normalise them. The dependency-monitoring test sent an oversized statement on the command line and now sends it on standard input. The full current-schema suite (48 files) passes on Windows.
+
 ## 2026-12-06 — Test snapshot refreshed to migration 0168
 
 - `supabase/tests/schema-current.sql` and `reference-data.sql` now include migrations 0156–0168 (they stopped at 0155). Built offline in a PostgreSQL 17 container: the previous snapshot plus each migration in order, then `scripts/db-snapshot-current.sh`; no hosted database was read.
