@@ -92,13 +92,25 @@ function callerOf(req: Request): Caller {
  * False when the browser says the request comes from another site. Behind the HTTPS proxy the app
  * sees http://, so the Origin's host (not its scheme) is compared with the requested host.
  */
+/** The host of the site address people open (SITE_URL; a saved address replaces it at runtime). */
+function siteHost(): string | null {
+  try {
+    return new URL(process.env["SITE_URL"] ?? "").host || null;
+  } catch {
+    return null;
+  }
+}
+
 export function sameSite(req: Request): boolean {
   if (req.headers.get("sec-fetch-site") === "cross-site") return false;
   const origin = req.headers.get("origin");
   if (origin === null) return true;
   try {
     const o = new URL(origin);
-    return (o.protocol === "https:" || o.protocol === "http:") && o.host === new URL(req.url).host;
+    if (o.protocol !== "https:" && o.protocol !== "http:") return false;
+    // A CDN in front (AWS CloudFront) forwards with the load balancer's Host, so the page's
+    // Origin is the site address rather than the request's host.
+    return o.host === new URL(req.url).host || o.host === siteHost();
   } catch {
     return false;
   }

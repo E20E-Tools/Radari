@@ -107,6 +107,24 @@ describe("query compiler helpers", () => {
   });
 });
 
+describe("same-site check behind a CDN", () => {
+  const post = (url: string, origin: string) =>
+    new Request(url, { method: "POST", headers: { origin } });
+  test("the site address is accepted when the CDN forwards the load balancer's Host", () => {
+    const before = process.env["SITE_URL"];
+    process.env["SITE_URL"] = "https://d123.cloudfront.net";
+    try {
+      const lb = "http://tech-radar-alb-1.eu-north-1.elb.amazonaws.com/_selfhost/v1/query";
+      expect(http.sameSite(post(lb, "https://d123.cloudfront.net"))).toBe(true);
+      expect(http.sameSite(post(lb, "https://evil.example"))).toBe(false);
+      expect(http.sameSite(post("http://localhost/x", "http://localhost"))).toBe(true);
+    } finally {
+      if (before === undefined) delete process.env["SITE_URL"];
+      else process.env["SITE_URL"] = before;
+    }
+  });
+});
+
 describe("visitor address", () => {
   test("client-sent address headers are replaced by the real peer", () => {
     delete process.env["TRUST_PROXY_HOPS"];
