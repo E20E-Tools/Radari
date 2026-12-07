@@ -19,11 +19,13 @@ jobs:
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash
-          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh deploy/gateway/selfhost-gateway.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh selfhost/ci/release-notes.sh"
+          files="setup.sh update.sh selfhost/backup/backup.sh deploy/compose/caddy-start.sh selfhost/scripts/instances.sh deploy/gateway/selfhost-gateway.sh deploy/gateway/check-shared.sh selfhost/ci/two-apps.sh selfhost/scripts/upstream-sync.sh selfhost/scripts/set-version.sh selfhost/scripts/rotate-secrets.sh selfhost/scripts/pg-major-upgrade.sh selfhost/ci/release-notes.sh"
           bash_files="prepare-server.sh deploy/install.sh deploy/kubernetes/render.sh deploy/kubernetes/restore.sh selfhost/scripts/publish-chart.sh selfhost/airgap/build-bundle.sh selfhost/airgap/load.sh"
           for f in $files; do dash -n "$f"; done
           for f in $bash_files; do bash -n "$f"; done
           shellcheck -S warning $files $bash_files
+      - name: Shared gateway files are the same as in the other self-hosted apps
+        run: sh deploy/gateway/check-shared.sh
       - name: Compose file
         run: |
           sed -e 's/^APP_SECRET=.*/APP_SECRET=ci0123456789abcdef0123456789abcdef/' -e 's/^DB_OWNER_PASSWORD=.*/DB_OWNER_PASSWORD=ci-owner-pass/' \
@@ -472,3 +474,13 @@ jobs:
           kubectl -n tech-radar get all || true
           kubectl -n tech-radar logs deploy/tech-radar --tail=80 || true
           kubectl -n cnpg-system logs deploy/cnpg-controller-manager --tail=80 || true
+
+  two-apps:
+    name: Two apps on one server (EA-Hub first, this one joins the shared gateway)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: EA-Hub (latest release) holds ports 80/443; this checkout's setup joins next to it
+        run: sh selfhost/ci/two-apps.sh tech-radar

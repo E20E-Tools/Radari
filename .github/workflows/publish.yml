@@ -264,12 +264,22 @@ jobs:
           VERSION: "${{ inputs.version || github.ref_name }}"
         run: |
           ls -l assets
+          pre=""
+          grep -m1 "^## $VERSION " CHANGELOG.md | grep -q 'pre-release' && pre=--prerelease
           if gh release view "$VERSION" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$VERSION" assets/* --clobber -R "$GITHUB_REPOSITORY"
+            # A release left as a draft (made by hand, or by an earlier run) is published here:
+            # 1.0.15 stayed a draft because one existed before its tag.
+            if [ "$(gh release view "$VERSION" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+              if [ -n "$pre" ]; then
+                gh release edit "$VERSION" -R "$GITHUB_REPOSITORY" --draft=false --prerelease
+              else
+                gh release edit "$VERSION" -R "$GITHUB_REPOSITORY" --draft=false --prerelease=false --latest
+              fi
+              echo "published the draft release $VERSION"
+            fi
             exit 0
           fi
           sh selfhost/ci/release-notes.sh "$VERSION" >notes.md
-          pre=""
-          grep -m1 "^## $VERSION " CHANGELOG.md | grep -q 'pre-release' && pre=--prerelease
           gh release create "$VERSION" assets/* -R "$GITHUB_REPOSITORY" --verify-tag \
             --title "$VERSION" --notes-file notes.md $pre
