@@ -36,7 +36,7 @@ UPDATE public.radar_config SET value = '[{"id":"tools","name":"Renamed"}]' WHERE
 SELECT 'damaged:' || (SELECT count(*) FROM public.radar_items);
 
 GRANT SELECT ON snap TO authenticated;
-SELECT set_config('request.jwt.claims','{"sub":"b1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \g /dev/null
+SELECT set_config('request.jwt.claims','{"sub":"b1000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}',true) \gset _jwt_
 SET LOCAL ROLE authenticated;
 -- A restore that fails half-way leaves the damaged radar exactly as it was.
 DO $$ BEGIN
