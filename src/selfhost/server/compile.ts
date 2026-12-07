@@ -614,6 +614,8 @@ export function compile(spec: QuerySpec, cat: Catalog): Compiled {
   }
 
   let stmt: string;
+  // RETURNING target.* (not *): UPDATE ... FROM would also return the json record's columns.
+  let ret = "*";
   if (spec.kind === "delete") {
     const a = ctx.alias();
     const where = filterSql(ctx, rel, a, spec.filters);
@@ -625,6 +627,7 @@ export function compile(spec: QuerySpec, cat: Catalog): Compiled {
     const where = filterSql(ctx, rel, a, spec.filters);
     if (!cols.length) throw new ApiError(400, "PGRST102", "Empty or invalid json");
     const v = ctx.p(JSON.stringify(values), "json");
+    ret = `${a}.*`;
     stmt =
       `UPDATE ${target} AS ${a} SET ${cols.map((c) => `${q(c)} = _v.${q(c)}`).join(", ")} ` +
       `FROM json_populate_record(null::${target}, ${v}) _v${where.length ? ` WHERE ${where.join(" AND ")}` : ""}`;
@@ -657,7 +660,7 @@ export function compile(spec: QuerySpec, cat: Catalog): Compiled {
   // Rows to return: run the statement in a CTE, then project like a read.
   const b = readBody(ctx, cat, rel, "_m", { ...spec, filters: [] });
   return {
-    text: `WITH _m AS (${stmt} RETURNING *) SELECT coalesce(json_agg(_r), '[]'::json)::text AS data FROM (${b.rows}) _r`,
+    text: `WITH _m AS (${stmt} RETURNING ${ret}) SELECT coalesce(json_agg(_r), '[]'::json)::text AS data FROM (${b.rows}) _r`,
     params: ctx.params,
     shape: "rows",
   };
