@@ -42,7 +42,9 @@ upstream repository is private, the workflow needs a repository secret `SYNC_TOK
 token with read access to `E20E-Tools/tech-radar-v2` and write access to contents, pull requests
 and workflows of this repository. `token-check.yml` checks it daily and opens an issue 14 days
 before its expiry date, or at once if GitHub refuses it; the issue closes once the token works
-again. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`.
+again. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`. A failed sync (a merge
+conflict, failing checks, a refused token) opens the issue `Upstream sync failed` with the end of
+the log; the next successful sync closes it.
 
 From there nothing waits for a person (owner's choice, 6 December 2026):
 
@@ -54,8 +56,9 @@ From there nothing waits for a person (owner's choice, 6 December 2026):
 
 Every Thursday (or on demand from the Actions tab) `auto-release.yml` also releases whatever main
 has gained since the last release tag, such as merged Dependabot updates, once main's CI and
-Self-host runs have passed. Nothing is released when nothing changed or a `release/*` pull request
-is already open.
+Self-host runs have passed. Nothing is released when nothing changed, when only CI and
+documentation changed (`.github/`, `docs/`, `selfhost/ci/`: nothing for users; a manual run with
+`force` releases anyway), or when a `release/*` pull request is already open.
 
 A failed CI or Self-host run on a sync, release or Dependabot pull request is re-run once, failed
 jobs only (`ci-retry.yml`); if it fails again, an issue names the pull request and the failed jobs,
