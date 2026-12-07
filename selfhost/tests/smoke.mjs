@@ -4,7 +4,8 @@
 //   SMOKE_URL=http://localhost:3000 node selfhost/tests/smoke.mjs
 // With SMOKE_ADMIN_FILE (a file with the administrator's e-mail and password on two lines) it also
 // signs in and checks the signed-in paths. With SMOKE_SETUP=1 and APP_SECRET on a NEW installation it
-// creates that administrator through /setup first and writes its e-mail and password to that file.
+// creates that administrator through /setup first and writes its e-mail and password to that file;
+// on such a new installation it also checks the demo data and then removes it.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { setupCode } from "../scripts/lib.mjs";
 import { JOBS } from "../scripts/jobs.mjs";
@@ -58,6 +59,23 @@ await check("zero-argument function (anonymous)", async () => {
   const r = await post("/query", spec({ kind: "rpc", fn: "radar_config_public" }));
   expect(!r.json.error, JSON.stringify(r.json.error));
 });
+if (process.env.SMOKE_SETUP === "1") {
+  // A new installation starts with the hosted look and demo technologies (src/selfhost/server/demo.ts).
+  await check("new installation has the hosted look and demo data", async () => {
+    let cfg, items;
+    for (let i = 0; i < 20; i++) {
+      cfg = await post("/query", spec({ kind: "rpc", fn: "radar_config_public" }));
+      items = await post("/query", spec({ table: "radar_items_public", select: "id" }));
+      if (Array.isArray(items.json.data) && items.json.data.length > 0) break;
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    const settings = (cfg.json.data ?? []).find((r) => r.key === "settings")?.value ?? {};
+    expect(settings.designTheme === "mission", `theme ${JSON.stringify(settings.designTheme)}`);
+    const n = Array.isArray(items.json.data) ? items.json.data.length : 0;
+    expect(n > 0, "no demo technologies");
+    return `${n} technologies`;
+  });
+}
 await check("anonymous cannot read admin tables", async () => {
   const r = await post("/query", spec({ table: "user_roles", select: "user_id" }));
   const rows = Array.isArray(r.json.data) ? r.json.data.length : 0;
@@ -161,6 +179,20 @@ if (adminFile && existsSync(adminFile)) {
       );
       return `${r.json.platform}, ${r.json.backups.length} backups`;
     });
+    if (process.env.SMOKE_SETUP === "1") {
+      await check("administrator removes the demo data", async () => {
+        const before = await post("/ops/status", {}, auth);
+        const count = before.json.demo?.count ?? 0;
+        expect(count > 0, `status shows ${count} demo technologies`);
+        const refused = await post("/ops/demo-remove", { confirm: "no" }, auth);
+        expect(refused.status === 400, `unconfirmed removal: HTTP ${refused.status}`);
+        const r = await post("/ops/demo-remove", { confirm: "REMOVE" }, auth);
+        expect(r.json.removed === count, `removed ${JSON.stringify(r.json)}`);
+        const after = await post("/ops/status", {}, auth);
+        expect((after.json.demo?.count ?? 0) === 0, "demo technologies still listed");
+        return `${count} removed`;
+      });
+    }
   }
 }
 

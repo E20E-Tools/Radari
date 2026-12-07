@@ -89,6 +89,20 @@ Open https://radar.example.com/setup to create the first administrator.
 Open that page, enter the code, an e-mail address and a password. The page closes for good once an
 administrator exists. To print the code again: `docker compose exec app node selfhost/scripts/setup-code.mjs`.
 
+### Demo data
+
+A new installation (every type: Docker, Kubernetes, Helm, OpenShift, cloud, native, air-gapped)
+starts with the look of the hosted radar at radar.e20e.tools and its public example technologies, so
+the radar is not empty. When you are ready to enter your own technologies, open **Server
+administration** (`/server-admin`) → **Demo data** → **Remove demo data** and type `REMOVE`. Only
+the examples are deleted; your own technologies, the look and the quadrant names stay. This happens
+once per database: the examples never come back after removal, a restore or an update, and an
+installation that already has technologies or saved quadrants never gets them. Change the look in
+Settings → Appearance.
+
+Maintainers refresh the examples from the hosted radar's public feed with
+`node selfhost/scripts/demo-refresh.mjs` (only what guests can already see).
+
 No questions: `./setup.sh radar.example.com` (the database password is generated).
 
 ## A Windows or Mac computer

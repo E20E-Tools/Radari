@@ -9,6 +9,7 @@ import { storageOp } from "./storage";
 import { resendBridge, mailConfigured } from "./mail";
 import { applySavedSettings } from "./ops";
 import { startBackground } from "./alerts";
+import { seedDemo } from "./demo";
 import { logFailure } from "./debug";
 import { CAPTURE_URL } from "../client/transport";
 
@@ -55,5 +56,13 @@ export function registerSelfhost() {
   void applySavedSettings().catch((e) =>
     console.error("[selfhost] settings:", e instanceof Error ? e.message : e),
   );
+  // New installation: hosted look and demo technologies, once. Retried while the database is
+  // still being prepared (on some platforms the app can start before the migration job ends).
+  const seed = (left: number) =>
+    void seedDemo().catch((e) => {
+      if (left > 0) setTimeout(() => seed(left - 1), 30_000).unref();
+      else console.error("[selfhost] demo data:", e instanceof Error ? e.message : e);
+    });
+  seed(10);
   startBackground();
 }
