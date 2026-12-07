@@ -4,7 +4,9 @@
 #   1. An upstream-sync/* PR merges -> wait for its full CI -> open release/X.Y.(Z+1) with the
 #      version bump and a changelog entry (auto-merge.yml merges it).
 #   2. Thursdays (and on demand): if main has changes since the last release tag, such as merged
-#      Dependabot updates, and main's CI passed -> the same release PR.
+#      Dependabot updates, and main's CI passed -> the same release PR. Changes only to CI and
+#      documentation (.github/, docs/, selfhost/ci/) ship nothing to users and are not released
+#      (a manual run with "force" releases them anyway).
 #   3. Any release/* PR merges -> tag its merge commit with selfhost/VERSION -> publish.yml runs.
 # Tags and PRs use SYNC_TOKEN: pushes made with the workflow's own token start no other workflow.
 name: Auto-release
@@ -15,6 +17,11 @@ on:
   schedule:
     - cron: "17 6 * * 4" # Thursdays 06:17 UTC, away from Monday's upstream sync
   workflow_dispatch:
+    inputs:
+      force:
+        description: Release even if only CI and documentation changed
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +51,7 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          FORCE: ${{ inputs.force }}
         run: |
           open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --json headRefName \
             --jq '.[]|select(.headRefName|startswith("release/"))|.headRefName')
@@ -67,6 +75,11 @@ jobs:
             fi
             if [ -z "$(git log --no-merges --format=%s "$base..$head" | grep -viE '^(release|merge) ' || true)" ]; then
               echo "nothing merged since $base"; echo "skip=1" >>"$GITHUB_OUTPUT"; exit 0
+            fi
+            shipped=$(git diff --name-only "$base" "$head" | grep -vE '^(\.github/|docs/|selfhost/ci/)' || true)
+            if [ -z "$shipped" ] && [ "$FORCE" != true ]; then
+              echo "only CI and documentation changed since $base: no release (run by hand with force to release anyway)"
+              echo "skip=1" >>"$GITHUB_OUTPUT"; exit 0
             fi
             intro="Weekly release of the changes merged since $base."; title="changes since $base"; upstream=
           fi

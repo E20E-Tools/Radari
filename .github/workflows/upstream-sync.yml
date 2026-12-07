@@ -1,9 +1,11 @@
 # Tech Radar self-hosted: weekly pull request with the newest Tech Radar code (or on demand).
+# A failed sync (merge conflict, failing checks, refused token) opens the issue "Upstream sync
+# failed" with the end of the log; the next successful sync closes it.
 name: Upstream sync
 on:
   schedule: [{ cron: "23 5 * * 1" }]
   workflow_dispatch:
-permissions: { contents: write, pull-requests: write }
+permissions: { contents: write, pull-requests: write, issues: write }
 jobs:
   sync:
     runs-on: ubuntu-24.04
@@ -19,7 +21,8 @@ jobs:
         run: |
           git config user.name "tech-radar-selfhost sync"
           git config user.email "noreply@github.com"
-          selfhost/scripts/upstream-sync.sh | tee /tmp/sync.log
+          set -o pipefail # a failing sync script fails the step despite tee
+          selfhost/scripts/upstream-sync.sh 2>&1 | tee /tmp/sync.log
           echo "branch=$(git branch --show-current)" >>"$GITHUB_OUTPUT"
       - name: Open the pull request
         if: steps.sync.outputs.branch != 'main'
@@ -31,3 +34,29 @@ jobs:
           git push --force -u origin "$BRANCH"
           # -R: the sync script adds an "upstream" remote, which gh would otherwise pick as the base.
           gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --fill --body "Automatic upstream sync. Checks run by the workflow: typecheck, unit tests, migrations, build. Merges by itself once main's required checks pass (auto-merge.yml)."
+      - name: Open or update the failure issue
+        if: failure() && github.repository == 'E20E-Tools/tech-radar-selfhost'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          title="Upstream sync failed"
+          # The last lines of the sync log; anything shaped like a GitHub token is masked.
+          tail=$(tail -n 40 /tmp/sync.log 2>/dev/null | sed -E 's/(gh[pousr]_|github_pat_)[A-Za-z0-9_]+/[token]/g')
+          body=$(printf 'The upstream sync from tech-radar-v2 failed, so no sync pull request (and no release) was made.\n\nRun: %s\n\nEnd of the log:\n\n```\n%s\n```\n\nCommon causes: a merge conflict with a self-host change (resolve it locally with selfhost/scripts/upstream-sync.sh and open the pull request by hand), failing checks, or SYNC_TOKEN refused. This issue closes after the next successful sync.\n' \
+            "$URL" "${tail:-no log}")
+          n=$(gh issue list -R "$R" --state open --search "\"$title\" in:title" --json number,title |
+            jq -r --arg t "$title" '.[]|select(.title==$t)|.number' | head -1)
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$R" --body "$body"
+          else gh issue create -R "$R" --title "$title" --body "$body"; fi
+      - name: Close the failure issue
+        if: success() && github.repository == 'E20E-Tools/tech-radar-selfhost'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          R="$GITHUB_REPOSITORY"
+          gh issue list -R "$R" --state open --search '"Upstream sync failed" in:title' --json number,title |
+            jq -r '.[]|select(.title=="Upstream sync failed")|.number' |
+            while read -r n; do gh issue close "$n" -R "$R" --comment "The upstream sync succeeded ($URL)."; done
