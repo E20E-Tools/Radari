@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.11 — 2026-12-07
+
+Weekly release of the changes merged since 1.0.10.
+
+- [changed] Fix first-administrator setup in browsers: Referrer-Policy same-origin on /setup (#78)
+
 ## 1.0.10 — 2026-12-07
 
 Automatic release after upstream sync #75.
