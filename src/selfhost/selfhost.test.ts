@@ -106,6 +106,50 @@ describe("query compiler helpers", () => {
   test("top-level split keeps nested parentheses", () => {
     expect(compile.splitTop("a,b(c,d),e")).toEqual(["a", "b(c,d)", "e"]);
   });
+  test("update with returned rows returns only the table's columns", () => {
+    const col = (name: string, type: string) => ({
+      name,
+      type,
+      isArray: false,
+      isJson: false,
+      generated: false,
+    });
+    const cat = {
+      relations: new Map([
+        [
+          "public.runs",
+          {
+            schema: "public",
+            name: "runs",
+            kind: "r",
+            columns: new Map([
+              ["id", col("id", "uuid")],
+              ["status", col("status", "text")],
+            ]),
+            pk: ["id"],
+          },
+        ],
+      ]),
+      fks: [],
+      fns: new Map(),
+      loadedAt: 0,
+    };
+    const out = compile.compile(
+      {
+        kind: "update",
+        schema: "public",
+        table: "runs",
+        values: { status: "running" },
+        filters: [{ col: "id", op: "eq", value: "x" }],
+        order: [],
+        select: "id",
+      } as never,
+      cat as never,
+    );
+    // RETURNING * would also return the json record's "id": "column reference id is ambiguous".
+    expect(out.text).not.toContain("RETURNING *");
+    expect(out.text).toMatch(/RETURNING t\w*\.\*/);
+  });
 });
 
 describe("shared gateway (several apps on one server)", () => {
