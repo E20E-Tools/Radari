@@ -5,6 +5,8 @@ on:
     branches-ignore: [dependabot/**]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 0"
 
 permissions:
   contents: read
@@ -25,7 +27,7 @@ jobs:
       PUSH_BEFORE: ${{ github.event.before }}
       IS_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -43,6 +45,15 @@ jobs:
             gitleaks git --redact --no-banner --report-format json --report-path reports/gitleaks.json --exit-code 0 .
           fi
 
+      - name: Verified secrets (TruffleHog)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          if command -v trufflehog >/dev/null 2>&1; then
+            printf '%s\n' '\.git/' 'node_modules/' 'dist/' 'build/' '\.next/' 'reports/' > /tmp/th-exclude.txt
+            trufflehog filesystem . --json --no-update --exclude-paths /tmp/th-exclude.txt > reports/trufflehog.json || true
+          fi
+
       - name: Code security & logic bugs (Semgrep)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -56,7 +67,49 @@ jobs:
       - name: Dependencies, misconfig, Dockerfiles (Trivy)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
+        run: trivy fs --scanners vuln,misconfig,secret --severity MEDIUM,HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
+
+      - name: SBOM & CVEs (Syft + Grype)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          if command -v syft >/dev/null 2>&1; then
+            syft dir:. -o cyclonedx-json=reports/sbom.cdx.json -q || true
+            if [ -s reports/sbom.cdx.json ] && command -v grype >/dev/null 2>&1; then
+              grype sbom:reports/sbom.cdx.json -o json --file reports/grype.json -q || true
+            fi
+          fi
+
+      - name: IaC & Workflows security (Checkov)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          if command -v checkov >/dev/null 2>&1; then
+            checkov -d . --quiet --compact --soft-fail -o json --output-file-path reports --skip-path node_modules --skip-path .git --skip-path dist --skip-path build --skip-path .next || true
+            [ -f reports/results_json.json ] && mv reports/results_json.json reports/checkov.json || true
+          fi
+
+      - name: Dockerfile lint (Hadolint)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          mapfile -t DFILES < <(find . -maxdepth 4 -type f -name 'Dockerfile*' -not -path '*/node_modules/*' -not -path '*/.git/*')
+          if [ "${#DFILES[@]}" -gt 0 ] && command -v hadolint >/dev/null 2>&1; then
+            python3 -c '
+          import json, subprocess, sys
+          items = []
+          for f in sys.argv[1:]:
+              p = subprocess.run(["hadolint", "-f", "json", f], capture_output=True, text=True)
+              try:
+                  d = json.loads(p.stdout or "[]")
+                  if isinstance(d, list):
+                      items.extend(d)
+              except Exception:
+                  pass
+          with open("reports/hadolint.json", "w") as out:
+              json.dump(items, out)
+          ' "${DFILES[@]}"
+          fi
 
       - name: Python lint & security (Ruff, Bandit)
         if: ${{ !cancelled() && hashFiles('**/*.py') != '' }}
@@ -66,7 +119,7 @@ jobs:
           bandit -r . -q -ll -x ./node_modules,./.venv -f json -o reports/bandit.json || true
 
       - name: SonarQube (quality, bugs, duplication)
-        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch') }}
+        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
         continue-on-error: true
         run: |
           docker run --rm --network host \
@@ -75,14 +128,25 @@ jobs:
             -Dsonar.projectKey=${{ github.event.repository.name }} \
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
 
+      - name: Upload reports to DefectDojo & Dependency-Track
+        if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        continue-on-error: true
+        env:
+          DEFECTDOJO_API_KEY: ${{ secrets.DEFECTDOJO_API_KEY }}
+          DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
+        run: |
+          if [ -x /opt/ci/upload_reports.py ]; then
+            python3 /opt/ci/upload_reports.py "${{ github.event.repository.name }}" "${{ github.ref_name }}" "${{ github.sha }}" reports
+          fi
+
       - name: Summary
         if: ${{ !cancelled() }}
         run: python3 /opt/ci/scan_summary.py reports >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Keep reports
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: scan-reports
           path: reports/
-          retention-days: 7
+          retention-days: 14
