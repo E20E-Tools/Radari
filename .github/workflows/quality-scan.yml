@@ -1,0 +1,88 @@
+name: Quality & Security Scan
+
+on:
+  push:
+    branches-ignore: [dependabot/**]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: [self-hosted, linux, e20e]
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      EVENT: ${{ github.event_name }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      PUSH_BEFORE: ${{ github.event.before }}
+      IS_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare
+        run: mkdir -p reports
+
+      - name: Secrets (Gitleaks) - blocks only on newly added secrets
+        run: |
+          RANGE=""
+          if [ "$EVENT" = "pull_request" ]; then RANGE="$PR_BASE..$PR_HEAD"
+          elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$PUSH_BEFORE..$GITHUB_SHA"; fi
+          if [ -n "$RANGE" ]; then
+            gitleaks git --redact --no-banner --log-opts="$RANGE" --report-format json --report-path reports/gitleaks.json --exit-code 1 .
+          else
+            gitleaks git --redact --no-banner --report-format json --report-path reports/gitleaks.json --exit-code 0 .
+          fi
+
+      - name: Code security & logic bugs (Semgrep)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: semgrep scan --config p/default --config p/typescript --config p/javascript --metrics=off --json --output reports/semgrep.json .
+
+      - name: Vulnerable dependencies (OSV-Scanner)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: osv-scanner scan source -r --format json . > reports/osv.json || true
+
+      - name: Dependencies, misconfig, Dockerfiles (Trivy)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
+
+      - name: Python lint & security (Ruff, Bandit)
+        if: ${{ !cancelled() && hashFiles('**/*.py') != '' }}
+        continue-on-error: true
+        run: |
+          ruff check . --output-format json > reports/ruff.json || true
+          bandit -r . -q -ll -x ./node_modules,./.venv -f json -o reports/bandit.json || true
+
+      - name: SonarQube (quality, bugs, duplication)
+        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch') }}
+        continue-on-error: true
+        run: |
+          docker run --rm --network host \
+            -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN \
+            -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli \
+            -Dsonar.projectKey=${{ github.event.repository.name }} \
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: python3 /opt/ci/scan_summary.py reports >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Keep reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-reports
+          path: reports/
+          retention-days: 7

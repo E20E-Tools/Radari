@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   rebuild:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 30
     # The bot's own pull request merges as a push of diagrams/** only, which paths-ignore skips.
     if: github.actor != 'github-actions[bot]'

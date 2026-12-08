@@ -11,7 +11,7 @@ jobs:
   quality:
     outputs:
       documentation_only: ${{ steps.changes.outputs.documentation_only }}
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,7 +55,7 @@ jobs:
     needs: quality
     if: needs.quality.outputs.documentation_only != 'true'
     name: "Isolated tests (${{ matrix.suite }})"
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, linux, e20e]
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
     # "current" ends with the UI gate (51 pages, 4 views), which outgrew the 12-minute step limit.
