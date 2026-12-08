@@ -5,14 +5,22 @@ on:
     branches-ignore: [dependabot/**]
   pull_request:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Scan mode: deep (full nightly suite) or quick (fast CI checks)"
+        type: choice
+        default: deep
+        options:
+          - deep
+          - quick
   schedule:
-    - cron: "0 2 * * 0"
+    - cron: "0 0 * * *"   # Daily 03:00 AM Asia/Riyadh (UTC+3)
 
 permissions:
   contents: read
 
 concurrency:
-  group: scan-${{ github.ref }}
+  group: scan-${{ github.ref }}-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'quick')) && 'deep' || 'quick' }}
   cancel-in-progress: true
 
 jobs:
@@ -26,78 +34,45 @@ jobs:
       PR_HEAD: ${{ github.event.pull_request.head.sha }}
       PUSH_BEFORE: ${{ github.event.before }}
       IS_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+      SCAN_MODE: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'quick')) && 'deep' || 'quick' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: 0
+          fetch-depth: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode != 'quick')) && 0 || 20 }}
 
       - name: Prepare
-        run: mkdir -p reports
+        run: |
+          mkdir -p reports
+          echo "Scan mode: $SCAN_MODE (event: $EVENT)"
 
+      # --- FAST CI CHECKS (every push / PR / quick + deep) ---
       - name: Secrets (Gitleaks) - blocks only on newly added secrets
         run: |
           RANGE=""
-          if [ "$EVENT" = "pull_request" ]; then RANGE="$PR_BASE..$PR_HEAD"
-          elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then RANGE="$PUSH_BEFORE..$GITHUB_SHA"; fi
+          if [ "$EVENT" = "pull_request" ] && [ -n "$PR_BASE" ] && [ -n "$PR_HEAD" ]; then
+            if git rev-parse --verify "${PR_BASE}^{commit}" >/dev/null 2>&1 && git rev-parse --verify "${PR_HEAD}^{commit}" >/dev/null 2>&1; then
+              RANGE="$PR_BASE..$PR_HEAD"
+            fi
+          elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            if git rev-parse --verify "${PUSH_BEFORE}^{commit}" >/dev/null 2>&1; then
+              RANGE="$PUSH_BEFORE..$GITHUB_SHA"
+            fi
+          fi
           if [ -n "$RANGE" ]; then
             gitleaks git --redact --no-banner --log-opts="$RANGE" --report-format json --report-path reports/gitleaks.json --exit-code 1 .
+          elif [ "$SCAN_MODE" = "quick" ]; then
+            gitleaks git --redact --no-banner --log-opts="-n 20" --report-format json --report-path reports/gitleaks.json --exit-code 0 .
           else
             gitleaks git --redact --no-banner --report-format json --report-path reports/gitleaks.json --exit-code 0 .
           fi
 
-      - name: Verified secrets (TruffleHog)
+      - name: Dependencies, misconfig, Dockerfiles (Trivy FS)
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
-          if command -v trufflehog >/dev/null 2>&1; then
-            printf '%s\n' '\.git/' 'node_modules/' 'dist/' 'build/' '\.next/' 'reports/' > /tmp/th-exclude.txt
-            trufflehog filesystem . --json --no-update --exclude-paths /tmp/th-exclude.txt > reports/trufflehog.json || true
-          fi
-
-      - name: Code security & logic bugs (Semgrep)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: semgrep scan --config p/default --config p/typescript --config p/javascript --metrics=off --json --output reports/semgrep.json .
-
-      - name: Vulnerable dependencies (OSV-Scanner)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: osv-scanner scan source -r --format json . > reports/osv.json || true
-
-      - name: Dependencies, misconfig, Dockerfiles (Trivy)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: trivy fs --scanners vuln,misconfig,secret --severity MEDIUM,HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
-
-      - name: License compliance (Trivy License)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: trivy fs --scanners license --format json --output reports/trivy-license.json --no-progress . || true
-
-      - name: SBOM & CVEs (Syft + Grype)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: |
-          if command -v syft >/dev/null 2>&1; then
-            syft dir:. -o cyclonedx-json=reports/sbom.cdx.json -q || true
-            if [ -s reports/sbom.cdx.json ] && command -v grype >/dev/null 2>&1; then
-              grype sbom:reports/sbom.cdx.json -o json --file reports/grype.json -q || true
-            fi
-          fi
-
-      - name: Container security & SBOM signing (Trivy Image, Dockle, Cosign)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: /opt/ci/run_container_sec.sh reports || true
-
-      - name: IaC & Workflows security (Checkov)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        run: |
-          if command -v checkov >/dev/null 2>&1; then
-            timeout 180 checkov -d . --quiet --compact --soft-fail -o json --output-file-path reports --skip-path node_modules --skip-path .git --skip-path dist --skip-path build --skip-path .next || true
-            [ -f reports/results_json.json ] && mv reports/results_json.json reports/checkov.json || true
-          fi
+          SEV="HIGH,CRITICAL"
+          if [ "$SCAN_MODE" = "deep" ]; then SEV="MEDIUM,HIGH,CRITICAL"; fi
+          trivy fs --scanners vuln,misconfig,secret --severity "$SEV" --format json --output reports/trivy.json --no-progress .
 
       - name: Policy-as-Code (OPA / Conftest)
         if: ${{ !cancelled() }}
@@ -126,10 +101,10 @@ jobs:
           ' "${DFILES[@]}"
           fi
 
-      - name: API security (Spectral & Schemathesis)
+      - name: API lint / security (Spectral & Schemathesis)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: /opt/ci/run_api_sec.sh "${{ github.event.repository.name }}" reports || true
+        run: /opt/ci/run_api_sec.sh "${{ github.event.repository.name }}" reports "$SCAN_MODE" || true
 
       - name: Python lint & security (Ruff, Bandit)
         if: ${{ !cancelled() && hashFiles('**/*.py') != '' }}
@@ -138,8 +113,58 @@ jobs:
           ruff check . --output-format json > reports/ruff.json || true
           bandit -r . -q -ll -x ./node_modules,./.venv -f json -o reports/bandit.json || true
 
+      # --- DEEP NIGHTLY SCANS (scheduled 03:00 AM +03 or manual deep dispatch) ---
+      - name: Verified secrets (TruffleHog)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: |
+          if command -v trufflehog >/dev/null 2>&1; then
+            printf '%s\n' '\.git/' 'node_modules/' 'dist/' 'build/' '\.next/' 'reports/' > /tmp/th-exclude.txt
+            trufflehog filesystem . --json --no-update --exclude-paths /tmp/th-exclude.txt > reports/trufflehog.json || true
+          fi
+
+      - name: Code security & logic bugs (Semgrep)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: semgrep scan --config p/default --config p/typescript --config p/javascript --metrics=off --json --output reports/semgrep.json .
+
+      - name: Vulnerable dependencies (OSV-Scanner)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: osv-scanner scan source -r --format json . > reports/osv.json || true
+
+      - name: License compliance (Trivy License)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: trivy fs --scanners license --format json --output reports/trivy-license.json --no-progress . || true
+
+      - name: SBOM & CVEs (Syft + Grype)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: |
+          if command -v syft >/dev/null 2>&1; then
+            syft dir:. -o cyclonedx-json=reports/sbom.cdx.json -q || true
+            if [ -s reports/sbom.cdx.json ] && command -v grype >/dev/null 2>&1; then
+              grype sbom:reports/sbom.cdx.json -o json --file reports/grype.json -q || true
+            fi
+          fi
+
+      - name: Container security & SBOM signing (Trivy Image, Dockle, Cosign)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: /opt/ci/run_container_sec.sh reports || true
+
+      - name: IaC & Workflows security (Checkov)
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
+        continue-on-error: true
+        run: |
+          if command -v checkov >/dev/null 2>&1; then
+            timeout 180 checkov -d . --quiet --compact --soft-fail -o json --output-file-path reports --skip-path node_modules --skip-path .git --skip-path dist --skip-path build --skip-path .next || true
+            [ -f reports/results_json.json ] && mv reports/results_json.json reports/checkov.json || true
+          fi
+
       - name: SonarQube (quality, bugs, duplication)
-        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' && env.SONAR_TOKEN != '' }}
         continue-on-error: true
         run: |
           docker run --rm --network host \
@@ -149,12 +174,13 @@ jobs:
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
 
       - name: DAST web/API scan (OWASP ZAP + Nuclei)
-        if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
         continue-on-error: true
         run: python3 /opt/ci/run_dast.py "${{ github.event.repository.name }}" reports || true
 
+      # --- REPORTING ---
       - name: Upload reports to DefectDojo & Dependency-Track
-        if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || env.SCAN_MODE == 'deep') }}
         continue-on-error: true
         env:
           DEFECTDOJO_API_KEY: ${{ secrets.DEFECTDOJO_API_KEY }}
@@ -166,12 +192,14 @@ jobs:
 
       - name: Summary
         if: ${{ !cancelled() }}
-        run: python3 /opt/ci/scan_summary.py reports >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          echo "### Scan Mode: \`$SCAN_MODE\` (\`$EVENT\`)" >> "$GITHUB_STEP_SUMMARY"
+          python3 /opt/ci/scan_summary.py reports >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Keep reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: scan-reports
+          name: scan-reports-${{ env.SCAN_MODE }}
           path: reports/
           retention-days: 14
