@@ -1,7 +1,10 @@
 // Security Audit Dashboard: access, read-only viewers, immutability, filters, bounds, retention.
 // Disposable Postgres only (scripts/db-test.ts).
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
+// Each test starts real PostgreSQL sessions (about 2-5 s, more on a loaded machine), which the
+// 5 s default often exceeded; a timeout also leaves sessions open that starve later files.
+setDefaultTimeout(30_000);
 
 const isolated =
   isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;
