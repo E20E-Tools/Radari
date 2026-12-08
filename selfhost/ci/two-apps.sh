@@ -98,8 +98,9 @@ if [ "$mode" != upgrade ]; then
   exit 0
 fi
 
-running_router() {
-  docker exec "$GATEWAY" sed -n "s/^export const GATEWAY_VERSION = \([0-9]*\);.*/\1/p" /gateway/router.mjs
+running_router() { # node: the gateway image may have no sed
+  docker exec "$GATEWAY" node -e \
+    "console.log(require('fs').readFileSync('/gateway/router.mjs','utf8').match(/^export const GATEWAY_VERSION = (\d+);/m)[1])"
 }
 # release TAG VERSION: this checkout, with GATEWAY_VERSION VERSION, as the release TAG.
 release() {
