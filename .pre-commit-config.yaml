@@ -10,5 +10,5 @@ repos:
       - id: check-merge-conflict
       - id: check-yaml
         args: [--unsafe]
-        exclude: '^(deploy/|charts/|helm/|selfhost/)'
+        exclude: "^(deploy/|charts/|helm/|selfhost/)"
       - id: end-of-file-fixer
