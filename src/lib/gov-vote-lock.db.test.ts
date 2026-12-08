@@ -52,19 +52,23 @@ SET session_replication_role = origin;`;
 /** Advisory lock the decider holds while it holds the item row; the voter's start signal. */
 const HOLDING = 4_158_001;
 
+/** How long each session waits for the other one's signal (cold psql starts on CI can take seconds). */
+const SIGNAL_WAIT_STEPS = 1200; // x 0.05 s = 60 s
+
 /**
  * Waits until the voter session is connected (a cold psql start can take longer than the hold, and
  * the vote then lands after the decision instead of during it), then holds the item row FOR UPDATE
  * (as gov_decide does) plus a transaction advisory lock that signals it, waits, and records the
  * decision. pg_locks is the signal because matching the decider's query text in pg_stat_activity
- * never matched on CI.
+ * never matched on CI. A signal that never comes fails the run instead of racing on.
  */
 const decider = String.raw`
 DO $r$ BEGIN
-  FOR i IN 1..200 LOOP
-    EXIT WHEN EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = 'lock-voter');
+  FOR i IN 1..${SIGNAL_WAIT_STEPS} LOOP
+    IF EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = 'lock-voter') THEN RETURN; END IF;
     PERFORM pg_sleep(0.05);
   END LOOP;
+  RAISE EXCEPTION 'lock test: the voter session never connected';
 END $r$;
 BEGIN;
 SELECT 1 FROM public.gov_items WHERE id = '${ITEM}' FOR UPDATE;
@@ -74,14 +78,21 @@ SET LOCAL session_replication_role = replica;
 UPDATE public.gov_items SET status = 'decided', decided_at = now() WHERE id = '${ITEM}';
 COMMIT;`;
 
-/** Waits until the decider holds the lock, then casts a vote while the decision is in progress. */
+/**
+ * Waits until the decider holds the lock, then casts a vote while the decision is in progress. It
+ * never votes without that signal: before, it voted after 5 s regardless, and when the decider's
+ * psql started slowly the vote landed before the decision and was accepted (a CI flake).
+ */
 const lateVote = (member: string) => String.raw`
 DO $w$ BEGIN
-  FOR i IN 1..100 LOOP
-    EXIT WHEN EXISTS (SELECT 1 FROM pg_locks
-      WHERE locktype = 'advisory' AND objid = ${HOLDING} AND granted AND pid <> pg_backend_pid());
+  FOR i IN 1..${SIGNAL_WAIT_STEPS} LOOP
+    IF EXISTS (SELECT 1 FROM pg_locks
+      WHERE locktype = 'advisory' AND objid = ${HOLDING} AND granted AND pid <> pg_backend_pid()) THEN
+      RETURN;
+    END IF;
     PERFORM pg_sleep(0.05);
   END LOOP;
+  RAISE EXCEPTION 'lock test: the decider never took the item lock';
 END $w$;
 SELECT 'vote=' || CASE WHEN (SELECT true FROM (SELECT public.gov_vote_write('${ITEM}','${member}','approve',NULL)) x) THEN 'ok' END;`;
 
@@ -100,13 +111,15 @@ describe.skipIf(!isolated)("committee vote lock (0158, M2)", () => {
   test("0158 function: the vote waits for the decision and is then refused", async () => {
     const started = Date.now();
     const r = await raceOnce();
+    expect(r.decide.err).not.toContain("lock test:");
+    expect(r.vote.err).not.toContain("lock test:");
     expect(r.decide.code).toBe(0);
     expect(r.vote.code).not.toBe(0);
     expect(r.vote.err).toContain("Voting is not open for this item.");
     expect(Date.now() - started).toBeGreaterThanOrEqual(1500); // it waited for the decider
     expect(r.after.val("status")).toBe("decided");
     expect(r.after.val("votes")).toBe("0");
-  }, 30_000);
+  }, 150_000);
 
   test("0158 function: open voting still works, votes on one item do not block each other", async () => {
     expect((await psql(reset)).code).toBe(0);
