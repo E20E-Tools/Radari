@@ -962,7 +962,10 @@ selfhost/scripts/instances.sh<span class="w"> </span>stop<span class="w"> </span
 selfhost/scripts/instances.sh<span class="w"> </span>logs<span class="w"> </span>hr<span class="w"> </span>app<span class="w">           </span><span class="c1"># the last lines of a service's log</span>
 selfhost/scripts/instances.sh<span class="w"> </span>remove<span class="w"> </span>hr<span class="w">             </span><span class="c1"># asks for the name; --delete-data also deletes its volumes</span>
 selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>status<span class="w"> </span><span class="p">|</span><span class="w"> </span>routes<span class="w"> </span><span class="p">|</span><span class="w"> </span>logs<span class="w"> </span><span class="p">|</span><span class="w"> </span>restart
+selfhost/scripts/instances.sh<span class="w"> </span>gateway<span class="w"> </span>update<span class="w">        </span><span class="c1"># this folder to the newest release (the gateway too)</span>
 </code></pre></div>
+<p>The gateway and <code>instances.sh</code> come from the main folder, not from the sites: after updating the
+sites, run <code>gateway update</code>. A newer router restarts the gateway once (a second or two).</p>
 <p><code>create</code> prints the site's setup code. Inside <code>instances/&lt;name&gt;</code> the usual commands work
 (<code>docker compose ...</code>, <code>./update.sh</code>).</p>
 <h2 id="moving-a-single-installation-into-a-site">Moving a single installation into a site<a class="headerlink" href="#moving-a-single-installation-into-a-site" title="Permanent link">&para;</a></h2>
