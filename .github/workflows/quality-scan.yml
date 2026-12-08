@@ -69,6 +69,11 @@ jobs:
         continue-on-error: true
         run: trivy fs --scanners vuln,misconfig,secret --severity MEDIUM,HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
 
+      - name: License compliance (Trivy License)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: trivy fs --scanners license --format json --output reports/trivy-license.json --no-progress . || true
+
       - name: SBOM & CVEs (Syft + Grype)
         if: ${{ !cancelled() }}
         continue-on-error: true
@@ -80,14 +85,24 @@ jobs:
             fi
           fi
 
+      - name: Container security & SBOM signing (Trivy Image, Dockle, Cosign)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: /opt/ci/run_container_sec.sh reports || true
+
       - name: IaC & Workflows security (Checkov)
         if: ${{ !cancelled() }}
         continue-on-error: true
         run: |
           if command -v checkov >/dev/null 2>&1; then
-            checkov -d . --quiet --compact --soft-fail -o json --output-file-path reports --skip-path node_modules --skip-path .git --skip-path dist --skip-path build --skip-path .next || true
+            timeout 180 checkov -d . --quiet --compact --soft-fail -o json --output-file-path reports --skip-path node_modules --skip-path .git --skip-path dist --skip-path build --skip-path .next || true
             [ -f reports/results_json.json ] && mv reports/results_json.json reports/checkov.json || true
           fi
+
+      - name: Policy-as-Code (OPA / Conftest)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: /opt/ci/run_conftest.sh reports/conftest.json || true
 
       - name: Dockerfile lint (Hadolint)
         if: ${{ !cancelled() }}
@@ -111,6 +126,11 @@ jobs:
           ' "${DFILES[@]}"
           fi
 
+      - name: API security (Spectral & Schemathesis)
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: /opt/ci/run_api_sec.sh "${{ github.event.repository.name }}" reports || true
+
       - name: Python lint & security (Ruff, Bandit)
         if: ${{ !cancelled() && hashFiles('**/*.py') != '' }}
         continue-on-error: true
@@ -127,6 +147,11 @@ jobs:
             -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli \
             -Dsonar.projectKey=${{ github.event.repository.name }} \
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
+
+      - name: DAST web/API scan (OWASP ZAP + Nuclei)
+        if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        continue-on-error: true
+        run: python3 /opt/ci/run_dast.py "${{ github.event.repository.name }}" reports || true
 
       - name: Upload reports to DefectDojo & Dependency-Track
         if: ${{ !cancelled() && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
