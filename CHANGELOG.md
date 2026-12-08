@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.17 — 2026-12-08
+
+Automatic release after upstream sync #95.
+
+- [changed] Fix the flaky committee vote lock test (tech-radar-v2#107)
+
 ## 1.0.16 — 2026-12-07
 
 Weekly release of the changes merged since 1.0.15.
