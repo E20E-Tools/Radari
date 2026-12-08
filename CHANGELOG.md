@@ -1,5 +1,12 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.18 — 2026-12-08
+
+Weekly release of the changes merged since 1.0.17.
+
+- [changed] Pin the remaining actions, wait before dependency updates, newer docs packages (#101)
+- [changed] CI: fix the gateway upgrade test; drop the retry on main (#98)
+
 ## 1.0.17 — 2026-12-08
 
 Automatic release after upstream sync #95.
