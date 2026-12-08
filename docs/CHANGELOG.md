@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Line endings are LF everywhere
+
+- A `.gitattributes` file keeps checkouts in LF. On Windows, `format:check` failed on 1397 files only because Git wrote CRLF line ends, so the pre-push checks always failed. Brand SVGs keep their bytes. Existing clones change on the next fresh checkout of each file (a new clone is the simplest way).
+
 ## 2026-12-08 — Committee vote lock test no longer flaky
 
 - `src/lib/gov-vote-lock.db.test.ts` failed now and then on CI with the vote accepted. The voter waited at most 5 s for the decider's lock and then voted anyway; when the decider's psql started slowly the vote landed before the decision. Both sessions now wait up to 60 s for each other's signal and fail with a clear message if it never comes, instead of racing on. With the decider started 8 s late the old test fails and the new one passes; five normal runs pass.

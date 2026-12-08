@@ -1,0 +1,6 @@
+# One line-ending style for everyone: files are LF in the repository and in every checkout, so Prettier
+# and the pre-push checks pass on Windows too (core.autocrlf otherwise writes CRLF).
+* text=auto eol=lf
+
+# Brand assets keep their exact bytes (stored with CRLF).
+src/assets/brand/Tayfi*.svg -text
