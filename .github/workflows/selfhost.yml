@@ -484,3 +484,13 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: EA-Hub (latest release) holds ports 80/443; this checkout's setup joins next to it
         run: sh selfhost/ci/two-apps.sh tech-radar
+
+  gateway-upgrade:
+    name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: EA-Hub and the previous Tech Radar release, then update to this checkout
+        run: sh selfhost/ci/two-apps.sh tech-radar upgrade

@@ -19,7 +19,11 @@ selfhost/scripts/instances.sh stop hr | start hr | restart hr
 selfhost/scripts/instances.sh logs hr app           # the last lines of a service's log
 selfhost/scripts/instances.sh remove hr             # asks for the name; --delete-data also deletes its volumes
 selfhost/scripts/instances.sh gateway status | routes | logs | restart
+selfhost/scripts/instances.sh gateway update        # this folder to the newest release (the gateway too)
 ```
+
+The gateway and `instances.sh` come from the main folder, not from the sites: after updating the
+sites, run `gateway update`. A newer router restarts the gateway once (a second or two).
 
 `create` prints the site's setup code. Inside `instances/<name>` the usual commands work
 (`docker compose ...`, `./update.sh`).
