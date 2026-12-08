@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Committee vote lock test no longer flaky
+
+- `src/lib/gov-vote-lock.db.test.ts` failed now and then on CI with the vote accepted. The voter waited at most 5 s for the decider's lock and then voted anyway; when the decider's psql started slowly the vote landed before the decision. Both sessions now wait up to 60 s for each other's signal and fail with a clear message if it never comes, instead of racing on. With the decider started 8 s late the old test fails and the new one passes; five normal runs pass.
+
 ## 2026-12-07 — Database tests pass on Windows
 
 - Seven database tests failed only on Windows because of how they called psql, not because of a database fault. Three discarded a result with \g /dev/null and now use \gset. Four read psql output without allowing for Windows line endings and now normalise them. The dependency-monitoring test sent an oversized statement on the command line and now sends it on standard input. The full current-schema suite (48 files) passes on Windows.
