@@ -13,6 +13,7 @@
 #   selfhost/scripts/instances.sh migrate NAME [--address ADDRESS] [--yes]
 #                                 move an existing single installation into a site (backup first)
 #   selfhost/scripts/instances.sh gateway status|routes|logs|join|restart
+#   selfhost/scripts/instances.sh gateway update [VERSION]   this folder (and so the gateway) to a release
 set -eu
 # Git Bash on Windows would rewrite the container path /opt/backup.sh into a Windows path.
 export MSYS2_ARG_CONV_EXCL="/opt/"
@@ -47,6 +48,20 @@ gateway_up() {
   # Up to 1.0.14 the sites of this folder had a gateway of their own on ports 80/443.
   sg_stop_project radar-gateway
   sg_sync
+}
+
+# The files of this folder (this script, the gateway router) to a newer release; the sites keep
+# theirs (update them one by one with "update NAME"). A newer router restarts the gateway once.
+gateway_update() {
+  [ -d "$root/.git" ] || die "this folder must be a Git clone of the release"
+  [ -z "$(git -C "$root" status --porcelain --untracked-files=no)" ] || die "files in $root were changed by hand: git -C $root status"
+  git -C "$root" fetch --quiet --tags origin || die "cannot reach the release repository"
+  target=${1:-$(git -C "$root" tag -l "[0-9]*.[0-9]*.[0-9]*" --sort=-v:refname | head -n 1)}
+  target=${target#v}
+  git -C "$root" rev-parse --quiet --verify "refs/tags/$target" >/dev/null || die "no such release: $target"
+  git -C "$root" -c advice.detachedHead=false checkout --quiet "refs/tags/$target"
+  say "this folder is now $target"
+  exec sh "$root/selfhost/scripts/instances.sh" gateway join
 }
 
 new_site() { # new_site NAME -> clones this release into instances/NAME
@@ -190,8 +205,9 @@ case "$cmd" in
       logs) sg_compose logs --tail 200 gateway ;;
       join) gateway_up ;;
       restart) SG_RECREATE=1; gateway_up ;;
-      *) die "usage: gateway status|routes|logs|join|restart" ;;
+      update) gateway_update "${2:-}" ;;
+      *) die "usage: gateway status|routes|logs|join|restart|update [VERSION]" ;;
     esac
     ;;
-  *) sed -n '2,17p' "$0"; exit 1 ;;
+  *) sed -n '2,18p' "$0"; exit 1 ;;
 esac
