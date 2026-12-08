@@ -10,6 +10,24 @@ step "Unit tests";       bun run test
 step "Migrations";       bun run check:migrations
 step "Build";            bunx --bun vite build > /tmp/pre-push-build.log 2>&1 || { tail -40 /tmp/pre-push-build.log; exit 1; }
 step "Bundle budget";    bun run check:bundle
+# PostgreSQL's installers do not add its tools to PATH, so look in the usual places before
+# skipping the database tests. Prefer 16, the version the Windows runners are tested with.
+if ! command -v initdb > /dev/null; then
+  for dir in "/c/Program Files/PostgreSQL/16/bin" "/c/Program Files/PostgreSQL/"*/bin \
+             /usr/lib/postgresql/*/bin /opt/homebrew/opt/postgresql@*/bin /usr/local/opt/postgresql@*/bin; do
+    if [ -x "$dir/initdb" ] || [ -x "$dir/initdb.exe" ]; then PATH="$dir:$PATH"; export PATH; break; fi
+  done
+fi
+# The browser runner passes only allowlisted variables, so a user-installed Playwright is not
+# found unless these point at it (see docs/agents/testing.md). Set them only when unset.
+if [ -z "${PYTHONPATH:-}" ]; then
+  py=$(command -v python3 || command -v python || true)
+  user_site=$([ -n "$py" ] && "$py" -c 'import site; print(site.getusersitepackages())' 2>/dev/null || true)
+  if [ -n "$user_site" ] && [ -d "$user_site" ]; then export PYTHONPATH="$user_site"; fi
+fi
+if [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ] && [ -n "${LOCALAPPDATA:-}" ] && [ -d "$LOCALAPPDATA/ms-playwright" ]; then
+  export PLAYWRIGHT_BROWSERS_PATH="$LOCALAPPDATA/ms-playwright"
+fi
 if command -v initdb > /dev/null; then
   # Run the slow browser UI gate only when the push changes UI files (pages, components, styles,
   # browser checks). If the upstream is unknown, run everything.

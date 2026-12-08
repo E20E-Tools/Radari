@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-08 — Pre-push hook runs the database tests on Windows
+
+- The pre-push hook skipped the database tests whenever PostgreSQL was not on PATH, which is how its installers leave it, so the Windows-only failures fixed on 2026-12-07 went unnoticed. The hook now looks in the usual install folders (preferring 16) before skipping, and points the browser runner at a user-installed Playwright when `PYTHONPATH` and `PLAYWRIGHT_BROWSERS_PATH` are unset. Running the suite through the hook also showed that three files (identity account flow, R24 retention, security audit) started real database sessions that took close to the 5-second test limit; under load they timed out and left sessions open, which then broke the committee vote-lock test. Those files now allow 30 seconds per test.
+
 ## 2026-12-08 — Line endings are LF everywhere
 
 - A `.gitattributes` file keeps checkouts in LF. On Windows, `format:check` failed on 1397 files only because Git wrote CRLF line ends, so the pre-push checks always failed. Brand SVGs keep their bytes. Existing clones change on the next fresh checkout of each file (a new clone is the simplest way).
