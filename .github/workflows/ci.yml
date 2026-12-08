@@ -8,6 +8,22 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # The one check main requires for this workflow: auto-merge waits for every job below.
+  # A new job goes into "needs". A skipped job is fine; a failed or cancelled one is not.
+  all-checks:
+    name: All checks (app)
+    if: always()
+    needs: [quality, permissions]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
+
   quality:
     outputs:
       documentation_only: ${{ steps.changes.outputs.documentation_only }}

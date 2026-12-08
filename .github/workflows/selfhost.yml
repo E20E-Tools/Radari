@@ -9,6 +9,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The one check main requires for this workflow: auto-merge waits for every job below.
+  # A new job goes into "needs". A skipped job is fine; a failed or cancelled one is not.
+  all-checks:
+    name: All checks (self-host)
+    if: always()
+    needs:
+      [scripts, cloud, native, image, operator, upgrade, cloudnativepg, two-apps, gateway-upgrade]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          case " $RESULTS " in *" failure "* | *" cancelled "*) exit 1 ;; esac
+
   scripts:
     name: Scripts and configuration
     runs-on: ubuntu-24.04
