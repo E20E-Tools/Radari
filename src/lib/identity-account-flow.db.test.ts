@@ -1,8 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 import { executeIdentity, type IdentityClaim } from "./identity-execution";
 import { authorizeIdentityMutation, runIdentityMutation } from "./identity-mutation";
+// Each test starts real PostgreSQL sessions (about 2-5 s, more on a loaded machine), which the
+// 5 s default often exceeded; a timeout also leaves sessions open that starve later files.
+setDefaultTimeout(30_000);
 
 if (!isDisposableDatabase(process.env)) throw Error("Account flow requires isolated PostgreSQL");
 let sequence = 0;
