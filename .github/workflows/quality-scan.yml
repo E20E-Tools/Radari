@@ -17,7 +17,8 @@ concurrency:
 
 jobs:
   scan:
-    runs-on: ${{ fromJSON((github.repository_owner == 'E20E-Tools' && vars.SELF_HOSTED_RUNNER == 'true') && '["self-hosted","linux","e20e"]' || '["ubuntu-24.04"]') }}
+    # A GitHub runner, fixed: this repository is public, so PR code should not run on our own server.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -31,8 +32,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Prepare
-        run: mkdir -p reports
+      - name: Install the scanners
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"; mkdir -p "$bin" reports
+          get() { curl -fsSL --retry 3 -o "$2" "$1"; echo "$3  $2" | sha256sum -c -; }
+          get https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz \
+            "$RUNNER_TEMP/gitleaks.tgz" 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          get https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            "$RUNNER_TEMP/trivy.tgz" c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+          get https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64 \
+            "$bin/osv-scanner" fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$bin" gitleaks
+          tar -xzf "$RUNNER_TEMP/trivy.tgz" -C "$bin" trivy
+          chmod +x "$bin/osv-scanner"
+          for p in semgrep==1.188.0 ruff==0.17.6 bandit==1.9.4; do pipx install "$p"; done
+          echo "$bin" >>"$GITHUB_PATH"
 
       - name: Secrets (Gitleaks) - blocks only on newly added secrets
         run: |
@@ -67,7 +82,10 @@ jobs:
       - name: Dependencies, misconfig, Dockerfiles (Trivy)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: trivy fs --scanners vuln,misconfig,secret --severity MEDIUM,HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
+        # Offline: the sample pom.xml in public/examples would otherwise query Maven (429, no report).
+        run: >-
+          trivy fs --scanners vuln,misconfig,secret --severity MEDIUM,HIGH,CRITICAL --offline-scan
+          --skip-dirs public/examples --format json --output reports/trivy.json --no-progress .
 
       - name: SBOM & CVEs (Syft + Grype)
         if: ${{ !cancelled() }}
@@ -119,7 +137,7 @@ jobs:
           bandit -r . -q -ll -x ./node_modules,./.venv -f json -o reports/bandit.json || true
 
       - name: SonarQube (quality, bugs, duplication)
-        if: ${{ !cancelled() && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
+        if: ${{ !cancelled() && runner.environment == 'self-hosted' && env.SONAR_TOKEN != '' && (env.IS_DEFAULT == 'true' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') }}
         continue-on-error: true
         run: |
           docker run --rm --network host \
@@ -141,7 +159,23 @@ jobs:
 
       - name: Summary
         if: ${{ !cancelled() }}
-        run: python3 /opt/ci/scan_summary.py reports >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          if [ -f /opt/ci/scan_summary.py ]; then
+            python3 /opt/ci/scan_summary.py reports >>"$GITHUB_STEP_SUMMARY" || true
+            exit 0
+          fi
+          count() { [ -s "reports/$1" ] && jq "$2" "reports/$1" 2>/dev/null || echo "no report"; }
+          {
+            echo "## Scan findings (details: the scan-reports artifact)"
+            echo "| Scanner | Findings |"
+            echo "| --- | --- |"
+            echo "| Gitleaks (secrets) | $(count gitleaks.json length) |"
+            echo "| Semgrep | $(count semgrep.json '.results | length') |"
+            echo "| OSV-Scanner (packages with advisories) | $(count osv.json '[.results[]?.packages[]?] | length') |"
+            echo "| Trivy | $(count trivy.json '[.Results[]? | (.Vulnerabilities, .Misconfigurations, .Secrets) | .[]?] | length') |"
+            echo "| Ruff | $(count ruff.json length) |"
+            echo "| Bandit | $(count bandit.json '.results | length') |"
+          } >>"$GITHUB_STEP_SUMMARY"
 
       - name: Keep reports
         if: ${{ !cancelled() }}
