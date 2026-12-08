@@ -1,5 +1,14 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.19 — 2026-12-08
+
+Automatic release after #107 (Upstream sync: tech-radar-v2 1464843 (CI runners unchanged)).
+
+- [changed] ci: upgrade DevSecOps quality & security scan
+- [changed] CI: move to self-hosted runner + quality/security scan (#98)
+- [changed] chore: let the pre-push hook find PostgreSQL and Playwright (#109)
+- [changed] Keep checkouts in LF line endings (#108)
+
 ## 1.0.18 — 2026-12-08
 
 Weekly release of the changes merged since 1.0.17.
