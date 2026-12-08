@@ -71,7 +71,10 @@ jobs:
       - name: Dependencies, configuration and Dockerfiles (Trivy)
         if: ${{ !cancelled() }}
         continue-on-error: true
-        run: trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --format json --output reports/trivy.json --no-progress .
+        # Offline: the sample pom.xml in public/examples would otherwise query Maven (429, no report).
+        run: >-
+          trivy fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --offline-scan
+          --skip-dirs public/examples --format json --output reports/trivy.json --no-progress .
 
       - name: Python lint and security (Ruff, Bandit)
         if: ${{ !cancelled() }}
