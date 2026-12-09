@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   filterSections,
+  resolveTab,
   searchSettings,
   settingPath,
   type ManageSectionDef,
@@ -27,7 +28,7 @@ export function SettingsSearch({
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const entries = [
+  const matches = [
     ...searchSettings(sections, query, tl)
       .slice(0, 8)
       .map((e) => ({ ...e, description: settingPath(sections, e, tl) })),
@@ -41,6 +42,14 @@ export function SettingsSearch({
         description: tl(s.description),
       })),
   ];
+  const seen = new Set<string>();
+  const entries = matches.filter((entry) => {
+    const section = sections.find((candidate) => candidate.id === entry.section) ?? null;
+    const destination = `${entry.section}:${resolveTab(section, entry.tab) ?? ""}#${entry.anchor ?? ""}`;
+    if (seen.has(destination)) return false;
+    seen.add(destination);
+    return true;
+  });
   const show = open && query.trim().length > 0;
   const index = active >= entries.length ? -1 : active;
   const close = () => {
@@ -119,7 +128,7 @@ export function SettingsSearch({
             }
           }}
           placeholder={tx("Search settings — logo, MFA, webhooks, AI limit…")}
-          className="h-11 w-full rounded-lg border border-input bg-card ps-9 pe-9 text-sm text-foreground shadow-ss-card outline-none focus:border-ring"
+          className="h-11 w-full rounded-lg border border-input bg-card ps-9 pe-9 text-sm text-card-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
         <kbd className="pointer-events-none absolute end-2.5 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 text-xs text-muted-foreground">
           /
@@ -157,7 +166,7 @@ export function SettingsSearch({
               className={`flex h-auto min-h-10 w-full items-start justify-between gap-2 whitespace-normal rounded-md px-3 py-2 text-start text-sm ${i === index ? "bg-accent text-accent-foreground" : ""}`}
             >
               <span className="min-w-0 break-words">{tl(e.label)}</span>
-              <span className="min-w-0 text-xs text-muted-foreground">{e.description}</span>
+              <span className="min-w-0 text-xs opacity-90">{e.description}</span>
             </Button>
           ))}
         </div>

@@ -142,7 +142,7 @@ export default function EmailSection() {
                     </label>
                   ) : t.delivery === "committee" ? (
                     <Button size="sm" variant="outline" asChild>
-                      <Link to="/manage" search={{ section: "committee" }}>
+                      <Link to="/manage" search={{ section: "requests-review", tab: "committee" }}>
                         {q.data?.committeeReleased ? tx("Released") : tx("Held — open Committee")}
                       </Link>
                     </Button>

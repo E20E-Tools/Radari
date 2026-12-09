@@ -5,7 +5,9 @@ cancel/accept, synthetic draft Discard and Save, and role guards. Only the dispo
 import asyncio, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/security'))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/flows'))
 from fixtures import FakeBackend, USERS, seed_users, sql, APP
+from adopt_flow import sign_in
 from playwright.async_api import async_playwright, expect
 
 OUT = Path('/tmp/browser/settings-shell-audit'); OUT.mkdir(parents=True, exist_ok=True)
@@ -24,9 +26,8 @@ async def main():
     await c.route('**/*', backend.handle); await c.route_web_socket('**/*', ws_route)
     p = await c.new_page(); p.on('pageerror', lambda e: errors.append(f'{role}/{lang}/{width}: {e}'))
     p.on('console', lambda m: m.type == 'error' and 'Maximum update depth' in m.text and errors.append(f'{role}/{lang}/{width}: {m.text}'))
-    await p.goto(APP + '/auth', wait_until='networkidle')
-    await p.evaluate('([s,l])=>{localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s));localStorage.setItem("radar-lang",l)}',
-                     [backend.issue(USERS[role]), lang])
+    await c.add_init_script(f'localStorage.setItem("radar-lang", {json.dumps(lang)})')
+    await sign_in(p, USERS[role])
     return c, p
   async def settled(p):
     for _ in range(160):
@@ -52,12 +53,13 @@ async def main():
           c, p = await open_as(browser, 'admin', lang, width)
           for repeat in range(2):
             await p.goto(APP + '/manage?section=users', wait_until='domcontentloaded')
-            await p.get_by_role('switch').first.wait_for(); await settled(p)
+            await p.get_by_role('heading', name='Users, teams & permissions').wait_for(); await settled(p)
             await p.get_by_role('button', name='Edit groups for').first.wait_for()
             await p.goto(APP + '/manage?section=permissions&tab=matrix', wait_until='domcontentloaded')
             await p.get_by_role('tab', selected=True).wait_for(); await settled(p)
             await p.locator('#manage-section select').first.wait_for()
             assert 'tab=matrix' in p.url
+            await p.wait_for_url('**section=users**tab=matrix**')
             assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{lang}/{width}: permissions overflow'
             if width == 375:
               rects = await p.get_by_role('tab').evaluate_all('(els)=>els.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right]})')
@@ -73,13 +75,17 @@ async def main():
             # 1) Landing groups.
             await p.goto(APP + '/manage', wait_until='domcontentloaded')
             await p.locator('[data-settings-style]').wait_for(); await settled(p)
-            await p.locator('main ul.grid > li h2').first.wait_for()
-            groups = await p.locator('main ul.grid > li h2').count()
-            assert groups >= 6, f'{tag}: {groups} group cards'
+            directory = p.get_by_role('navigation', name='Settings directory')
+            await directory.wait_for()
+            groups = await directory.get_by_role('heading', level=2).count()
+            assert groups == 6, f'{tag}: {groups} directory groups'
+            assert await directory.get_by_role('link', name='Users, teams & permissions', exact=False).count() == 1
+            assert await directory.get_by_role('link', name='Requests & committee', exact=False).count() == 1
+            assert not await p.get_by_role('navigation', name='Settings sections').is_visible()
+            assert not await p.get_by_role('combobox', name='Go to').is_visible()
+            assert await p.locator('details').filter(has_text='Operational overview').get_attribute('open') is None
             assert await p.evaluate('document.documentElement.dir') == 'ltr'
             assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{tag}: overflow on landing'
-            if phone: assert await p.locator('main select').count() >= 1, f'{tag}: no phone section menu'
-            else: assert await p.locator('aside nav').count() == 1
             await p.screenshot(path=str(OUT/f'{tag}-landing.png'))
             # 2) Search -> real lazy section + anchor + keyboard focus.
             label = 'Site name and logo'
@@ -93,7 +99,7 @@ async def main():
               await box.press('ArrowDown')
             assert await opt.get_attribute('aria-selected') == 'true', f'{tag}: keyboard could not reach {label!r}'
             await box.press('Enter')
-            await p.wait_for_url('**section=branding**'); await settled(p)
+            await p.wait_for_url('**section=site-look**tab=identity**'); await settled(p)
             await p.locator('#look-brand').wait_for()
             for _ in range(40):
               inside = await p.evaluate("()=>!!document.activeElement?.closest('#look-brand')")
@@ -105,7 +111,7 @@ async def main():
             await p.goto(APP + '/manage?section=ai', wait_until='domcontentloaded'); await settled(p)
             region = await p.locator('#manage-section').get_attribute('aria-label')
             assert region and await p.locator('#manage-section').count() == 1, f'{tag}: ai region'
-            await p.go_back(); await p.wait_for_url('**section=branding**'); await settled(p)
+            await p.go_back(); await p.wait_for_url('**section=site-look**tab=identity**'); await settled(p)
             # 4) One Save/Discard bar; Discard restores the draft.
             title = p.locator('#site-title')
             await title.wait_for(); original = await title.input_value()
@@ -137,7 +143,7 @@ async def main():
             assert leave_name and any(leave_name in n for n in names), f'{tag}: leave button missing in {names}'
             await buttons.filter(has_text=cancel[-1].strip()).first.click()
             await expect(dialog.first).to_have_count(0)
-            assert 'section=branding' in p.url and await title.input_value() == original + ' leave', f'{tag}: cancel did not keep draft'
+            assert 'section=site-look' in p.url and await title.input_value() == original + ' leave', f'{tag}: cancel did not keep draft'
             await leave(); await dialog.first.wait_for()
             await dialog.first.get_by_role('button', name=leave_name).click()
             await p.wait_for_url('**section=ai**'); await settled(p)
