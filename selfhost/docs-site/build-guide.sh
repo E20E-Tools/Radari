@@ -17,6 +17,7 @@ files=(
   docs/en/platforms.md
   docs/en/install.md
   docs/en/multiple-sites.md
+  docs/en/coolify.md
   docs/en/helm.md
   docs/en/cloud.md
   docs/en/gitops.md
