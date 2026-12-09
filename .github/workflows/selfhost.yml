@@ -43,6 +43,8 @@ jobs:
           shellcheck -S warning $files $bash_files
       - name: Shared gateway files are the same as in the other self-hosted apps
         run: sh deploy/gateway/check-shared.sh
+      - name: No job of this public repository waits for our own server
+        run: node selfhost/scripts/check-public-runners.mjs
       - name: Compose file
         run: |
           sed -e 's/^APP_SECRET=.*/APP_SECRET=ci0123456789abcdef0123456789abcdef/' -e 's/^DB_OWNER_PASSWORD=.*/DB_OWNER_PASSWORD=ci-owner-pass/' \
