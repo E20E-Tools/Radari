@@ -187,6 +187,8 @@ export function renderQuarterlyReportPdf(
     MUTED,
   );
   l.y += 6;
+  if (r.historicalRisk)
+    l.paragraph("Historical risk scores exclude ownership and dependency factors.", 9, MUTED);
   const stats: [string, number][] = [
     ["Technologies", r.totals.technologies],
     ["Ring movements", r.movements.length],

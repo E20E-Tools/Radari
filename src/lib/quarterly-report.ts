@@ -56,6 +56,7 @@ export interface QuarterlyReport {
   /** The day overdue reviews and risks are measured on: today, or the quarter's last day. */
   asOf: string;
   generatedAt: string;
+  historicalRisk?: boolean;
   totals: { technologies: number; byRing: Record<RingId, number> };
   movements: { name: string; from: RingId; to: RingId; date: string; towardAdopt: boolean }[];
   added: { name: string; ring: RingId | null; date: string }[];
@@ -92,6 +93,7 @@ export function buildQuarterlyReport(input: {
   changeEvents?: readonly ChangeEventRow[];
   decisions?: readonly DecisionRow[];
   now?: Date;
+  historicalRisk?: boolean;
 }): QuarterlyReport {
   const now = input.now ?? new Date();
   const { since, until, label } = reportPeriod(input.period);
@@ -136,7 +138,7 @@ export function buildQuarterlyReport(input: {
     const item = byId.get(e.item_id);
     const name = item?.name ?? String(field(e.after, "name") ?? "");
     if (!name) continue;
-    const ring = item?.ring ?? field(e.after, "ring");
+    const ring = field(e.after, "ring") ?? item?.ring;
     added.set(e.item_id, { name, ring: isRing(ring) ? ring : null, date: day! });
   }
   for (const i of items) {
@@ -185,7 +187,11 @@ export function buildQuarterlyReport(input: {
       const ownerless =
         !(s?.owner_team ?? "").trim() && !(i.techChampion ?? "").trim() && !s?.owner_user_id;
       const dependents = new Set(usedBy(i.id, stew).map((d) => d.source)).size;
-      const r = riskScore(i, { ownerless, dependents, today: asOfDate });
+      const r = riskScore(i, {
+        ownerless: !input.historicalRisk && ownerless,
+        dependents,
+        today: asOfDate,
+      });
       return {
         name: i.name,
         ring: i.ring,
@@ -205,6 +211,7 @@ export function buildQuarterlyReport(input: {
     until,
     asOf,
     generatedAt: now.toISOString(),
+    historicalRisk: input.historicalRisk ?? false,
     totals: { technologies: items.length, byRing },
     movements,
     added: [...added.values()].sort(byDateThenName),
@@ -236,6 +243,9 @@ export function quarterlyReportText(
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   const lines = [
     `Technology Radar — quarterly management report, ${r.label}`,
+    ...(r.historicalRisk
+      ? ["Historical risk scores exclude ownership and dependency factors."]
+      : []),
     "",
     `• Radar: ${n(r.totals.technologies, "technology", "technologies")} (${RINGS.map(
       (k) => `${RING_NAME[k]} ${r.totals.byRing[k]}`,

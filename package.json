@@ -35,7 +35,7 @@
   },
   "overrides": {
     "rolldown": "1.2.1",
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.2",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     },
