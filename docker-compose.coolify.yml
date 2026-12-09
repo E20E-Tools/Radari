@@ -1,0 +1,101 @@
+# Tech Radar self-hosted: Docker Compose file for Coolify (https://coolify.io).
+# Same services as docker-compose.yml, without the bundled Caddy: Coolify's own proxy (Traefik)
+# terminates HTTPS and forwards to the app on port 3000. Guide: docs/en/coolify.md
+#   Coolify: New Resource > Public Repository > Build Pack "Docker Compose",
+#   Docker Compose Location "/docker-compose.coolify.yml".
+# Do not publish ports here: the proxy reaches the app over the internal network.
+
+x-app-image: &app-image ${RADAR_IMAGE:-ghcr.io/e20e-tools/tech-radar-selfhost}:${RADAR_VERSION:-latest}
+x-owner-url: &owner-url postgres://radar_owner:${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD}@db:5432/radar
+
+services:
+  db:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_DB: radar
+      POSTGRES_USER: radar_owner
+      POSTGRES_PASSWORD: ${DB_OWNER_PASSWORD:?set DB_OWNER_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql/data
+    shm_size: 256mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U radar_owner -d radar"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    image: *app-image
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      # The address you give this service in Coolify (Domains), for example https://radar.example.com
+      SITE_URL: ${SITE_URL:?set SITE_URL}
+      DATABASE_URL: postgres://radar_app:${DB_APP_PASSWORD:?set DB_APP_PASSWORD}@db:5432/radar
+      DATABASE_OWNER_URL: *owner-url
+      # "manual": the address, HTTPS and backups are handled outside the admin panel (here: Coolify).
+      RADAR_PLATFORM: manual
+      RADAR_ENV: ${RADAR_ENV:-}
+      # One proxy (Coolify's Traefik) in front. Set 2 if another proxy (for example Cloudflare) is in front of it.
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      BACKUP_INCOMING: /backup-incoming
+      CADDY_CONTROL_DIR: /control
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      SELFHOST_LOG_ERRORS: ${SELFHOST_LOG_ERRORS:-}
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:-}
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+    volumes:
+      - storage:/data/storage
+      - backups:/backups:ro
+      - backup-incoming:/backup-incoming
+      - control:/control
+    expose:
+      - "3000"
+
+  cron:
+    image: *app-image
+    restart: unless-stopped
+    depends_on:
+      - app
+    command: ["node", "selfhost/scripts/cron.mjs"]
+    healthcheck:
+      disable: true
+    environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      JOB_BASE_URL: http://app:3000
+
+  backup:
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "/opt/backup.sh"]
+    environment:
+      BACKUP_DATABASE_URL: *owner-url
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+    volumes:
+      - ./selfhost/backup/backup.sh:/opt/backup.sh:ro
+      - backups:/backups
+      - backup-incoming:/backup-incoming
+      - storage:/data/storage
+
+volumes:
+  db:
+  storage:
+  backups:
+  backup-incoming:
+  control:

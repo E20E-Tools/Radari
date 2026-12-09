@@ -78,6 +78,7 @@ and backups themselves: see the **[platform comparison](docs/en/platforms.md)**.
 | ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
 | [Docker Compose](#1-docker-compose-one-server)              | One server: the simplest for everyone                    | [install.md](docs/en/install.md#a-linux-server)            |
 | [Several sites on one server](#several-sites-on-one-server) | Separate radars (own address, data) on one Docker server | [multiple-sites.md](docs/en/multiple-sites.md)             |
+| Coolify                                                     | A server managed with Coolify (Git deploys, its HTTPS)   | [coolify.md](docs/en/coolify.md)                           |
 | [Windows or Mac](#2-a-windows-or-mac-computer)              | A trial or a small team on Docker Desktop                | [install.md](docs/en/install.md#a-windows-or-mac-computer) |
 | [Helm](#3-kubernetes-with-helm)                             | Any Kubernetes cluster (k3s, AKS, EKS, GKE, on-premises) | [helm.md](docs/en/helm.md)                                 |
 | [Rancher](#4-rancher)                                       | Clusters managed by Rancher                              | [helm.md](docs/en/helm.md#rancher)                         |
