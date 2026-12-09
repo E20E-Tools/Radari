@@ -81,7 +81,10 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
       setDone(report);
     } catch (e) {
       toast.error(
-        e instanceof Error && /permission_denied|invalid_period/.test(e.message)
+        e instanceof Error &&
+          /permission_denied|invalid_period|^Cannot generate report:|^Cannot reconstruct the quarter:/.test(
+            e.message,
+          )
           ? e.message.replace(/^\w+:\s*/, "")
           : "The report could not be created. Try again.",
       );
