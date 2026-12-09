@@ -60,7 +60,7 @@ async function run(request: Request): Promise<Response> {
     try {
       const { loadQuarterlyReport } = await import("@/lib/quarterly-report.server");
       const { renderQuarterlyReportPdf, pdfBase64 } = await import("@/lib/quarterly-report-pdf");
-      const report = await loadQuarterlyReport(db, period);
+      const report = await loadQuarterlyReport(db, period, new Date(), true);
       const mail = quarterlyReportText(report);
       const r = await sendEmail({
         to,

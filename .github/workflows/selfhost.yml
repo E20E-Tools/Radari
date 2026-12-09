@@ -33,6 +33,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Update failure and rollback paths
+        run: sh selfhost/tests/update-rollback.sh
+      - name: PostgreSQL and attachment recovery
+        run: |
+          docker run --rm --network none \
+            -v "$PWD/selfhost/backup/backup.sh:/opt/backup.sh:ro" \
+            -v "$PWD/selfhost/tests/restore-fixture.sh:/opt/test.sh:ro" \
+            postgres:17-alpine sh /opt/test.sh
       - name: Shell scripts
         run: |
           sudo apt-get install -y -q shellcheck dash

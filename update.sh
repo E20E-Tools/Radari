@@ -119,34 +119,60 @@ set_version() {
   cat "$tmp" >.env && rm -f "$tmp"
 }
 
-say "backing up"
-backup=$(docker compose exec -T backup sh /opt/backup.sh once pre-update | tail -n 1)
-case "$backup" in radar-*.tar) say "backup: $backup" ;; *) die "the backup failed; nothing was changed" ;; esac
+previous_container=$(docker compose ps -q app)
+[ -n "$previous_container" ] || die "the current app must be running before an update"
+previous_id=$(docker inspect -f '{{.Image}}' "$previous_container")
+previous_ref=$(docker inspect -f '{{.Config.Image}}' "$previous_container")
+# Keep the previous image reachable even when the target reuses its tag.
+saved_image="radar-update-local:previous-$$"
+docker image tag "$previous_id" "$saved_image"
+reset_release() {
+  set_version "$current"
+  if [ "$building" = 1 ]; then git checkout --quiet "$current_ref"; fi
+  docker image tag "$saved_image" "$previous_ref"
+}
 
 set_version "$target"
 if [ "$building" = 1 ]; then
   git -c advice.detachedHead=false checkout --quiet "refs/tags/$target" || { set_version "$current"; die "cannot check out $target"; }
   if ! GIT_COMMIT_SHA=$(git rev-parse HEAD) docker compose build app; then
-    git checkout --quiet "$current_ref"; set_version "$current"
+    reset_release
     die "building $target failed; nothing was changed"
   fi
 elif ! docker compose pull --quiet app cron; then
-  set_version "$current"
+  reset_release
   die "could not download version $target; nothing was changed"
 fi
-docker compose up -d
-if healthy; then
+# Quiesce writers before capturing the database and its uploaded files.
+docker compose stop caddy cron app
+if ! result=$(docker compose exec -T backup sh /opt/backup.sh once pre-update); then result=""; fi
+backup=$(printf '%s\n' "$result" | tail -n 1)
+case "$backup" in
+  radar-*.tar) say "backup: $backup" ;;
+  *) reset_release
+     docker compose up -d --no-build --pull never app cron caddy
+     die "backup failed; previous release restarted" ;;
+esac
+if docker compose up -d db backup app && healthy && docker compose up -d --no-deps cron caddy; then
   say "now running $target"
-  docker image prune -f >/dev/null 2>&1 || true
+  docker image rm "$saved_image" >/dev/null || true
   exit 0
 fi
 
 say "version $target did not start; going back to $current and restoring $backup"
 docker compose logs --tail 40 app >&2 || true
-set_version "$current"
-[ "$building" = 1 ] && git checkout --quiet "$current_ref" && GIT_COMMIT_SHA=$(git rev-parse HEAD) docker compose build app
-docker compose stop app cron
-docker compose exec -T backup sh /opt/backup.sh once restore "$backup" || say "the restore failed: restore $backup in Server administration"
-docker compose up -d
-if healthy; then say "back on $current"; else die "the previous version did not start either: docker compose logs app"; fi
+docker compose stop caddy cron app
+reset_release
+docker compose up -d --no-build --pull never db backup
+docker compose exec -T backup sh /opt/backup.sh once restore "$backup" ||
+  die "restore of $backup failed; app and cron remain stopped. Previous image: $saved_image"
+docker compose up -d --no-build --pull never app
+restored_container=$(docker compose ps -q app)
+if [ "$(docker inspect -f '{{.Image}}' "$restored_container")" != "$previous_id" ] || ! healthy; then
+  docker compose stop app
+  die "restored release is unhealthy; app and cron stopped. Backup: $backup"
+fi
+docker compose up -d --no-deps --no-build --pull never cron caddy
+docker image rm "$saved_image" >/dev/null || true
+say "back on $current"
 exit 1
