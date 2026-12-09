@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-10 — Quarterly report history
+
+- Quarterly radar snapshots use dated technology history through the report's cutoff. The additions table uses the ring recorded at creation or in the first dated history entry.
+
 ## 2026-12-09 — Quarterly reporting
 
 - Closed-quarter reports reconstruct technology records from the change log. Reports stop when required data cannot be read. Historical risk scores omit ownership and dependency factors because the corresponding records only describe current stewardship.

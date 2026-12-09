@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { createClient } from "@supabase/supabase-js";
-import { loadQuarterlyReport } from "./quarterly-report.server";
-import { quarterEndItems, reportPages } from "./quarterly-report.server";
+import { loadQuarterlyReport, quarterEndItems, reportPages } from "./quarterly-report.server";
 import { buildQuarterlyReport, type ChangeEventRow } from "./quarterly-report";
 import type { RadarItem } from "./radar-types";
 
@@ -71,6 +70,67 @@ test("a later move, extension, deletion and insertion preserve quarter-end facts
   expect(report.totals.byRing.trial).toBe(2);
   expect(report.overdue.map((i) => i.name)).toEqual(["Alpha", "Beta"]);
   expect(items).toEqual([old, deleted]);
+});
+
+test("imported history determines quarter membership and the ring at entry and at the cutoff", async () => {
+  const client = createClient("https://reports.invalid", "test", {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (url) => {
+        const { pathname, searchParams } = new URL(String(url));
+        if (Number(searchParams.get("offset"))) return Response.json([]);
+        switch (pathname.split("/").pop()) {
+          case "radar_config_public":
+            return Response.json([{ key: "categories", value: [{ id: "tools", name: "Tools" }] }]);
+          case "gov_public_decisions":
+          case "radar_change_events":
+          case "technology_stewardship":
+            return Response.json([]);
+          case "radar_items":
+            return Response.json([
+              {
+                id: "backstage",
+                data: {
+                  name: "Backstage",
+                  quadrant: "tools",
+                  ring: "assess",
+                  history: [{ date: "2026-10", ring: "trial" }],
+                },
+              },
+              {
+                id: "terraform",
+                data: {
+                  name: "Terraform",
+                  quadrant: "tools",
+                  ring: "hold",
+                  history: [
+                    { date: "2026-10-12", ring: "assess" },
+                    { date: "2026-10-01", ring: "adopt" },
+                    { date: "2026-12-31", ring: "hold" },
+                  ],
+                },
+              },
+            ]);
+          default:
+            throw new Error("Unexpected source: " + pathname);
+        }
+      },
+    },
+  });
+  const now = new Date("2026-12-09T21:42:00Z");
+  const q3 = await loadQuarterlyReport(client, "2026-Q3", now);
+  expect(q3.totals.technologies).toBe(0);
+  expect(q3.added).toEqual([]);
+  expect(q3.radar.blips).toEqual([]);
+  const q4 = await loadQuarterlyReport(client, "2026-Q4", now);
+  expect(q4.totals.byRing).toEqual({ adopt: 0, trial: 1, assess: 1, hold: 0 });
+  expect(q4.added).toEqual([
+    { name: "Backstage", ring: "trial", date: "2026-10-01" },
+    { name: "Terraform", ring: "adopt", date: "2026-10-01" },
+  ]);
+  expect(q4.movements).toEqual([
+    { name: "Terraform", from: "adopt", to: "assess", date: "2026-10-12", towardAdopt: false },
+  ]);
 });
 
 test("paging accepts short server pages and rejects partial results after an error", async () => {
