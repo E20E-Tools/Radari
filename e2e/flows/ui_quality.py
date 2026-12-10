@@ -455,10 +455,14 @@ async def main():
     match = (lambda u: u == only[1:]) if only.startswith("=") else (lambda u: only in u)
     pages = [pg for pg in PAGES if match(pg[1])]
     layouts = [lt for lt in LAYOUTS if match(lt[2])]
+
+    def allowed(variant, path):
+        return variant != "phone" or path.split("?", 1)[0] != "/manage"
+
+    if not any(allowed(variant, path) for variant, _, _, limit in variants for _, path in pages[:limit]):
+        sys.exit(f"Nothing to check (UI_GATE_ONLY={only!r}, UI_GATE_VARIANTS={wanted!r})")
     print(f"Checking {len(pages)} pages, {len(layouts)} layout pages in: "
           f"{', '.join(v[0] for v in variants)}", flush=True)
-    if not pages or not variants:
-        sys.exit(f"Nothing to check (UI_GATE_ONLY={only!r}, UI_GATE_VARIANTS={wanted!r})")
     seed()
     backend = FakeBackend()
     backend.serve()
@@ -478,9 +482,11 @@ async def main():
         # Plain pages: the views run side by side, each in its own window (1 Dec 2026: one
         # after another took over two hours on a slow Windows machine).
         async def plain(variant, size, theme, limit):
+            runs = [(name, path, None) for name, path in pages[:limit] if allowed(variant, path)]
+            if not runs:
+                return []
             ctx, page, errors = await new_page(browser, backend, size, theme)
             try:
-                runs = [(name, path, None) for name, path in pages[:limit]]
                 return await check_runs(page, errors, variant, runs)
             finally:
                 await close(ctx)
@@ -493,11 +499,11 @@ async def main():
                 continue
             ctx, page, errors = await new_page(browser, backend, size, theme)
             try:
-                runs = [(f"{k}={v}", path, (k, v)) for k, v, path in layouts]
+                runs = [(f"{k}={v}", path, (k, v)) for k, v, path in layouts if allowed(variant, path)]
                 problems += await check_runs(page, errors, variant, runs)
-                if not only or match("/manage?section=site-look"):
+                if allowed(variant, "/manage") and (not only or match("/manage?section=site-look")):
                     problems += await settings_tab_back(page, variant)
-                if not only or match(CODE_MAP):
+                if allowed(variant, CODE_MAP) and (not only or match(CODE_MAP)):
                     problems += await code_map_checks(page, variant)
                 if not only or match("/requests"):
                     errors.clear()

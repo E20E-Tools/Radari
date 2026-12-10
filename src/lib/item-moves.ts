@@ -1,7 +1,7 @@
 import { historyDay } from "./history-date";
 import type { HistoryEntry, RadarItem, RingId } from "./radar-types";
 
-const ordered = (h: readonly HistoryEntry[] | undefined) =>
+export const datedHistory = (h: readonly HistoryEntry[] | undefined) =>
   [...(h ?? [])]
     .map((e) => ({ e, day: historyDay(e.date) }))
     .filter((x): x is { e: HistoryEntry; day: string } => x.day !== null)
@@ -12,7 +12,7 @@ const ordered = (h: readonly HistoryEntry[] | undefined) =>
  * Null when there is no dated entry for the current ring or no reason was recorded.
  */
 export function lastMove(item: Pick<RadarItem, "ring" | "history">) {
-  const h = ordered(item.history);
+  const h = datedHistory(item.history);
   const latest = h.at(-1);
   if (!latest || latest.e.ring !== item.ring) return null;
   const note = (latest.e.note ?? "").trim();
@@ -22,7 +22,7 @@ export function lastMove(item: Pick<RadarItem, "ring" | "history">) {
 
 /** Day the item entered its current ring, or null when history does not say. */
 export function inRingSince(item: Pick<RadarItem, "ring" | "history">): string | null {
-  const h = ordered(item.history);
+  const h = datedHistory(item.history);
   let since: string | null = null;
   for (let i = h.length - 1; i >= 0; i--) {
     if (h[i]!.e.ring !== item.ring) break;
@@ -59,7 +59,7 @@ export function historyRows(items: readonly RadarItem[], quadrantName: (id: stri
   const rows: string[][] = [];
   for (const i of items) {
     let prev: RingId | null = null;
-    for (const { e, day } of ordered(i.history)) {
+    for (const { e, day } of datedHistory(i.history)) {
       rows.push([day, i.name, quadrantName(i.quadrant), prev ?? "", e.ring, (e.note ?? "").trim()]);
       prev = e.ring;
     }

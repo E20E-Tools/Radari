@@ -427,19 +427,15 @@ class FakeBackend:
             if not sql(f"select count(*) from pg_class where relname={literal(table)} and relnamespace='public'::regnamespace"):
                 return 404, {"code": "PGRST205", "message": f"Could not find the table 'public.{table}' in the schema cache"}, {}
             where = []
-            for k, vs in q.items():
+            for k, v in ((key, value) for key, values in q.items() for value in values):
                 if not IDENT.match(k) or k in ("select", "order", "limit", "offset"):
                     continue
-                v = vs[0]
                 for op, sym in (("eq.", "="), ("neq.", "<>"), ("gte.", ">="), ("lte.", "<="), ("gt.", ">"), ("lt.", "<")):
                     if v.startswith(op):
                         val = literal(v[len(op):])
-                        if op == "eq.":
-                            # Real PostgREST casts the value to the column type, so the ISO timestamp it
-                            # returned compares equal; match both the JSON (ISO) and text renderings.
-                            where.append(f"({k}::text = {val} or to_jsonb({k}) #>> '{{}}' = {val})")
-                        else:
-                            where.append(f"{k}::text {sym} {val}")
+                        # Let PostgreSQL coerce the literal to the column type, as PostgREST does.
+                        # In particular, timestamp compare-and-set must accept equivalent ISO forms.
+                        where.append(f"{k} {sym} {val}")
                         break
                 else:
                     if v.startswith("is.null"):
@@ -489,12 +485,14 @@ class FakeBackend:
                         parts.append(bits[0] + (" desc" if "desc" in bits[1:] else ""))
                 order = (" order by " + ",".join(parts)) if parts else ""
             limit = int(q.get("limit", ["500"])[0]) if q.get("limit", ["500"])[0].isdigit() else 500
+            offset = int(q.get("offset", ["0"])[0]) if q.get("offset", ["0"])[0].isdigit() else 0
             rng = headers.get("range")
             if rng and "-" in rng:
                 a, b = rng.split("-")[:2]
                 if a.isdigit() and b.isdigit():
-                    limit = int(b) - int(a) + 1
-            data = sql(f"select coalesce(json_agg(t),'[]'::json) from (select {cols} from public.{table}{w}{order} limit {min(limit, 1000)}) t", claims, role)
+                    offset = int(a)
+                    limit = max(0, int(b) - offset + 1)
+            data = sql(f"select coalesce(json_agg(t),'[]'::json) from (select {cols} from public.{table}{w}{order} limit {min(limit, 1000)} offset {offset}) t", claims, role)
             if "vnd.pgrst.object" in (headers.get("accept") or ""):
                 if len(data) != 1:
                     return 406, {"code": "PGRST116", "message": "JSON object requested, multiple (or no) rows returned"}, {}

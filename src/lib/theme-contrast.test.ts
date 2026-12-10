@@ -46,6 +46,26 @@ describe("theme contrast (WCAG AA)", () => {
     expect(failures).toEqual([]);
   });
 
+  test("settings palettes keep text and form controls readable in both modes", () => {
+    const palettes = tokenBlocks(css("src/styles/settings-styles.css")).filter((block) =>
+      block.selector.includes('data-settings-style="'),
+    );
+    expect(palettes).toHaveLength(10);
+    for (const { selector, tokens } of palettes) {
+      for (const [foreground, background, minimum] of [
+        ...PAIRS.map(([fg, bg]) => [fg, bg, 4.5] as const),
+        ["--input", "--card", 3],
+        ["--ring", "--card", 3],
+        ["--ss-sidebar-active-fg", "--ss-sidebar-active", 4.5],
+      ] as const) {
+        const ratio = contrast(tokens[foreground]!, tokens[background]!);
+        expect(ratio ?? 0, `${selector} ${foreground} on ${background}`).toBeGreaterThanOrEqual(
+          minimum,
+        );
+      }
+    }
+  });
+
   test("red text stays readable in light mode for every theme's red", () => {
     const reds = new Set<string>();
     for (const f of FILES)
@@ -100,9 +120,8 @@ describe("theme contrast (WCAG AA)", () => {
         themes.push([`${n} light`, l], [`${n} dark`, d]);
       }
     }
-    // Documented exceptions where a ring edge and the number on it cannot both reach AA:
-    // the hub background is darker than default, and Tobe dark uses mid-tone rings under white numbers.
-    const RING_MIN: Record<string, number> = { "color hub light": 2.8, "tobe dark": 2.1 };
+    // The Hub light background is darker than the default palette's background.
+    const RING_MIN: Record<string, number> = { "color hub light": 2.8 };
     const rings = ["--ring-adopt", "--ring-trial", "--ring-assess", "--ring-hold"];
     const failures: string[] = [];
     for (const [name, t] of themes) {

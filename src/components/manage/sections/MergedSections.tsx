@@ -31,7 +31,10 @@ function TabbedSection({
     <div className="space-y-5">
       {many && (
         <Tabs value={active.id} onValueChange={props.onTab}>
-          <TabsList aria-label={tx(label)} className="h-auto flex-wrap gap-1 print:hidden">
+          <TabsList
+            aria-label={tx(label)}
+            className="h-auto max-w-full flex-wrap justify-start gap-1 print:hidden"
+          >
             {tabs.map((t) => (
               <TabsTrigger
                 key={t.id}
@@ -39,6 +42,7 @@ function TabbedSection({
                 id={`settings-tab-${t.id}`}
                 // The one panel below holds every tab; Radix would point at TabsContent we do not render.
                 aria-controls="settings-tabpanel"
+                className="min-h-10 flex-none"
               >
                 {tl(t.title)}
               </TabsTrigger>
@@ -78,17 +82,21 @@ export function SiteLookSection(props: SectionProps) {
 const USERS: Panels = {
   accounts: named(people, "UsersSection"),
   teams: named(people, "TeamsSection"),
+  groups: named(people, "PermissionGroupsSection"),
+  matrix: named(people, "PermissionMatrixSection"),
+  rules: named(people, "AccessRulesSection"),
 };
-export function UsersTeamsSection(props: SectionProps) {
-  return <TabbedSection {...props} label="Users & teams" panels={USERS} />;
+export function PeopleAccessSection(props: SectionProps) {
+  return <TabbedSection {...props} label="Users, teams & permissions" panels={USERS} />;
 }
 
-const COMMITTEE: Panels = {
+const GOVERNANCE: Panels = {
+  requests: named(governance, "RequestsReviewSection"),
   committee: named(governance, "CommitteeSection"),
   compliance: named(governance, "GovernanceSection"),
 };
-export function CommitteeComplianceSection(props: SectionProps) {
-  return <TabbedSection {...props} label="Committee & compliance" panels={COMMITTEE} />;
+export function GovernanceWorkflowSection(props: SectionProps) {
+  return <TabbedSection {...props} label="Requests & committee" panels={GOVERNANCE} />;
 }
 
 const AI: Panels = {
