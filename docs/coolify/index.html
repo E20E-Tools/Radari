@@ -1072,8 +1072,9 @@ for you; mail, AI providers and your own domain are optional and can be set late
 <div class="admonition note">
 <p class="admonition-title">Status</p>
 </div>
-<p>The file is checked in CI (<code>docker compose config</code> with no variables set, no published ports).
-It has <strong>not</strong> been deployed on a live Coolify server yet; report what you find in an issue.</p>
+<p>The file is checked in CI (<code>docker compose config</code> with no variables set, no published ports) and was
+deployed on a live Coolify server (v4, Docker 29, generated <code>sslip.io</code> address): database, site,
+scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certificate.</p>
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In Coolify: <strong>New Resource &gt; Public Repository</strong>, paste
@@ -1081,7 +1082,11 @@ It has <strong>not</strong> been deployed on a live Coolify server yet; report w
    Coolify has no one-click "deploy" link; this address is the one link you need.</li>
 <li><strong>Build Pack: Docker Compose</strong>. <strong>Docker Compose Location:</strong> <code>/docker-compose.coolify.yml</code>.
    Leave everything else as it is.</li>
-<li>Press <strong>Deploy</strong>.</li>
+<li><strong>Use HTTPS (recommended).</strong> Open <strong>Domains</strong> on the <code>app</code> service (<strong>Configuration &gt; Manage
+   Domains &gt; ... &gt; Edit</strong>), set <strong>Protocol</strong> to <code>https</code> and <strong>Save</strong>. Coolify's proxy then gets a free
+   Let's Encrypt certificate. Skip this only if the server cannot be reached from the internet on
+   ports 80 and 443 (a closed network): the site then works over plain HTTP.</li>
+<li>Press <strong>Deploy</strong> (<strong>Redeploy</strong> if it already ran).</li>
 <li>Open the link Coolify shows for the <strong>app</strong> service. In the deployment log of the <code>app</code> service
    a line says <code>First administrator: open &lt;address&gt;/setup and enter the code XXXXX-XXXXX</code>: open
    that address, enter the code and create the first administrator.</li>
@@ -1116,8 +1121,8 @@ It has <strong>not</strong> been deployed on a live Coolify server yet; report w
 </tbody>
 </table>
 <p>A server on your own network gets an address that works inside that network (or wherever you
-forward the server's ports). HTTPS certificates need a name that resolves from the internet; until
-then the address works over plain HTTP.</p>
+forward the server's ports). A free HTTPS certificate needs a name that resolves from the internet
+and ports 80 and 443 open to it; on a closed network keep <code>http</code>.</p>
 <h2 id="change-things-later">Change things later<a class="headerlink" href="#change-things-later" title="Permanent link">&para;</a></h2>
 <p>All of this can be done after the first deployment, in any order.</p>
 <ul>
@@ -1138,6 +1143,9 @@ then the address works over plain HTTP.</p>
 <li>Daily backups still run (the <code>backup</code> service) into the <code>backups</code> volume of this resource. Copy
   them off the server yourself (for example with a scheduled job that copies the volume to another
   machine); how to restore a backup is in <a href="../backups/">Backups and restore</a>.</li>
+<li>The backup script is copied into the Compose file (Coolify deletes the cloned repository after a
+  deployment, so a file from the repository cannot be mounted). <code>selfhost/scripts/coolify-compose.mjs</code>
+  keeps the copy current; CI fails when it is stale.</li>
 <li>The site restarts itself after a restore: keep <code>restart: unless-stopped</code> as in the file.</li>
 </ul>
 <h2 id="update">Update<a class="headerlink" href="#update" title="Permanent link">&para;</a></h2>
@@ -1169,12 +1177,16 @@ address, secrets, database and volumes.</p>
 <td>The image is older than 1.0.21: run <code>node selfhost/scripts/setup-code.mjs</code> in the Terminal</td>
 </tr>
 <tr>
+<td>Certificate error (browser warning)</td>
+<td>Wait a minute after the first deploy; ports 80 and 443 must reach the server (Let's Encrypt checks them)</td>
+</tr>
+<tr>
 <td>Sign-in or rate limits see one address</td>
 <td>Wrong <code>TRUST_PROXY_HOPS</code>: <code>2</code> behind Cloudflare, <code>1</code> otherwise</td>
 </tr>
 <tr>
 <td>The backup service does not start</td>
-<td><strong>Base Directory</strong> must be <code>/</code> so <code>selfhost/backup/backup.sh</code> exists in the deployed folder</td>
+<td>Open its log in Coolify: it needs the <code>db</code> service healthy first</td>
 </tr>
 </tbody>
 </table>
