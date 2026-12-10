@@ -477,6 +477,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../coolify/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coolify
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../helm/" class="md-nav__link">
         
   
@@ -929,6 +957,12 @@
 <td>Per site</td>
 </tr>
 <tr>
+<td>Coolify (Compose file for Coolify)</td>
+<td>Config checked (5)</td>
+<td>Coolify's proxy</td>
+<td>ackup service, copy off the server</td>
+</tr>
+<tr>
 <td>Own Node.js + PostgreSQL</td>
 <td>Tested (manual)</td>
 <td>Your proxy</td>
@@ -983,6 +1017,8 @@ assigns, and a Route resource. Not yet on a real OpenShift cluster.</p>
 <strong>None has been deployed on a live account yet.</strong> What they rely on was tested locally: a
 managed-style PostgreSQL whose owner is not a superuser, and the database address and passwords
 given as separate variables (<code>DB_HOST</code>, <code>DB_OWNER_PASSWORD</code>, <code>DB_APP_PASSWORD</code>, ...).</p>
+<p>(5) A Compose file for Coolify (<code>docker-compose.coolify.yml</code>, <a href="../coolify/">guide</a>), checked offline
+in CI (<code>docker compose config</code>, no published ports). <strong>Not deployed on a live Coolify server yet.</strong></p>
 <h2 id="running-on-a-container-platform-today">Running on a container platform today<a class="headerlink" href="#running-on-a-container-platform-today" title="Permanent link">&para;</a></h2>
 <p>The image is the same for every platform. It runs as user 1000, group 0 (also under OpenShift's
 random user ids) and writes only to <code>/data/storage</code>, <code>/backups</code> and <code>/tmp</code>.</p>
