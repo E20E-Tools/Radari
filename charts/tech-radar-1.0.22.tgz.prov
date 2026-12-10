@@ -1,0 +1,77 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "Preview quarterly reports and review settings drafts"
+    - kind: changed
+      description: "Verify backups before Self-Host upgrades"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.22
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+apiVersion: v2
+appVersion: 1.0.22
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/tech-radar-selfhost
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/tech-radar-selfhost
+type: application
+version: 1.0.22
+
+...
+files:
+  tech-radar-1.0.22.tgz: sha256:3412284bfac0e8a84bf365c5a7cf491f654ca1966e855703dacfa49ceab0e698
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrGvF4CRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnsWIeaF+qVPLmC5Hh2Fyf+YqW2FmJaG4rT0nRuxispmUW
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAA/AwP/2N9T7parFAw9CQ7fXyGvRNvdxAI
+xbkCGBYZMKWrjlZ/etPQVu/uPs4NDu0/t/KTW2SSxKHYXb4fvljT99p69u3SD+rB
+mc5YidqKoHt5vQ1GTgYtoeQn6SatyMxUcILOEnfAPrTfurXGwe9ciuiNaSbVeCIW
+s66gDbd7wHwe472ObMu5pOT+g9Fpyl9nuFQGTEzWSVU3GbLabIV0U7UFuMJXBYMc
+hWKcMDpTH5/1VDG7XUY6yfyy2SWhWDgHmlJh8wqUMw5liKnrJr3uI1G1dBKKUWaF
+KILKVvMVRu50KP3LHBRXEpDoA/yeYrdBVkXqMjveyj1EhA6WZH0xTPA2wpr7e40y
+AhUDNhGAEgprI+fJKtJyNDnLBfAL2C8Fovv1hsDTgsIW5GHu91BH1Cd+Yf0GHyL9
+ieN0CguEhRJvBcjAppqIxA9nL/RqYV/bFo0O/ZVt2hIjj3vOwWJMeIAHLcjmJeoZ
+X0be/ThvREAn36TluMjIWBPI90Rd1JKaz5uR1iV5UDP+G9Oaw6rKbweqTwqmytGu
+FVfc/gSXl6sYvTubbfdA4np8Zu2pmO5uxhN4OeOg2UYQSmTs2B1NnHWuRZh0U5Gx
+knr1lv+yqCVzjc3qXkc5P61dIvIxvZFG4BDnMlbVItUQ/QxFBx3o/cat5yVQf9Eb
+kYCYzKdtoAQBvkNY
+-----END PGP SIGNATURE-----
