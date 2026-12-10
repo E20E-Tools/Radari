@@ -129,6 +129,13 @@ async def main():
                  [f"Atlas Assess {year}-07-02", "Fixture decision 1", "Fixture decision 4"]),
             ):
                 await quarter_picker.select_option(f"{year}-Q{quarter}", timeout=45000)
+                await card.get_by_role("button", name="Preview report", exact=True).click()
+                preview = card.get_by_role("region", name=f"Q{quarter} {year} preview")
+                await expect(preview).to_contain_text("Snapshot date", timeout=90000)
+                await expect(preview.get_by_text("Committee decisions", exact=True).locator("..")).to_have_text(
+                    f"Committee decisions{decisions}"
+                )
+                await expect(preview.get_by_text("Ring distribution", exact=True)).to_be_visible()
                 try:
                     async with page.expect_download(timeout=90000) as download_info:
                         await download_button.click()

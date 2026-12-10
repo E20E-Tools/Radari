@@ -56,6 +56,19 @@ const categories = [
   { id: "langs", name: "Languages & frameworks" },
 ];
 
+test("counts snapshot technologies with no dated history or creation in the report period", () => {
+  const report = buildQuarterlyReport({
+    period: "2026-Q3",
+    items: [items[0], { ...items[1], history: [] }, { ...items[2], history: [] }],
+    categories,
+    changeEvents: [
+      { item_id: "bun", operation: "create", created_at: "2026-08-03", after: { ring: "assess" } },
+    ],
+    now: new Date("2026-09-20T00:00:00Z"),
+  });
+  expect(report.undatedTechnologies).toBe(1);
+});
+
 describe("quarterly report model", () => {
   const r = buildQuarterlyReport({
     period: "2026-Q3",

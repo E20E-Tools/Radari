@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { FileDown } from "lucide-react";
+import { Eye, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -19,8 +19,10 @@ import {
   reportFileName,
   reportPeriod,
   reportQuarters,
+  RING_NAME,
   type QuarterlyReport,
 } from "@/lib/quarterly-report";
+import { RINGS } from "@/lib/radar-types";
 import type { Briefing } from "@/lib/ai-tools";
 
 /** The executive briefing only knows "this quarter" and "last quarter". */
@@ -50,19 +52,24 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
   const quarters = reportQuarters();
   const [period, setPeriod] = useState(quarters[1] ?? quarters[0]!);
   const [withAi, setWithAi] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"preview" | "pdf" | null>(null);
   const [done, setDone] = useState<QuarterlyReport | null>(null);
+  const [preview, setPreview] = useState<QuarterlyReport | null>(null);
   const load = useServerFn(getQuarterlyReport);
   const brief = useServerFn(aiExecutiveBriefing);
   const aiAllowed = useFeature("ai_insights").allowed && isAdmin;
   const aiQuarter = briefingQuarter(period);
 
-  const create = async () => {
-    setBusy(true);
+  const create = async (action: "preview" | "pdf") => {
+    setBusy(action);
     setDone(null);
     try {
+      if (action === "preview") {
+        setPreview(await load({ data: { period } }));
+        return;
+      }
       const [report, pdfLib] = await Promise.all([
-        load({ data: { period } }),
+        preview ?? load({ data: { period } }),
         import("@/lib/quarterly-report-pdf"),
       ]);
       let briefing: Briefing | null = null;
@@ -89,7 +96,7 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
           : "The report could not be created. Try again.",
       );
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -104,9 +111,11 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
             id="qr-quarter"
             className={settingsInput}
             value={period}
+            disabled={busy !== null}
             onChange={(e) => {
               setPeriod(e.target.value);
               setDone(null);
+              setPreview(null);
             }}
           >
             {quarters.map((q, i) => {
@@ -136,7 +145,7 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
                 type="checkbox"
                 className="size-4"
                 checked={withAi && !!aiQuarter}
-                disabled={!aiQuarter}
+                disabled={!aiQuarter || busy !== null}
                 onChange={(e) => setWithAi(e.target.checked)}
               />
               Include the AI-generated briefing
@@ -145,10 +154,20 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
         )}
         <SettingRow label="Report" wide>
           <div className="space-y-2">
-            <Button onClick={() => void create()} disabled={busy}>
-              <FileDown className="size-4" aria-hidden="true" />
-              {busy ? "Creating the PDF…" : "Download PDF"}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="outline"
+                onClick={() => void create("preview")}
+                disabled={busy !== null}
+              >
+                <Eye className="size-4" aria-hidden="true" />
+                {busy === "preview" ? "Loading preview…" : "Preview report"}
+              </Button>
+              <Button onClick={() => void create("pdf")} disabled={busy !== null}>
+                <FileDown className="size-4" aria-hidden="true" />
+                {busy === "pdf" ? "Creating the PDF…" : "Download PDF"}
+              </Button>
+            </div>
             <p role="status" aria-live="polite" className="text-sm text-muted-foreground">
               {done
                 ? `${done.label}: ${done.movements.length} ring movements, ${done.added.length} new, ${done.retired.length} retired, ${done.decisions.length} decisions, ${done.overdue.length} overdue reviews.`
@@ -156,9 +175,92 @@ export function QuarterlyReportCard({ showSchedule = false }: { showSchedule?: b
             </p>
           </div>
         </SettingRow>
+        {preview && <QuarterlyPreview report={preview} />}
       </SettingsCard>
       {showSchedule && isAdmin && <ScheduleCard />}
     </div>
+  );
+}
+
+function QuarterlyPreview({ report }: { report: QuarterlyReport }) {
+  const metrics = [
+    ["Technologies", report.totals.technologies],
+    ["Ring movements", report.movements.length],
+    ["New technologies", report.added.length],
+    ["Retired technologies", report.retired.length],
+    ["Committee decisions", report.decisions.length],
+  ] as const;
+  const groups = [
+    {
+      label: "Additions",
+      rows: report.added.map(
+        ({ date, name, ring }) =>
+          `${date} · ${name} · ${ring ? RING_NAME[ring] : "Ring not recorded"}`,
+      ),
+    },
+    {
+      label: "Movements",
+      rows: report.movements.map(
+        ({ date, name, from, to }) => `${date} · ${name} · ${RING_NAME[from]} → ${RING_NAME[to]}`,
+      ),
+    },
+    {
+      label: "Decisions",
+      rows: report.decisions.map(
+        ({ date, title, outcome }) => `${date} · ${title} · ${outcome.replaceAll("_", " ")}`,
+      ),
+    },
+  ];
+  return (
+    <section
+      aria-label={`${report.label} preview`}
+      className="space-y-4 rounded-lg border border-border bg-background/60 p-4 text-sm"
+    >
+      <div>
+        <h4 className="font-semibold text-foreground">{report.label} preview</h4>
+        <p className="text-muted-foreground">
+          Snapshot date: <time dateTime={report.asOf}>{report.asOf}</time>
+          {report.generatedAt.slice(0, 10) < report.until && " · Quarter in progress"}
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-5">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="font-semibold tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div>
+        <h5 className="font-semibold">Ring distribution</h5>
+        <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
+          {RINGS.map((ring) => (
+            <div key={ring} className="flex gap-2">
+              <dt className="text-muted-foreground">{RING_NAME[ring]}</dt>
+              <dd className="font-semibold tabular-nums">{report.totals.byRing[ring]}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      {report.undatedTechnologies > 0 && (
+        <p className="rounded-md border border-border bg-muted/60 p-2 text-muted-foreground">
+          Dated history or a creation event in this quarter was unavailable for{" "}
+          {report.undatedTechnologies} technologies in this snapshot.
+        </p>
+      )}
+      {groups
+        .filter(({ rows }) => rows.length > 0)
+        .map(({ label, rows }) => (
+          <details key={label} className="border-t border-border pt-2">
+            <summary className="cursor-pointer font-medium">{label}</summary>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
+              {rows.map((row, index) => (
+                <li key={`${index}:${row}`}>{row}</li>
+              ))}
+            </ul>
+          </details>
+        ))}
+    </section>
   );
 }
 

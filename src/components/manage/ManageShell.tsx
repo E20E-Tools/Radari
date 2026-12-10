@@ -35,6 +35,16 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { InfoTip } from "@/components/analyze/parts";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useConfirmDialog } from "@/components/ConfirmDialog";
@@ -636,6 +646,11 @@ export function ManageShell({
   const anyDirty = dirtyForms.length > 0;
   // Forms with their own reason/approval path are guarded but never saved by the shared bar.
   const barForms = dirtyForms.filter((f) => !f.guardOnly);
+  const reviewChanges = [...forms.current.entries()].flatMap(([id, form]) =>
+    form.dirty && !form.guardOnly
+      ? (form.changes ?? []).map((change) => ({ ...change, id: `${id}:${change.id}` }))
+      : [],
+  );
   const busy = saving || dirtyForms.some((f) => f.busy);
   const dirtyRef = useRef(false);
   dirtyRef.current = anyDirty;
@@ -884,6 +899,70 @@ export function ManageShell({
               <span aria-hidden className="size-2 rounded-full bg-primary" />
               {tx("You have unsaved changes")}
             </span>
+            {reviewChanges.length > 0 && (
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" type="button" disabled={busy}>
+                    {tx("Review changes")}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[85vh] w-[calc(100%-2rem)] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>{tx("Review settings changes")}</DialogTitle>
+                    <DialogDescription>
+                      {tx(
+                        "Compare the saved and draft values. Undo a change to keep its saved value.",
+                      )}
+                    </DialogDescription>
+                  </DialogHeader>
+                  <ul className="space-y-3 overflow-y-auto pe-1">
+                    {reviewChanges.map((change) => (
+                      <li key={change.id} className="rounded-md border border-border p-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="text-sm font-semibold">{tl(change.label)}</h3>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            type="button"
+                            disabled={busy}
+                            aria-label={tx("Undo {label}", { label: tl(change.label) })}
+                            onClick={change.undo}
+                          >
+                            {tx("Undo")}
+                          </Button>
+                        </div>
+                        <dl className="mt-2 grid min-w-0 gap-3 sm:grid-cols-2">
+                          <div className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">
+                              {tx("Previously saved")}
+                            </dt>
+                            <dd className="mt-1 whitespace-pre-wrap break-words text-sm">
+                              {change.before || tx("Empty")}
+                            </dd>
+                          </div>
+                          <div className="min-w-0">
+                            <dt className="text-xs text-muted-foreground">{tx("Draft value")}</dt>
+                            <dd className="mt-1 whitespace-pre-wrap break-words text-sm">
+                              {change.after || tx("Empty")}
+                            </dd>
+                          </div>
+                        </dl>
+                      </li>
+                    ))}
+                  </ul>
+                  <DialogFooter>
+                    <DialogClose asChild>
+                      <Button type="button" variant="outline">
+                        {tx("Back to settings")}
+                      </Button>
+                    </DialogClose>
+                    <Button type="button" disabled={busy} onClick={() => void saveAll()}>
+                      {tx("Save changes")}
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            )}
             <Button variant="outline" type="button" disabled={busy} onClick={discardWithToast}>
               <Undo2 className="size-4" /> {tx("Discard")}
             </Button>
