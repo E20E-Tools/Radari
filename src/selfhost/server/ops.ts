@@ -192,6 +192,11 @@ export async function status() {
     `select id, file, bytes, sha256, kind, status, restore_test, restore_tested_at, offsite_status, offsite_at, detail, created_at
        from selfhost.backups where status <> 'deleted' order by created_at desc limit 60`,
   );
+  const [lastVerifiedBackup] = await sql.unsafe(
+    `select file, created_at, restore_tested_at from selfhost.backups
+       where status = 'ok' and restore_test = 'passed' and restore_tested_at is not null
+       order by restore_tested_at desc, id desc limit 1`,
+  );
   const tasks = await sql.unsafe(
     `select id, kind, arg, status, detail, created_at, finished_at from selfhost.tasks order by id desc limit 15`,
   );
@@ -233,6 +238,7 @@ export async function status() {
     offsite: await offsiteSummary(),
     demo: await demoStatus().catch(() => ({ count: 0 })),
     backups,
+    lastVerifiedBackup: lastVerifiedBackup ?? null,
     tasks,
     warnings,
     manages:

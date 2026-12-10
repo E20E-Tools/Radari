@@ -11,7 +11,8 @@ On Windows, run these from Git Bash (installed with Git for Windows) in the inst
 
 Each update:
 
-1. makes a `pre-update` backup (and stops if it fails, changing nothing);
+1. makes a `pre-update` backup and restores it into a temporary database for verification. If
+   either step fails, the previous release restarts with the original data;
 2. switches to the new version: downloads its image, or, when the image is built locally
    (`RADAR_BUILD=1`, used when the image cannot be downloaded), checks out the release tag and builds it;
 3. starts it (the database is brought up to date automatically) and waits until it answers;

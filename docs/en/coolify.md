@@ -79,8 +79,16 @@ All of this can be done after the first deployment, in any order.
 ## Update
 
 Press **Redeploy** (with `RADAR_VERSION=latest`) or set a new version tag and deploy. The site
-brings the database up to date on start. Take a backup first: **Server administration > Backups**,
-or copy the newest file from the `backups` volume.
+brings the database up to date on start. Before clicking **Redeploy**, open the terminal of this
+resource's `backup` service and run:
+
+```sh
+sh /opt/backup.sh once pre-update
+sh /opt/backup.sh once restore-test radar-YYYYMMDD-HHMMSS-pre-update.tar
+```
+
+Use the archive name printed by the first command. Continue with the redeploy only after the
+restore test passes. **Server administration > Backups** shows the date of the last verified copy.
 
 ## Several sites
 

@@ -6,7 +6,7 @@
 #   ./update.sh --version 1.2.0  a given version (same as the first form; deploy/install.sh uses it)
 #   ./update.sh --check          show what would be updated, change nothing
 #   ./update.sh --auto weekly    install an automatic update (weekly | daily | off), same safety steps
-# Steps: back up, switch the version, start, check health; on failure go back to the previous
+# Steps: back up, test the restore, start the target, check health; on failure go back to the previous
 # version and restore the pre-update backup (the database may already have been migrated forward).
 # Installations that build their image (RADAR_BUILD=1 in .env, a Git clone) check out the
 # release tag and build it; the others download the published image.
@@ -153,6 +153,11 @@ case "$backup" in
      docker compose up -d --no-build --pull never app cron caddy
      die "backup failed; previous release restarted" ;;
 esac
+if ! docker compose exec -T backup sh /opt/backup.sh once restore-test "$backup"; then
+  reset_release
+  docker compose up -d --no-build --pull never app cron caddy
+  die "restore test of $backup failed; previous release restarted"
+fi
 if docker compose up -d db backup app && healthy && docker compose up -d --no-deps cron caddy; then
   say "now running $target"
   docker image rm "$saved_image" >/dev/null || true
