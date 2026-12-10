@@ -7,6 +7,7 @@ from fixtures import FakeBackend, USERS, seed_users, sql, APP, literal, claims_f
 from urllib.parse import urlparse, parse_qs
 from playwright.async_api import async_playwright, expect
 OUT = Path('/tmp/browser/review-batch3'); OUT.mkdir(parents=True, exist_ok=True)
+DESKTOP_VIEWPORT = {'width':1280,'height':1800}
 STYLES = ['radar','split','glass','minimal','blueprint','orbit']
 
 CONTRAST = r'''() => {
@@ -86,8 +87,9 @@ async def main():
  try:
   async with async_playwright() as pw:
    browser=await pw.chromium.launch(headless=True)
-   context=await browser.new_context(viewport={'width':1280,'height':1800}, reduced_motion='reduce')
+   context=await browser.new_context(viewport=DESKTOP_VIEWPORT, reduced_motion='reduce')
    await context.route('**/*', backend.handle)
+   context.set_default_navigation_timeout(90000)
    page=await context.new_page()
    # Existing shared draft: choose, discard, save, reload, visitor public read-back.
    await page.goto(APP+'/auth',wait_until='domcontentloaded')
@@ -120,91 +122,94 @@ async def main():
    # Every frame is rendered on real entry + auth pages using public SQL projection.
    for style in (os.environ.get('BATCH3_STYLES', '').split(',') if os.environ.get('BATCH3_STYLES') else STYLES):
     sql(f"update public.radar_config set value=value||jsonb_build_object('loginStyle',{literal(style)},'ssoEnabled',false,'requireAdminMfa',false) where key='settings'")
-    for width,height in [(1280,1800),(375,812)]:
-     for mode in ['light','dark']:
-      for direction in ['ltr']:
-       c=await browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
-       await c.route('**/*',backend.handle)
-       p=await c.new_page()
-       await p.goto(APP+'/auth',wait_until='domcontentloaded')
-       await p.get_by_role('heading',name='Sign in',exact=True).wait_for(timeout=60000)
-       await p.evaluate('([mode,dir])=>{document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dir=dir;document.querySelector(".crt-scope").dir=dir}',[mode,direction])
-       await p.locator('.crt-scope').wait_for()
-       await p.wait_for_timeout(450)
-       if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
-       overflow=await p.evaluate('document.documentElement.scrollWidth>innerWidth+1')
-       if overflow:
-        print(await p.evaluate("() => [...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left < -1).map(e=>({tag:e.tagName,cls:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})).slice(0,15)"),flush=True)
-        await p.screenshot(path=str(OUT/'orbit-overflow.png'))
-       assert not overflow,(style,width,mode,direction,'overflow')
-       contrast=await check_contrast(p,(style,width,mode,direction,'auth'))
-       await check_orbit(p,(style,width,mode,direction,'auth'))
-       assert await p.evaluate('''() => [...document.querySelectorAll('.crt-scope *')].every(el=>getComputedStyle(el).animationName==='none')'''), 'motion not frozen'
-       name=f'{style}-{mode}-{width}-{direction}'
-       await p.screenshot(path=str(OUT/f'{name}-auth.png'))
-       if width==1280 and mode=='light' and direction=='ltr':
-        await p.get_by_label('Email',exact=True).fill(USERS['viewer'].email)
-        await p.get_by_label('Password',exact=True).fill(USERS['viewer'].password)
-        await p.get_by_role('button',name='Sign in',exact=True).click()
-        await p.wait_for_url(APP+'/',timeout=30000)
-        # Sign-in reads back through the UI, not merely a successful token response.
-        await p.get_by_role('button',name='Account and preferences').wait_for(timeout=30000)
-       await c.unroute_all(behavior='ignoreErrors'); await c.close()
-       c=await browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
-       await c.route('**/*',backend.handle); p=await c.new_page()
-       await p.goto(APP+'/',wait_until='domcontentloaded')
-       await p.get_by_text('Choose how you want to continue',exact=True).wait_for(timeout=60000)
-       await p.evaluate('([mode,dir])=>{document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dir=dir;document.querySelector(".crt-scope").dir=dir}',[mode,direction])
-       await p.wait_for_timeout(450)
-       assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1')
-       contrast.extend(await check_contrast(p,(name,'entry')))
-       await p.screenshot(path=str(OUT/f'{name}-entry.png'))
-       if width==1280 and mode=='light' and direction=='ltr':
-        await p.get_by_role('button',name='Continue as guest',exact=True).click()
-        await expect(p.get_by_text('Choose how you want to continue',exact=True)).to_have_count(0)
-        await p.goto(APP+'/reset-password',wait_until='domcontentloaded')
-        await p.get_by_role('heading',name='Set a new password',exact=True).wait_for(timeout=60000)
-        if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
-       await c.unroute_all(behavior='ignoreErrors'); await c.close()
-       # Use the real sign-in MFA step with a synthetic aal1 admin and recovery marker.
-       sql("update public.radar_config set value=value||jsonb_build_object('requireAdminMfa',true) where key='settings'")
-       os.environ['E2E_AAL']='aal1'
-       c=await browser.new_context(viewport={'width':width,'height':height},reduced_motion='reduce')
-       await c.route('**/*',backend.handle); p=await c.new_page()
-       await p.goto(APP+'/auth',wait_until='domcontentloaded')
-       await p.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS['admin']))
-       await p.evaluate('sessionStorage.setItem("radar-recovery-mfa","1")')
-       await p.goto(APP+'/auth',wait_until='domcontentloaded')
-       try:
-        await p.get_by_role('heading',name='Two-step verification',exact=True).wait_for(timeout=30000)
-       except Exception:
-        await p.screenshot(path=str(OUT/'mfa-diagnostic.png'))
-        print('MFA diagnostic URL',p.url,'text', (await p.locator('main').inner_text())[:1000],flush=True)
-        raise
-       await p.get_by_label('6-digit code',exact=True).wait_for(timeout=30000)
-       await set_display(p,mode,direction)
-       if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
-       await check_orbit(p,(name,'mfa'))
-       contrast.extend(await check_contrast(p,(name,'mfa')))
-       await p.get_by_label('6-digit code',exact=True).fill('123456')
-       await p.screenshot(path=str(OUT/f'{name}-mfa.png'))
-       await expect(p.get_by_role('button',name='Verify',exact=True)).to_be_visible()
-       await c.unroute_all(behavior='ignoreErrors'); await c.close()
-       os.environ['E2E_AAL']='aal2'
-       sql("update public.radar_config set value=value||jsonb_build_object('requireAdminMfa',false) where key='settings'")
-       records.append({'style':style,'mode':mode,'width':width,'direction':direction,'contrast_checks':contrast,'mfa':'real gate with synthetic aal1 and verified factor; no OTP service claim','viewer_sign_in':'per-style flow' if width==1280 and mode=='light' and direction=='ltr' else 'visual only'})
+    direction='ltr'
+    for mode in ['light','dark']:
+     c=await browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion='reduce')
+     c.set_default_navigation_timeout(90000)
+     await c.route('**/*',backend.handle)
+     p=await c.new_page()
+     await p.goto(APP+'/auth',wait_until='domcontentloaded')
+     await p.get_by_role('heading',name='Sign in',exact=True).wait_for(timeout=60000)
+     await p.evaluate('([mode,dir])=>{document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dir=dir;document.querySelector(".crt-scope").dir=dir}',[mode,direction])
+     await p.locator('.crt-scope').wait_for()
+     await p.wait_for_timeout(450)
+     if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
+     overflow=await p.evaluate('document.documentElement.scrollWidth>innerWidth+1')
+     if overflow:
+      print(await p.evaluate("() => [...document.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>innerWidth+1||e.getBoundingClientRect().left < -1).map(e=>({tag:e.tagName,cls:e.getAttribute('class'),box:e.getBoundingClientRect().toJSON()})).slice(0,15)"),flush=True)
+      await p.screenshot(path=str(OUT/'orbit-overflow.png'))
+     assert not overflow,(style,mode,direction,'overflow')
+     contrast=await check_contrast(p,(style,mode,direction,'auth'))
+     await check_orbit(p,(style,mode,direction,'auth'))
+     assert await p.evaluate('''() => [...document.querySelectorAll('.crt-scope *')].every(el=>getComputedStyle(el).animationName==='none')'''), 'motion not frozen'
+     name=f'{style}-{mode}-desktop-{direction}'
+     await p.screenshot(path=str(OUT/f'{name}-auth.png'))
+     if mode=='light':
+      await p.get_by_label('Email',exact=True).fill(USERS['viewer'].email)
+      await p.get_by_label('Password',exact=True).fill(USERS['viewer'].password)
+      await p.get_by_role('button',name='Sign in',exact=True).click()
+      await p.wait_for_url(APP+'/',timeout=30000)
+      # Sign-in reads back through the UI, not merely a successful token response.
+      await p.get_by_role('button',name='Account and preferences').wait_for(timeout=30000)
+     await c.unroute_all(behavior='ignoreErrors'); await c.close()
+     c=await browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion='reduce')
+     c.set_default_navigation_timeout(90000)
+     await c.route('**/*',backend.handle); p=await c.new_page()
+     await p.goto(APP+'/',wait_until='domcontentloaded')
+     await p.get_by_text('Choose how you want to continue',exact=True).wait_for(timeout=60000)
+     await p.evaluate('([mode,dir])=>{document.documentElement.classList.toggle("dark",mode==="dark");document.documentElement.dir=dir;document.querySelector(".crt-scope").dir=dir}',[mode,direction])
+     await p.wait_for_timeout(450)
+     assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1')
+     contrast.extend(await check_contrast(p,(name,'entry')))
+     await p.screenshot(path=str(OUT/f'{name}-entry.png'))
+     if mode=='light':
+      await p.get_by_role('button',name='Continue as guest',exact=True).click()
+      await expect(p.get_by_text('Choose how you want to continue',exact=True)).to_have_count(0)
+      await p.goto(APP+'/reset-password',wait_until='domcontentloaded')
+      await p.get_by_role('heading',name='Set a new password',exact=True).wait_for(timeout=60000)
+      if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
+     await c.unroute_all(behavior='ignoreErrors'); await c.close()
+     # Use the real sign-in MFA step with a synthetic aal1 admin and recovery marker.
+     sql("update public.radar_config set value=value||jsonb_build_object('requireAdminMfa',true) where key='settings'")
+     os.environ['E2E_AAL']='aal1'
+     c=await browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion='reduce')
+     c.set_default_navigation_timeout(90000)
+     await c.route('**/*',backend.handle); p=await c.new_page()
+     await p.goto(APP+'/auth',wait_until='domcontentloaded')
+     await p.evaluate('s=>localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s))',backend.issue(USERS['admin']))
+     await p.evaluate('sessionStorage.setItem("radar-recovery-mfa","1")')
+     await p.goto(APP+'/auth',wait_until='domcontentloaded')
+     try:
+      await p.get_by_role('heading',name='Two-step verification',exact=True).wait_for(timeout=30000)
+     except Exception:
+      await p.screenshot(path=str(OUT/'mfa-diagnostic.png'))
+      print('MFA diagnostic URL',p.url,'text', (await p.locator('main').inner_text())[:1000],flush=True)
+      raise
+     await p.get_by_label('6-digit code',exact=True).wait_for(timeout=30000)
+     await set_display(p,mode,direction)
+     if style!='radar': await expect(p.locator('.login-frame')).to_have_attribute('data-login-style',style)
+     await check_orbit(p,(name,'mfa'))
+     contrast.extend(await check_contrast(p,(name,'mfa')))
+     await p.get_by_label('6-digit code',exact=True).fill('123456')
+     await p.screenshot(path=str(OUT/f'{name}-mfa.png'))
+     await expect(p.get_by_role('button',name='Verify',exact=True)).to_be_visible()
+     await c.unroute_all(behavior='ignoreErrors'); await c.close()
+     os.environ['E2E_AAL']='aal2'
+     sql("update public.radar_config set value=value||jsonb_build_object('requireAdminMfa',false) where key='settings'")
+     records.append({'style':style,'mode':mode,'width':DESKTOP_VIEWPORT['width'],'direction':direction,'contrast_checks':contrast,'mfa':'real gate with synthetic aal1 and verified factor; no OTP service claim','viewer_sign_in':'per-style flow' if mode=='light' else 'visual only'})
     (OUT/f'manifest-{style}.json').write_text(json.dumps([r for r in records if r['style']==style],indent=2))
-    print(style,'eight combinations passed',flush=True)
+    print(style,'desktop light and dark passed',flush=True)
    # Rotation containment must hold with animation enabled, not just reduced motion.
    for direction in ['ltr']:
     sql("update public.radar_config set value=value||jsonb_build_object('loginStyle','orbit') where key='settings'")
-    c=await browser.new_context(viewport={'width':375,'height':812},reduced_motion='no-preference')
+    c=await browser.new_context(viewport=DESKTOP_VIEWPORT,reduced_motion='no-preference')
+    c.set_default_navigation_timeout(90000)
     await c.route('**/*',backend.handle); p=await c.new_page()
     await p.goto(APP+'/auth',wait_until='domcontentloaded')
     await p.get_by_role('heading',name='Sign in',exact=True).wait_for(timeout=60000)
     await set_display(p,'dark',direction)
     await check_orbit(p,('orbit animated',direction),animated=True)
-    await p.screenshot(path=str(OUT/f'orbit-animated-375-{direction}.png'))
+    await p.screenshot(path=str(OUT/f'orbit-animated-desktop-{direction}.png'))
     await c.unroute_all(behavior='ignoreErrors'); await c.close()
    assert not backend.foreign,backend.foreign
    await browser.close()

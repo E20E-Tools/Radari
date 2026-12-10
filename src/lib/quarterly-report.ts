@@ -1,4 +1,5 @@
 import { quarterRange, recentQuarters } from "./gov";
+import { datedHistory } from "./item-moves";
 import { RINGS, type RadarItem, type RingId } from "./radar-types";
 import { plotBlips } from "./radar-plot";
 import { usedBy, type RelationRow } from "./relations";
@@ -77,8 +78,6 @@ export function dayOf(v: string | null | undefined): string | null {
   return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null;
 }
 
-const inRange = (day: string | null, since: string, until: string) =>
-  day !== null && day >= since && day < until;
 const isRing = (v: unknown): v is RingId => RINGS.includes(v as RingId);
 const field = (v: unknown, key: string): unknown =>
   v && typeof v === "object" ? (v as Record<string, unknown>)[key] : undefined;
@@ -102,28 +101,44 @@ export function buildQuarterlyReport(input: {
     .toISOString()
     .slice(0, 10);
   const asOf = today < lastDay ? today : lastDay;
-  const items = input.items.filter((i) => i && typeof i.name === "string" && i.id);
-  const byId = new Map(items.map((i) => [i.id, i]));
-  const events = input.changeEvents ?? [];
+  const inPeriod = (day: string | null) => day !== null && day >= since && day <= asOf;
+  const events = (input.changeEvents ?? []).filter((e) => inPeriod(dayOf(e.created_at)));
+  const creations = new Map<string, ChangeEventRow>();
+  for (const event of events) {
+    if (event.operation === "create" && !creations.has(event.item_id))
+      creations.set(event.item_id, event);
+  }
+  const timelines = input.items
+    .filter((i) => i && typeof i.name === "string" && i.id)
+    .flatMap((item) => {
+      const history = datedHistory(item.history).filter(({ e }) => isRing(e.ring));
+      const recorded = history.filter(({ day }) => day <= asOf);
+      const created = creations.get(item.id);
+      // Imported items can have a dated timeline without a corresponding change-log insert.
+      if (history.length && !recorded.length && !created) return [];
+      const creationRing = field(created?.after, "ring");
+      const ring = recorded.at(-1)?.e.ring ?? (isRing(creationRing) ? creationRing : item.ring);
+      const snapshot = ring === item.ring ? item : { ...item, ring, pos: undefined };
+      return [{ item: snapshot, recorded }];
+    });
+  const items = timelines.map(({ item }) => item);
+  const byId = new Map(timelines.map((entry) => [entry.item.id, entry]));
 
   const byRing = { adopt: 0, trial: 0, assess: 0, hold: 0 } as Record<RingId, number>;
   for (const i of items) if (isRing(i.ring)) byRing[i.ring] += 1;
 
-  const movements = items
-    .flatMap((i) =>
-      (i.history ?? []).flatMap((h, index, all) => {
-        const prev = all[index - 1];
-        const day = dayOf(h.date);
-        if (!prev || !inRange(day, since, until) || !isRing(h.ring) || !isRing(prev.ring))
-          return [];
-        if (prev.ring === h.ring) return [];
+  const movements = timelines
+    .flatMap(({ item, recorded }) =>
+      recorded.flatMap(({ e, day }, index) => {
+        const prev = recorded[index - 1]?.e;
+        if (!prev || !inPeriod(day) || prev.ring === e.ring) return [];
         return [
           {
-            name: i.name,
+            name: item.name,
             from: prev.ring,
-            to: h.ring,
-            date: day!,
-            towardAdopt: RINGS.indexOf(h.ring) < RINGS.indexOf(prev.ring),
+            to: e.ring,
+            date: day,
+            towardAdopt: RINGS.indexOf(e.ring) < RINGS.indexOf(prev.ring),
           },
         ];
       }),
@@ -132,31 +147,34 @@ export function buildQuarterlyReport(input: {
 
   // New: a "create" in the change log during the quarter, else a first timeline entry in it.
   const added = new Map<string, { name: string; ring: RingId | null; date: string }>();
-  for (const e of events) {
+  for (const e of creations.values()) {
     const day = dayOf(e.created_at);
-    if (e.operation !== "create" || !inRange(day, since, until) || added.has(e.item_id)) continue;
-    const item = byId.get(e.item_id);
-    const name = item?.name ?? String(field(e.after, "name") ?? "");
-    if (!name) continue;
-    const ring = field(e.after, "ring") ?? item?.ring;
-    added.set(e.item_id, { name, ring: isRing(ring) ? ring : null, date: day! });
+    const entry = byId.get(e.item_id);
+    const name = entry?.item.name ?? String(field(e.after, "name") ?? "");
+    if (!name || !day) continue;
+    const ring = field(e.after, "ring");
+    added.set(e.item_id, {
+      name,
+      ring: isRing(ring) ? ring : (entry?.recorded[0]?.e.ring ?? null),
+      date: day,
+    });
   }
-  for (const i of items) {
-    if (added.has(i.id)) continue;
-    const days = (i.history ?? []).map((h) => dayOf(h.date)).filter((d): d is string => !!d);
-    const first = days.sort()[0] ?? null;
-    if (inRange(first, since, until)) added.set(i.id, { name: i.name, ring: i.ring, date: first! });
+  for (const { item, recorded } of timelines) {
+    const first = recorded[0];
+    if (first && inPeriod(first.day) && !added.has(item.id)) {
+      added.set(item.id, { name: item.name, ring: first.e.ring, date: first.day });
+    }
   }
 
   // Retired: removed during the quarter and not back on the radar now.
   const retired = new Map<string, { name: string; ring: RingId | null; date: string }>();
   for (const e of events) {
     const day = dayOf(e.created_at);
-    if (e.operation !== "delete" || !inRange(day, since, until) || byId.has(e.item_id)) continue;
+    if (e.operation !== "delete" || !day || byId.has(e.item_id)) continue;
     const name = String(field(e.before, "name") ?? "");
     if (!name) continue;
     const ring = field(e.before, "ring");
-    retired.set(e.item_id, { name, ring: isRing(ring) ? ring : null, date: day! });
+    retired.set(e.item_id, { name, ring: isRing(ring) ? ring : null, date: day });
   }
 
   const decisions = (input.decisions ?? [])
@@ -168,7 +186,7 @@ export function buildQuarterlyReport(input: {
         .trim()
         .slice(0, 300),
     }))
-    .filter((d) => d.title && inRange(d.date || null, since, until))
+    .filter((d) => d.title && inPeriod(d.date || null))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title));
 
   const overdue = items

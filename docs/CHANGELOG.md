@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-10 — Desktop settings and quarterly PDF checks
+
+- Desktop browser tests verify that Settings search and legacy links open the right controls, and that a saved site name survives reload and restoration.
+- Settings search keeps the destination bookmarkable and moves keyboard focus to it after the section finishes loading.
+- Browser tests download Q3 and Q4 reports from Settings and check their totals, quarter-end rings, original addition rings, and committee decisions against synthetic history.
+
+## 2026-12-10 — Settings navigation and readability
+
+- Replaced the Settings landing dashboard with a grouped directory and placed the operational overview behind disclosure. Consolidated users, teams and permissions, plus request rules, committee and compliance. Old links and saved shortcuts resolve to the merged sections.
+- Settings search lists each matching destination once and opens Git sync under Integrations. The search focus outline is visible, and the Emerald settings style uses opaque card surfaces for consistent contrast.
+- Lightened the four ring colours and used dark numbers in Tobe night mode for clearer radar markers.
+
+## 2026-12-10 — Quarterly report history
+
+- Quarterly radar snapshots use dated technology history through the report's cutoff. The additions table uses the ring recorded at creation or in the first dated history entry.
+
 ## 2026-12-09 — Quarterly reporting and update recovery
 
 - Closed-quarter reports reconstruct technology records from the change log. Reports stop when required data cannot be read. Historical risk scores omit ownership and dependency factors because the corresponding records only describe current stewardship.

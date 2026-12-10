@@ -1225,11 +1225,11 @@
     oklch(0.75 0.14 245) 50%,
     oklch(0.75 0.16 293)
   );
-  --ring-adopt: oklch(0.52 0.12 163);
-  --ring-trial: oklch(0.52 0.17 258);
-  --ring-assess: oklch(0.5 0.2 293);
-  --ring-hold: oklch(0.53 0.16 35);
-  --blip-label: oklch(0.99 0 0);
+  --ring-adopt: oklch(0.68 0.12 163);
+  --ring-trial: oklch(0.68 0.17 258);
+  --ring-assess: oklch(0.68 0.2 293);
+  --ring-hold: oklch(0.68 0.16 35);
+  --blip-label: oklch(0.2 0.025 250);
   --dq-1: oklch(0.7 0.15 163);
   --dq-2: oklch(0.65 0.18 258);
   --dq-3: oklch(0.62 0.2 293);

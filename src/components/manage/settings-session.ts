@@ -1,8 +1,24 @@
+import { resolveTarget } from "@/lib/manage-sections";
+
 export const RECENT_SETTINGS_KEY = "settings-recent-sections-v1";
 export const FAVORITE_SETTINGS_KEY = "settings-favorite-sections-v1";
 export const FAVORITE_SETTINGS_LIMIT = 8;
 
 export const favoriteSettingsKey = (accountId: string) => `${FAVORITE_SETTINGS_KEY}:${accountId}`;
+
+function knownSectionIds(stored: unknown[], allowed: string[]) {
+  return [
+    ...new Set(
+      stored.flatMap((id) => {
+        if (typeof id !== "string") return [];
+        const target = resolveTarget(id);
+        return target && "section" in target && allowed.includes(target.section)
+          ? [target.section]
+          : [];
+      }),
+    ),
+  ];
+}
 
 /**
  * Stored pins are untrusted: accept only known, de-duplicated registry ids, so the stored list can
@@ -13,13 +29,7 @@ export function favoriteSections(raw: string | null, validIds: string[]): string
   if (!raw || raw.length > 4096) return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed)
-      ? [
-          ...new Set(
-            parsed.filter((id): id is string => typeof id === "string" && validIds.includes(id)),
-          ),
-        ].slice(0, validIds.length)
-      : [];
+    return Array.isArray(parsed) ? knownSectionIds(parsed, validIds) : [];
   } catch {
     return [];
   }
@@ -62,13 +72,7 @@ export function toggleFavoriteSection(
 export function recentSections(raw: string | null, allowed: string[]): string[] {
   try {
     const parsed: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(parsed)
-      ? [
-          ...new Set(
-            parsed.filter((id): id is string => typeof id === "string" && allowed.includes(id)),
-          ),
-        ].slice(0, 4)
-      : [];
+    return Array.isArray(parsed) ? knownSectionIds(parsed, allowed).slice(0, 4) : [];
   } catch {
     return [];
   }

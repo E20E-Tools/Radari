@@ -4,42 +4,20 @@
  * its own role, MFA, feature, server and database gates.
  */
 
-export type ManageGroupId = "site" | "content" | "people" | "workflow" | "platform";
+export type ManageGroupId = "site" | "content" | "people" | "workflow" | "services" | "platform";
 
 export interface ManageGroupDef {
   id: ManageGroupId;
   title: string;
-  /** One line shown on the Settings landing card. */
-  description: string;
 }
 
-/** Five groups, ordered by how often admins need them (rebuilt 1 Dec 2026: 25 sections → 14). */
 export const MANAGE_GROUPS: ManageGroupDef[] = [
-  {
-    id: "site",
-    title: "Site",
-    description: "Name and logo, themes, colours and fonts, the home page and the top menu.",
-  },
-  {
-    id: "content",
-    title: "Radar content",
-    description: "Technologies, quadrants and rings, import, export and backup.",
-  },
-  {
-    id: "people",
-    title: "People & access",
-    description: "Users and teams, permissions, sign-in and MFA.",
-  },
-  {
-    id: "workflow",
-    title: "Workflow",
-    description: "Request rules, the governance committee and compliance.",
-  },
-  {
-    id: "platform",
-    title: "AI, integrations & system",
-    description: "AI, integrations, notifications and email, system health, activity and reports.",
-  },
+  { id: "content", title: "Radar & data" },
+  { id: "site", title: "Site & appearance" },
+  { id: "people", title: "People & access" },
+  { id: "workflow", title: "Governance" },
+  { id: "services", title: "Connected services" },
+  { id: "platform", title: "System & reporting" },
 ];
 
 export interface ManageAccess {
@@ -88,8 +66,12 @@ const SITE_LOOK_TABS: ManageTabDef[] = [
 const USERS_TABS: ManageTabDef[] = [
   { id: "accounts", title: "Accounts & roles", visible: admin },
   { id: "teams", title: "Teams", visible: adminWith("team_usage"), feature: "team_usage" },
+  { id: "groups", title: "Permission groups", visible: admin },
+  { id: "matrix", title: "Permission matrix", visible: admin },
+  { id: "rules", title: "Access rules", visible: admin },
 ];
-const COMMITTEE_TABS: ManageTabDef[] = [
+const GOVERNANCE_TABS: ManageTabDef[] = [
+  { id: "requests", title: "Request rules", visible: adminWith("requests"), feature: "requests" },
   {
     id: "committee",
     title: "Committee rules",
@@ -222,8 +204,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "users",
     group: "people",
-    title: "Users & teams",
-    description: "Guest access, staff accounts and roles, credential requests, members and teams.",
+    title: "Users, teams & permissions",
+    description: "Manage staff and guests, teams, permission groups, grants and access rules.",
     keywords: [
       "guest",
       "accounts",
@@ -236,33 +218,17 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "credentials",
       "team",
       "usage",
-    ],
-    tabs: USERS_TABS,
-    visible: anyTab(USERS_TABS),
-  },
-  {
-    id: "permissions",
-    group: "people",
-    title: "Permissions",
-    description: "Groups, the permission matrix and other access rules.",
-    keywords: [
       "matrix",
       "scope",
       "quadrant",
-      "committee",
-      "managers",
       "access",
       "rights",
       "groups",
       "services",
       "grants",
     ],
-    tabs: [
-      { id: "groups", title: "Groups" },
-      { id: "matrix", title: "Permission matrix" },
-      { id: "rules", title: "Other rules" },
-    ],
-    visible: admin,
+    tabs: USERS_TABS,
+    visible: anyTab(USERS_TABS),
   },
   {
     id: "sign-in",
@@ -275,9 +241,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   {
     id: "requests-review",
     group: "workflow",
-    title: "Requests",
-    description:
-      "Response-time targets, public holidays and approval rules for technology requests; decisions happen on the Requests page.",
+    title: "Requests & committee",
+    description: "Technology request policies, committee voting rules and compliance reviews.",
     keywords: [
       "requests",
       "approve",
@@ -293,21 +258,8 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "policy",
       "self-approval",
       "reopen",
-      "git sync",
-    ],
-    feature: "requests",
-    visible: adminWith("requests"),
-  },
-  {
-    id: "committee",
-    group: "workflow",
-    title: "Committee & compliance",
-    description:
-      "Quorum and majority rules for the governance committee, compliance checks and four-eyes review of admin changes.",
-    keywords: [
       "meetings",
       "agenda",
-      "decisions",
       "actions",
       "quorum",
       "majority",
@@ -318,12 +270,12 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
       "checks",
       "publish",
     ],
-    tabs: COMMITTEE_TABS,
-    visible: anyTab(COMMITTEE_TABS),
+    tabs: GOVERNANCE_TABS,
+    visible: anyTab(GOVERNANCE_TABS),
   },
   {
     id: "ai",
-    group: "platform",
+    group: "services",
     title: "AI",
     description:
       "AI provider and key, the daily limit for regular users, the usage log, the consistency check and the executive briefing.",
@@ -346,7 +298,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "integrations",
-    group: "platform",
+    group: "services",
     title: "Integrations",
     description: "Code and work tracking, directory, API keys, Git sync and external references.",
     keywords: ["github", "gitlab", "jira", "api", "keys", "git", "directory", "references", "adr"],
@@ -361,7 +313,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "notifications",
-    group: "platform",
+    group: "services",
     title: "Notifications & email",
     description:
       "Every email the radar sends, team channels (Slack, Teams, webhooks), the weekly digest and the chat bot.",
@@ -450,7 +402,7 @@ export const MANAGE_SECTIONS: ManageSectionDef[] = [
   },
   {
     id: "preferences",
-    group: "platform",
+    group: "people",
     title: "My notifications",
     description: "Your weekly digest and request emails.",
     keywords: ["digest", "email", "notifications", "weekly", "personal"],
@@ -491,7 +443,9 @@ export const LEGACY_SECTIONS: Record<string, ManageTarget> = {
   menu: { section: "site-look", tab: "menu" },
   people: { section: "users", tab: "accounts" },
   teams: { section: "users", tab: "teams" },
-  governance: { section: "committee", tab: "compliance" },
+  permissions: { section: "users", tab: "groups" },
+  committee: { section: "requests-review", tab: "committee" },
+  governance: { section: "requests-review", tab: "compliance" },
   requests: { section: "requests-review" },
   "ai-tools": { section: "ai", tab: "tools" },
   email: { section: "notifications", tab: "email" },
@@ -510,6 +464,11 @@ export const LEGACY_SECTIONS: Record<string, ManageTarget> = {
 export const LEGACY_TABS: Record<string, ManageTarget> = {
   "integrations:notify": { section: "notifications", tab: "channels" },
   "permissions:audit": { section: "activity", tab: "permissions" },
+  "permissions:groups": { section: "users", tab: "groups" },
+  "permissions:matrix": { section: "users", tab: "matrix" },
+  "permissions:rules": { section: "users", tab: "rules" },
+  "committee:committee": { section: "requests-review", tab: "committee" },
+  "committee:compliance": { section: "requests-review", tab: "compliance" },
   "insights:searches": { section: "activity", tab: "searches" },
   "insights:feedback": { section: "activity", tab: "feedback" },
 };
@@ -521,10 +480,11 @@ export const LEGACY_TABS: Record<string, ManageTarget> = {
  */
 export function resolveTarget(raw: string | undefined, rawTab?: string): ManageTarget | null {
   if (!raw) return null;
-  const moved = rawTab ? LEGACY_TABS[`${raw}:${rawTab}`] : undefined;
+  const key = `${raw}:${rawTab ?? ""}`;
+  const moved = rawTab && Object.hasOwn(LEGACY_TABS, key) ? LEGACY_TABS[key] : undefined;
   if (moved) return moved;
   const current = MANAGE_SECTIONS.some((s) => s.id === raw);
-  const legacy = current ? undefined : LEGACY_SECTIONS[raw];
+  const legacy = !current && Object.hasOwn(LEGACY_SECTIONS, raw) ? LEGACY_SECTIONS[raw] : undefined;
   if (!legacy) return { section: raw, ...(rawTab ? { tab: rawTab } : {}) };
   if ("href" in legacy) return legacy;
   const tab = legacy.tab ?? rawTab;
@@ -542,7 +502,7 @@ export function visibleSections(a: ManageAccess): ManageSectionDef[] {
   });
 }
 
-/** Landing card status: how many sections of a group this person can open. */
+/** Groups with at least one section the user can open. */
 export function groupsWithSections(list: ManageSectionDef[]) {
   return MANAGE_GROUPS.map((g) => ({
     group: g,
@@ -723,35 +683,39 @@ export const SETTING_INDEX: SettingEntry[] = [
     tab: "accounts",
     keywords: ["admin", "editor", "viewer"],
   },
-  { label: "Editor quadrant scope", section: "permissions", tab: "rules" },
-  { label: "Permission matrix", section: "permissions", tab: "matrix", keywords: ["rights"] },
-  { label: "Committee managers", section: "committee", tab: "committee" },
+  { label: "Editor quadrant scope", section: "users", tab: "rules" },
+  { label: "Permission matrix", section: "users", tab: "matrix", keywords: ["rights"] },
   { label: "Single sign-on (SSO) and allowed domains", section: "sign-in", keywords: ["entra"] },
   { label: "Admin MFA", section: "sign-in", keywords: ["2fa"] },
   { label: "Teams", section: "users", tab: "teams" },
-  { label: "Request review queue", section: "requests-review" },
+  {
+    label: "Request policies",
+    section: "requests-review",
+    tab: "requests",
+    keywords: ["approval", "sla"],
+  },
   {
     label: "Governance policy",
     section: "requests-review",
+    tab: "requests",
     anchor: "governance-policy",
     keywords: ["self-approval", "reopen", "financial", "sla", "quorum"],
   },
-  { label: "Git sync (CI/CD)", section: "requests-review", anchor: "git-sync-mode" },
   {
     label: "Public holidays",
     section: "requests-review",
+    tab: "requests",
     anchor: "public-holidays",
     keywords: ["eid", "national day", "founding day", "working days", "calendar"],
   },
-  { label: "Governance committee", section: "committee", tab: "committee" },
   {
     label: "Committee quorum and majority rule",
-    section: "committee",
+    section: "requests-review",
     tab: "committee",
     anchor: "committee-rules",
     keywords: ["quorum", "majority", "two-thirds", "unanimous", "vote", "override"],
   },
-  { label: "Four-eyes review of admin changes", section: "committee", tab: "compliance" },
+  { label: "Four-eyes review of admin changes", section: "requests-review", tab: "compliance" },
   { label: "Weekly digest", section: "notifications", tab: "channels", keywords: ["email"] },
   { label: "AI provider and model", section: "ai", tab: "provider", keywords: ["keys"] },
   {
@@ -763,7 +727,14 @@ export const SETTING_INDEX: SettingEntry[] = [
   { label: "AI usage log", section: "ai", tab: "provider", keywords: ["tokens", "requests"] },
   { label: "Webhooks (Slack, Teams)", section: "notifications", tab: "channels" },
   { label: "GitHub / GitLab / Jira", section: "integrations", tab: "dev" },
-  { label: "API keys and Git sync", section: "integrations", tab: "api" },
+  {
+    label: "Git sync (CI/CD)",
+    section: "integrations",
+    tab: "api",
+    anchor: "git-sync-mode",
+    keywords: ["repository", "git", "sync"],
+  },
+  { label: "API keys", section: "integrations", tab: "api" },
   { label: "External references and ADRs", section: "integrations", tab: "refs" },
   { label: "Feature switches", section: "health", tab: "features", keywords: ["flags", "toggle"] },
   {
@@ -807,10 +778,16 @@ export const SETTING_INDEX: SettingEntry[] = [
     keywords: ["vulnerabilities"],
   },
   {
-    label: "Activity log and reports",
+    label: "Radar reports and exports",
     section: "activity",
     tab: "reports",
     keywords: ["export", "pdf"],
+  },
+  {
+    label: "Admin activity log",
+    section: "activity",
+    tab: "log",
+    keywords: ["audit", "history", "change log"],
   },
   {
     label: "Searches with no results",

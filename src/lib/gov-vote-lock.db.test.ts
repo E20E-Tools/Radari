@@ -51,29 +51,31 @@ SET session_replication_role = origin;`;
 
 /** Advisory lock the decider holds while it holds the item row; the voter's start signal. */
 const HOLDING = 4_158_001;
+/** Session advisory lock that identifies the voter when checking its blocker. */
+const VOTER = 4_158_002;
 
 /** How long each session waits for the other one's signal (cold psql starts on CI can take seconds). */
 const SIGNAL_WAIT_STEPS = 1200; // x 0.05 s = 60 s
 
 /**
- * Waits until the voter session is connected (a cold psql start can take longer than the hold, and
- * the vote then lands after the decision instead of during it), then holds the item row FOR UPDATE
- * (as gov_decide does) plus a transaction advisory lock that signals it, waits, and records the
- * decision. pg_locks is the signal because matching the decider's query text in pg_stat_activity
- * never matched on CI. A signal that never comes fails the run instead of racing on.
+ * Locks the item row as gov_decide does, signals the voter, and records the decision only after
+ * PostgreSQL reports that the decider blocks the vote. Both signals come from live lock state.
  */
 const decider = String.raw`
-DO $r$ BEGIN
-  FOR i IN 1..${SIGNAL_WAIT_STEPS} LOOP
-    IF EXISTS (SELECT 1 FROM pg_stat_activity WHERE application_name = 'lock-voter') THEN RETURN; END IF;
-    PERFORM pg_sleep(0.05);
-  END LOOP;
-  RAISE EXCEPTION 'lock test: the voter session never connected';
-END $r$;
 BEGIN;
 SELECT 1 FROM public.gov_items WHERE id = '${ITEM}' FOR UPDATE;
 SELECT pg_advisory_xact_lock(${HOLDING});
-SELECT pg_sleep(2) AS decider_holding_lock;
+DO $r$ BEGIN
+  FOR i IN 1..${SIGNAL_WAIT_STEPS} LOOP
+    IF EXISTS (
+      SELECT 1 FROM pg_locks
+      WHERE locktype = 'advisory' AND objid = ${VOTER} AND granted
+        AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+    ) THEN RETURN; END IF;
+    PERFORM pg_sleep(0.05);
+  END LOOP;
+  RAISE EXCEPTION 'lock test: the vote never waited for the item lock';
+END $r$;
 SET LOCAL session_replication_role = replica;
 UPDATE public.gov_items SET status = 'decided', decided_at = now() WHERE id = '${ITEM}';
 COMMIT;`;
@@ -84,6 +86,7 @@ COMMIT;`;
  * psql started slowly the vote landed before the decision and was accepted (a CI flake).
  */
 const lateVote = (member: string) => String.raw`
+SELECT pg_advisory_lock(${VOTER});
 DO $w$ BEGIN
   FOR i IN 1..${SIGNAL_WAIT_STEPS} LOOP
     IF EXISTS (SELECT 1 FROM pg_locks
@@ -109,14 +112,12 @@ async function raceOnce() {
 
 describe.skipIf(!isolated)("committee vote lock (0158, M2)", () => {
   test("0158 function: the vote waits for the decision and is then refused", async () => {
-    const started = Date.now();
     const r = await raceOnce();
     expect(r.decide.err).not.toContain("lock test:");
     expect(r.vote.err).not.toContain("lock test:");
     expect(r.decide.code).toBe(0);
     expect(r.vote.code).not.toBe(0);
     expect(r.vote.err).toContain("Voting is not open for this item.");
-    expect(Date.now() - started).toBeGreaterThanOrEqual(1500); // it waited for the decider
     expect(r.after.val("status")).toBe("decided");
     expect(r.after.val("votes")).toBe("0");
   }, 150_000);
