@@ -31,6 +31,7 @@ nav:
   - Install: install.md
   - Deploy:
       - Several sites on one server: multiple-sites.md
+      - Coolify: coolify.md
       - Kubernetes, Rancher, OpenShift: helm.md
       - AWS, Azure, Google Cloud: cloud.md
       - GitOps (Argo CD, Fleet): gitops.md

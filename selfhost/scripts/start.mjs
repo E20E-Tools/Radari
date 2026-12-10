@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { deploymentEnv, derivedEnv } from "./lib.mjs";
+import { deploymentEnv, derivedEnv, setupCode } from "./lib.mjs";
 import { migrate } from "./migrate.mjs";
 
 const root = process.env.SELFHOST_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -40,4 +40,12 @@ if (!existsSync(server)) {
 console.log(
   `[start] Tech Radar ${process.env.SELFHOST_VERSION || "dev"} on port ${process.env.PORT} (${process.env.SITE_URL})`,
 );
+// Platforms without a terminal step (Coolify's compose file) ask for the first-administrator code
+// in the log: it is derived from APP_SECRET and only works while no administrator exists.
+if (process.env.SETUP_CODE_IN_LOG === "true" && process.env.APP_SECRET) {
+  const site = (process.env.SITE_URL || "").replace(/\/+$/, "");
+  console.log(
+    `[start] First administrator: open ${site || "the site"}/setup and enter the code ${setupCode(process.env.APP_SECRET)} (it stops working once an administrator exists).`,
+  );
+}
 await import(pathToFileURL(server).href);
