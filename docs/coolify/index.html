@@ -1153,8 +1153,13 @@ and ports 80 and 443 open to it. On a closed network keep <code>http</code>.</p>
 </ul>
 <h2 id="update">Update<a class="headerlink" href="#update" title="Permanent link">&para;</a></h2>
 <p>Press <strong>Redeploy</strong> (with <code>RADAR_VERSION=latest</code>) or set a new version tag and deploy. The site
-brings the database up to date on start. Take a backup first: <strong>Server administration &gt; Backups</strong>,
-or copy the newest file from the <code>backups</code> volume.</p>
+brings the database up to date on start. Before clicking <strong>Redeploy</strong>, open the terminal of this
+resource's <code>backup</code> service and run:</p>
+<div class="highlight"><pre><span></span><code>sh<span class="w"> </span>/opt/backup.sh<span class="w"> </span>once<span class="w"> </span>pre-update
+sh<span class="w"> </span>/opt/backup.sh<span class="w"> </span>once<span class="w"> </span>restore-test<span class="w"> </span>radar-YYYYMMDD-HHMMSS-pre-update.tar
+</code></pre></div>
+<p>Use the archive name printed by the first command. Continue with the redeploy only after the
+restore test passes. <strong>Server administration &gt; Backups</strong> shows the date of the last verified copy.</p>
 <h2 id="several-sites">Several sites<a class="headerlink" href="#several-sites" title="Permanent link">&para;</a></h2>
 <p>Deploy the same repository again as a second Coolify resource: each one gets its own generated
 address, secrets, database and volumes.</p>

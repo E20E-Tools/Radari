@@ -960,7 +960,8 @@
 <code>sh ./update.sh</code>. The same applies to <code>selfhost/scripts/instances.sh</code>.</p>
 <p>Each update:</p>
 <ol>
-<li>makes a <code>pre-update</code> backup (and stops if it fails, changing nothing);</li>
+<li>makes a <code>pre-update</code> backup and restores it into a temporary database for verification. If
+   either step fails, the previous release restarts with the original data;</li>
 <li>switches to the new version: downloads its image, or, when the image is built locally
    (<code>RADAR_BUILD=1</code>, used when the image cannot be downloaded), checks out the release tag and builds it;</li>
 <li>starts it (the database is brought up to date automatically) and waits until it answers;</li>
