@@ -88,6 +88,7 @@ services:
       - traefik.http.routers.radar-http.rule=Host(`${SERVICE_FQDN_APP}`)
       - traefik.http.routers.radar-http.entryPoints=http
       - traefik.http.routers.radar-http.priority=1000
+      - traefik.http.routers.radar-http.service=radar
       - traefik.http.routers.radar-http.middlewares=radar-redirect
       - traefik.http.middlewares.radar-redirect.redirectscheme.scheme=https
       - traefik.http.middlewares.radar-redirect.redirectscheme.permanent=true
