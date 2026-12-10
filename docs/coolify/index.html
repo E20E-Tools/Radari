@@ -1078,21 +1078,25 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
 <h2 id="quick-start">Quick start<a class="headerlink" href="#quick-start" title="Permanent link">&para;</a></h2>
 <ol>
 <li>In Coolify: <strong>New Resource &gt; Public Repository</strong>, paste
-   <code>https://github.com/E20E-Tools/tech-radar-selfhost</code> and press <strong>Check Repository</strong> (branch <code>main</code>).
-   Coolify has no one-click "deploy" link; this address is the one link you need.</li>
-<li><strong>Build Pack: Docker Compose</strong>. <strong>Docker Compose Location:</strong> <code>/docker-compose.coolify.yml</code>.
-   Leave everything else as it is.</li>
+   <code>https://github.com/E20E-Tools/tech-radar-selfhost/tree/coolify</code> and press <strong>Check Repository</strong>.
+   Coolify has no one-click "deploy" link; this address is the one link you need. (The <code>coolify</code>
+   branch is generated from <code>main</code>: its <code>docker-compose.yml</code> is the Coolify file, so Coolify picks it
+   without being told.)</li>
+<li><strong>Build Pack: Docker Compose</strong> is already selected. Press <strong>Continue</strong>.</li>
 <li><strong>Use HTTPS (recommended).</strong> Open <strong>Domains</strong> on the <code>app</code> service (<strong>Configuration &gt; Manage
    Domains &gt; ... &gt; Edit</strong>), set <strong>Protocol</strong> to <code>https</code> and <strong>Save</strong>. Coolify's proxy then gets a free
-   Let's Encrypt certificate. Skip this only if the server cannot be reached from the internet on
-   ports 80 and 443 (a closed network): the site then works over plain HTTP.</li>
-<li>Press <strong>Deploy</strong> (<strong>Redeploy</strong> if it already ran).</li>
-<li>Open the link Coolify shows for the <strong>app</strong> service. In the deployment log of the <code>app</code> service
-   a line says <code>First administrator: open &lt;address&gt;/setup and enter the code XXXXX-XXXXX</code>: open
-   that address, enter the code and create the first administrator.</li>
+   Let's Encrypt certificate (about a minute after the first deployment). Skip this only if the
+   server cannot be reached from the internet on ports 80 and 443 (a closed network): the site then
+   works over plain HTTP.</li>
+<li>Press <strong>Deploy</strong>.</li>
+<li>Open the link Coolify shows for the <strong>app</strong> service. In the deployment log of the <code>app</code> service a
+   line says <code>First administrator: open &lt;address&gt;/setup and enter the code XXXXX-XXXXX</code>: open that
+   address, enter the code and create the first administrator.</li>
 </ol>
 <p>That is all. The code stops working once an administrator exists; Coolify's <strong>Terminal</strong> on the
 <code>app</code> service can print it again with <code>node selfhost/scripts/setup-code.mjs</code>.</p>
+<p>Starting from <code>main</code> instead of the <code>coolify</code> branch also works: pick <code>docker-compose.coolify.yml</code>
+as the <strong>Docker Compose Location</strong> (Coolify preselects <code>docker-compose.yml</code>, the normal install).</p>
 <h2 id="what-coolify-generates-for-you">What Coolify generates for you<a class="headerlink" href="#what-coolify-generates-for-you" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1112,7 +1116,7 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
 </tr>
 <tr>
 <td>Public address (<code>SITE_URL</code>)</td>
-<td>The address Coolify gives the <code>app</code> service (its wildcard domain, <code>sslip.io</code> unless you set another)</td>
+<td>The address Coolify gives the <code>app</code> service, with the protocol you chose (<code>sslip.io</code> by default)</td>
 </tr>
 <tr>
 <td>Mail, AI providers</td>
@@ -1122,13 +1126,12 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
 </table>
 <p>A server on your own network gets an address that works inside that network (or wherever you
 forward the server's ports). A free HTTPS certificate needs a name that resolves from the internet
-and ports 80 and 443 open to it; on a closed network keep <code>http</code>.</p>
+and ports 80 and 443 open to it. On a closed network keep <code>http</code>.</p>
 <h2 id="change-things-later">Change things later<a class="headerlink" href="#change-things-later" title="Permanent link">&para;</a></h2>
 <p>All of this can be done after the first deployment, in any order.</p>
 <ul>
 <li><strong>Your own address:</strong> in Coolify, <strong>Domains</strong> on the <code>app</code> service, for example
-  <code>https://radar.example.com:3000</code> (the <code>:3000</code> is the site's port). Check that <strong>Environment Variables &gt;
-  <code>SITE_URL</code></strong> shows the new address, edit it if not, then <strong>Redeploy</strong>.</li>
+  <code>https://radar.example.com:3000</code> (the <code>:3000</code> is the site's port), point the name's DNS at the server, then <strong>Redeploy</strong>. The site address and the HTTPS route follow it.</li>
 <li><strong>Mail:</strong> in the site, <strong>Server administration &gt; Mail</strong> (no redeploy), or the <code>SMTP_*</code> variables.</li>
 <li><strong>AI providers:</strong> the <code>OPENAI_API_KEY</code>, <code>GROQ_API_KEY</code> and <code>OPENROUTER_API_KEY</code> variables.</li>
 <li><strong>Version:</strong> set <code>RADAR_VERSION</code> to a release tag such as <code>1.0.20</code> (default <code>latest</code>) and redeploy.</li>
