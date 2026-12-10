@@ -10,7 +10,7 @@ spec:
   sources:
     - repoURL: ghcr.io/e20e-tools/charts # OCI Helm repository
       chart: tech-radar
-      targetRevision: 1.0.19 # pin; raise it in a pull request (Renovate/Dependabot can)
+      targetRevision: 1.0.20 # pin; raise it in a pull request (Renovate/Dependabot can)
       helm:
         valueFiles:
           - $config/tech-radar/values/production.yaml
