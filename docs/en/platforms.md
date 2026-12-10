@@ -1,16 +1,16 @@
 # Platforms
 
-| Platform                                        | Status in 0.1.x    | Address and HTTPS       | Backups                                |
-| ----------------------------------------------- | ------------------ | ----------------------- | -------------------------------------- |
-| Linux server, Docker Compose                    | Tested (1)         | Admin panel (Caddy)     | Admin panel, `backup` service          |
-| Windows / Mac, Docker Desktop                   | Tested (1), trial  | `localhost` or sslip.io | Admin panel, `backup` service          |
-| Several sites on one server                     | Tested (1)         | Admin panel, per site   | Per site                               |
-| Coolify (Compose file for Coolify)              | Config checked (5) | Coolify's proxy         | ackup service, copy off the server     |
-| Own Node.js + PostgreSQL                        | Tested (manual)    | Your proxy              | `backup.sh` as a service, or your own  |
-| Kubernetes / Rancher (Helm)                     | Tested (2)         | Ingress + cert-manager  | CronJob ([helm.md](helm.md#backups))   |
-| OpenShift (Helm, `openshift.enabled`)           | Tested (3)         | Route                   | CronJob ([helm.md](helm.md#openshift)) |
-| Kubernetes without Helm (plain manifests)       | Tested (2)         | Ingress                 | CronJob                                |
-| AWS ECS, Azure Container Apps, Google Cloud Run | Templates (4)      | The provider            | The provider's database backups        |
+| Platform                                        | Status in 0.1.x   | Address and HTTPS       | Backups                                |
+| ----------------------------------------------- | ----------------- | ----------------------- | -------------------------------------- |
+| Linux server, Docker Compose                    | Tested (1)        | Admin panel (Caddy)     | Admin panel, `backup` service          |
+| Windows / Mac, Docker Desktop                   | Tested (1), trial | `localhost` or sslip.io | Admin panel, `backup` service          |
+| Several sites on one server                     | Tested (1)        | Admin panel, per site   | Per site                               |
+| Coolify (Compose file for Coolify)              | Tested (5)        | Coolify's proxy (HTTPS) | `backup` service, copy off the server  |
+| Own Node.js + PostgreSQL                        | Tested (manual)   | Your proxy              | `backup.sh` as a service, or your own  |
+| Kubernetes / Rancher (Helm)                     | Tested (2)        | Ingress + cert-manager  | CronJob ([helm.md](helm.md#backups))   |
+| OpenShift (Helm, `openshift.enabled`)           | Tested (3)        | Route                   | CronJob ([helm.md](helm.md#openshift)) |
+| Kubernetes without Helm (plain manifests)       | Tested (2)        | Ingress                 | CronJob                                |
+| AWS ECS, Azure Container Apps, Google Cloud Run | Templates (4)     | The provider            | The provider's database backups        |
 
 The one-command installer (`deploy/install.sh`, `deploy/install.ps1` on Windows) covers the
 Linux server, Windows (Docker Desktop), Kubernetes / Rancher and OpenShift rows (on a Mac, run `./setup.sh`), and from 0.1.12 the cloud row: it installs what is missing, asks only
@@ -41,7 +41,7 @@ managed-style PostgreSQL whose owner is not a superuser, and the database addres
 given as separate variables (`DB_HOST`, `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, ...).
 
 (5) A Compose file for Coolify (`docker-compose.coolify.yml`, [guide](coolify.md)), checked offline
-in CI (`docker compose config`, no published ports). **Not deployed on a live Coolify server yet.**
+in CI (`docker compose config`, no published ports) and deployed on a live Coolify server (generated address, HTTPS with Let's Encrypt, backup).
 
 ## Running on a container platform today
 
