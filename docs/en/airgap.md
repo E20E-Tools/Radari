@@ -26,7 +26,7 @@ From 0.1.14 every release file also has a build provenance attestation. On a com
 [GitHub CLI](https://cli.github.com), before you copy the bundle in:
 
 ```bash
-gh attestation verify tech-radar-airgap-<version>-amd64.tar.gz -R E20E-Tools/tech-radar-selfhost
+gh attestation verify tech-radar-airgap-<version>-amd64.tar.gz -R E20E-Tools/Radari
 ```
 
 ## Docker Compose

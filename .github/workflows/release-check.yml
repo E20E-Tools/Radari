@@ -30,7 +30,7 @@ permissions:
 env:
   # The chart signing key (selfhost/docs: chart signing). Changing the key means changing this.
   KEY_FINGERPRINT: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
-  PAGES: https://e20e-tools.github.io/tech-radar-selfhost
+  PAGES: https://e20e-tools.github.io/Radari
   IMAGE: ghcr.io/e20e-tools/tech-radar-selfhost
 
 jobs:

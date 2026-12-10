@@ -16,7 +16,7 @@ IP=10.20.30.40
 BARE=10-20-30-40.sslip.io
 GATEWAY=selfhost-gateway-gateway-1
 
-repo_of() { case $1 in tech-radar) echo E20E-Tools/tech-radar-selfhost ;; ea-hub) echo E20E-Tools/ea-hub-selfhost ;; esac; }
+repo_of() { case $1 in tech-radar) echo E20E-Tools/Radari ;; ea-hub) echo E20E-Tools/ea-hub-selfhost ;; esac; }
 prefix_of() { case $1 in tech-radar) echo radar ;; ea-hub) echo hub ;; esac; }
 latest_tag() { # latest_tag REPO_OR_DIR
   git ls-remote --tags --refs "$1" | sed "s#.*refs/tags/##" | grep -E "^v?[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1

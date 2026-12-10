@@ -1,8 +1,8 @@
 # Documentation site of Tech Radar self-hosted (GitHub Pages, under /docs/ next to the Helm
 # repository). Local preview: pip install -r selfhost/docs-site/requirements.txt && mkdocs serve
 site_name: Tech Radar self-hosted
-site_url: https://e20e-tools.github.io/tech-radar-selfhost/docs/
-repo_url: https://github.com/E20E-Tools/tech-radar-selfhost
+site_url: https://e20e-tools.github.io/Radari/docs/
+repo_url: https://github.com/E20E-Tools/Radari
 edit_uri: edit/main/docs/en/
 docs_dir: docs/en
 site_dir: site

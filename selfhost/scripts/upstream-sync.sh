@@ -15,7 +15,7 @@ die() { say "Error: $*" >&2; exit 1; }
 ref="${1:-upstream/main}"
 git diff --quiet && git diff --cached --quiet || die "commit or set aside your changes first"
 git remote get-url upstream >/dev/null 2>&1 ||
-  git remote add upstream https://github.com/E20E-Tools/tech-radar-v2.git
+  git remote add upstream https://github.com/E20E-Tools/Radari-Main.git
 git remote set-url --push upstream DISABLED
 git fetch --quiet upstream
 git fetch --quiet origin main 2>/dev/null || true

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tech Radar self-hosted: the root page of GitHub Pages, which is also the Helm repository
 # (index.yaml). Written by selfhost/scripts/publish-chart.sh and the docs workflow.
-URL=https://e20e-tools.github.io/tech-radar-selfhost
+URL=https://e20e-tools.github.io/Radari
 cat <<HTML
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Tech Radar self-hosted</title>

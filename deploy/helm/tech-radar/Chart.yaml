@@ -8,10 +8,10 @@ version: 1.0.22
 appVersion: "1.0.22"
 # The "-0" suffix lets pre-release Kubernetes builds (e.g. v1.30.4-k3s1, OpenShift) match.
 kubeVersion: ">=1.25.0-0"
-icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+icon: https://raw.githubusercontent.com/E20E-Tools/Radari/main/public/icon-192.png
 keywords: [tech-radar, technology-radar, postgres, self-hosted]
-home: https://github.com/E20E-Tools/tech-radar-selfhost
-sources: [https://github.com/E20E-Tools/tech-radar-selfhost]
+home: https://github.com/E20E-Tools/Radari
+sources: [https://github.com/E20E-Tools/Radari]
 maintainers:
   - name: E20E-Tools
     email: ea@e20e.tools
@@ -29,9 +29,9 @@ annotations:
       image: postgres:17-alpine
   artifacthub.io/links: |
     - name: Deployment guides
-      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+      url: https://github.com/E20E-Tools/Radari/tree/main/docs/en
     - name: Source
-      url: https://github.com/E20E-Tools/tech-radar-selfhost
+      url: https://github.com/E20E-Tools/Radari
   # Rancher Apps & Marketplace
   catalog.cattle.io/display-name: Tech Radar
   catalog.cattle.io/kube-version: ">=1.25.0-0"
@@ -41,4 +41,4 @@ annotations:
   # OpenShift Helm catalog
   charts.openshift.io/name: Tech Radar
   charts.openshift.io/provider: E20E-Tools
-  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/Radari/issues

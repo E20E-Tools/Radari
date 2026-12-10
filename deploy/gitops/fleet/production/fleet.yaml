@@ -2,7 +2,7 @@
 defaultNamespace: tech-radar-production
 helm:
   releaseName: tech-radar
-  repo: https://e20e-tools.github.io/tech-radar-selfhost
+  repo: https://e20e-tools.github.io/Radari
   chart: tech-radar
   version: 1.0.22
   valuesFiles:

@@ -17,7 +17,7 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
 ## Quick start
 
 1. In Coolify: **New Resource > Public Repository**, paste
-   `https://github.com/E20E-Tools/tech-radar-selfhost/tree/coolify` and press **Check Repository**.
+   `https://github.com/E20E-Tools/Radari/tree/coolify` and press **Check Repository**.
    Coolify has no one-click "deploy" link; this address is the one link you need. (The `coolify`
    branch is generated from `main`: its `docker-compose.yml` is the Coolify file, so Coolify picks it
    without being told.)
