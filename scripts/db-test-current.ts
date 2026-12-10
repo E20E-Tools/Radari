@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { localTestEnvironment } from "./test-environment";
-import { CURRENT_TESTS } from "./db-current-tests";
+import { CURRENT_TESTS, DESKTOP_BROWSER_TESTS } from "./db-current-tests";
 import { portableSnapshot } from "./portable-snapshot";
 
 export { CURRENT_TESTS };
@@ -25,7 +25,11 @@ if (Bun.argv.length <= 2) {
   // The pre-push hook sets this when the push changes no UI files; the browser UI gate is the
   // slowest file and only checks pages, so it can wait for a push that touches them.
   const skipUi = process.env["SKIP_UI_QUALITY"] === "1";
-  const run = CURRENT_TESTS.filter((f) => !(skipUi && f.includes("ui-quality-browser")));
+  const splitDesktop = process.env["RADAR_CI_SPLIT_DESKTOP"] === "1";
+  const standalone = new Set<string>(Object.values(DESKTOP_BROWSER_TESTS));
+  const run = CURRENT_TESTS.filter(
+    (f) => !(skipUi && f.includes("ui-quality-browser")) && !(splitDesktop && standalone.has(f)),
+  );
   if (skipUi) console.log("(UI quality gate skipped: no UI files changed in this push)");
   for (const f of run) {
     console.log(`\n=== test:db:current ${f} ===`);
@@ -43,7 +47,9 @@ if (Bun.argv.length <= 2) {
   );
   process.exit(failed.length ? 1 : 0);
 }
-const files = Bun.argv.slice(2);
+const selected = Bun.argv[2];
+const suite = Object.entries(DESKTOP_BROWSER_TESTS).find(([name]) => name === selected);
+const files = suite && Bun.argv.length === 3 ? [suite[1]] : Bun.argv.slice(2);
 const dir = mkdtempSync(join(tmpdir(), "radar-db-current-"));
 const port = String(56000 + Math.floor(Math.random() * 900));
 const env = {

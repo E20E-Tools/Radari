@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SettingRow, SettingsActions, SettingsCard } from "@/components/manage/settings-ui";
-import { useUnsavedForm } from "@/components/manage/unsaved-context";
+import { settingsChanges, useUnsavedForm } from "@/components/manage/unsaved-context";
 import { useI18n } from "@/lib/i18n";
 import { saveRequestSla } from "@/lib/request-sla.functions";
 import { DEFAULT_SLA, SLA_BOUNDS, validSla, type SlaTargets } from "@/lib/request-sla";
@@ -58,6 +58,17 @@ export function RequestSlaSettings() {
     busy,
     save: doSave,
     discard: () => setDraft(base),
+    changes: settingsChanges(
+      base,
+      draft,
+      {
+        submitted: "Submitted target",
+        inReview: "In-review target",
+        committee: "Committee target",
+        dueSoon: "Due-soon threshold",
+      },
+      (key) => setDraft((current) => ({ ...current, [key]: base[key] })),
+    ),
   });
   if (!saved) return null;
   const field = (k: keyof typeof SLA_BOUNDS, label: string, hint: string) => (

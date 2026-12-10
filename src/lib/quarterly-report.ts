@@ -58,6 +58,7 @@ export interface QuarterlyReport {
   asOf: string;
   generatedAt: string;
   historicalRisk?: boolean;
+  undatedTechnologies: number;
   totals: { technologies: number; byRing: Record<RingId, number> };
   movements: { name: string; from: RingId; to: RingId; date: string; towardAdopt: boolean }[];
   added: { name: string; ring: RingId | null; date: string }[];
@@ -230,6 +231,9 @@ export function buildQuarterlyReport(input: {
     asOf,
     generatedAt: now.toISOString(),
     historicalRisk: input.historicalRisk ?? false,
+    undatedTechnologies: timelines.filter(
+      ({ item, recorded }) => !recorded.length && !creations.has(item.id),
+    ).length,
     totals: { technologies: items.length, byRing },
     movements,
     added: [...added.values()].sort(byDateThenName),

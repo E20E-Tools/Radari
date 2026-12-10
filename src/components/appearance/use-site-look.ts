@@ -4,7 +4,11 @@ import { toast } from "sonner";
 import { useRadarStore } from "@/lib/radar-store";
 import { ownedBrandFile, unsavedUpload } from "@/lib/brand-logo";
 import { applySiteLook, siteLookFrom, validateSiteLook, type SiteLook } from "@/lib/site-look";
-import { useUnsavedForm } from "@/components/manage/unsaved-context";
+import {
+  formatSettingsValue,
+  settingsChanges,
+  useUnsavedForm,
+} from "@/components/manage/unsaved-context";
 import { removeBrandFile, uploadLogo } from "./brand-storage";
 
 export interface SiteLookApi {
@@ -17,6 +21,34 @@ export interface SiteLookApi {
   upload: (file: File) => Promise<void>;
   removeLogo: () => void;
 }
+
+const reviewFields = {
+  title: "Site name",
+  titleAr: "Alternate site name",
+  logo: "Logo",
+  arabicEnabled: "Arabic language",
+  footerPrefix: "Footer text",
+  footerFirst: "First footer link label",
+  footerSecond: "Second footer link label",
+  footerFirstUrl: "First footer link",
+  footerSecondUrl: "Second footer link",
+  about: "About information",
+  colorTheme: "Colour palette",
+  designTheme: "Design theme",
+  hiddenDesignThemes: "Hidden design themes",
+  siteMode: "Display mode",
+  settingsStyle: "Settings style",
+  fontTheme: "Font",
+  loginStyle: "Sign-in design",
+  radarStyle: "Radar style",
+  detailStyle: "Technology details style",
+  techPageLayout: "Technology page layout",
+  govcomLayout: "Committee page layout",
+  requestsLayout: "Requests page layout",
+  govcomParts: "Committee page sections",
+  reportsViews: "Report views",
+  indicators: "Radar indicators",
+} satisfies Record<keyof SiteLook, string>;
 
 /**
  * Admin draft of the whole site look. Registers with the Settings shell, whose
@@ -66,7 +98,31 @@ export function useSiteLook(): SiteLookApi {
     setDraft(s);
     setError("");
   };
-  useUnsavedForm("site-look", { dirty, busy: busy || uploading, save, discard });
+  useUnsavedForm("site-look", {
+    dirty,
+    busy: busy || uploading,
+    save,
+    discard,
+    changes: settingsChanges(
+      saved,
+      draft,
+      reviewFields,
+      (key) => {
+        const current = latest.current;
+        if (key === "logo")
+          void removeBrandFile(unsavedUpload(current.draft.logo, current.saved.logo));
+        set(key, current.saved[key]);
+      },
+      (value, key) => {
+        if (key === "logo") return value ? (value === saved.logo ? "Saved logo" : "New logo") : "";
+        if (key === "footerFirstUrl" || key === "footerSecondUrl") {
+          // Display the destination without query or fragment values.
+          return String(value).split(/[?#]/, 1)[0] ?? "";
+        }
+        return formatSettingsValue(value);
+      },
+    ),
+  });
 
   return {
     draft,

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-10 — Settings review and quarterly report preview
+
+- Review saved and draft Settings values side by side and undo individual fields before saving.
+- Preview quarterly totals, ring distribution, and source rows before downloading the same data as PDF.
+- Run desktop Settings and quarterly PDF acceptance as individually rerunnable CI jobs.
+
 ## 2026-12-10 — Desktop settings and quarterly PDF checks
 
 - Desktop browser tests verify that Settings search and legacy links open the right controls, and that a saved site name survives reload and restoration.
