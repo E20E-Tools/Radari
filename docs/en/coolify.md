@@ -10,8 +10,9 @@ on ports 80 and 443.
 for you; mail, AI providers and your own domain are optional and can be set later.
 
 !!! note "Status"
-The file is checked in CI (`docker compose config` with no variables set, no published ports).
-It has **not** been deployed on a live Coolify server yet; report what you find in an issue.
+The file is checked in CI (`docker compose config` with no variables set, no published ports) and was
+deployed on a live Coolify server (v4, Docker 29, generated `sslip.io` address): database, site,
+scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certificate.
 
 ## Quick start
 
@@ -20,8 +21,12 @@ It has **not** been deployed on a live Coolify server yet; report what you find 
    Coolify has no one-click "deploy" link; this address is the one link you need.
 2. **Build Pack: Docker Compose**. **Docker Compose Location:** `/docker-compose.coolify.yml`.
    Leave everything else as it is.
-3. Press **Deploy**.
-4. Open the link Coolify shows for the **app** service. In the deployment log of the `app` service
+3. **Use HTTPS (recommended).** Open **Domains** on the `app` service (**Configuration > Manage
+   Domains > ... > Edit**), set **Protocol** to `https` and **Save**. Coolify's proxy then gets a free
+   Let's Encrypt certificate. Skip this only if the server cannot be reached from the internet on
+   ports 80 and 443 (a closed network): the site then works over plain HTTP.
+4. Press **Deploy** (**Redeploy** if it already ran).
+5. Open the link Coolify shows for the **app** service. In the deployment log of the `app` service
    a line says `First administrator: open <address>/setup and enter the code XXXXX-XXXXX`: open
    that address, enter the code and create the first administrator.
 
@@ -38,8 +43,8 @@ That is all. The code stops working once an administrator exists; Coolify's **Te
 | Mail, AI providers          | Empty: the site works without them                                                                         |
 
 A server on your own network gets an address that works inside that network (or wherever you
-forward the server's ports). HTTPS certificates need a name that resolves from the internet; until
-then the address works over plain HTTP.
+forward the server's ports). A free HTTPS certificate needs a name that resolves from the internet
+and ports 80 and 443 open to it; on a closed network keep `http`.
 
 ## Change things later
 
@@ -62,6 +67,9 @@ All of this can be done after the first deployment, in any order.
 - Daily backups still run (the `backup` service) into the `backups` volume of this resource. Copy
   them off the server yourself (for example with a scheduled job that copies the volume to another
   machine); how to restore a backup is in [Backups and restore](backups.md).
+- The backup script is copied into the Compose file (Coolify deletes the cloned repository after a
+  deployment, so a file from the repository cannot be mounted). `selfhost/scripts/coolify-compose.mjs`
+  keeps the copy current; CI fails when it is stale.
 - The site restarts itself after a restore: keep `restart: unless-stopped` as in the file.
 
 ## Update
@@ -77,10 +85,11 @@ address, secrets, database and volumes.
 
 ## Troubleshooting
 
-| Symptom                                | Check                                                                                        |
-| -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| "No available server" / 502            | Wait until the `app` container is healthy; the address must route to port 3000               |
-| No address was generated               | Set **Domains** on the `app` service to `https://your-name:3000` and set `SITE_URL` to match |
-| The setup code is not in the log       | The image is older than 1.0.21: run `node selfhost/scripts/setup-code.mjs` in the Terminal   |
-| Sign-in or rate limits see one address | Wrong `TRUST_PROXY_HOPS`: `2` behind Cloudflare, `1` otherwise                               |
-| The backup service does not start      | **Base Directory** must be `/` so `selfhost/backup/backup.sh` exists in the deployed folder  |
+| Symptom                                | Check                                                                                                    |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| "No available server" / 502            | Wait until the `app` container is healthy; the address must route to port 3000                           |
+| No address was generated               | Set **Domains** on the `app` service to `https://your-name:3000` and set `SITE_URL` to match             |
+| The setup code is not in the log       | The image is older than 1.0.21: run `node selfhost/scripts/setup-code.mjs` in the Terminal               |
+| Certificate error (browser warning)    | Wait a minute after the first deploy; ports 80 and 443 must reach the server (Let's Encrypt checks them) |
+| Sign-in or rate limits see one address | Wrong `TRUST_PROXY_HOPS`: `2` behind Cloudflare, `1` otherwise                                           |
+| The backup service does not start      | Open its log in Coolify: it needs the `db` service healthy first                                         |
