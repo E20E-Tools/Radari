@@ -21,9 +21,14 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
    Coolify has no one-click "deploy" link; this address is the one link you need. (The `coolify`
    branch is generated from `main`: its `docker-compose.yml` is the Coolify file, so Coolify picks it
    without being told.)
-2. **Build Pack: Docker Compose** is already selected. Press **Continue**, then **Deploy**.
-3. Open the link Coolify shows for the **app** service (it redirects to `https://`; the certificate
-   takes about a minute after the first deployment). In the deployment log of the `app` service a
+2. **Build Pack: Docker Compose** is already selected. Press **Continue**.
+3. **Use HTTPS (recommended).** Open **Domains** on the `app` service (**Configuration > Manage
+   Domains > ... > Edit**), set **Protocol** to `https` and **Save**. Coolify's proxy then gets a free
+   Let's Encrypt certificate (about a minute after the first deployment). Skip this only if the
+   server cannot be reached from the internet on ports 80 and 443 (a closed network): the site then
+   works over plain HTTP.
+4. Press **Deploy**.
+5. Open the link Coolify shows for the **app** service. In the deployment log of the `app` service a
    line says `First administrator: open <address>/setup and enter the code XXXXX-XXXXX`: open that
    address, enter the code and create the first administrator.
 
@@ -39,12 +44,12 @@ as the **Docker Compose Location** (Coolify preselects `docker-compose.yml`, the
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Secret key (`APP_SECRET`)   | Generated on the first deployment and kept: signs sessions, derives the other keys                         |
 | Database passwords          | Generated on the first deployment and kept; the database is reachable only inside Coolify's Docker network |
-| Public address (`SITE_URL`) | `https://` plus the address Coolify gives the `app` service (`sslip.io` unless you set another)            |
+| Public address (`SITE_URL`) | The address Coolify gives the `app` service, with the protocol you chose (`sslip.io` by default)           |
 | Mail, AI providers          | Empty: the site works without them                                                                         |
 
 A server on your own network gets an address that works inside that network (or wherever you
 forward the server's ports). A free HTTPS certificate needs a name that resolves from the internet
-and ports 80 and 443 open to it. A closed network that cannot get one should use the normal install (`docker-compose.yml`, `localhost`) instead: this file always routes HTTPS.
+and ports 80 and 443 open to it. On a closed network keep `http`.
 
 ## Change things later
 
