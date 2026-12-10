@@ -60,11 +60,10 @@ jobs:
           docker compose config --quiet
       - name: Compose file for Coolify
         run: |
-          APP_SECRET=ci-test-secret DB_OWNER_PASSWORD=ci-owner-pass DB_APP_PASSWORD=ci-app-pass \
-            SITE_URL=https://radar.example.com docker compose -f docker-compose.coolify.yml config --quiet
+          # Zero configuration: it must be valid with no variable set (Coolify generates them).
+          env -i PATH="$PATH" HOME="$HOME" docker compose -f docker-compose.coolify.yml config --quiet
           # Coolify's proxy owns ports 80 and 443: this file must not publish any port or bundle Caddy.
-          if grep -nE '^\s+ports:|image: caddy' docker-compose.coolify.yml; then exit 1; fi
-      - name: Caddyfile
+          if grep -nE '^\s+ports:|image: caddy|:\?' docker-compose.coolify.yml; then exit 1; fi      - name: Caddyfile
         run: docker run --rm -v "$PWD/deploy/compose/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
       - name: Helm chart and plain manifests
         run: |
