@@ -1,5 +1,13 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.21 — 2026-12-10
+
+Weekly release of the changes merged since 1.0.20.
+
+- [changed] Coolify: one link through a generated coolify branch (#117)
+- [changed] Coolify: working backup, correct site address, HTTPS step (#116)
+- [changed] Deploy on Coolify with no input: Compose file and guide (#113)
+
 ## 1.0.20 — 2026-12-10
 
 Automatic release after #114 (Upstream sync: Settings and quarterly reports from tech-radar-v2 6545800).
