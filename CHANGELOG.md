@@ -1,5 +1,12 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.22 — 2026-12-10
+
+Automatic release after #119 (Verify upgrade backups and sync Settings and report previews).
+
+- [changed] Preview quarterly reports and review settings drafts
+- [changed] Verify backups before Self-Host upgrades
+
 ## 1.0.21 — 2026-12-10
 
 Weekly release of the changes merged since 1.0.20.
