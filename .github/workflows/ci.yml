@@ -74,12 +74,14 @@ jobs:
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
     # "current" ends with the UI gate (51 pages, 4 views), which outgrew the 12-minute step limit.
-    timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || 15 }}
+    timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || (contains(fromJSON('["e2e-security","desktop-settings","quarterly-pdf"]'), matrix.suite) && 25 || 15) }}
     strategy:
       fail-fast: false
       matrix:
         suite:
           [
+            desktop-settings,
+            quarterly-pdf,
             permissions-1,
             permissions-2,
             permissions-3,
@@ -108,7 +110,7 @@ jobs:
         with: { bun-version: "1.4.4" }
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Prepare intercepted browser prerequisites
-        if: startsWith(matrix.suite, 'permissions') || matrix.suite == 'e2e-security' || matrix.suite == 'adopt-browser' || matrix.suite == 'current'
+        if: startsWith(matrix.suite, 'permissions') || contains(fromJSON('["e2e-security","adopt-browser","current","desktop-settings","quarterly-pdf"]'), matrix.suite)
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -119,7 +121,7 @@ jobs:
           # Every Python import used by the browser scripts these suites run (u12, review follow-up,
           # home visual/font, R03, UI quality, E2E security, loading performance).
           python3 -m pip install playwright xlsxwriter requests pillow numpy openpyxl "psycopg[binary]"
-          if [ "$SUITE" = "current" ]; then python3 -m pip install pypdf==7.3.1; fi
+          if [ "$SUITE" = "quarterly-pdf" ]; then python3 -m pip install pypdf==7.3.1; fi
           python3 -m playwright install --with-deps chromium
           echo "/opt/radar-browser/bin" >> "$GITHUB_PATH"
       - name: Start local app for intercepted U12 checks
@@ -134,7 +136,7 @@ jobs:
           tail -60 /tmp/u12-dev.log
           exit 1
       - name: Run isolated suite (no skipped tests)
-        timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 37 || 12 }}
+        timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 37 || (contains(fromJSON('["e2e-security","desktop-settings","quarterly-pdf"]'), matrix.suite) && 17 || 12) }}
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -146,7 +148,8 @@ jobs:
             repair-boundaries) bun --no-env-file scripts/db-test.ts src/lib/r10-least-privilege.db.test.ts src/lib/r11-role-privacy.db.test.ts src/lib/teams-read-boundary.db.test.ts ;;
             ingestion) bun --no-env-file scripts/r23-local-acceptance.ts ;;
             e2e-security) bun --no-env-file scripts/db-test.ts src/lib/e2e-security.db.test.ts ;;
-            current) bun --no-env-file scripts/db-test-current.ts ;;
+            current) RADAR_CI_SPLIT_DESKTOP=1 bun --no-env-file scripts/db-test-current.ts ;;
+            desktop-settings|quarterly-pdf) bun --no-env-file scripts/db-test-current.ts "$SUITE" ;;
             adopt-browser) bun --no-env-file scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts ;;
             *) exit 1 ;;
           esac
