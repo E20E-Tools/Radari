@@ -1,5 +1,17 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.20 — 2026-12-10
+
+Automatic release after #114 (Upstream sync: Settings and quarterly reports from tech-radar-v2 6545800).
+
+- [changed] Test desktop Settings and quarterly PDF downloads (#119)
+- [changed] Simplify Settings navigation and improve theme contrast (#118)
+- [changed] Fix quarterly radar snapshots and original entry rings (#117)
+- [changed] Fix CI formatting and correct quarterly reports (#115)
+- [changed] ci: simplify quality-scan to fast PR gate and nightly deep scan
+- [changed] ci: run fast security checks on push/PR and schedule deep scan daily at 03:00 (+03)
+- [changed] ci: add free DAST (ZAP/Nuclei), Policy (Conftest), Container (Dockle/Cosign), API (Spectral), and pre-commit
+
 ## 1.0.19 — 2026-12-08
 
 Automatic release after #107 (Upstream sync: tech-radar-v2 1464843 (CI runners unchanged)).
