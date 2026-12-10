@@ -35,7 +35,7 @@ jobs:
           # -R: the sync script adds an "upstream" remote, which gh would otherwise pick as the base.
           gh pr create -R "$GITHUB_REPOSITORY" --base main --head "$BRANCH" --fill --body "Automatic upstream sync. Checks run by the workflow: typecheck, unit tests, migrations, build. Merges by itself once main's required checks pass (auto-merge.yml)."
       - name: Open or update the failure issue
-        if: failure() && github.repository == 'E20E-Tools/tech-radar-selfhost'
+        if: failure() && contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository)
         env:
           GH_TOKEN: ${{ github.token }}
           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -51,7 +51,7 @@ jobs:
           if [ -n "$n" ]; then gh issue comment "$n" -R "$R" --body "$body"
           else gh issue create -R "$R" --title "$title" --body "$body"; fi
       - name: Close the failure issue
-        if: success() && github.repository == 'E20E-Tools/tech-radar-selfhost'
+        if: success() && contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository)
         env:
           GH_TOKEN: ${{ github.token }}
           URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
