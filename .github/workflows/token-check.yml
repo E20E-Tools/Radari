@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   check:
-    if: github.repository == 'E20E-Tools/tech-radar-selfhost'
+    if: contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

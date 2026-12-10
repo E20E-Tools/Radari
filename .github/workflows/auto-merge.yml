@@ -17,7 +17,7 @@ permissions:
 jobs:
   auto-merge:
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft
     runs-on: ubuntu-latest

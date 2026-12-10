@@ -36,7 +36,7 @@ env:
 jobs:
   publish-failed:
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion != 'success' &&
@@ -65,7 +65,7 @@ jobs:
 
   check:
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-24.04
@@ -138,7 +138,7 @@ jobs:
     # An expired key can make chart signatures fail to verify. Each release republishes the key
     # (publish-chart.sh copies pgp-public-key.asc to Pages), so an extended key shows up there.
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 5

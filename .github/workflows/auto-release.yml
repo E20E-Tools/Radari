@@ -31,7 +31,7 @@ permissions:
 jobs:
   release-pr:
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       (github.event_name != 'pull_request' ||
        (github.event.pull_request.merged &&
         startsWith(github.event.pull_request.head.ref, 'upstream-sync/')))
@@ -132,7 +132,7 @@ jobs:
 
   tag:
     if: >-
-      github.repository == 'E20E-Tools/tech-radar-selfhost' &&
+      contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.merged &&
       startsWith(github.event.pull_request.head.ref, 'release/')
