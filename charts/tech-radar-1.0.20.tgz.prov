@@ -1,0 +1,87 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "Test desktop Settings and quarterly PDF downloads (#119)"
+    - kind: changed
+      description: "Simplify Settings navigation and improve theme contrast (#118)"
+    - kind: changed
+      description: "Fix quarterly radar snapshots and original entry rings (#117)"
+    - kind: changed
+      description: "Fix CI formatting and correct quarterly reports (#115)"
+    - kind: changed
+      description: "ci: simplify quality-scan to fast PR gate and nightly deep scan"
+    - kind: changed
+      description: "ci: run fast security checks on push/PR and schedule deep scan daily at 03:00 (+03)"
+    - kind: changed
+      description: "ci: add free DAST (ZAP/Nuclei), Policy (Conftest), Container (Dockle/Cosign), API (Spectral), and pre-commit"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.20
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+apiVersion: v2
+appVersion: 1.0.20
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/tech-radar-selfhost
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/tech-radar-selfhost
+type: application
+version: 1.0.20
+
+...
+files:
+  tech-radar-1.0.20.tgz: sha256:456c0e12403d4a39f1a5c397219298a1169283cb4d74c3583582b334e6f7473b
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrGnVbCRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnLN82PMwtvT9+4w8DORIuJLTOosPyTHCGTpgOVY0d6x8W
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAAsqkQAIYAUCUYExgaYzV5/0LRRsXfMYK8
+MVWdyEZfGrLwkSVS3nqghaRw9FbeEoQXwdzdFSJyp31UVUaygeI0tBQHZo/Wm9/m
+E8edBk4LvdiQ0U71751XElhsSJ0yUsbO2NUcaTVRaWejgWCLGixJtsI5xTegbLXX
+qFfx+3xvNZeeYtM7TIwn6bubyv7tsmn/043SoAcDmipvuBvrrEj9T2t71z4HvH/u
+r45s+oBiK1Q61bbnWuAqXwqQiYxv9W2a0/WccENzkXCk4i3bYEH4q21SooP3/wK3
+0W7TTUReCRtlAEQ5RpyTxdEbriwFuUosfQHgEXn9xEnkqc+ELIXGF+bvgwxOy6i6
+iPOo1V+iTUYmBKRotRLT4DO6mnuTecvzUFRdUVzIXFI9puiV83w81b74PwVEZxeb
+YyiCTSHz1Qob/F/DnarG5AkDz8oV6529VS4O/XZkjcgo9myqkgcPhr0hnBIS76v/
+IooF7d4ZFDh4GHeNteRASz+ajTwfM6Dkr7+TxkVYrPDZWxTIysWTqU7A1vJp9jDZ
+DcB6Lx4nzz234aMoL8/uIpK3eA/ZQeVlLpjmu1bMKXyzKcRhyyJoUXbrUY74rqfz
+qrhdGcdeIW5z2YSLpaNTaiqtwbcPzJatCvCqoEuxwqDLNNVrlGRUP6ixIzcRKGeM
+4oJAwaJXqKB9/JEH
+-----END PGP SIGNATURE-----
