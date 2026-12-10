@@ -182,6 +182,12 @@ if (adminFile && existsSync(adminFile)) {
         r.status === 200 && r.json.version,
         `HTTP ${r.status} ${JSON.stringify(r.json).slice(0, 160)}`,
       );
+      expect(
+        r.json.lastVerifiedBackup === null ||
+          (typeof r.json.lastVerifiedBackup?.file === "string" &&
+            Number.isFinite(Date.parse(r.json.lastVerifiedBackup?.restore_tested_at))),
+        "status must expose the most recent verified backup, or null",
+      );
       return `${r.json.platform}, ${r.json.backups.length} backups`;
     });
     if (fresh) {

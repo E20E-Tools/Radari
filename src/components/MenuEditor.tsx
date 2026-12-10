@@ -44,6 +44,15 @@ const newLink = (): MenuEntry => ({
   roles: [...MENU_ROLES],
 });
 
+function menuReview(entries: MenuEntry[], prefix = ""): string {
+  return entries
+    .flatMap((entry) => [
+      `${prefix}${entry.labelEn}${entry.to ? ` · ${entry.to}` : ""} (${entry.roles.join(", ")})`,
+      ...(entry.children?.length ? [menuReview(entry.children, `${prefix}  `)] : []),
+    ])
+    .join("\n");
+}
+
 function move<T>(list: T[], i: number, d: number): T[] {
   const j = i + d;
   if (j < 0 || j >= list.length) return list;
@@ -277,14 +286,26 @@ export function MenuEditor() {
       setBusy(false);
     }
   }
+  const discard = () => {
+    setDraft(saved);
+    setMsg(null);
+  };
   const managed = useUnsavedForm("navigation", {
     dirty,
     busy,
     save,
-    discard: () => {
-      setDraft(saved);
-      setMsg(null);
-    },
+    discard,
+    changes: dirty
+      ? [
+          {
+            id: "menu",
+            label: "Top menu",
+            before: menuReview(saved),
+            after: menuReview(draft),
+            undo: discard,
+          },
+        ]
+      : [],
   });
 
   return (

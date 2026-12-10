@@ -1,5 +1,42 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 
+export interface SettingsChange {
+  id: string;
+  label: string;
+  before: string;
+  after: string;
+  undo: () => void;
+}
+
+/** Review only the fields the form explicitly opts into displaying. */
+export function settingsChanges<T extends object>(
+  saved: T,
+  draft: T,
+  fields: Partial<Record<keyof T, string>>,
+  undo: (key: keyof T) => void,
+  formatValue: (value: T[keyof T], key: keyof T) => string = formatSettingsValue,
+): SettingsChange[] {
+  return (Object.keys(fields) as (keyof T)[]).flatMap((key) => {
+    const label = fields[key];
+    if (!label || JSON.stringify(saved[key]) === JSON.stringify(draft[key])) return [];
+    return [
+      {
+        id: String(key),
+        label,
+        before: formatValue(saved[key], key),
+        after: formatValue(draft[key], key),
+        undo: () => undo(key),
+      },
+    ];
+  });
+}
+
+export function formatSettingsValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null || (typeof value === "number" && !Number.isFinite(value))) return "";
+  return JSON.stringify(value, null, 2) ?? "";
+}
+
 /** A form that tracks unsaved edits; the Settings shell shows one Save/Discard bar for it. */
 export interface UnsavedForm {
   label?: string;
@@ -8,6 +45,7 @@ export interface UnsavedForm {
   /** Resolves true when everything saved. */
   save: () => Promise<boolean>;
   discard: () => void;
+  changes?: readonly SettingsChange[];
   /**
    * The form keeps its own save path (reason, approval or review-before-commit). The shell
    * protects it from silent loss on navigation but its shared Save bar never saves it.
@@ -29,6 +67,9 @@ export function useUnsavedForm(id: string, form: UnsavedForm): boolean {
   const reg = useContext(UnsavedContext);
   const latest = useRef(form);
   latest.current = form;
+  const changeDetails = JSON.stringify(
+    form.changes?.map(({ id, label, before, after }) => ({ id, label, before, after })),
+  );
   useEffect(() => {
     if (!reg) return;
     reg.register(id, {
@@ -38,8 +79,12 @@ export function useUnsavedForm(id: string, form: UnsavedForm): boolean {
       guardOnly: form.guardOnly ?? false,
       save: () => latest.current.save(),
       discard: () => latest.current.discard(),
+      changes: (latest.current.changes ?? []).map((change) => ({
+        ...change,
+        undo: () => latest.current.changes?.find(({ id }) => id === change.id)?.undo(),
+      })),
     });
-  }, [reg, id, form.label, form.dirty, form.busy, form.guardOnly]);
+  }, [reg, id, form.label, form.dirty, form.busy, form.guardOnly, changeDetails]);
   useEffect(() => {
     if (!reg) return;
     return () => reg.register(id, null);

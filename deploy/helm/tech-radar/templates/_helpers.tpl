@@ -142,7 +142,7 @@ the web pod with one replica, else the single cron pod. Backup jobs run on its n
 {{- end -}}
 
 {{/* Pod spec of a backup run: shared by the daily CronJob and the pre-upgrade hook.
-     .task: "scheduled" (daily backup, retention, Sunday restore test) or "once pre-update". */}}
+     .task: "scheduled" (daily backup, retention, Sunday restore test) or "pre-update" (backup and restore test). */}}
 {{- define "tech-radar.backupJobSpec" -}}
 backoffLimit: 1
 template:
@@ -186,7 +186,17 @@ template:
     containers:
       - name: backup
         image: {{ include "tech-radar.postgresImage" . }}
-        command: ["/bin/sh", "/opt/backup/backup.sh", {{ if eq .task "scheduled" }}"scheduled"{{ else }}"once", "pre-update"{{ end }}]
+        {{- if eq .task "scheduled" }}
+        command: ["/bin/sh", "/opt/backup/backup.sh", "scheduled"]
+        {{- else }}
+        command: ["/bin/sh", "-ec"]
+        args:
+          - |
+            result=$(sh /opt/backup/backup.sh once pre-update)
+            file=$(printf '%s\n' "$result" | tail -n 1)
+            case "$file" in radar-*.tar) ;; *) echo "Pre-upgrade backup did not produce an archive." >&2; exit 1 ;; esac
+            exec sh /opt/backup/backup.sh once restore-test "$file"
+        {{- end }}
         env:
           {{- include "tech-radar.secretEnv" (dict "root" . "name" "DB_OWNER_PASSWORD" "key" "db-owner-password") | nindent 10 }}
           - name: BACKUP_DATABASE_URL

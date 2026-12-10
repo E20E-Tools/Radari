@@ -189,6 +189,12 @@ export function renderQuarterlyReportPdf(
   l.y += 6;
   if (r.historicalRisk)
     l.paragraph("Historical risk scores exclude ownership and dependency factors.", 9, MUTED);
+  if (r.undatedTechnologies > 0)
+    l.paragraph(
+      `Dated history or a creation event in this quarter was unavailable for ${r.undatedTechnologies} technologies in this snapshot.`,
+      9,
+      MUTED,
+    );
   const stats: [string, number][] = [
     ["Technologies", r.totals.technologies],
     ["Ring movements", r.movements.length],

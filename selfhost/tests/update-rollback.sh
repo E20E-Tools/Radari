@@ -17,22 +17,29 @@ case "$*" in
   "inspect -f {{.Image}} container") echo sha256:original ;;
   "inspect -f {{.Config.Image}} container") echo fixture:latest ;;
   *'once pre-update') echo radar-fixture.tar ;;
+  *'once restore-test radar-fixture.tar') [ "$CASE" != verify ] ;;
   'compose up -d db backup app') [ "$CASE" != start ] && [ "$CASE" != restore ] ;;
   'compose exec -T app node '*)
-    if [ "$CASE" = health ] && ! grep -q 'once restore' "$TRACE"; then exit 1; fi ;;
+    if [ "$CASE" = health ] && ! grep -q 'once restore radar-fixture.tar' "$TRACE"; then exit 1; fi ;;
   'inspect -f {{.RestartCount}} container') echo 3 ;;
   *'once restore radar-fixture.tar') [ "$CASE" != restore ] ;;
 esac
 MOCK
 chmod +x docker
-for CASE in success start health restore; do
+for CASE in success verify start health restore; do
   export CASE
   echo RADAR_VERSION=latest >.env
   : >"$TRACE"
   if sh update.sh --yes latest; then test "$CASE" = success; else test "$CASE" != success; fi
   grep -q '^image tag sha256:original radar-update-local:' "$TRACE"
-  if [ "$CASE" = success ]; then
-    ! grep -q 'once restore' "$TRACE" || exit 1
+  grep -q 'once restore-test radar-fixture.tar' "$TRACE"
+  if [ "$CASE" = verify ]; then
+    ! grep -q '^compose up -d db backup app$' "$TRACE" || exit 1
+    ! grep -q 'once restore radar-fixture.tar' "$TRACE" || exit 1
+    grep -q '^compose up -d --no-build --pull never app cron caddy$' "$TRACE"
+    grep -q '^RADAR_VERSION=latest$' .env
+  elif [ "$CASE" = success ]; then
+    ! grep -q 'once restore radar-fixture.tar' "$TRACE" || exit 1
   else
     grep -q 'once restore radar-fixture.tar' "$TRACE"
     grep -q '^image tag radar-update-local:.* fixture:latest$' "$TRACE"
@@ -43,4 +50,4 @@ for CASE in success start health restore; do
     fi
   fi
 done
-echo 'Four update scenarios passed.'
+echo 'Five update scenarios passed.'

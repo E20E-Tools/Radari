@@ -33,7 +33,7 @@ label{display:grid;gap:.2rem;font-weight:600;font-size:.9rem}.grid{display:grid;
 <section id="demo" hidden><h2>Demo data</h2><p id="demoNow"></p>
 <p class="mut">This installation started with example technologies so the radar is not empty. Remove them when you are ready to enter your own; only these examples are deleted, and the look and quadrant names stay.</p>
 <div class="row"><button id="demoRemove" class="danger">Remove demo data</button></div></section>
-<section><h2>Backups</h2><div class="row"><button id="backupNow" class="primary">Back up now</button>
+<section><h2>Backups</h2><p id="verifiedBackup" class="mut"></p><div class="row"><button id="backupNow" class="primary">Back up now</button>
 <label>Upload a backup (.dump)<input id="upload" type="file" accept=".dump"></label></div>
 <table><thead><tr><th>Backup</th><th>Size</th><th>Restore test</th><th>Off-server copy</th><th></th></tr></thead><tbody id="backups"></tbody></table>
 <h3>Recent tasks</h3><table><tbody id="tasks"></tbody></table></section>
@@ -72,6 +72,8 @@ async function load(){
  $('addrNow').textContent='Current address: '+s.address.current+(s.address.previous.length?' (old addresses redirect: '+s.address.previous.join(', ')+')':'');
  const dc=(s.demo&&s.demo.count)||0;$('demo').hidden=!dc;$('demoNow').textContent=dc+' demo '+(dc===1?'technology is':'technologies are')+' on the radar.';
  $('addr').hidden=s.platform!=='compose';$('backupNow').disabled=s.platform!=='compose';
+ const verified=s.lastVerifiedBackup;
+ $('verifiedBackup').textContent=verified?'Last verified backup: '+when(verified.created_at)+' · restore test passed '+when(verified.restore_tested_at):'No backup has passed a restore test yet.';
  const tb=$('backups');tb.replaceChildren();
  for(const b of s.backups){const tr=document.createElement('tr');cell(tr,when(b.created_at)+' · '+b.kind+(b.status!=='ok'?' · '+b.status:''));cell(tr,size(b.bytes));
   cell(tr,b.restore_test?b.restore_test+' '+when(b.restore_tested_at):'—',b.restore_test==='failed'?'bad':b.restore_test?'ok':'');cell(tr,b.offsite_status||'—',b.offsite_status==='failed'?'bad':'');

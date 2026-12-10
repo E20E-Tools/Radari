@@ -44,6 +44,11 @@ export function EvaluationReminderSettings() {
   useEffect(() => {
     void load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const discard = () => {
+    setDays(saved);
+    setReason("");
+    setRows(null);
+  };
   useUnsavedForm("evaluation-reminder", {
     label: "Monthly evaluation reminder",
     dirty: days !== saved,
@@ -55,11 +60,19 @@ export function EvaluationReminderSettings() {
       setReason("");
       return true;
     },
-    discard: () => {
-      setDays(saved);
-      setReason("");
-      setRows(null);
-    },
+    discard,
+    changes:
+      days !== saved
+        ? [
+            {
+              id: "days",
+              label: "Days without a change or review",
+              before: String(saved),
+              after: String(days),
+              undo: discard,
+            },
+          ]
+        : [],
   });
   return (
     <SettingsCard

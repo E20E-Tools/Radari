@@ -1,6 +1,11 @@
 // Shared by both DB runners: these files run on today's schema (test:db:current) and are
 // therefore skipped by the older snapshot suite (test:db).
 /** Tests that run on the current schema. Add a file here once it targets the current model. */
+export const DESKTOP_BROWSER_TESTS = {
+  "desktop-settings": "src/lib/settings-shell-audit-browser.db.test.ts",
+  "quarterly-pdf": "src/lib/quarterly-pdf-browser.db.test.ts",
+} as const;
+
 export const CURRENT_TESTS = [
   "src/lib/adopt-flow.db.test.ts",
   "src/lib/adopt-request-notify.db.test.ts",
@@ -26,8 +31,8 @@ export const CURRENT_TESTS = [
   "src/lib/ticketing-chat.db.test.ts",
   // Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql).
   "src/lib/quarterly-report-schedule.db.test.ts",
-  "src/lib/quarterly-pdf-browser.db.test.ts",
-  "src/lib/settings-shell-audit-browser.db.test.ts",
+  DESKTOP_BROWSER_TESTS["quarterly-pdf"],
+  DESKTOP_BROWSER_TESTS["desktop-settings"],
   // Architecture snapshots (0167, applied 2026-12-03), as installed in the snapshot; rolled back.
   "src/lib/architecture-snapshots.db.test.ts",
   // Architecture drift notice (0168, applied 2026-12-03), as installed in the snapshot; rolled back.

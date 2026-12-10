@@ -9,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { SettingRow, SettingsActions, SettingsCard } from "@/components/manage/settings-ui";
-import { useUnsavedForm } from "@/components/manage/unsaved-context";
+import { settingsChanges, useUnsavedForm } from "@/components/manage/unsaved-context";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -297,6 +297,31 @@ export function GovernancePolicyEditor() {
   const base = gov?.policy ?? DEFAULT_POLICY;
   const p = draft ?? base;
   const set = (patch: Partial<GovernancePolicy>) => setDraft({ ...p, ...patch });
+  const changes = [
+    ...settingsChanges(
+      base,
+      p,
+      {
+        quorum: "Required approvals",
+        allow_self_approval: "Allow self approval",
+        allow_reopen: "Allow reopening",
+        financial_default: "Require financial review by default",
+      },
+      (key) => set({ [key]: base[key] }),
+    ),
+    ...settingsChanges(
+      base.sla_days,
+      p.sla_days,
+      {
+        triage: "Triage review time",
+        architecture: "Architecture review time",
+        security: "Security review time",
+        financial: "Financial review time",
+        committee: "Committee review time",
+      },
+      (key) => set({ sla_days: { ...p.sla_days, [key]: base.sla_days[key] } }),
+    ),
+  ];
   const doSave = async () => {
     if (!draft) return true;
     setBusy(true);
@@ -315,10 +340,11 @@ export function GovernancePolicyEditor() {
   };
   const shellOwnsSave = useUnsavedForm("governance-policy", {
     label: tx("Governance policy"),
-    dirty: !!draft,
+    dirty: changes.length > 0,
     busy,
     save: doSave,
     discard: () => setDraft(null),
+    changes,
   });
   const num = "w-24 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground";
   const toggle = (
