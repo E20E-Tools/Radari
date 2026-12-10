@@ -10,7 +10,7 @@ import {
   useState,
   type ComponentType,
 } from "react";
-import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { Link, useBlocker, useLocation, useNavigate } from "@tanstack/react-router";
 import {
   Archive,
   Bell,
@@ -418,7 +418,8 @@ export function ManageShell({
   const [saving, setSaving] = useState(false);
   const [saveResult, setSaveResult] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const anchor = useLocation({ select: (location) => location.hash });
+  const [anchorRequest, repeatAnchorRequest] = useState(0);
 
   const access: ManageAccess = useMemo(
     () => ({
@@ -556,40 +557,39 @@ export function ManageShell({
   }, [recentSectionId, sections]);
   const group = MANAGE_GROUPS.find((g) => g.id === section?.group);
 
-  // Bring a searched setting into view once its lazily loaded section renders.
+  // Search results and deep links both wait for the destination in the lazy section.
   useEffect(() => {
-    if (!anchor) return;
-    let tries = 0;
-    const id = window.setInterval(() => {
+    const panel = document.getElementById("settings-top");
+    if (!sectionId || !panel || !/^[a-z0-9_-]{1,80}$/i.test(anchor)) return;
+    const focusSetting = () => {
       const el = document.getElementById(anchor);
-      if (el || ++tries > 40) {
-        window.clearInterval(id);
-        setAnchor(null);
-        // Collapsible cards (Appearance) open themselves when a search lands on them.
-        if (el) window.dispatchEvent(new CustomEvent(SETTINGS_ANCHOR_EVENT, { detail: anchor }));
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-        // Any indexed anchor type: focus its heading, else the anchor itself (never scroll twice).
-        const target = el?.querySelector<HTMLElement>("h1, h2, h3, h4, legend") ?? el;
-        if (target && !target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
-        target?.focus({ preventScroll: true });
-      }
-    }, 75);
-    return () => window.clearInterval(id);
-  }, [anchor, section?.id, tab]);
-
-  // Links into Settings can name a setting with #id (e.g. a feature switch from a section header).
-  useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    if (section && /^[a-z0-9_-]{1,80}$/i.test(hash)) setAnchor(hash);
-  }, [section?.id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
+      if (!el || !panel.contains(el)) return false;
+      window.dispatchEvent(new CustomEvent(SETTINGS_ANCHOR_EVENT, { detail: anchor }));
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      const target = el.querySelector<HTMLElement>("h1, h2, h3, h4, legend") ?? el;
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+      return true;
+    };
+    if (focusSetting()) return;
+    const observer = new MutationObserver(() => {
+      if (focusSetting()) observer.disconnect();
+    });
+    observer.observe(panel, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [anchor, anchorRequest, sectionId, tab]);
 
   const go = (id: string, nextTab?: string, nextAnchor?: string) => {
     setQuery("");
-    if (nextAnchor) setAnchor(nextAnchor);
+    if (nextAnchor && nextAnchor === anchor && id === sectionId && nextTab === tab) {
+      repeatAnchorRequest((request) => request + 1);
+    }
     void navigate({
       to: "/manage",
       search: id ? { section: id, ...(nextTab ? { tab: nextTab } : {}) } : {},
+      hash: nextAnchor ?? "",
+      hashScrollIntoView: false,
     });
   };
 

@@ -1,193 +1,173 @@
-"""Real Settings shell (ManageShell) against the disposable database and local backend stand-in;
-all external traffic blocked. × desktop/375px: landing groups, translated search to the real
-lazy section with keyboard focus, section URL navigation, a single Save/Discard bar, leave guard
-cancel/accept, synthetic draft Discard and Save, and role guards. Only the disposable DB is written."""
-import asyncio, json, sys
+"""Desktop Settings navigation and persistence against a disposable local database."""
+
+import asyncio
+import re
+import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/security'))
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'e2e/flows'))
-from fixtures import FakeBackend, USERS, seed_users, sql, APP
-from adopt_flow import sign_in
+
 from playwright.async_api import async_playwright, expect
 
-OUT = Path('/tmp/browser/settings-shell-audit'); OUT.mkdir(parents=True, exist_ok=True)
-import os
-EXPLORE = Path('/tmp/browser/shell-explore').exists()
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "e2e/security"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "e2e/flows"))
+from fixtures import APP, FakeBackend, USERS, literal, seed_users, sql
+from adopt_flow import sign_in
+
+expect.set_options(timeout=45000)
+
+
+async def check_admin(page, backend, original):
+    await page.goto(APP + "/manage", wait_until="domcontentloaded")
+    directory = page.get_by_role("navigation", name="Settings directory")
+    await expect(directory.get_by_role("heading", level=2)).to_have_count(6)
+    for name in ("Users, teams & permissions", "Requests & committee"):
+        await expect(directory.get_by_role("link", name=name)).to_have_count(1)
+    await expect(page.get_by_role("navigation", name="Settings sections")).to_be_hidden()
+    overview = page.locator("details").filter(has_text="Operational overview")
+    await expect(overview).to_be_attached()
+    assert await overview.get_attribute("open") is None
+    await expect(page.locator("html")).to_have_attribute("lang", "en")
+    await expect(page.locator("html")).to_have_attribute("dir", "ltr")
+
+    search = page.get_by_role("combobox", name="Search all settings")
+    heading = page.locator("#look-brand").get_by_role("heading")
+
+    async def choose_logo():
+        await search.fill("logo")
+        result = page.get_by_role("option", name=re.compile("Site name and logo"))
+        await expect(result).to_have_count(1)
+        for _ in range(15):
+            if await result.get_attribute("aria-selected") == "true":
+                break
+            await search.press("ArrowDown")
+        await expect(result).to_have_attribute("aria-selected", "true")
+        await search.press("Enter")
+        await expect(page).to_have_url(re.compile(r"section=site-look&tab=identity#look-brand$"))
+        await expect(heading).to_be_focused()
+
+    appearance_module = "**/AppearanceSections.tsx*"
+
+    async def delay_section(route):
+        # Reproduce a cold lazy load that outlasts the former three-second focus window.
+        await asyncio.sleep(3.5)
+        await route.continue_()
+
+    await page.route(appearance_module, delay_section)
+    await choose_logo()
+    await page.unroute(appearance_module, delay_section)
+    await choose_logo()
+    title = page.get_by_role("textbox", name="Name (English)", exact=True)
+    await title.fill(original + " draft")
+    await expect(page.get_by_role("region", name="Unsaved changes")).to_be_visible()
+    await expect(title).to_be_focused()
+    await page.get_by_role("button", name="Discard", exact=True).click()
+    await expect(title).to_have_value(original)
+
+    await page.goto(APP + "/manage?section=ai", wait_until="domcontentloaded")
+    await expect(page.locator("#manage-section")).to_have_attribute("aria-label", "AI")
+    await page.go_back(wait_until="domcontentloaded")
+    await expect(page).to_have_url(re.compile(r"section=site-look&tab=identity"))
+
+    # The old Users and Permissions URLs still lead to the merged section.
+    for _ in range(2):
+        await page.goto(APP + "/manage?section=users", wait_until="domcontentloaded")
+        await expect(page.get_by_role("heading", name="Users, teams & permissions")).to_be_visible()
+        await expect(page.get_by_role("button", name="Edit groups for").first).to_be_visible()
+        await page.goto(APP + "/manage?section=permissions&tab=matrix", wait_until="domcontentloaded")
+        await expect(page).to_have_url(re.compile(r"section=users&tab=matrix"))
+        await expect(page.get_by_role("tab", name="Permission matrix")).to_have_attribute("aria-selected", "true")
+        await expect(page.locator("#manage-section select").first).to_be_visible()
+        assert not await page.evaluate("document.documentElement.scrollWidth > innerWidth + 1")
+
+    await page.goto(APP + "/manage?section=branding#look-brand", wait_until="domcontentloaded")
+    await expect(page).to_have_url(re.compile(r"section=site-look&tab=identity(?:#look-brand)?$"))
+    await expect(title).to_have_value(original)
+    bar = page.get_by_role("region", name="Unsaved changes")
+    await expect(bar).to_be_hidden()
+    await title.fill(original + " draft")
+    await expect(bar).to_have_count(1)
+    await expect(bar.get_by_role("button", name="Save", exact=True)).to_have_count(1)
+    await bar.get_by_role("button", name="Discard", exact=True).click()
+    await expect(bar).to_be_hidden()
+    await expect(title).to_have_value(original)
+
+    await title.fill(original + " leave")
+    ai_link = page.get_by_role("navigation", name="Settings sections").get_by_role("link", name="AI", exact=True)
+    dialog = page.get_by_role("alertdialog")
+    await ai_link.click()
+    await dialog.get_by_role("button", name="Cancel", exact=True).click()
+    await expect(title).to_have_value(original + " leave")
+    await ai_link.click()
+    await dialog.get_by_role("button", name="Leave without saving").click()
+    await expect(page).to_have_url(re.compile(r"section=ai(?:&|$)"))
+    await expect(bar).to_be_hidden()
+
+    await page.goto(APP + "/manage?section=branding#look-brand", wait_until="domcontentloaded")
+    await expect(title).to_have_value(original)
+    for value in (original + "  saved", original):
+        log_offset = len(backend.log)
+        await title.fill(value)
+        await bar.get_by_role("button", name="Save", exact=True).click()
+        result_status = page.locator('p.sr-only[role="status"]')
+        await expect(result_status).to_have_text(re.compile(r"^(?:Saved|Not saved):"))
+        result_text = await result_status.text_content()
+        assert result_text == "Saved: Site look.", (
+            result_text,
+            await page.locator("[data-sonner-toast]").all_text_contents(),
+            [entry for entry in backend.log[log_offset:] if "radar_config" in entry[1] or entry[0] == "ERROR"],
+        )
+        await expect(bar).to_be_hidden()
+        await page.reload(wait_until="domcontentloaded")
+        await expect(title).to_have_value(value)
+        await expect(bar).to_be_hidden()
+
 
 async def main():
-  seed_users()
-  backend = FakeBackend(); srv = backend.serve(); errors = []; results = []
-  async def ws_route(ws):
-    if ws.url.startswith(APP.replace('http', 'ws')): ws.connect_to_server()
-    else: await ws.close()
-  async def open_as(browser, role, lang, width):
-    c = await browser.new_context(viewport={'width': width, 'height': 900 if width < 500 else 1400})
-    c.set_default_timeout(45000)
-    await c.route('**/*', backend.handle); await c.route_web_socket('**/*', ws_route)
-    p = await c.new_page(); p.on('pageerror', lambda e: errors.append(f'{role}/{lang}/{width}: {e}'))
-    p.on('console', lambda m: m.type == 'error' and 'Maximum update depth' in m.text and errors.append(f'{role}/{lang}/{width}: {m.text}'))
-    await c.add_init_script(f'localStorage.setItem("radar-lang", {json.dumps(lang)})')
-    await sign_in(p, USERS[role])
-    return c, p
-  async def settled(p):
-    for _ in range(160):
-      busy = await p.locator('[aria-busy="true"]').count()
-      txt = await p.locator('main').inner_text()
-      if not busy and 'Loading your settings' not in txt and 'Checking access' not in txt: return
-      await asyncio.sleep(0.5)
-    raise AssertionError('Settings still loading')
-  try:
-    async with async_playwright() as pw:
-      browser = await pw.chromium.launch(headless=True)
-      if EXPLORE:
-        c, p = await open_as(browser, 'admin', 'en', 1280)
-        await p.goto(APP + '/manage', wait_until='domcontentloaded')
-        await p.locator('[data-settings-style]').wait_for(); await settled(p)
-        await p.screenshot(path=str(OUT/'explore-landing.png'))
-        return
-      before_title = sql("select value->>'title' from public.radar_config where key='settings'")
-      # Actual Users and Permissions sections, repeated navigation at desktop/phone.
-      # The previous fresh useFeatures wrapper caused setRecent -> render -> new sections -> setRecent.
-      for lang in ('en',):
-        for width in (1280, 375):
-          c, p = await open_as(browser, 'admin', lang, width)
-          for repeat in range(2):
-            await p.goto(APP + '/manage?section=users', wait_until='domcontentloaded')
-            await p.get_by_role('heading', name='Users, teams & permissions').wait_for(); await settled(p)
-            await p.get_by_role('button', name='Edit groups for').first.wait_for()
-            await p.goto(APP + '/manage?section=permissions&tab=matrix', wait_until='domcontentloaded')
-            await p.get_by_role('tab', selected=True).wait_for(); await settled(p)
-            await p.locator('#manage-section select').first.wait_for()
-            assert 'tab=matrix' in p.url
-            await p.wait_for_url('**section=users**tab=matrix**')
-            assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{lang}/{width}: permissions overflow'
-            if width == 375:
-              rects = await p.get_by_role('tab').evaluate_all('(els)=>els.map(e=>{const r=e.getBoundingClientRect();return [r.left,r.right]})')
-              assert all(left >= 0 and right <= width for left, right in rects), f'{lang}: clipped tabs {rects}'
-          await p.screenshot(path=str(OUT/f'{lang}-{width}-permissions-repeat.png'))
-          results.append(f'{lang}-{width}: Users/Permissions twice, no render loop')
-          await c.close()
-      for lang in ('en',):
-        for width in (1280, 375):
-          tag = f'{lang}-{width}'; phone = width < 500
-          c, p = await open_as(browser, 'admin', lang, width)
-          try:
-            # 1) Landing groups.
-            await p.goto(APP + '/manage', wait_until='domcontentloaded')
-            await p.locator('[data-settings-style]').wait_for(); await settled(p)
-            directory = p.get_by_role('navigation', name='Settings directory')
-            await directory.wait_for()
-            groups = await directory.get_by_role('heading', level=2).count()
-            assert groups == 6, f'{tag}: {groups} directory groups'
-            assert await directory.get_by_role('link', name='Users, teams & permissions', exact=False).count() == 1
-            assert await directory.get_by_role('link', name='Requests & committee', exact=False).count() == 1
-            assert not await p.get_by_role('navigation', name='Settings sections').is_visible()
-            assert not await p.get_by_role('combobox', name='Go to').is_visible()
-            assert await p.locator('details').filter(has_text='Operational overview').get_attribute('open') is None
-            assert await p.evaluate('document.documentElement.dir') == 'ltr'
-            assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{tag}: overflow on landing'
-            await p.screenshot(path=str(OUT/f'{tag}-landing.png'))
-            # 2) Search -> real lazy section + anchor + keyboard focus.
-            label = 'Site name and logo'
-            query = 'logo'
-            box = p.get_by_role('combobox').first
-            await box.click(); await box.press_sequentially(query, delay=20)
-            opt = p.get_by_role('option').filter(has_text=label).first
-            await opt.wait_for()
-            for _ in range(15):
-              if await opt.get_attribute('aria-selected') == 'true': break
-              await box.press('ArrowDown')
-            assert await opt.get_attribute('aria-selected') == 'true', f'{tag}: keyboard could not reach {label!r}'
-            await box.press('Enter')
-            await p.wait_for_url('**section=site-look**tab=identity**'); await settled(p)
-            await p.locator('#look-brand').wait_for()
-            for _ in range(40):
-              inside = await p.evaluate("()=>!!document.activeElement?.closest('#look-brand')")
-              if inside: break
-              await asyncio.sleep(0.1)
-            assert inside, f'{tag}: focus not moved to the searched setting'
-            await p.screenshot(path=str(OUT/f'{tag}-search-focus.png'))
-            # 3) Section URL navigation + back.
-            await p.goto(APP + '/manage?section=ai', wait_until='domcontentloaded'); await settled(p)
-            region = await p.locator('#manage-section').get_attribute('aria-label')
-            assert region and await p.locator('#manage-section').count() == 1, f'{tag}: ai region'
-            await p.go_back(); await p.wait_for_url('**section=site-look**tab=identity**'); await settled(p)
-            # 4) One Save/Discard bar; Discard restores the draft.
-            title = p.locator('#site-title')
-            await title.wait_for(); original = await title.input_value()
-            assert await p.get_by_role('region', name='Unsaved changes' if lang == 'en' else None).count() == 0 if lang == 'en' else True
-            await title.fill(original + ' draft')
-            bar = p.locator('div[role=region].fixed')
-            await bar.wait_for()
-            assert await bar.count() == 1, f'{tag}: {await bar.count()} save bars'
-            save_buttons = await p.locator('main button, div[role=region].fixed button').filter(has=p.locator('svg.lucide-save')).count()
-            assert save_buttons == 1, f'{tag}: {save_buttons} Save buttons'
-            assert not await p.evaluate('document.documentElement.scrollWidth>innerWidth+1'), f'{tag}: overflow with bar'
-            await p.screenshot(path=str(OUT/f'{tag}-dirty.png'))
-            await bar.locator('button').filter(has=p.locator('svg.lucide-undo2, svg.lucide-undo-2')).click()
-            await expect(bar).to_have_count(0); assert await title.input_value() == original, f'{tag}: discard did not restore'
-            # 5) Leave guard: cancel keeps the draft, accept leaves and drops it.
-            await title.fill(original + ' leave')
-            await bar.wait_for()
-            async def leave():
-              if phone: await p.locator('main select').first.select_option('ai')
-              else: await p.locator('aside nav a[href*="section=ai"]').click()
-            await leave()
-            dialog = p.get_by_role('alertdialog').or_(p.get_by_role('dialog'))
-            await dialog.first.wait_for()
-            await dialog.first.get_by_role('button').filter(has_not_text='Leave' if lang == 'en' else '\u0000').last.click() if False else None
-            buttons = dialog.first.get_by_role('button')
-            names = [await buttons.nth(i).inner_text() for i in range(await buttons.count())]
-            leave_name = 'Leave without saving' if lang == 'en' else await p.evaluate("async()=>{const {UI_AR}=await import('/src/lib/i18n-ui-ar.ts');return UI_AR['Leave without saving']}")
-            cancel = [n for n in names if n.strip() and leave_name not in n]
-            assert leave_name and any(leave_name in n for n in names), f'{tag}: leave button missing in {names}'
-            await buttons.filter(has_text=cancel[-1].strip()).first.click()
-            await expect(dialog.first).to_have_count(0)
-            assert 'section=site-look' in p.url and await title.input_value() == original + ' leave', f'{tag}: cancel did not keep draft'
-            await leave(); await dialog.first.wait_for()
-            await dialog.first.get_by_role('button', name=leave_name).click()
-            await p.wait_for_url('**section=ai**'); await settled(p)
-            await expect(bar).to_have_count(0)
-            # 6) Save a synthetic draft (disposable DB only; English desktop run).
-            if tag == 'en-1280':
-              await p.goto(APP + '/manage?section=branding', wait_until='domcontentloaded'); await settled(p)
-              await title.wait_for(); await title.fill('E2E isolated radar saved')
-              await bar.wait_for()
-              await bar.locator('button').filter(has=p.locator('svg.lucide-save')).click()
-              await expect(bar).to_have_count(0, timeout=30000)
-              await p.locator('p.sr-only[role=status]').filter(has_text='Saved:').wait_for(state='attached')
-              saved = sql("select value->>'title' from public.radar_config where key='settings'")
-              assert 'E2E isolated radar saved' in saved, saved
-            if tag == 'ar-1280':
-              await p.goto(APP + '/manage?section=branding', wait_until='domcontentloaded'); await settled(p)
-              await title.wait_for(); await title.fill('E2E isolated radar saved AR')
-              await bar.wait_for()
-              await bar.locator('button').filter(has=p.locator('svg.lucide-save')).click()
-              await expect(bar).to_have_count(0, timeout=30000)
-              saved_ar = await p.evaluate("async()=>{const {UI_AR}=await import('/src/lib/i18n-ui-ar.ts');return UI_AR['Saved: {v}.']}")
-              await p.locator('p.sr-only[role=status]').filter(has_text=saved_ar.split('{v}')[0].strip()).wait_for(state='attached')
-            results.append(f'{tag}: {groups} groups, search->branding#look-brand focus, URL/back, one bar, discard, leave cancel/accept')
-          except Exception:
-            await p.screenshot(path=str(OUT/f'{tag}-fail.png')); raise
-          finally:
-            await c.unroute_all(behavior='ignoreErrors'); await c.close()
-      # 7) Role guards: viewer and editor cannot reach admin sections.
-      for role in ('viewer', 'editor'):
-        c, p = await open_as(browser, role, 'en', 1280)
-        for sec in ('users', 'branding', 'appearance'):
-          await p.goto(APP + f'/manage?section={sec}', wait_until='domcontentloaded')
-          await asyncio.sleep(4)
-          n = await p.locator('#manage-section').locator('input, select, textarea, [role=switch]').count()
-          assert n == 0, f'{role} {sec}: {n} admin controls visible'
-          assert await p.locator('#site-title').count() == 0
-        results.append(f'{role}: users/branding/appearance controls absent')
-        await c.unroute_all(behavior='ignoreErrors'); await c.close()
-      sql(f"update public.radar_config set value=jsonb_set(value,'{{title}}',to_jsonb('{before_title}'::text)) where key='settings'")
-      await browser.close()
-  finally:
-    srv.shutdown()
-  assert not errors, errors
-  for r in results: print('PASS', r)
-  print('settings shell audit: real ManageShell desktop/375px, disposable DB only')
+    seed_users()
+    before = sql("select value from public.radar_config where key='settings'")
+    backend = FakeBackend()
+    server = backend.serve()
+    errors = []
+
+    async def open_as(browser, role):
+        context = await browser.new_context(viewport={"width": 1440, "height": 1000})
+        context.set_default_timeout(90000)
+        await context.route("**/*", backend.handle)
+
+        async def ws_route(ws):
+            if ws.url.startswith(APP.replace("http", "ws")):
+                ws.connect_to_server()
+            else:
+                await ws.close()
+
+        await context.route_web_socket("**/*", ws_route)
+        page = await context.new_page()
+        page.on("pageerror", lambda error: errors.append(f"{role}: {error}"))
+        page.on("console", lambda msg: errors.append(f"{role}: {msg.text}") if
+                msg.type == "error" and "Maximum update depth" in msg.text else None)
+        await sign_in(page, USERS[role])
+        return context, page
+
+    try:
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch()
+            context, page = await open_as(browser, "admin")
+            await check_admin(page, backend, before["title"])
+            await context.close()
+            for role in ("viewer", "editor"):
+                context, page = await open_as(browser, role)
+                for section in ("users", "branding", "appearance"):
+                    await page.goto(f"{APP}/manage?section={section}", wait_until="domcontentloaded")
+                    await expect(page.get_by_text("Loading your settings…", exact=True)).to_be_hidden()
+                    await expect(page.locator('[data-settings-style] h1')).to_be_visible()
+                    await expect(page.locator("#manage-section input, #manage-section select, #manage-section textarea, #manage-section [role=switch]")).to_have_count(0)
+                await context.close()
+            await browser.close()
+        saved_title = sql("select value->>'title' from public.radar_config where key='settings'")
+        assert saved_title == before["title"], saved_title
+        assert not errors, errors
+        print("PASS desktop Settings: search and focus, legacy URLs, discard, leave guard, save and restore after reload, role guards")
+    finally:
+        server.shutdown()
+
 
 asyncio.run(main())

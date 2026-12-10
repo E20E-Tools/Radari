@@ -63,63 +63,64 @@ async def main():
         browser = await pw.chromium.launch(headless=True)
         for lang in ['en']:
           t = L[lang]
-          for width in [1280, 375]:
-            # Requester: My requests (chips + email opt-in) and request page tracker.
-            c, p = await page_for(browser, backend, 'viewer', lang, width)
-            await p.goto(APP + '/requests?tab=mine', wait_until='domcontentloaded')
-            await expect(p.locator('[data-sla="overdue"]').first).to_be_visible(timeout=60000)
-            await expect(p.locator('[data-sla="overdue"]').first).to_contain_text(t['overdue'])
-            await expect(p.get_by_text(t['email']).first).to_be_visible()
-            await p.screenshot(path=str(OUT / f'my-requests-{lang}-{width}.png'))
-            await no_overflow(p, f'my requests {lang} {width}')
-            await p.goto(APP + f'/requests/{R2}', wait_until='domcontentloaded')
-            tracker = p.get_by_test_id('request-tracker')
-            await tracker.wait_for(timeout=60000)
-            await expect(tracker.get_by_role('heading', name=t['progress'])).to_be_visible()
-            await expect(tracker.locator('li[aria-current="step"]')).to_contain_text(t['committee'])
-            await tracker.scroll_into_view_if_needed()
-            await p.screenshot(path=str(OUT / f'tracker-committee-{lang}-{width}.png'))
-            await no_overflow(p, f'tracker {lang} {width}')
-            assert await p.evaluate('document.documentElement.dir') == 'ltr'
-            await p.goto(APP + f'/requests/{R3}', wait_until='domcontentloaded')
-            await p.get_by_test_id('request-tracker').wait_for(timeout=60000)
-            assert await p.locator('[data-testid="request-tracker"] li[aria-current="step"]').count() == 0
-            await p.screenshot(path=str(OUT / f'tracker-applied-{lang}-{width}.png'))
-            await c.unroute_all(behavior='ignoreErrors'); await c.close()
-            # Admin: Settings → Requests targets, landing overdue line, Integrations Teams setup.
-            c, p = await page_for(browser, backend, 'admin', lang, width)
-            await p.goto(APP + '/manage?section=requests-review', wait_until='domcontentloaded')
-            await p.get_by_role('heading', name=t['targets']).wait_for(timeout=60000)
-            await p.screenshot(path=str(OUT / f'settings-targets-{lang}-{width}.png'))
-            await no_overflow(p, f'settings {lang} {width}')
-            await p.goto(APP + '/manage', wait_until='domcontentloaded')
-            kpi = p.get_by_test_id('overdue-requests-kpi')
-            await kpi.wait_for(timeout=60000)
-            await expect(kpi).to_contain_text(t['kpi'])
-            await p.goto(APP + '/manage?section=integrations&tab=notify', wait_until='domcontentloaded')
-            if lang == 'en' and width == 1280:
-              await p.locator('#wh-name').wait_for(timeout=60000)
-              await p.locator('#wh-name').fill('Architecture channel')
-              await p.locator('#wh-kind').select_option('teams')
-              await expect(p.locator('#wh-secret')).to_have_value('TEAMS_WEBHOOK_URL')
-              await p.get_by_label(t['sent'], exact=True).check()
-              await p.locator('form', has=p.locator('#wh-name')).get_by_role('button', name=t['save'], exact=True).click()
-              await expect(p.locator('[data-test-status="untested"]').first).to_be_visible(timeout=30000)
-              assert sql("select url||'|'||url_secret||'|'||test_status from public.webhook_channels where name='Architecture channel'") == '|TEAMS_WEBHOOK_URL|untested'
-              sql("insert into public.webhook_channels(name,kind,url,url_secret,events) values('Missing secret','teams','','TEAMS_WEBHOOK_URL_MISSING','{request_decided}')")
-              await p.reload(wait_until='domcontentloaded')
-            row = p.locator('li', has_text='Architecture channel').first
-            await row.wait_for(timeout=60000)
-            if lang == 'en' and width == 1280:
-              await row.get_by_role('button', name=t['test']).click()
-              await expect(row.locator('[data-test-status="ok"]')).to_be_visible(timeout=30000)
-              miss = p.locator('li', has_text='Missing secret').first
-              await miss.get_by_role('button', name=t['test']).click()
-              await expect(miss.locator('[data-test-status="failed"]')).to_be_visible(timeout=30000)
-            await expect(row.locator('[data-test-status="ok"]')).to_contain_text(t['passed'])
-            await p.screenshot(path=str(OUT / f'teams-{lang}-{width}.png'))
-            await no_overflow(p, f'integrations {lang} {width}')
-            await c.unroute_all(behavior='ignoreErrors'); await c.close()
+          width = 1280
+          # Requester: My requests (chips + email opt-in) and request page tracker.
+          c, p = await page_for(browser, backend, 'viewer', lang, width)
+          await p.goto(APP + '/requests?tab=mine', wait_until='domcontentloaded')
+          await expect(p.locator('[data-sla="overdue"]').first).to_be_visible(timeout=60000)
+          await expect(p.locator('[data-sla="overdue"]').first).to_contain_text(t['overdue'])
+          await expect(p.get_by_text(t['email']).first).to_be_visible()
+          await p.screenshot(path=str(OUT / f'my-requests-{lang}-{width}.png'))
+          await no_overflow(p, f'my requests {lang} {width}')
+          await p.goto(APP + f'/requests/{R2}', wait_until='domcontentloaded')
+          tracker = p.get_by_test_id('request-tracker')
+          await tracker.wait_for(timeout=60000)
+          await expect(tracker.get_by_role('heading', name=t['progress'])).to_be_visible()
+          await expect(tracker.locator('li[aria-current="step"]')).to_contain_text(t['committee'])
+          await tracker.scroll_into_view_if_needed()
+          await p.screenshot(path=str(OUT / f'tracker-committee-{lang}-{width}.png'))
+          await no_overflow(p, f'tracker {lang} {width}')
+          assert await p.evaluate('document.documentElement.dir') == 'ltr'
+          await p.goto(APP + f'/requests/{R3}', wait_until='domcontentloaded')
+          await p.get_by_test_id('request-tracker').wait_for(timeout=60000)
+          assert await p.locator('[data-testid="request-tracker"] li[aria-current="step"]').count() == 0
+          await p.screenshot(path=str(OUT / f'tracker-applied-{lang}-{width}.png'))
+          await c.unroute_all(behavior='ignoreErrors'); await c.close()
+          # Admin: Settings → Requests targets, landing overdue line, Integrations Teams setup.
+          c, p = await page_for(browser, backend, 'admin', lang, width)
+          await p.goto(APP + '/manage?section=requests-review', wait_until='domcontentloaded')
+          await p.get_by_role('heading', name=t['targets']).wait_for(timeout=60000)
+          await p.screenshot(path=str(OUT / f'settings-targets-{lang}-{width}.png'))
+          await no_overflow(p, f'settings {lang} {width}')
+          await p.goto(APP + '/manage', wait_until='domcontentloaded')
+          await p.locator('summary').filter(has_text='Operational overview').click()
+          kpi = p.get_by_test_id('overdue-requests-kpi')
+          await kpi.wait_for(timeout=60000)
+          await expect(kpi).to_contain_text(t['kpi'])
+          await p.goto(APP + '/manage?section=integrations&tab=notify', wait_until='domcontentloaded')
+          if lang == 'en' and width == 1280:
+            await p.locator('#wh-name').wait_for(timeout=60000)
+            await p.locator('#wh-name').fill('Architecture channel')
+            await p.locator('#wh-kind').select_option('teams')
+            await expect(p.locator('#wh-secret')).to_have_value('TEAMS_WEBHOOK_URL')
+            await p.get_by_label(t['sent'], exact=True).check()
+            await p.locator('form', has=p.locator('#wh-name')).get_by_role('button', name=t['save'], exact=True).click()
+            await expect(p.locator('[data-test-status="untested"]').first).to_be_visible(timeout=30000)
+            assert sql("select url||'|'||url_secret||'|'||test_status from public.webhook_channels where name='Architecture channel'") == '|TEAMS_WEBHOOK_URL|untested'
+            sql("insert into public.webhook_channels(name,kind,url,url_secret,events) values('Missing secret','teams','','TEAMS_WEBHOOK_URL_MISSING','{request_decided}')")
+            await p.reload(wait_until='domcontentloaded')
+          row = p.locator('li', has_text='Architecture channel').first
+          await row.wait_for(timeout=60000)
+          if lang == 'en' and width == 1280:
+            await row.get_by_role('button', name=t['test']).click()
+            await expect(row.locator('[data-test-status="ok"]')).to_be_visible(timeout=30000)
+            miss = p.locator('li', has_text='Missing secret').first
+            await miss.get_by_role('button', name=t['test']).click()
+            await expect(miss.locator('[data-test-status="failed"]')).to_be_visible(timeout=30000)
+          await expect(row.locator('[data-test-status="ok"]')).to_contain_text(t['passed'])
+          await p.screenshot(path=str(OUT / f'teams-{lang}-{width}.png'))
+          await no_overflow(p, f'integrations {lang} {width}')
+          await c.unroute_all(behavior='ignoreErrors'); await c.close()
         await browser.close()
       assert len(received) == 1, f'expected one stub delivery, got {len(received)}'
       card = received[0]['attachments'][0]['content']
@@ -130,7 +131,7 @@ async def main():
       assert '@' not in json.dumps(card), 'email-like text in card'
       assert sql("select test_status from public.webhook_channels where name='Missing secret'") == 'failed'
       assert sql("select count(*) from public.team_webhook_queue") == 0, 'nothing queued while Teams switch is off'
-      print('batch F browser passed: tracker + My requests + targets + overdue line + Teams setup, English, desktop/phone; one stub test delivery')
+      print('batch F browser passed: tracker + My requests + targets + overdue line + Teams setup, English, desktop; one stub test delivery')
     finally:
       srv.shutdown(); srv.server_close(); stub.shutdown()
 

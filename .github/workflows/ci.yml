@@ -14,6 +14,12 @@ jobs:
     runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 15
     steps:
+      - name: Restore checkout ownership on reused runners
+        run: |
+          test "$(realpath -- "$GITHUB_WORKSPACE")" = "$GITHUB_WORKSPACE"
+          if [ -n "$(find "$GITHUB_WORKSPACE" -xdev -uid 0 -print -quit)" ]; then
+            sudo find "$GITHUB_WORKSPACE" -xdev -uid 0 -exec chown -h -- "$(id -u):$(id -g)" {} +
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # Full history so the migration check can compare against the trusted base revision.
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -56,6 +62,15 @@ jobs:
     if: needs.quality.outputs.documentation_only != 'true'
     name: "Isolated tests (${{ matrix.suite }})"
     runs-on: [self-hosted, linux, e20e]
+    # Several runners share each host. Keep their package installs, DB sockets and browser ports separate.
+    container:
+      image: postgres:17-bookworm
+      options: --shm-size=768m
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /opt/radar-chromium
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
     # "current" ends with the UI gate (51 pages, 4 views), which outgrew the 12-minute step limit.
@@ -78,38 +93,35 @@ jobs:
             adopt-browser,
           ]
     steps:
+      - name: Prepare container tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git openssl unzip
+          # The DB harness starts only its disposable cluster and drops root to this UID.
+          getent passwd 1000 >/dev/null || useradd --uid 1000 --create-home radar-ci
+          pg_bin=/usr/lib/postgresql/17/bin
+          for tool in initdb pg_ctl psql; do "$pg_bin/$tool" --version | grep -E ' 17\.'; done
+          echo "$pg_bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.4" }
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        if: startsWith(matrix.suite, 'permissions') || matrix.suite == 'e2e-security' || matrix.suite == 'adopt-browser' || matrix.suite == 'current'
-        with: { python-version: "3.12" }
       - run: bun install --frozen-lockfile --ignore-scripts
-      - name: Prepare and verify local PostgreSQL tools
-        run: |
-          # Ubuntu 24.04's own archive has no postgresql-17 package, so add PostgreSQL's official APT repo.
-          sudo install -d -m 0755 /usr/share/postgresql-common/pgdg
-          sudo curl -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc --fail https://www.postgresql.org/media/keys/ACCC4CF8.asc
-          sudo sh -c 'echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends postgresql-17 postgresql-client-17 openssl
-          # The cluster created by the package is never used; tests start their own socket-only DB.
-          sudo systemctl stop postgresql || true
-          pg_bin=/usr/lib/postgresql/17/bin
-          test -x "$pg_bin/initdb" && test -x "$pg_bin/pg_ctl" && test -x "$pg_bin/psql"
-          "$pg_bin/initdb" --version | grep -E ' 17\.'
-          "$pg_bin/pg_ctl" --version | grep -E ' 17\.'
-          "$pg_bin/psql" --version | grep -E ' 17\.'
-          echo "$pg_bin" >> "$GITHUB_PATH"
-          test "$(id -u)" -ne 0
       - name: Prepare intercepted browser prerequisites
         if: startsWith(matrix.suite, 'permissions') || matrix.suite == 'e2e-security' || matrix.suite == 'adopt-browser' || matrix.suite == 'current'
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
+          # The Playwright driver needs libatomic to start on this minimal base image.
+          apt-get install -y --no-install-recommends libatomic1 python3-venv
+          python3 -m venv /opt/radar-browser
+          export PATH="/opt/radar-browser/bin:$PATH"
           # Every Python import used by the browser scripts these suites run (u12, review follow-up,
           # home visual/font, R03, UI quality, E2E security, loading performance).
           python3 -m pip install playwright xlsxwriter requests pillow numpy openpyxl "psycopg[binary]"
+          if [ "$SUITE" = "current" ]; then python3 -m pip install pypdf==7.3.1; fi
           python3 -m playwright install --with-deps chromium
+          echo "/opt/radar-browser/bin" >> "$GITHUB_PATH"
       - name: Start local app for intercepted U12 checks
         if: startsWith(matrix.suite, 'permissions')
         run: |
@@ -155,10 +167,9 @@ jobs:
         if: always() && startsWith(matrix.suite, 'permissions')
         run: |
           if test -f /tmp/u12-dev.pid; then kill "$(cat /tmp/u12-dev.pid)" || true; fi
-      - name: Clean up disposable databases
+      - name: Return checkout ownership to the runner
         if: always()
         run: |
-          for d in /tmp/radar-db-*; do
-            test -d "$d/data" && pg_ctl -D "$d/data" -m immediate stop || true
-            rm -rf "$d"
-          done
+          test "$(realpath -- "$GITHUB_WORKSPACE")" = "$GITHUB_WORKSPACE"
+          runner_owner="$(stat -c '%u:%g' "$(dirname -- "$GITHUB_WORKSPACE")")"
+          find "$GITHUB_WORKSPACE" -xdev -uid 0 -exec chown -h -- "$runner_owner" {} +

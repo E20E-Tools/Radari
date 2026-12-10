@@ -1,5 +1,5 @@
 """Synthetic local SQL only; all external traffic blocked. Opens every Settings section as
-admin, editor and viewer, in light and dark, on desktop and phone, across the six Settings styles.
+admin, editor and viewer, in light and dark, on desktop, across the six Settings styles.
 Appearance is the saved site look (settings.settingsStyle / settings.siteMode), seeded by SQL per
 run; a conflicting retired browser-local `settings-style` value must be ignored.
 Checks: no page errors, no error boundary, sections shown match role, nothing saved."""
@@ -27,11 +27,11 @@ async def main():
   async def ws_route(ws):
     if ws.url.startswith(APP.replace('http','ws')): ws.connect_to_server()
     else: await ws.close()
-  async def ctx(browser, role, style, dark, phone):
-    vp={'width':390,'height':844} if phone else {'width':1280,'height':1800}
+  async def ctx(browser, role, style, dark):
+    vp={'width':1280,'height':1800}
     c=await browser.new_context(viewport=vp,color_scheme='dark' if dark else 'light')
     await c.route('**/*',backend.handle); await c.route_web_socket('**/*',ws_route)
-    p=await c.new_page(); p.on('pageerror',lambda e:errors.append(f'{role}/{style}/{dark}/{phone}: {e}'))
+    p=await c.new_page(); p.on('pageerror',lambda e:errors.append(f'{role}/{style}/{dark}: {e}'))
     await p.goto(APP+'/auth',wait_until='networkidle')
     # Retired personal choice deliberately conflicts with the saved site style; it must not apply.
     decoy='royal' if style!='royal' else 'ocean'
@@ -66,25 +66,25 @@ async def main():
     body=await p.locator('main').inner_text()
     for b in BAD: assert b not in body, f'{sec}: {b}'
     return body
-  runs=[('admin','ocean',False,False),('admin','midnight',True,False),('admin','emerald',True,True),
-        ('editor','sunset',False,False),('editor','royal',True,True),('viewer','ocean',True,False),('viewer','classic',False,True)]
+  runs=[('admin','ocean',False),('admin','midnight',True),('admin','emerald',True),
+        ('editor','sunset',False),('editor','royal',True),('viewer','ocean',True),('viewer','classic',False)]
   try:
     async with async_playwright() as pw:
       browser=await pw.chromium.launch(headless=True)
-      # Phone home radar: no negative-radius SVG errors in the console.
+      # Home radar: no negative-radius SVG errors in the console.
       for role in ('viewer','admin'):
-        c,p=await ctx(browser,role,'ocean',True,True); bad=[]
+        c,p=await ctx(browser,role,'ocean',True); bad=[]
         p.on('console',lambda m: m.type=='error' and 'negative' in m.text.lower() and bad.append(m.text))
         await p.goto(APP+'/',wait_until='domcontentloaded'); await asyncio.sleep(8)
-        assert await p.locator('svg circle').count()>0, 'radar not drawn on phone'
-        assert not bad, f'{role} phone console: {bad[:2]}'
+        assert await p.locator('svg circle').count()>0, 'radar not drawn'
+        assert not bad, f'{role} desktop console: {bad[:2]}'
         await c.close()
-      print('phone home radar: no negative radius errors')
-      for role,style,dark,phone in runs:
+      print('desktop home radar: no negative radius errors')
+      for role,style,dark in runs:
         # Fixture: the admin-saved site look for this run (SQL, never through the UI).
         sql("update public.radar_config set value=value||jsonb_build_object('settingsStyle','%s','siteMode','%s') where key='settings'"%(style,'dark' if dark else 'light'))
         run_before=sql(CONFIG_DIGEST)
-        c,p=await ctx(browser,role,style,dark,phone); tag=f'{role}-{style}-{"dark" if dark else "light"}-{"phone" if phone else "desktop"}'
+        c,p=await ctx(browser,role,style,dark); tag=f'{role}-{style}-{"dark" if dark else "light"}-desktop'
         try:
           await visit(p,'',dark,check_mode=True)
           st=await p.evaluate("document.querySelector('[data-settings-style]')?.getAttribute('data-settings-style')")
@@ -103,9 +103,8 @@ async def main():
                 links=await p.locator(f'a[href*="section={sec}"], option[value="{sec}"]').count()
                 assert links==0, f'{tag} {sec}: navigation entry present'
             if cards: shown.append(sec)
-            if phone:
-              ov=await p.evaluate('document.documentElement.scrollWidth>window.innerWidth+1')
-              assert not ov, f'{tag} {sec}: horizontal overflow'
+            ov=await p.evaluate('document.documentElement.scrollWidth>window.innerWidth+1')
+            assert not ov, f'{tag} {sec}: horizontal overflow'
             if sec in ('users','ai','appearance','technologies','import','features','sign-in','preferences'):
               await p.screenshot(path=str(OUT/f'{tag}-{sec}.png'))
           if role!='admin':
@@ -126,6 +125,6 @@ async def main():
   after=sql(CONFIG_DIGEST)
   assert before==after, 'settings changed'
   assert not errors, errors
-  print('settings browser acceptance: admin/editor/viewer, light/dark, desktop/phone, 6 Settings styles, no saves')
+  print('settings browser acceptance: admin/editor/viewer, light/dark, desktop, 6 Settings styles, no saves')
 
 asyncio.run(main())

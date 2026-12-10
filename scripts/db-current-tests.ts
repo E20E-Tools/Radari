@@ -26,6 +26,8 @@ export const CURRENT_TESTS = [
   "src/lib/ticketing-chat.db.test.ts",
   // Staged quarterly report schedule (drizzle/migrations/0153_quarterly_report_schedule.sql).
   "src/lib/quarterly-report-schedule.db.test.ts",
+  "src/lib/quarterly-pdf-browser.db.test.ts",
+  "src/lib/settings-shell-audit-browser.db.test.ts",
   // Architecture snapshots (0167, applied 2026-12-03), as installed in the snapshot; rolled back.
   "src/lib/architecture-snapshots.db.test.ts",
   // Architecture drift notice (0168, applied 2026-12-03), as installed in the snapshot; rolled back.

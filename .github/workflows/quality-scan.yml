@@ -50,7 +50,8 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          fetch-depth: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deep')) && 0 || 5 }}
+          # A shallow boundary can make Gitleaks treat the existing tree as a new addition.
+          fetch-depth: 0
 
       - name: Prepare
         run: |
