@@ -58,6 +58,8 @@ sh selfhost/docs-site/pages-index.sh >"$work/pages/index.html"
 merge=()
 [ ! -f "$work/pages/index.yaml" ] || merge=(--merge "$work/pages/index.yaml")
 helm repo index "$work/pages" --url "$URL" "${merge[@]}"
+# Entries merged from before the rename to Radari still name the old path, which no longer serves files.
+sed -i 's#https://e20e-tools.github.io/tech-radar-selfhost/#https://e20e-tools.github.io/Radari/#g' "$work/pages/index.yaml"
 cd "$work/pages"
 # Set in the clone, not only for the commit: the retry below rebases, which commits again.
 git config user.name "github-actions[bot]"
