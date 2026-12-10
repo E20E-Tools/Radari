@@ -40,6 +40,15 @@ test("pin toggles reject unknown ids and never duplicate or exceed the bound", (
   expect(toggleFavoriteSection(many.slice(0, 8), "s8", many)).toHaveLength(8);
 });
 
+test("saved pins and recents resolve the merged sections without duplicating them", () => {
+  const saved = '["permissions","users","committee","requests-review","__proto__"]';
+  expect(favoriteSections(saved, ["users", "requests-review"])).toEqual([
+    "users",
+    "requests-review",
+  ]);
+  expect(recentSections(saved, ["users"])).toEqual(["users"]);
+});
+
 test("a ninth pin is refused without evicting any of the eight existing favorites", () => {
   const many = Array.from({ length: 12 }, (_, i) => `s${i}`);
   const eight = many.slice(0, 8);

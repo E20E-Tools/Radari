@@ -4,10 +4,8 @@ import { PendingCredentialsSection } from "@/components/PendingCredentialsSectio
 import { MembersSection } from "@/components/MembersSection";
 import { TeamsSection as TeamsPanel } from "@/components/TeamsSection";
 import { TechnologyPermissionsSection } from "@/components/TechnologyPermissionsSection";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GroupsPanel } from "@/components/permissions/GroupsPanel";
 import { MatrixPanel } from "@/components/permissions/MatrixPanel";
-import type { SectionProps } from "../section-props";
 import { PermissionMatrix } from "@/components/PermissionMatrix";
 import { SsoSettings } from "@/components/SsoSettings";
 import { GuestAccessSettings } from "@/components/GuestAccessSettings";
@@ -42,37 +40,32 @@ export function TeamsSection() {
   );
 }
 
-export function PermissionsSection({ tab, onTab }: SectionProps) {
+export function PermissionGroupsSection() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <GroupsPanel /> : null;
+}
+
+export function PermissionMatrixSection() {
   const { tx } = useI18n();
   const { isAdmin } = useAuth();
   if (!isAdmin) return null;
   return (
-    <Tabs value={tab ?? "groups"} onValueChange={onTab} className="manage-cards min-w-0 space-y-4">
-      <TabsList className="h-auto flex-wrap gap-1">
-        <TabsTrigger value="groups">{tx("Groups")}</TabsTrigger>
-        <TabsTrigger value="matrix">{tx("Permission matrix")}</TabsTrigger>
-        <TabsTrigger value="rules">{tx("Other rules")}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="groups" className="min-w-0">
-        <GroupsPanel />
-      </TabsContent>
-      <TabsContent value="matrix" className="min-w-0">
-        <MatrixPanel />
-      </TabsContent>
-      <TabsContent value="rules" className="space-y-6">
-        <TechnologyPermissionsSection />
-        <AdvancedSettings label={tx("Role reference (documentation only)")}>
-          <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Info className="size-4" aria-hidden="true" />
-            {tx(
-              "This table describes what each role gives by default. Change access in the Permission matrix.",
-            )}
-          </p>
-          <PermissionMatrix />
-        </AdvancedSettings>
-      </TabsContent>
-    </Tabs>
+    <div className="space-y-6">
+      <MatrixPanel />
+      <AdvancedSettings label={tx("Default role permissions (reference)")}>
+        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+          <Info className="size-4 shrink-0" aria-hidden="true" />
+          {tx("This reference shows the default access each role receives.")}
+        </p>
+        <PermissionMatrix />
+      </AdvancedSettings>
+    </div>
   );
+}
+
+export function AccessRulesSection() {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <TechnologyPermissionsSection /> : null;
 }
 
 export function SignInSection() {

@@ -50,11 +50,11 @@
 
 ## manage-01
 
-- Settings (`/manage`) is one `ManageShell`: landing page of group cards (no `section` → landing, admins also see the attention overview), global settings search (`/`, sections + `SETTING_INDEX` entries that jump to section/tab/anchor), fixed grouped sidebar (native dropdown under 1024px), breadcrumbs, URL `?section=&tab=` as the only navigation state, one lazily loaded section at a time. Why: a single findable home instead of tab grids plus duplicate routes.
+- Settings (`/manage`) is one `ManageShell`: a grouped directory on the landing page, global settings search (`/`, sections and `SETTING_INDEX` entries that jump to section/tab/anchor), breadcrumbs, and a sidebar inside sections (native dropdown under 1024px). The URL `?section=&tab=` is the only section navigation state. Only the open panel loads.
 
 ## manage-01b
 
-- Five groups (Site, Radar content, People & access, Workflow, AI integrations & system) and fourteen sections (rebuilt 1 Dec 2026). Related screens are one section with tabs (Site look, Users & teams, Committee & compliance, AI, Notifications & email, System health, Activity & reports); each tab has its own visibility in the registry and keeps its original component and gates. The landing page shows the attention overview first, then quick access (pins + recent), then group cards that list each merged section's parts. Sidebar group labels are sentence case and pin stars show on hover/focus unless pinned. Why: one home per task, fewer places to look, and old names still findable.
+- Six task groups and twelve admin sections. Users, teams and permissions share one section. Request policies, committee rules and compliance also share one section, with independent feature visibility for each tab. The directory lists each section once. Pinning lives in the section header, pinned sections appear once in quick access, and the admin operational overview loads when opened.
 - Old section ids and moved tabs map in `LEGACY_SECTIONS` / `LEGACY_TABS` (`resolveTarget`); the shell rewrites the URL. Personal email choices live on the Notifications page; Settings → My notifications shows only while that page (follows) is off. Section headers show the feature switch behind the section or open tab (status + link to its switch). Why: bookmarks keep working and switches stay in one audited place.
 
 ## manage-02

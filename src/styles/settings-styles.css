@@ -123,7 +123,7 @@
     oklch(0.94 0.04 150)
   );
   --foreground: oklch(0.24 0.05 165);
-  --card: oklch(1 0 0 / 0.7);
+  --card: oklch(0.99 0.007 165);
   --card-foreground: oklch(0.24 0.05 165);
   --muted: oklch(0.95 0.02 165 / 0.7);
   --muted-foreground: oklch(0.42 0.05 165);
@@ -148,7 +148,7 @@
     oklch(0.15 0.03 190)
   );
   --foreground: oklch(0.95 0.02 160);
-  --card: oklch(0.26 0.04 165 / 0.55);
+  --card: oklch(0.225 0.032 165);
   --card-foreground: oklch(0.95 0.02 160);
   --muted: oklch(0.28 0.04 165 / 0.6);
   --muted-foreground: oklch(0.78 0.04 160);
@@ -164,10 +164,6 @@
   --ss-sidebar-active-fg: oklch(0.18 0.04 165);
   --ss-shadow: 0 10px 30px -12px oklch(0 0 0 / 0.6), inset 0 1px 0 oklch(1 0 0 / 0.08);
 }
-[data-settings-style="emerald"] .bg-card {
-  backdrop-filter: blur(14px) saturate(1.2);
-}
-
 /* ---------- Sunset Amber ---------- */
 [data-settings-style="sunset"] {
   --background: oklch(0.975 0.015 75);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { ALL_THEME_FONTS, loadFonts } from "@/lib/theme-fonts";
 import { PageLayoutPicker } from "./PageLayoutPicker";
 import { SETTINGS_ANCHOR_EVENT } from "@/lib/settings-anchor";
@@ -57,7 +57,7 @@ function AdminLook() {
   const [open, setOpen] = useState<Set<string>>(() => new Set(["look-themes"]));
   // The other pages load only the active theme's fonts; previews here need all of them.
   useEffect(() => loadFonts(ALL_THEME_FONTS), []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onAnchor = (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
       if (typeof id === "string" && id.startsWith("look-")) setOpen((s) => new Set(s).add(id));

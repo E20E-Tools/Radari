@@ -33,30 +33,29 @@ const opens = (raw: string, a: ManageAccess, rawTab?: string) => {
   return section ? { section: section.id, tab: resolveTab(section, target.tab) } : null;
 };
 
-describe("Settings structure (rebuilt 1 Dec 2026)", () => {
-  test("five groups in the agreed order; every section belongs to one", () => {
+describe("Settings structure", () => {
+  test("six task groups in order; every section belongs to one", () => {
     expect(MANAGE_GROUPS.map((g) => g.id)).toEqual([
-      "site",
       "content",
+      "site",
       "people",
       "workflow",
+      "services",
       "platform",
     ]);
     const groups = new Set(MANAGE_GROUPS.map((g) => g.id));
     for (const s of MANAGE_SECTIONS) expect(groups.has(s.group)).toBe(true);
   });
 
-  test("an admin sees fourteen sections; My notifications shows only while its page is off", () => {
+  test("an admin sees twelve sections; My notifications shows only while its page is off", () => {
     expect(ids(admin)).toEqual([
       "site-look",
       "technologies",
       "structure",
       "import",
       "users",
-      "permissions",
       "sign-in",
       "requests-review",
-      "committee",
       "ai",
       "integrations",
       "notifications",
@@ -73,8 +72,8 @@ describe("Settings structure (rebuilt 1 Dec 2026)", () => {
 
   test("merged sections keep every former section as a tab", () => {
     expect(tabsOf(admin, "site-look")).toEqual(["identity", "look", "home", "menu"]);
-    expect(tabsOf(admin, "users")).toEqual(["accounts", "teams"]);
-    expect(tabsOf(admin, "committee")).toEqual(["committee", "compliance"]);
+    expect(tabsOf(admin, "users")).toEqual(["accounts", "teams", "groups", "matrix", "rules"]);
+    expect(tabsOf(admin, "requests-review")).toEqual(["requests", "committee", "compliance"]);
     expect(tabsOf(admin, "ai")).toEqual(["provider", "tools"]);
     expect(tabsOf(admin, "notifications")).toEqual(["email", "channels"]);
     expect(tabsOf(admin, "health")).toEqual([
@@ -91,7 +90,6 @@ describe("Settings structure (rebuilt 1 Dec 2026)", () => {
       "searches",
       "feedback",
     ]);
-    expect(tabsOf(admin, "permissions")).toEqual(["groups", "matrix", "rules"]);
     expect(tabsOf(admin, "integrations")).toEqual(["dev", "directory", "api", "refs"]);
   });
 });
@@ -124,8 +122,9 @@ describe("Old links open the new place", () => {
     expect(opens("navigation", admin)).toEqual({ section: "site-look", tab: "menu" });
     expect(opens("people", admin)).toEqual({ section: "users", tab: "accounts" });
     expect(opens("teams", admin)).toEqual({ section: "users", tab: "teams" });
-    expect(opens("governance", admin)).toEqual({ section: "committee", tab: "compliance" });
-    expect(opens("committee", admin)).toEqual({ section: "committee", tab: "committee" });
+    expect(opens("governance", admin)).toEqual({ section: "requests-review", tab: "compliance" });
+    expect(opens("committee", admin)).toEqual({ section: "requests-review", tab: "committee" });
+    expect(opens("permissions", admin)).toEqual({ section: "users", tab: "groups" });
     expect(opens("ai-tools", admin)).toEqual({ section: "ai", tab: "tools" });
     expect(opens("email", admin)).toEqual({ section: "notifications", tab: "email" });
     expect(opens("security", admin)).toEqual({ section: "health", tab: "monitoring" });
@@ -145,6 +144,14 @@ describe("Old links open the new place", () => {
       section: "activity",
       tab: "permissions",
     });
+    expect(opens("permissions", admin, "matrix")).toEqual({ section: "users", tab: "matrix" });
+    expect(opens("permissions", admin, "rules")).toEqual({ section: "users", tab: "rules" });
+    expect(opens("committee", admin, "compliance")).toEqual({
+      section: "requests-review",
+      tab: "compliance",
+    });
+    expect(opens("permissions", editor, "rules")).toBeNull();
+    expect(opens("committee", editor, "compliance")).toBeNull();
     expect(opens("insights", admin, "feedback")).toEqual({ section: "activity", tab: "feedback" });
     expect(opens("integrations", admin, "dev")).toEqual({ section: "integrations", tab: "dev" });
   });
@@ -207,10 +214,19 @@ describe("Settings role visibility", () => {
     const list = ids(who);
     for (const id of ["ai", "integrations", "committee", "requests-review"])
       expect(list).not.toContain(id);
-    expect(tabsOf(who, "users")).toEqual(["accounts"]);
+    expect(tabsOf(who, "users")).toEqual(["accounts", "groups", "matrix", "rules"]);
     expect(tabsOf(who, "notifications")).toEqual(["email"]);
     expect(tabsOf(who, "activity")).not.toContain("reports");
     expect(tabsOf(who, "health")).toContain("features");
+  });
+
+  test("each governance tab is available independently of the other two", () => {
+    const committeeOnly = { ...admin, allowed: (key: string) => key === "governance_committee" };
+    expect(tabsOf(committeeOnly, "requests-review")).toEqual(["committee"]);
+    expect(opens("requests-review", committeeOnly)).toEqual({
+      section: "requests-review",
+      tab: "committee",
+    });
   });
 });
 
@@ -282,6 +298,9 @@ describe("Setting search", () => {
     });
     expect(searchSettings(visibleSections(viewer), "logo")).toEqual([]);
     expect(searchSettings(visibleSections(viewer), "settings style")).toEqual([]);
+    expect(searchSettings(visibleSections(admin), "git sync")).toMatchObject([
+      { section: "integrations", tab: "api", anchor: "git-sync-mode" },
+    ]);
   });
 
   test("search results name the tab and skip tabs a person cannot open", () => {

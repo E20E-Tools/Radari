@@ -81,20 +81,20 @@ function fields(i: RadarItem) {
 
 /** Ranked search: name > tag > text. All tokens must match (AND). Empty query keeps order. */
 export function searchItems(items: RadarItem[], f: Partial<SearchFilters>): RadarItem[] {
-  const tokens = normalizeText(f.q ?? "")
+  const alternatives = normalizeText(f.q ?? "")
     .split(" ")
     .filter(Boolean)
-    .slice(0, 8);
+    .slice(0, 8)
+    .map(expand);
   const scored: { i: RadarItem; s: number; idx: number }[] = [];
   items.forEach((i, idx) => {
     if (f.rings?.length && !f.rings.includes(i.ring)) return;
     if (f.section && f.section !== "all" && i.quadrant !== f.section) return;
     if (f.tag && !i.tags.some((t) => normalizeText(t) === normalizeText(f.tag!))) return;
-    if (!tokens.length) return void scored.push({ i, s: 0, idx });
+    if (!alternatives.length) return void scored.push({ i, s: 0, idx });
     const fl = fields(i);
     let s = 0;
-    for (const tok of tokens) {
-      const alts = expand(tok);
+    for (const alts of alternatives) {
       const hit = (txt: string) => alts.some((a) => a && txt.includes(a));
       const best = hit(fl.name)
         ? 10 + (alts.some((a) => fl.name.startsWith(a)) ? 5 : 0)

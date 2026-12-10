@@ -7,6 +7,9 @@ suppressed.
 
 ## Resolved (Dec 2026)
 
+- **cross-spawn GHSA-w3gc-668g-rf8f (high)** — upgraded the development dependency used by ESLint
+  from 7.1.0 to 7.1.2. The updated lockfile passes the moderate-severity CI audit.
+
 - **cross-spawn GHSA-ghv9-86vm-4v8m (critical) and GHSA-m6qr-m48x-3xhh (high), >=7.0.0 <7.1.0** —
   `eslint@9.39.5 > cross-spawn@7.0.6` (dev only; Windows batch-file spawning). Fixed with the global
   override `"cross-spawn": "7.1.0"`, inside eslint's declared `^7.0.6` range.
