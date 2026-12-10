@@ -78,6 +78,7 @@ services:
     # should use docker-compose.yml with localhost instead (docs/en/coolify.md).
     labels:
       - traefik.enable=true
+      - traefik.docker.network=coolify
       - traefik.http.services.radar.loadbalancer.server.port=3000
       - traefik.http.routers.radar-https.rule=Host(`${SERVICE_FQDN_APP}`)
       - traefik.http.routers.radar-https.entryPoints=https
