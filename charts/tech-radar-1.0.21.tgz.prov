@@ -1,0 +1,79 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "Coolify: one link through a generated coolify branch (#117)"
+    - kind: changed
+      description: "Coolify: working backup, correct site address, HTTPS step (#116)"
+    - kind: changed
+      description: "Deploy on Coolify with no input: Compose file and guide (#113)"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.21
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/tech-radar-selfhost/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/tech-radar-selfhost
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
+apiVersion: v2
+appVersion: 1.0.21
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/tech-radar-selfhost
+icon: https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/tech-radar-selfhost
+type: application
+version: 1.0.21
+
+...
+files:
+  tech-radar-1.0.21.tgz: sha256:3fb7283c1276f998eda28958b18cae1a0cae108e5486e26518555c9aeacc6469
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrGqPBCRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnWT584wxZ9gdw3yMfMfPbZ3qYivZGqeCufvVHNDrQgykW
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAAzeAP/3SVw1AYifZTVkD1artLNJoJLpud
+UjjiiO4+2OCDNw8kMu/vopWW6SJboEhhtLDvruqz52esrz/9Ejwo+zIceN3H/jYL
+xDt8AGuMpO5l0BNOfT3GU2upunnuMWajLlq/n2Fcjj+SEIHyouu5uFdz0jNTFHh+
+RYk9Gt4Nsx3qunLQVxyeIMXTXd1WsTBu3Lb8rrpYiT4o/GB3a7f9UygQxjGlEIyy
+pg38H1EHEZb5MbLtg3KWu14wRuXijMbTsOSLOLjvCm7XimPqgo6kkdkz6/SHSu5k
+CDFuaBXccz1LC8RAyXura+H0V82XWvhtx8Dh2w8S1ECkJqdPn/iZdHpzCY9/86/r
+6PYAi8GUaNuwWwdhCU9n78oBK73vOmK8rSsMrJspNdthyAVmTQNZpoiL5kSCPZkW
+h37kPGsvztLxRXXU5kuvQ2wL/CLWm+Z+cegUoMdxbEMz07PFCfK4uD5e+cSYkeeD
+7LaKHZPRGT35WWU7tfg9xUGS34fv2SHdXYG/nsZoNzLx2e+TycbyzTyhouzF/oL6
+hbNqylwpFkB4I6wJlJVw3bufp83iwmPK4w+ithVBT3dM2sgfj4aDDXIfdWnItXlz
+41y+Bdmbvvb5Z9k5/vV+5G/onSEpo59ECZFMKlR0XVLUTK3DQFycJJS5Qc+fWvty
+A4j7J4z+NePvwYR3
+-----END PGP SIGNATURE-----
