@@ -1,0 +1,38 @@
+# Publishes the "coolify" branch: main with docker-compose.coolify.yml as docker-compose.yml.
+# Why: Coolify's wizard picks docker-compose.yml on its own, so the one link for Coolify is
+#   https://github.com/E20E-Tools/tech-radar-selfhost/tree/coolify
+# and nothing has to be chosen. The branch is generated: never edit it by hand.
+name: coolify-branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docker-compose.coolify.yml
+      - .github/workflows/coolify-branch.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coolify-branch
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Commit the Coolify file as docker-compose.yml on the coolify branch
+        run: |
+          set -eu
+          cp docker-compose.coolify.yml docker-compose.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B coolify
+          git add docker-compose.yml
+          git commit -m "Generated from main ${GITHUB_SHA}: docker-compose.coolify.yml as docker-compose.yml"
+          git push --force origin coolify

@@ -17,21 +17,26 @@ scheduled jobs and the daily backup start, and HTTPS gets a Let's Encrypt certif
 ## Quick start
 
 1. In Coolify: **New Resource > Public Repository**, paste
-   `https://github.com/E20E-Tools/tech-radar-selfhost` and press **Check Repository** (branch `main`).
-   Coolify has no one-click "deploy" link; this address is the one link you need.
-2. **Build Pack: Docker Compose**. **Docker Compose Location:** `/docker-compose.coolify.yml`.
-   Leave everything else as it is.
+   `https://github.com/E20E-Tools/tech-radar-selfhost/tree/coolify` and press **Check Repository**.
+   Coolify has no one-click "deploy" link; this address is the one link you need. (The `coolify`
+   branch is generated from `main`: its `docker-compose.yml` is the Coolify file, so Coolify picks it
+   without being told.)
+2. **Build Pack: Docker Compose** is already selected. Press **Continue**.
 3. **Use HTTPS (recommended).** Open **Domains** on the `app` service (**Configuration > Manage
    Domains > ... > Edit**), set **Protocol** to `https` and **Save**. Coolify's proxy then gets a free
-   Let's Encrypt certificate. Skip this only if the server cannot be reached from the internet on
-   ports 80 and 443 (a closed network): the site then works over plain HTTP.
-4. Press **Deploy** (**Redeploy** if it already ran).
-5. Open the link Coolify shows for the **app** service. In the deployment log of the `app` service
-   a line says `First administrator: open <address>/setup and enter the code XXXXX-XXXXX`: open
-   that address, enter the code and create the first administrator.
+   Let's Encrypt certificate (about a minute after the first deployment). Skip this only if the
+   server cannot be reached from the internet on ports 80 and 443 (a closed network): the site then
+   works over plain HTTP.
+4. Press **Deploy**.
+5. Open the link Coolify shows for the **app** service. In the deployment log of the `app` service a
+   line says `First administrator: open <address>/setup and enter the code XXXXX-XXXXX`: open that
+   address, enter the code and create the first administrator.
 
 That is all. The code stops working once an administrator exists; Coolify's **Terminal** on the
 `app` service can print it again with `node selfhost/scripts/setup-code.mjs`.
+
+Starting from `main` instead of the `coolify` branch also works: pick `docker-compose.coolify.yml`
+as the **Docker Compose Location** (Coolify preselects `docker-compose.yml`, the normal install).
 
 ## What Coolify generates for you
 
@@ -39,20 +44,19 @@ That is all. The code stops working once an administrator exists; Coolify's **Te
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Secret key (`APP_SECRET`)   | Generated on the first deployment and kept: signs sessions, derives the other keys                         |
 | Database passwords          | Generated on the first deployment and kept; the database is reachable only inside Coolify's Docker network |
-| Public address (`SITE_URL`) | The address Coolify gives the `app` service (its wildcard domain, `sslip.io` unless you set another)       |
+| Public address (`SITE_URL`) | The address Coolify gives the `app` service, with the protocol you chose (`sslip.io` by default)           |
 | Mail, AI providers          | Empty: the site works without them                                                                         |
 
 A server on your own network gets an address that works inside that network (or wherever you
 forward the server's ports). A free HTTPS certificate needs a name that resolves from the internet
-and ports 80 and 443 open to it; on a closed network keep `http`.
+and ports 80 and 443 open to it. On a closed network keep `http`.
 
 ## Change things later
 
 All of this can be done after the first deployment, in any order.
 
 - **Your own address:** in Coolify, **Domains** on the `app` service, for example
-  `https://radar.example.com:3000` (the `:3000` is the site's port). Check that **Environment Variables >
-  `SITE_URL`** shows the new address, edit it if not, then **Redeploy**.
+  `https://radar.example.com:3000` (the `:3000` is the site's port), point the name's DNS at the server, then **Redeploy**. The site address and the HTTPS route follow it.
 - **Mail:** in the site, **Server administration > Mail** (no redeploy), or the `SMTP_*` variables.
 - **AI providers:** the `OPENAI_API_KEY`, `GROQ_API_KEY` and `OPENROUTER_API_KEY` variables.
 - **Version:** set `RADAR_VERSION` to a release tag such as `1.0.20` (default `latest`) and redeploy.
