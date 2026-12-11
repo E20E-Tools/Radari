@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/assistants")({
   beforeLoad: () => guardFeatureRoute("ai"),
   head: () => ({
     meta: [
-      { title: "Architecture assistants — Tech Radar" },
+      { title: "Architecture assistants — Radari" },
       {
         name: "description",
         content:

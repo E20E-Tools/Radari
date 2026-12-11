@@ -32,9 +32,9 @@ export const Route = createFileRoute("/_authenticated/notifications")({
   beforeLoad: () => guardFeatureRoute("follows"),
   head: () => ({
     meta: [
-      { title: "Notifications — Tech Radar" },
+      { title: "Notifications — Radari" },
       { name: "description", content: "Your radar notifications, digests and follow preferences." },
-      { property: "og:title", content: "Notifications — Tech Radar" },
+      { property: "og:title", content: "Notifications — Radari" },
       { property: "og:description", content: "Manage notifications for technologies you follow." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

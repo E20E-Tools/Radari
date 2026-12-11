@@ -37,13 +37,13 @@ export const Route = createFileRoute("/compare")({
   },
   head: () => ({
     meta: [
-      { title: "Compare Technologies | Tech Radar" },
+      { title: "Compare Technologies | Radari" },
       {
         name: "description",
         content:
           "Compare two to four radar technologies side by side: ring, section, tags, assessment scores and review dates.",
       },
-      { property: "og:title", content: "Compare Technologies | Tech Radar" },
+      { property: "og:title", content: "Compare Technologies | Radari" },
       {
         property: "og:description",
         content:

@@ -72,7 +72,7 @@ export function NewVersionBanner() {
       data-new-version-banner=""
       className="fixed inset-x-0 bottom-4 z-[60] mx-auto flex w-[min(100%-2rem,32rem)] items-center gap-3 rounded-lg border border-border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg print:hidden"
     >
-      <span className="min-w-0 flex-1">A new version of Tech Radar is available.</span>
+      <span className="min-w-0 flex-1">A new version of Radari is available.</span>
       <Button size="sm" onClick={() => window.location.reload()}>
         <RefreshCw aria-hidden="true" /> Reload
       </Button>

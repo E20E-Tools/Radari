@@ -8,7 +8,7 @@ import { fetchWithTimeout, OUTBOUND_TIMEOUTS } from "./http-guard";
  * logged or returned.
  */
 export const DIAGRAMS_WORKFLOW = "architecture-diagrams.yml";
-const DEFAULT_REPO = "E20E-Tools/tech-radar-v2";
+const DEFAULT_REPO = "E20E-Tools/Radari-Main";
 const REPO = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
 const REF = /^[A-Za-z0-9._/-]{1,100}$/;
 

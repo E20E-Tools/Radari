@@ -37,7 +37,7 @@ export function LoginFrame({
         <CrtLoginFrame brand={brand}>{children}</CrtLoginFrame>
       </>
     );
-  const title = settings.title || "Tech Radar";
+  const title = settings.title || "Radari";
   const identity = brand ?? (
     <div className="login-brand">
       <SiteBrandLogo src={settings.logo} alt={title} className="login-logo" />

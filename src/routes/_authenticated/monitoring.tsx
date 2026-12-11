@@ -8,12 +8,12 @@ export const Route = createFileRoute("/_authenticated/monitoring")({
   beforeLoad: () => guardFeatureRoute("ops_monitoring"),
   head: () => ({
     meta: [
-      { title: "Monitoring — Tech Radar" },
+      { title: "Monitoring — Radari" },
       {
         name: "description",
         content: "Application errors and service health for the technology radar administrators.",
       },
-      { property: "og:title", content: "Monitoring — Tech Radar" },
+      { property: "og:title", content: "Monitoring — Radari" },
       {
         property: "og:description",
         content: "Error tracking, service status, uptime and incidents for administrators.",

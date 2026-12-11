@@ -35,9 +35,9 @@ export const Route = createFileRoute("/history")({
   beforeLoad: () => guardFeatureRoute("history"),
   head: () => ({
     meta: [
-      { title: "Radar History — Tech Radar" },
+      { title: "Radar History — Radari" },
       { name: "description", content: "See how the technology radar looked on any past date." },
-      { property: "og:title", content: "Radar History — Tech Radar" },
+      { property: "og:title", content: "Radar History — Radari" },
       {
         property: "og:description",
         content: "See how the technology radar looked on any past date.",

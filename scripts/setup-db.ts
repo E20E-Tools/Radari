@@ -1,5 +1,5 @@
 /**
- * One-time setup of a NEW, EMPTY Supabase project for Tech Radar V2.
+ * One-time setup of a NEW, EMPTY Supabase project for Radari.
  *
  *   bun run setup:db                 Applies supabase/v2/schema.sql, then supabase/v2/data.sql.
  *   bun run setup:admin you@corp.com Confirms that (already signed-up) account and makes it the
@@ -41,7 +41,7 @@ const sql = postgres(dbUrl, {
 async function setupDatabase() {
   const [{ exists }] = await sql<{ exists: boolean }[]>`
     select to_regclass('public.radar_items') is not null as exists`;
-  if (exists) fail("The database already has the Tech Radar schema. Nothing was changed.");
+  if (exists) fail("The database already has the Radari schema. Nothing was changed.");
 
   const schema = readFileSync(join(root, "supabase/v2/schema.sql"), "utf8");
   console.log("→ Creating schema (tables, functions, security rules)…");

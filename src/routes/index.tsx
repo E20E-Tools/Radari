@@ -37,13 +37,13 @@ export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "E20E Tools - Technology Radar" },
+      { title: "E20E Tools - Radari" },
       {
         name: "description",
         content:
           "Interactive technology radar with adopt, trial, assess and hold rings across platforms, languages, tools and data.",
       },
-      { property: "og:title", content: "E20E Tools - Technology Radar" },
+      { property: "og:title", content: "E20E Tools - Radari" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       {

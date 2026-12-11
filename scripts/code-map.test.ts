@@ -213,7 +213,7 @@ describe("daily workflow", () => {
   test("runs daily and can only read", () => {
     expect(wf.on.schedule[0]?.cron).toMatch(/^\d+ \d+ \* \* \*$/);
     expect(wf.permissions).toEqual({ contents: "read", actions: "read" });
-    expect(wf.jobs.map.if).toBe("github.repository == 'E20E-Tools/tech-radar-v2'");
+    expect(wf.jobs.map.if).toBe("github.repository == 'E20E-Tools/Radari-Main'");
   });
 
   test("never pushes, opens pull requests or deploys; actions are pinned", () => {

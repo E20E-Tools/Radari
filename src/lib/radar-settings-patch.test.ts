@@ -3,7 +3,7 @@ import { withAppearance, withLayout } from "./radar-settings-patch";
 import type { RadarSettings } from "./radar-types";
 
 const stored: RadarSettings = {
-  title: "Tech Radar",
+  title: "Radari",
   titleAr: "رادار التقنية",
   logo: "",
   size: 120,
@@ -19,7 +19,7 @@ describe("withAppearance", () => {
     expect(next.colorTheme).toBe("hub");
     expect(next.fontTheme).toBe("hub");
     expect(next.size).toBe(120);
-    expect(next.title).toBe("Tech Radar");
+    expect(next.title).toBe("Radari");
     expect(next.titleAr).toBe("رادار التقنية");
     expect(next.footerFirst).toBe("E20E");
     expect(next.ssoEnabled).toBe(true);
@@ -38,6 +38,6 @@ describe("withLayout", () => {
     expect(next.size).toBe(90);
     expect(next.colorTheme).toBe("classic");
     expect(next.fontTheme).toBe("modern");
-    expect(next.title).toBe("Tech Radar");
+    expect(next.title).toBe("Radari");
   });
 });

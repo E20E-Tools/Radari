@@ -399,8 +399,8 @@ export function SystemMap({
   return (
     <Frame
       id={id}
-      title="Tech Radar system map"
-      desc="Architecture of Tech Radar: the browser app reads and writes PostgreSQL directly as the signed-in person under row-level security, while the Vercel web server handles server functions, scheduled jobs, private storage and outside services."
+      title="Radari system map"
+      desc="Architecture of Radari: the browser app reads and writes PostgreSQL directly as the signed-in person under row-level security, while the Vercel web server handles server functions, scheduled jobs, private storage and outside services."
       height={500}
       p={p}
       zones={[{ x: 24, y: 296, w: 952, h: 128, label: "SUPABASE" }]}

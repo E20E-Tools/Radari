@@ -72,6 +72,15 @@ export async function runStreaming(
   return { code, out: out + err };
 }
 
+/**
+ * Visits the main pages once on a freshly started dev server, so compiling and dependency
+ * bundling (which reloads open pages) finish before a suite times its first page. Never fails:
+ * the suite's own checks decide. See e2e/warm_app.py.
+ */
+export async function warmApp(env: Record<string, string | undefined>) {
+  await runStreaming(["python3", "e2e/warm_app.py"], env);
+}
+
 export async function runIsolatedBrowser(
   script: string,
   extra: Record<string, string> = {},
@@ -110,6 +119,9 @@ export async function runIsolatedBrowser(
       await showAppLog(appLog);
       return { code: 1, out: "local app did not start" };
     }
+    // Sign-in only: the warm-up counts against each test's own time limit, and the full warm-up
+    // (about a minute) pushed two suites past theirs (11 Dec 2026).
+    await warmApp({ ...env, E2E_WARM_PATHS: "/auth" });
     const result = await runStreaming(["python3", script], env);
     if (result.code !== 0) await showAppLog(appLog);
     return result;

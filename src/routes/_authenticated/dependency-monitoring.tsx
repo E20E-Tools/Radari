@@ -8,12 +8,12 @@ export const Route = createFileRoute("/_authenticated/dependency-monitoring")({
   beforeLoad: () => guardFeatureRoute("dependency_monitoring"),
   head: () => ({
     meta: [
-      { title: "Dependency monitoring — Tech Radar" },
+      { title: "Dependency monitoring — Radari" },
       {
         name: "description",
         content: "Dependency scan reports and known vulnerability findings for administrators.",
       },
-      { property: "og:title", content: "Dependency monitoring — Tech Radar" },
+      { property: "og:title", content: "Dependency monitoring — Radari" },
       {
         property: "og:description",
         content: "Latest dependency scan status and vulnerability findings.",
