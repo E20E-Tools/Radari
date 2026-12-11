@@ -5,6 +5,60 @@ entries:
       artifacthub.io/category: integration-delivery
       artifacthub.io/changes: |
         - kind: changed
+          description: "CI: harden the scan workflow and allow reviewed false positives (#113)"
+      artifacthub.io/images: |
+        - name: tech-radar-selfhost
+          image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.25
+          platforms: [linux/amd64, linux/arm64]
+        - name: postgres
+          image: postgres:17-alpine
+      artifacthub.io/license: MIT
+      artifacthub.io/links: |
+        - name: Deployment guides
+          url: https://github.com/E20E-Tools/Radari/tree/main/docs/en
+        - name: Source
+          url: https://github.com/E20E-Tools/Radari
+      artifacthub.io/prerelease: "false"
+      artifacthub.io/signKey: |
+        fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+        url: https://e20e-tools.github.io/Radari/pgp-public-key.asc
+      catalog.cattle.io/display-name: Tech Radar
+      catalog.cattle.io/kube-version: '>=1.25.0-0'
+      catalog.cattle.io/namespace: tech-radar
+      catalog.cattle.io/os: linux
+      catalog.cattle.io/release-name: tech-radar
+      charts.openshift.io/name: Tech Radar
+      charts.openshift.io/provider: E20E-Tools
+      charts.openshift.io/supportURL: https://github.com/E20E-Tools/Radari/issues
+    apiVersion: v2
+    appVersion: 1.0.25
+    created: "2026-12-11T21:26:41.338399022Z"
+    description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
+      Supabase or Vercel
+    digest: 9b1a57d239db0b76352a5082fd4d1e666b5c6e75aac82cbc930339b53d858e57
+    home: https://github.com/E20E-Tools/Radari
+    icon: https://raw.githubusercontent.com/E20E-Tools/Radari/main/public/icon-192.png
+    keywords:
+    - tech-radar
+    - technology-radar
+    - postgres
+    - self-hosted
+    kubeVersion: '>=1.25.0-0'
+    maintainers:
+    - email: ea@e20e.tools
+      name: E20E-Tools
+      url: https://github.com/E20E-Tools
+    name: tech-radar
+    sources:
+    - https://github.com/E20E-Tools/Radari
+    type: application
+    urls:
+    - https://e20e-tools.github.io/Radari/charts/tech-radar-1.0.25.tgz
+    version: 1.0.25
+  - annotations:
+      artifacthub.io/category: integration-delivery
+      artifacthub.io/changes: |
+        - kind: changed
           description: "CI: wait for the dpkg lock on shared runners; Trivy without Maven lookups (#114)"
         - kind: changed
           description: "CI: warm the dev server before browser runs; UI gate as its own job (#123)"
@@ -38,7 +92,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/Radari/issues
     apiVersion: v2
     appVersion: 1.0.24
-    created: "2026-12-11T19:18:03.363555326Z"
+    created: "2026-12-11T21:26:41.337029903Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 10532583f7267b158fa06125d82401059c71f74359a7bcbda47690abcbe24b2a
@@ -92,7 +146,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/Radari/issues
     apiVersion: v2
     appVersion: 1.0.23
-    created: "2026-12-11T19:18:03.362761358Z"
+    created: "2026-12-11T21:26:41.336323424Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 33e46581bbe11a366e729ec066d79647fb68d59caa60d99abcc613f781dc4668
@@ -148,7 +202,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.22
-    created: "2026-12-11T19:18:03.361944136Z"
+    created: "2026-12-11T21:26:41.335590621Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 3412284bfac0e8a84bf365c5a7cf491f654ca1966e855703dacfa49ceab0e698
@@ -206,7 +260,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.21
-    created: "2026-12-11T19:18:03.361118471Z"
+    created: "2026-12-11T21:26:41.334866812Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 3fb7283c1276f998eda28958b18cae1a0cae108e5486e26518555c9aeacc6469
@@ -272,7 +326,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.20
-    created: "2026-12-11T19:18:03.359715638Z"
+    created: "2026-12-11T21:26:41.334142352Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 456c0e12403d4a39f1a5c397219298a1169283cb4d74c3583582b334e6f7473b
@@ -332,7 +386,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.19
-    created: "2026-12-11T19:18:03.358148845Z"
+    created: "2026-12-11T21:26:41.331819621Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 018f7151a14b2f4e65f0ac22a5f4fcd168ae55cae458eb258dea8054cb74d2ee
@@ -388,7 +442,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.18
-    created: "2026-12-11T19:18:03.357362268Z"
+    created: "2026-12-11T21:26:41.33105791Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 1910014fb82bc144ec0171e08ed9432a90228038d634b10e1a3be50b0c95bda5
@@ -442,7 +496,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.17
-    created: "2026-12-11T19:18:03.356571055Z"
+    created: "2026-12-11T21:26:41.330327211Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: d9eb15b880c39ca6e7767df96fc5adf22f08d79fd85a756e9ed5a0c09c7b18c6
@@ -496,7 +550,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.16
-    created: "2026-12-11T19:18:03.355717248Z"
+    created: "2026-12-11T21:26:41.329599424Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 2eff0f6d8ca0b12c4dc032358f75f4fad333f5728350e579dc498d180c141f01
@@ -554,7 +608,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.15
-    created: "2026-12-11T19:18:03.354299363Z"
+    created: "2026-12-11T21:26:41.328788395Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: c6ef9a82557ede3aaf7acee85410c9fc627b67e3508607792da84e86112ba17e
@@ -608,7 +662,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.14
-    created: "2026-12-11T19:18:03.35348196Z"
+    created: "2026-12-11T21:26:41.327926913Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 5a1e02d56bdedb7f4b23e6e596b20a4106912d865b7f93ab0ffde9c6c0392fbc
@@ -662,7 +716,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.13
-    created: "2026-12-11T19:18:03.35263265Z"
+    created: "2026-12-11T21:26:41.326623459Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 3159519786ce58ed836a5be8788acfb4c94dc771b35f2d0197d5438f4c358a4a
@@ -718,7 +772,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.12
-    created: "2026-12-11T19:18:03.351831782Z"
+    created: "2026-12-11T21:26:41.325910057Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 61ff49f760d54fa35b82d4da0ff10c37374695e2b5de3389a8a2d0db5786c676
@@ -772,7 +826,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.11
-    created: "2026-12-11T19:18:03.351027139Z"
+    created: "2026-12-11T21:26:41.325087377Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 38e26d2aec8ae3963e4ceeaa9359dce5da243fc70eb4c12fc3d65c9e2f11b2fa
@@ -826,7 +880,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.10
-    created: "2026-12-11T19:18:03.350210678Z"
+    created: "2026-12-11T21:26:41.324352152Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: c31922b5f609280171491abbcfb8e26279c6778fe0067ec9e72c768feb9dd32b
@@ -880,7 +934,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.9
-    created: "2026-12-11T19:18:03.369636622Z"
+    created: "2026-12-11T21:26:41.344305762Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 766334132f6634defa14d8bd2b06431d6e8e68e41eb3989325eed348eceb07c8
@@ -934,7 +988,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.8
-    created: "2026-12-11T19:18:03.368861162Z"
+    created: "2026-12-11T21:26:41.343485528Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 462e44b0d9f8b137805e3ea07431ed344bbd1fee14c852df56011230371c428e
@@ -988,7 +1042,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.7
-    created: "2026-12-11T19:18:03.368092833Z"
+    created: "2026-12-11T21:26:41.342090906Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 78803bc1ec75fb3fc8e0b57c5476438604a43ef210eb8d9f273c48d03455df3b
@@ -1042,7 +1096,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.6
-    created: "2026-12-11T19:18:03.367305946Z"
+    created: "2026-12-11T21:26:41.341399125Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 45a49cb40aca1830787b97a4f81b955effad0dbcebcf3ce5ec51f85efafeb1da
@@ -1098,7 +1152,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.5
-    created: "2026-12-11T19:18:03.36653306Z"
+    created: "2026-12-11T21:26:41.340673977Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 5113671f62f92f413ec129a2cd180e6c4ad175cfd1f3e85c367028eac7542366
@@ -1154,7 +1208,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.4
-    created: "2026-12-11T19:18:03.365123281Z"
+    created: "2026-12-11T21:26:41.339940611Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 86c8a9357583b9478ceca32eb3da1e03b46db244f76bf888873c3cfec1cdd0ae
@@ -1212,7 +1266,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.3
-    created: "2026-12-11T19:18:03.364343885Z"
+    created: "2026-12-11T21:26:41.339222463Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 63a32e01f54f3b3ef6c5de93189060ead1265ceed6ee693f0f671beb47dfcb90
@@ -1267,7 +1321,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.2
-    created: "2026-12-11T19:18:03.35894148Z"
+    created: "2026-12-11T21:26:41.333315374Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 7941f336414ba8510998bc49e4ab4d53e9ba83296037db7d3d62eef3987cdb13
@@ -1319,7 +1373,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.1
-    created: "2026-12-11T19:18:03.348887238Z"
+    created: "2026-12-11T21:26:41.323598386Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: f596a8c6e706ba3d3ac41183b009df3765bbca525087e37427b3f0b5f9bcbc77
@@ -1375,7 +1429,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 1.0.0
-    created: "2026-12-11T19:18:03.348078639Z"
+    created: "2026-12-11T21:26:41.322814428Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: b83a8cf537cede042961a3335905df5a4288bf208ba478139d04ef1e6c9effdb
@@ -1425,7 +1479,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.17
-    created: "2026-12-11T19:18:03.347271021Z"
+    created: "2026-12-11T21:26:41.321355327Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: ffe3441e3616266d4d39ca94c3eb169a9214d4fe00775de192dbfd9d8c328d09
@@ -1479,7 +1533,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.16
-    created: "2026-12-11T19:18:03.346514189Z"
+    created: "2026-12-11T21:26:41.320626504Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: db96dfe86bf1ccfa1b73a31cd8bf9e87ed25076cdcc31e3139375d866fc773d1
@@ -1535,7 +1589,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.15
-    created: "2026-12-11T19:18:03.345619681Z"
+    created: "2026-12-11T21:26:41.31988416Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 70fce9634d739a945035e7f49423a2bd27b9dca3a1fb98539fb439619ac59ae7
@@ -1588,7 +1642,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.14
-    created: "2026-12-11T19:18:03.3446963Z"
+    created: "2026-12-11T21:26:41.318502175Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: 302022af41ef98c0fdcbcb154cfdd4ed8a68a4fc51f21621a36d9b63146da159
@@ -1649,7 +1703,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.13
-    created: "2026-12-11T19:18:03.338527924Z"
+    created: "2026-12-11T21:26:41.317712632Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: b70f4eb4cf7b258f0213250dd2cadc2b8d71680ad500d8ed6aff5b474a5bfb60
@@ -1695,7 +1749,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.12
-    created: "2026-12-11T19:18:03.337637903Z"
+    created: "2026-12-11T21:26:41.316817362Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: b77ba4d5d6029a4de7811db34d3f3e7e0260668adb7b9048ef2b2750ca96e9ac
@@ -1741,7 +1795,7 @@ entries:
       charts.openshift.io/supportURL: https://github.com/E20E-Tools/tech-radar-selfhost/issues
     apiVersion: v2
     appVersion: 0.1.11
-    created: "2026-12-11T19:18:03.336819629Z"
+    created: "2026-12-11T21:26:41.315210595Z"
     description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no
       Supabase or Vercel
     digest: d5b792c140a672b2c18e6a237a69cf818703414b111d5c3e7501d9299f8413ad
@@ -1763,4 +1817,4 @@ entries:
     urls:
     - https://e20e-tools.github.io/Radari/charts/tech-radar-0.1.11.tgz
     version: 0.1.11
-generated: "2026-12-11T19:18:03.331450509Z"
+generated: "2026-12-11T21:26:41.312658373Z"
