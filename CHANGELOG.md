@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.25 — 2026-12-11
+
+Automatic release after #129 (Upstream sync 2026-12-11 (2): scan workflow hardening).
+
+- [changed] CI: harden the scan workflow and allow reviewed false positives (#113)
+
 ## 1.0.24 — 2026-12-11
 
 Automatic release after #127 (Upstream sync 2026-12-11: Radari name and CI fixes).
