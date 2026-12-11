@@ -20,6 +20,7 @@
     "labels": ["dependencies", "security"]
   },
   "osvVulnerabilityAlerts": true,
+  "minimumReleaseAge": "1 day",
   "fetchChangeLogs": "pr",
   "packageRules": [
     {
