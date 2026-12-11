@@ -1,5 +1,11 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.23 — 2026-12-11
+
+Automatic release after upstream sync #124.
+
+- [changed] Automatic release after upstream sync #124.
+
 ## 1.0.22 — 2026-12-10
 
 Automatic release after #119 (Verify upgrade backups and sync Settings and report previews).

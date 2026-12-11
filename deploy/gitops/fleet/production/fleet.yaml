@@ -4,6 +4,6 @@ helm:
   releaseName: tech-radar
   repo: https://e20e-tools.github.io/Radari
   chart: tech-radar
-  version: 1.0.22
+  version: 1.0.23
   valuesFiles:
     - ../../values/production.yaml
