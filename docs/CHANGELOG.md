@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-11 — Browser test runs no longer fail for time
+
+- Browser runs first load sign-in once on the fresh dev server (`e2e/warm_app.py`; the UI gate and e2e-security also load the radar and Manage), so the first timed page no longer misses its limit while the server compiles. The adoption and sign-in-designs suites get two more minutes for the warm-up.
+- The dev server now bundles TanStack Router core, h3 and seroval at start-up; finding them mid-test reloaded open pages and failed the Settings and design-save browser runs.
+- `@tanstack/history` is bundled when the dev server starts, so the quarterly PDF run is not reloaded mid-import.
+- CI runs the UI quality gate as its own `ui-quality` job; the `current` job had grown past its 40-minute limit.
+
+## 2026-12-11 — Product name Radari
+
+- The visible product name is now Radari: page titles, the installed-app name, the sign-in fallback, the new-version notice, chat and webhook messages, Teams cards and ticket titles (`[Radari] …`).
+- The saved site name in Settings is not changed by this release; an admin renames it in Settings › Site name.
+- Unchanged on purpose: domains, ticket labels (`tech-radar`), storage keys, database identifiers and the archived reports.
+
+## 2026-12-11 — Repository renamed Radari-Main
+
+- The GitHub repository `tech-radar-v2` is now `E20E-Tools/Radari-Main` (the old URL redirects); the self-host repository becomes `Radari`.
+- The component-map guard, the Settings diagram links and the diagram-rebuild default repository use the new name, so those jobs keep running.
+- Unchanged on purpose: the product name, domains, database identifiers and the archived reports.
+
 ## 2026-12-10 — Settings review and quarterly report preview
 
 - Review saved and draft Settings values side by side and undo individual fields before saving.

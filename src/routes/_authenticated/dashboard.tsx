@@ -37,12 +37,12 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   beforeLoad: () => guardFeatureRoute("dashboard"),
   head: () => ({
     meta: [
-      { title: "Team dashboard — Tech Radar" },
+      { title: "Team dashboard — Radari" },
       {
         name: "description",
         content: "Team overview: review KPIs, governance proposals and what needs attention now.",
       },
-      { property: "og:title", content: "Team dashboard — Tech Radar" },
+      { property: "og:title", content: "Team dashboard — Radari" },
       {
         property: "og:description",
         content: "Track technologies needing review, owners and open governance requests.",

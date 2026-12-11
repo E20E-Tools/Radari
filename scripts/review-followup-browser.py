@@ -1,7 +1,7 @@
 """Follow-up review checks on the REAL app (SiteHeader + AssistantChat) against the disposable DB
 and the local backend stand-in, with a synthetic local /api/assistant transport.
 
-1) Site name in the header: the hosted branding (read-only: "Tech Radar" / "رادار التقنية" with a
+1) Site name in the header: the hosted branding (read-only: "Radari" / "رادار التقنية" with a
    logo), the disposable DB's own synthetic title and long titles, at 375x812 and 1366x900 in
    EN and AR. The title must never be cut off mid-line: it either fits or ends in an ellipsis, the
    full name stays available (link name + title attribute) and nothing overflows sideways.
@@ -75,7 +75,7 @@ async def main():
     synthetic = (original or {}).get("title") if isinstance(original, dict) else None
     synthetic_ar = (original or {}).get("titleAr") if isinstance(original, dict) else None
     titles = [
-        ("hosted", "Tech Radar", "رادار التقنية", LOGO),
+        ("hosted", "Radari", "رادار التقنية", LOGO),
         ("synthetic", synthetic or "Technology Radar", synthetic_ar or "", (original or {}).get("logo") if isinstance(original, dict) else ""),
         ("long", "Enterprise Architecture Technology Radar and Governance Portal", "رادار تقنيات البنية المؤسسية وبوابة الحوكمة والمراجعة", LOGO),
         ("long-nologo", "Enterprise Architecture Technology Radar and Governance Portal", "رادار تقنيات البنية المؤسسية وبوابة الحوكمة والمراجعة", ""),

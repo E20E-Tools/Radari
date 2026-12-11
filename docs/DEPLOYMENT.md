@@ -1,6 +1,6 @@
-# Running Tech Radar in your own data centre or cloud
+# Running Radari in your own data centre or cloud
 
-This guide explains how to run Tech Radar outside its current managed hosting: on servers in your own data centre (on-premises) or on a public cloud (AWS, Azure, Google Cloud, Oracle, or a local cloud provider).
+This guide explains how to run Radari outside its current managed hosting: on servers in your own data centre (on-premises) or on a public cloud (AWS, Azure, Google Cloud, Oracle, or a local cloud provider).
 
 > Status: written from the code in this repository. It has not yet been tested end to end on an external host. Do a full trial on a staging environment before moving real users.
 
@@ -8,7 +8,7 @@ This guide explains how to run Tech Radar outside its current managed hosting: o
 
 ## 1. What you are deploying
 
-Tech Radar has two parts:
+Radari has two parts:
 
 | Part                | What it is                                                                                                                                           | Where it can run                                                                                                               |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

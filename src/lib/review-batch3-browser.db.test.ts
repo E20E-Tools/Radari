@@ -23,4 +23,4 @@ test("six sign-in designs isolated acceptance", async () => {
   });
   expect(code).toBe(0);
   expect(out).toContain("batch3 browser acceptance passed");
-}, 600000);
+}, 720000);

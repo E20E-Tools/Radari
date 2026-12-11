@@ -8,7 +8,7 @@ export const Route = createFileRoute("/api-docs")({
   beforeLoad: () => guardFeatureRoute("public_api"),
   head: () =>
     apiHead(
-      "Read API Documentation — Tech Radar",
+      "Read API Documentation — Radari",
       "Endpoints, authentication and pagination for the public technology radar API.",
     ),
   component: ApiDocs,

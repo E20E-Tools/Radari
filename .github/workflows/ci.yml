@@ -74,8 +74,9 @@ jobs:
     runs-on: ubuntu-24.04
     # Permission shards hold the long browser acceptance runs (home visual/font allows 35 minutes;
     # it took ~20 on a good runner and hit the old 25-minute limit on slower ones).
-    # "current" ends with the UI gate (51 pages, 4 views), which outgrew the 12-minute step limit.
-    timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || (contains(fromJSON('["desktop-settings","quarterly-pdf"]'), matrix.suite) && 25 || 15) }}
+    # The UI gate (52 pages, 4 views, ~30 min) runs as its own "ui-quality" job; inside "current"
+    # it took 36-41 minutes against a 40-minute limit (11 Dec 2026).
+    timeout-minutes: ${{ matrix.suite == 'ui-quality' && 50 || ((startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || (contains(fromJSON('["e2e-security","desktop-settings","quarterly-pdf"]'), matrix.suite) && 25 || 15)) }}
     # Self-host: these upstream suites run the app with supabase-js against their local stand-in,
     # as upstream does (vite.config.ts); the in-app backend is tested by the Self-host workflow.
     env: { SELFHOST_UPSTREAM_BACKEND: "1" }
@@ -86,6 +87,7 @@ jobs:
           [
             desktop-settings,
             quarterly-pdf,
+            ui-quality,
             permissions-1,
             permissions-2,
             permissions-3,
@@ -104,7 +106,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with: { bun-version: "1.4.4" }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        if: startsWith(matrix.suite, 'permissions') || contains(fromJSON('["e2e-security","adopt-browser","current","desktop-settings","quarterly-pdf"]'), matrix.suite)
+        if: startsWith(matrix.suite, 'permissions') || contains(fromJSON('["e2e-security","adopt-browser","current","desktop-settings","quarterly-pdf","ui-quality"]'), matrix.suite)
         with: { python-version: "3.12" }
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Prepare and verify local PostgreSQL tools
@@ -125,7 +127,7 @@ jobs:
           echo "$pg_bin" >> "$GITHUB_PATH"
           test "$(id -u)" -ne 0
       - name: Prepare intercepted browser prerequisites
-        if: startsWith(matrix.suite, 'permissions') || contains(fromJSON('["e2e-security","adopt-browser","current","desktop-settings","quarterly-pdf"]'), matrix.suite)
+        if: startsWith(matrix.suite, 'permissions') || contains(fromJSON('["e2e-security","adopt-browser","current","desktop-settings","quarterly-pdf","ui-quality"]'), matrix.suite)
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -146,7 +148,7 @@ jobs:
           tail -60 /tmp/u12-dev.log
           exit 1
       - name: Run isolated suite (no skipped tests)
-        timeout-minutes: ${{ (startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 37 || (contains(fromJSON('["desktop-settings","quarterly-pdf"]'), matrix.suite) && 17 || 12) }}
+        timeout-minutes: ${{ matrix.suite == 'ui-quality' && 47 || ((startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 37 || (contains(fromJSON('["e2e-security","desktop-settings","quarterly-pdf"]'), matrix.suite) && 17 || 12)) }}
         env:
           SUITE: ${{ matrix.suite }}
         run: |
@@ -159,7 +161,7 @@ jobs:
             ingestion) bun --no-env-file scripts/r23-local-acceptance.ts ;;
             e2e-security) bun --no-env-file scripts/db-test.ts src/lib/e2e-security.db.test.ts ;;
             current) RADAR_CI_SPLIT_DESKTOP=1 bun --no-env-file scripts/db-test-current.ts ;;
-            desktop-settings|quarterly-pdf) bun --no-env-file scripts/db-test-current.ts "$SUITE" ;;
+            desktop-settings|quarterly-pdf|ui-quality) bun --no-env-file scripts/db-test-current.ts "$SUITE" ;;
             adopt-browser) bun --no-env-file scripts/db-test-current.ts src/lib/adopt-flow-browser.db.test.ts ;;
             *) exit 1 ;;
           esac

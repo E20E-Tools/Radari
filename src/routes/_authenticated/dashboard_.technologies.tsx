@@ -41,12 +41,12 @@ export const Route = createFileRoute("/_authenticated/dashboard_/technologies")(
   },
   head: () => ({
     meta: [
-      { title: "Technology workbench — Tech Radar" },
+      { title: "Technology workbench — Radari" },
       {
         name: "description",
         content: "Filter, save views of and bulk-update the technologies your team owns.",
       },
-      { property: "og:title", content: "Technology workbench — Tech Radar" },
+      { property: "og:title", content: "Technology workbench — Radari" },
       {
         property: "og:description",
         content: "Track technologies needing review, owners and open governance requests.",

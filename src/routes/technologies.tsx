@@ -55,13 +55,13 @@ export const Route = createFileRoute("/technologies")({
   beforeLoad: () => guardFeatureRoute("technologies_list"),
   head: () => ({
     meta: [
-      { title: "All Technologies | Tech Radar" },
+      { title: "All Technologies | Radari" },
       {
         name: "description",
         content:
           "Follow radar technologies grouped by ring with expandable details and change notifications.",
       },
-      { property: "og:title", content: "All Technologies | Tech Radar" },
+      { property: "og:title", content: "All Technologies | Radari" },
       {
         property: "og:description",
         content: "Technologies grouped by Adopt, Trial, Assess and Hold with follow notifications.",

@@ -9,7 +9,7 @@ from fixtures import FakeBackend, USERS, seed_users, APP
 from playwright.async_api import async_playwright
 
 OUT = Path('/tmp/browser/version-notice')
-TEXT = 'A new version of Tech Radar is available.'
+TEXT = 'A new version of Radari is available.'
 
 async def main():
     shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir(parents=True)

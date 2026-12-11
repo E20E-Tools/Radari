@@ -20,13 +20,13 @@ export const Route = createFileRoute("/inspector")({
   beforeLoad: () => guardFeatureRoute("inspector"),
   head: () => ({
     meta: [
-      { title: "Dependency Inspector — Tech Radar" },
+      { title: "Dependency Inspector — Radari" },
       {
         name: "description",
         content:
           "Paste your project's package file to see which technologies are adopted, on hold or under assessment.",
       },
-      { property: "og:title", content: "Dependency Inspector — Tech Radar" },
+      { property: "og:title", content: "Dependency Inspector — Radari" },
       {
         property: "og:description",
         content:

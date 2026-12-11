@@ -1,10 +1,17 @@
 // Shared by both DB runners: these files run on today's schema (test:db:current) and are
 // therefore skipped by the older snapshot suite (test:db).
-/** Tests that run on the current schema. Add a file here once it targets the current model. */
+/**
+ * Long browser files that CI runs as their own jobs (named by the key); with
+ * RADAR_CI_SPLIT_DESKTOP=1 the "current" job leaves them out. The UI gate (~30 min) moved here on
+ * 11 Dec 2026: with it, "current" took 36-41 minutes against a 40-minute limit.
+ */
 export const DESKTOP_BROWSER_TESTS = {
   "desktop-settings": "src/lib/settings-shell-audit-browser.db.test.ts",
   "quarterly-pdf": "src/lib/quarterly-pdf-browser.db.test.ts",
+  "ui-quality": "src/lib/ui-quality-browser.db.test.ts",
 } as const;
+
+/** Tests that run on the current schema. Add a file here once it targets the current model. */
 
 export const CURRENT_TESTS = [
   "src/lib/adopt-flow.db.test.ts",

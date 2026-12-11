@@ -159,8 +159,8 @@ export function ticketContent(row: TicketRow, site: string) {
   const link = ticketLink(row, site);
   const title =
     row.event === "ring_hold"
-      ? `[Tech Radar] ${name} moved to Hold`
-      : `[Tech Radar] Committee decision: ${name} — ${OUTCOME[s.outcome ?? ""] ?? "Decision"}`;
+      ? `[Radari] ${name} moved to Hold`
+      : `[Radari] Committee decision: ${name} — ${OUTCOME[s.outcome ?? ""] ?? "Decision"}`;
   const lines: [string, string][] = [["Technology", name]];
   if (row.event === "ring_hold") {
     lines.push(["Move", `${ringName(s.fromRing) || "—"} → Hold`]);

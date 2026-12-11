@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/public/v1/technologies/$id")({
   staticData: { sitemap: false },
   head: () =>
     apiHead(
-      "Technology detail API — Tech Radar",
+      "Technology detail API — Radari",
       "Public v1 technology detail api for the technology radar.",
     ),
   server: {

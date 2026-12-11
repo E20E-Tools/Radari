@@ -43,7 +43,7 @@ export async function checkSmokePages(
       if (response.status !== 200 || !response.headers.get("content-type")?.includes("text/html"))
         throw new Error(`smoke_unexpected_response_${path}`);
       const html = await response.text();
-      if (!/<title>[^<]*(?:technology radar|tech radar)[^<]*<\/title>/i.test(html))
+      if (!/<title>[^<]*(?:technology radar|tech radar|radari)[^<]*<\/title>/i.test(html))
         throw new Error(`smoke_unexpected_content_${path}`);
     }
     results.push(`OK ${response.status} ${path}`);

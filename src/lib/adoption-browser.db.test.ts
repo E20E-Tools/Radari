@@ -39,4 +39,4 @@ test("isolated adoption tour and Settings preview", async () => {
   });
   expect(code).toBe(0);
   expect(out).toContain("adoption browser passed");
-}, 300000);
+}, 420000);

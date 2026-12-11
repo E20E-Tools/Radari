@@ -126,7 +126,7 @@ async def main():
       card = received[0]['attachments'][0]['content']
       card_text = json.dumps(card, ensure_ascii=False)
       # English-only since B3: the test card carries the English title and no Arabic script.
-      assert card['type'] == 'AdaptiveCard' and 'Tech Radar test message' in card_text, card_text[:300]
+      assert card['type'] == 'AdaptiveCard' and 'Radari test message' in card_text, card_text[:300]
       assert not re.search('[\u0600-\u06FF]', card_text), 'Arabic text in Teams card'
       assert '@' not in json.dumps(card), 'email-like text in card'
       assert sql("select test_status from public.webhook_channels where name='Missing secret'") == 'failed'

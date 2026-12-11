@@ -2,17 +2,17 @@ import { describe, expect, test } from "bun:test";
 import { keepsFormsMounted, saveControlsState as state, settingsChanges } from "./unsaved-context";
 
 test("the review shows only declared changes and can undo one field at a time", () => {
-  const saved = { title: "Tech Radar", mode: "light", secret: "old", layout: ["radar"] };
+  const saved = { title: "Radari", mode: "light", secret: "old", layout: ["radar"] };
   const draft = { title: "New name", mode: "dark", secret: "new", layout: ["radar"] };
   const fields = { title: "Site name", mode: "Display mode", layout: "Layout" };
   const undo = (key: keyof typeof saved) => Object.assign(draft, { [key]: saved[key] });
   const changes = settingsChanges(saved, draft, fields, undo);
   expect(changes.map(({ label, before, after }) => ({ label, before, after }))).toEqual([
-    { label: "Site name", before: "Tech Radar", after: "New name" },
+    { label: "Site name", before: "Radari", after: "New name" },
     { label: "Display mode", before: "light", after: "dark" },
   ]);
   changes[0].undo();
-  expect(draft).toEqual({ title: "Tech Radar", mode: "dark", secret: "new", layout: ["radar"] });
+  expect(draft).toEqual({ title: "Radari", mode: "dark", secret: "new", layout: ["radar"] });
   expect(settingsChanges(saved, draft, fields, undo).map(({ id }) => id)).toEqual(["mode"]);
 });
 

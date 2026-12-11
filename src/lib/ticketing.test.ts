@@ -81,7 +81,7 @@ describe("ticket targets", () => {
 describe("ticket content", () => {
   test("decision tickets carry decision, technology and link back; never people or votes", () => {
     const c = ticketContent(decision, SITE);
-    expect(c.title).toBe("[Tech Radar] Committee decision: Kubernetes — Approved with conditions");
+    expect(c.title).toBe("[Radari] Committee decision: Kubernetes — Approved with conditions");
     expect(c.link).toBe("https://radar.example/tech/kubernetes");
     const labels = c.lines.map(([k]) => k);
     expect(labels).toEqual([
@@ -108,7 +108,7 @@ describe("ticket content", () => {
       },
       SITE,
     );
-    expect(c.title).toBe("[Tech Radar] Old ORM moved to Hold");
+    expect(c.title).toBe("[Radari] Old ORM moved to Hold");
     expect(c.lines).toContainEqual(["Move", "Trial → Hold"]);
     expect(c.link).toBe("https://radar.example/decisions");
   });
