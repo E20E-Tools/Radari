@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   rebuild:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     # The bot's own pull request merges as a push of diagrams/** only, which paths-ignore skips.
     # Self-hosted edition: upstream's diagrams arrive with each sync, so this runs only upstream.

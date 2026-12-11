@@ -29,7 +29,7 @@ jobs:
        startsWith(github.event.workflow_run.head_branch, 'sync/') ||
        startsWith(github.event.workflow_run.head_branch, 'release/') ||
        startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 5
     steps:
       # A job stopped by its timeout-minutes can end the run as "cancelled", like a run cancelled
@@ -97,7 +97,7 @@ jobs:
        startsWith(github.event.workflow_run.head_branch, 'sync/') ||
        startsWith(github.event.workflow_run.head_branch, 'release/') ||
        startsWith(github.event.workflow_run.head_branch, 'dependabot/'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 5
     steps:
       - name: Close the failure issue

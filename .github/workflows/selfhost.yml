@@ -16,7 +16,7 @@ jobs:
     if: always()
     needs:
       [scripts, cloud, native, image, operator, upgrade, cloudnativepg, two-apps, gateway-upgrade]
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 5
     steps:
       - name: Every job passed
@@ -28,7 +28,7 @@ jobs:
 
   scripts:
     name: Scripts and configuration
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -97,7 +97,7 @@ jobs:
 
   cloud:
     name: Cloud templates (offline checks, nothing is deployed)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -122,7 +122,7 @@ jobs:
 
   native:
     name: Native run (PostgreSQL 17, smoke test, backups)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     services:
       postgres:
@@ -171,7 +171,7 @@ jobs:
 
   image:
     name: Image and Docker Compose
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -194,7 +194,7 @@ jobs:
 
   operator:
     name: Operator (bundle checks, run on kind)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     env:
       CSV: deploy/operator/bundle/manifests/tech-radar.clusterserviceversion.yaml
@@ -340,7 +340,7 @@ jobs:
 
   upgrade:
     name: Helm upgrade from the previous release (data and keys kept)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 75 # install, upgrade and rollout wait up to 20 minutes each
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -412,7 +412,7 @@ jobs:
 
   cloudnativepg:
     name: PostgreSQL high availability (CloudNativePG, 2 instances, failover)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     env:
       CNPG_VERSION: 1.30.2
@@ -513,7 +513,7 @@ jobs:
 
   two-apps:
     name: Two apps on one server (EA-Hub first, this one joins the shared gateway)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -523,7 +523,7 @@ jobs:
 
   gateway-upgrade:
     name: Upgrade from the previous release with two apps (a newer gateway router keeps both)
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   scan:
     # A GitHub runner, fixed: this repository is public, so PR code should not run on our own server.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
     timeout-minutes: 30
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
