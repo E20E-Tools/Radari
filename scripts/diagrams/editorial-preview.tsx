@@ -30,7 +30,7 @@ export function editorialSvgs(): EditorialFile[] {
   return [
     {
       slug: "system-map",
-      title: "Tech Radar system map",
+      title: "Radari system map",
       svg: renderToStaticMarkup(<SystemMap p={CHECK_PALETTE} id="system-map" />) + "\n",
     },
     {

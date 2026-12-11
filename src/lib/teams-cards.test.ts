@@ -66,7 +66,7 @@ describe("Adaptive Card payloads", () => {
     expect(c.actions).toEqual([
       {
         type: "Action.OpenUrl",
-        title: "Open in Tech Radar",
+        title: "Open in Radari",
         url: `${site}/tech/zig`,
       },
     ]);
@@ -149,7 +149,7 @@ describe("Adaptive Card payloads", () => {
       champion: "",
       url: `${site}/tech/kafka`,
     });
-    expect(input.titleEn).toBe("Kafka moved on the Tech Radar");
+    expect(input.titleEn).toBe("Kafka moved on Radari");
     expect(input.facts.find((f) => f.en === "Ring")?.value).toBe("Assess → Trial");
   });
   test("monthly evaluation summary counts technologies", () => {

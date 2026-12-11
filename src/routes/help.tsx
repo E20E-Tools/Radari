@@ -86,7 +86,7 @@ export const Route = createFileRoute("/help")({
   staticData: { sitemap: true },
   head: () => ({
     meta: [
-      { title: "Questions & answers — Tech Radar" },
+      { title: "Questions & answers — Radari" },
       {
         name: "description",
         content:

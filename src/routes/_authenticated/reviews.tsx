@@ -42,12 +42,12 @@ export const Route = createFileRoute("/_authenticated/reviews")({
       : {},
   head: () => ({
     meta: [
-      { title: "Review calendar — Tech Radar" },
+      { title: "Review calendar — Radari" },
       {
         name: "description",
         content: "Scheduled technology reviews, owners, review cycles and deprecation plans.",
       },
-      { property: "og:title", content: "Review calendar — Tech Radar" },
+      { property: "og:title", content: "Review calendar — Radari" },
       {
         property: "og:description",
         content: "Track overdue reviews, ownerless entries and planned retirements.",

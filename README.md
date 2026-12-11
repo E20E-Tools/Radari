@@ -1,4 +1,4 @@
-# Tech Radar
+# Radari
 
 Core features:
 
@@ -12,9 +12,9 @@ Core features:
 
 ## How it is built
 
-![Tech Radar system map](diagrams/system-map.svg)
+![Radari system map](diagrams/system-map.svg)
 
-Tech Radar is a TanStack Start app (React 19) on Vercel with Supabase. The browser reads and writes PostgreSQL directly as the signed-in person, so row-level security and definer functions are the real permission checks; the web server adds server functions, scheduled jobs, private files and the optional outside services (AI, email, chat and developer tools).
+Radari is a TanStack Start app (React 19) on Vercel with Supabase. The browser reads and writes PostgreSQL directly as the signed-in person, so row-level security and definer functions are the real permission checks; the web server adds server functions, scheduled jobs, private files and the optional outside services (AI, email, chat and developer tools).
 
 ![Database domains and the keys between them](diagrams/domain-map.svg)
 

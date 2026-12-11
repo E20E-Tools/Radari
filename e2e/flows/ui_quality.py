@@ -169,7 +169,7 @@ CHECK = """async () => {
 
 def seed():
     seed_users()
-    sql("insert into public.radar_config(key, value) values ('settings', '{\"title\":\"Tech Radar\"}'::jsonb) "
+    sql("insert into public.radar_config(key, value) values ('settings', '{\"title\":\"Radari\"}'::jsonb) "
         "on conflict (key) do nothing")
     cats = [{"id": "techniques", "name": "Techniques"}, {"id": "platforms", "name": "Platforms"},
             {"id": "tools", "name": "Tools"}, {"id": "languages", "name": "Languages & Frameworks"}]

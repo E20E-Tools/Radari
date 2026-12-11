@@ -83,13 +83,13 @@ export const Route = createFileRoute("/_authenticated/requests")({
   }),
   head: () => ({
     meta: [
-      { title: "Requests — Tech Radar" },
+      { title: "Requests — Radari" },
       {
         name: "description",
         content:
           "Submit technology additions and ring changes, follow your requests and review them in one place.",
       },
-      { property: "og:title", content: "Requests — Tech Radar" },
+      { property: "og:title", content: "Requests — Radari" },
       {
         property: "og:description",
         content: "One place to submit, follow and review technology requests.",

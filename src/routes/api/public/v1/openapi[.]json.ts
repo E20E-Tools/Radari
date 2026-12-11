@@ -5,7 +5,7 @@ export const Route = createFileRoute("/api/public/v1/openapi.json")({
   staticData: { sitemap: false },
   head: () =>
     apiHead(
-      "OpenAPI specification — Tech Radar",
+      "OpenAPI specification — Radari",
       "Public v1 openapi specification for the technology radar.",
     ),
   server: {

@@ -645,7 +645,7 @@ export default function ArchitectureSection() {
       >
         <p className="text-sm text-muted-foreground">
           {tx(
-            "Tech Radar is a TanStack Start app (React 19) served by Vercel Node.js functions. The browser reads and writes Supabase Postgres directly as the signed-in person, so row-level security and definer functions are the real permission checks; the server adds admin checks, jobs, the public API and outside services. Supabase also provides sign-in, private file storage and live updates.",
+            "Radari is a TanStack Start app (React 19) served by Vercel Node.js functions. The browser reads and writes Supabase Postgres directly as the signed-in person, so row-level security and definer functions are the real permission checks; the server adds admin checks, jobs, the public API and outside services. Supabase also provides sign-in, private file storage and live updates.",
           )}
         </p>
         <p className="text-sm">

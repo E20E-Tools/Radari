@@ -8,13 +8,13 @@ export const Route = createFileRoute("/_authenticated/cyber-review")({
   beforeLoad: () => guardFeatureRoute("requests"),
   head: () => ({
     meta: [
-      { title: "Cybersecurity work list — Tech Radar" },
+      { title: "Cybersecurity work list — Radari" },
       {
         name: "description",
         content:
           "Requests waiting for cybersecurity clearance and technologies due a security re-check.",
       },
-      { property: "og:title", content: "Cybersecurity work list — Tech Radar" },
+      { property: "og:title", content: "Cybersecurity work list — Radari" },
       { property: "og:description", content: "Work list for Cybersecurity approvers." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

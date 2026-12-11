@@ -47,7 +47,7 @@ export function IntroVideo({
           }
         }}
       >
-        <DialogTitle className="text-start">{"Introduction — E20E Tech Radar"}</DialogTitle>
+        <DialogTitle className="text-start">{"Introduction — E20E Radari"}</DialogTitle>
         <video
           aria-label={"Introduction with English narration"}
           className="aspect-video max-h-[70dvh] w-full rounded-md bg-muted object-contain"

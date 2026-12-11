@@ -9,7 +9,7 @@ export type Lang = "en";
 
 export const dict = {
   en: {
-    appName: "Tech Radar",
+    appName: "Radari",
     tagline: "Technology choices, plotted and reviewed.",
     radar: "Radar",
     list: "List",

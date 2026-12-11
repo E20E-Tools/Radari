@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/radar-comparison")({
   beforeLoad: () => guardFeatureRoute("radar_comparison"),
   head: () => ({
     meta: [
-      { title: "Radar comparison — Tech Radar" },
+      { title: "Radar comparison — Radari" },
       {
         name: "description",
         content: "Compare another radar export with this radar. Read-only; nothing is merged.",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Product name Radari
+
+- The visible product name is now Radari: page titles, the installed-app name, the sign-in fallback, the new-version notice, chat and webhook messages, Teams cards and ticket titles (`[Radari] …`).
+- The saved site name in Settings is not changed by this release; an admin renames it in Settings › Site name.
+- Unchanged on purpose: domains, ticket labels (`tech-radar`), storage keys, database identifiers and the archived reports.
+
 ## 2026-12-11 — Repository renamed Radari-Main
 
 - The GitHub repository `tech-radar-v2` is now `E20E-Tools/Radari-Main` (the old URL redirects); the self-host repository becomes `Radari`.

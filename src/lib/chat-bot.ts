@@ -175,7 +175,7 @@ export interface ChatAnswer {
 }
 
 export const HELP_TEXT =
-  "Type /radar followed by a technology name, for example: /radar kubernetes. Answers come from the public Tech Radar only.";
+  "Type /radar followed by a technology name, for example: /radar kubernetes. Answers come from the public Radari radar only.";
 
 export function buildAnswer(
   query: string,
@@ -213,10 +213,9 @@ export function buildAnswer(
 }
 
 export const notFoundText = (query: string) =>
-  `No technology on the public Tech Radar matches “${cut(query, 60)}”.`;
+  `No technology on the public Radari radar matches “${cut(query, 60)}”.`;
 export const RATE_LIMITED_TEXT = "Too many radar lookups right now. Please try again in a minute.";
-export const UNAVAILABLE_TEXT =
-  "The Tech Radar is temporarily unavailable. Please try again later.";
+export const UNAVAILABLE_TEXT = "Radari is temporarily unavailable. Please try again later.";
 
 const slackEscape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

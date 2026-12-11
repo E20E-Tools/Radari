@@ -20,7 +20,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
 ];
 
 export const DEFAULT_SETTINGS: RadarSettings = {
-  title: "Tech Radar",
+  title: "Radari",
   logo: "",
 };
 

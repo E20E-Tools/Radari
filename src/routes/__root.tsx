@@ -122,12 +122,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "E20E Tools - Technology Radar" },
+      { title: "E20E Tools - Radari" },
       {
         name: "description",
         content: "Interactive technology radar for products, platforms and tools.",
       },
-      { property: "og:title", content: "E20E Tools - Technology Radar" },
+      { property: "og:title", content: "E20E Tools - Radari" },
       {
         property: "og:description",
         content: "Interactive technology radar for products, platforms and tools.",
