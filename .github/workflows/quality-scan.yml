@@ -85,7 +85,7 @@ jobs:
         run: |
           SEV="HIGH,CRITICAL"
           if [ "$SCAN_MODE" = "deep" ]; then SEV="MEDIUM,HIGH,CRITICAL"; fi
-          trivy fs --scanners vuln,misconfig,secret --severity "$SEV" --format json --output reports/trivy.json --no-progress .
+          trivy fs --offline-scan --scanners vuln,misconfig,secret --severity "$SEV" --format json --output reports/trivy.json --no-progress .
 
       - name: Policy-as-Code (OPA / Conftest)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
