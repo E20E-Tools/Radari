@@ -1,0 +1,81 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+annotations:
+  artifacthub.io/category: integration-delivery
+  artifacthub.io/changes: |
+    - kind: changed
+      description: "CI: wait for the dpkg lock on shared runners; Trivy without Maven lookups (#114)"
+    - kind: changed
+      description: "CI: warm the dev server before browser runs; UI gate as its own job (#123)"
+    - kind: changed
+      description: "Rename the visible product to Radari (#122)"
+    - kind: changed
+      description: "Point the repository name at Radari-Main (#121)"
+  artifacthub.io/images: |
+    - name: tech-radar-selfhost
+      image: ghcr.io/e20e-tools/tech-radar-selfhost:1.0.24
+      platforms: [linux/amd64, linux/arm64]
+    - name: postgres
+      image: postgres:17-alpine
+  artifacthub.io/license: MIT
+  artifacthub.io/links: |
+    - name: Deployment guides
+      url: https://github.com/E20E-Tools/Radari/tree/main/docs/en
+    - name: Source
+      url: https://github.com/E20E-Tools/Radari
+  artifacthub.io/prerelease: "false"
+  artifacthub.io/signKey: |
+    fingerprint: FBF46CF4F02FC8860B6CC792511B4E46A2EA43B9
+    url: https://e20e-tools.github.io/Radari/pgp-public-key.asc
+  catalog.cattle.io/display-name: Tech Radar
+  catalog.cattle.io/kube-version: '>=1.25.0-0'
+  catalog.cattle.io/namespace: tech-radar
+  catalog.cattle.io/os: linux
+  catalog.cattle.io/release-name: tech-radar
+  charts.openshift.io/name: Tech Radar
+  charts.openshift.io/provider: E20E-Tools
+  charts.openshift.io/supportURL: https://github.com/E20E-Tools/Radari/issues
+apiVersion: v2
+appVersion: 1.0.24
+description: Tech Radar (self-hosted) — the web app with its own PostgreSQL, no Supabase
+  or Vercel
+home: https://github.com/E20E-Tools/Radari
+icon: https://raw.githubusercontent.com/E20E-Tools/Radari/main/public/icon-192.png
+keywords:
+- - tech-radar
+- - technology-radar
+- - postgres
+- - self-hosted
+kubeVersion: '>=1.25.0-0'
+maintainers:
+- - email: ea@e20e.tools
+  name: E20E-Tools
+  url: https://github.com/E20E-Tools
+name: tech-radar
+sources:
+- - https://github.com/E20E-Tools/Radari
+type: application
+version: 1.0.24
+
+...
+files:
+  tech-radar-1.0.24.tgz: sha256:10532583f7267b158fa06125d82401059c71f74359a7bcbda47690abcbe24b2a
+
+-----BEGIN PGP SIGNATURE-----
+
+wsG5BAEBCgBtBYJrHExVCRBRG05GoupDuUUUAAAAAAAcACBzYWx0QG5vdGF0aW9u
+cy5vcGVucGdwanMub3JnLsz/ejaFyjU9hpZfPswbom2NgfVxDiB4vzYUN6dXK+gW
+IQT79Gz08C/Ihgtsx5JRG05GoupDuQAAVhcQAKW6jrtpVOsn5T3/tQ19OQrWEbpg
+WlG44k25hd/6bCymzKjNUzxLomSYso5UEO1pIbabgyJmFEvaRmgQQtGxp7BL3GY2
+ESgfwIj4Z+01UXp4gwYw9kUtrrAZmKoPNKhH6Z+4j32c1PkqYHNdmPG5loN/zi6D
+k1/yEq5hUaDBV7PzNKnRJZOvbei2G5ZbLVUC6eLZsKVBRrnP0OYKc3mk9yHcRVva
+sJ0swz1nb7Wmwla6oE4fhBlQmzc9tI8+DpzUREal2ivFYSUyGi9lkKgNCQHB6bOx
+yCsABMsNNe1cRLEi8kQMUEEDvVTCtK9SOs0u4HnA8fHA2/XGeygg/RP68SIqB39L
+kS3bp/VOoaRp3fulGQK8Zy5kWEbqfnYWk1SiUmFYMw/1Nj2KaQPzbaa2qzZZiaXb
+rQJT5Q4Pmtm0fPIu4339uohXzREGwDgkZIIgPtYZnu/4hw/8l6qoF/X+0wkkyZ8r
+VSsqJSVCDX/QBgy8GptWb7yYG5AxU9OIWFuPnm4kkWE6xvgr/l8fh/AmqxIQXD5e
+9CAjXaiGtRsnZlUBJqYiETcggVq4qiTJ0JrCv+v9A/87j5CtzD/CSgbkO4+pUgub
+XEe0Ujp/z8lnEV61fRVbmOq6YYtBaNeqh+mpo/Arhj415J5oDTaV7esNBMSzRkHG
+1qCvfXvWKDExSdcD
+-----END PGP SIGNATURE-----
