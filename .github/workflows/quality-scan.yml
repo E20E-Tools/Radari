@@ -46,6 +46,9 @@ jobs:
       PR_HEAD: ${{ github.event.pull_request.head.sha }}
       PUSH_BEFORE: ${{ github.event.before }}
       IS_DEFAULT: ${{ github.ref_name == github.event.repository.default_branch }}
+      REPO_NAME: ${{ github.event.repository.name }}
+      REF_NAME: ${{ github.ref_name }}
+      COMMIT_SHA: ${{ github.sha }}
       SCAN_MODE: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'deep')) && 'deep' || 'quick' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -117,7 +120,7 @@ jobs:
       - name: API lint / security (Spectral & Schemathesis)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
         continue-on-error: true
-        run: /opt/ci/run_api_sec.sh "${{ github.event.repository.name }}" reports "$SCAN_MODE" || true
+        run: /opt/ci/run_api_sec.sh "$REPO_NAME" reports "$SCAN_MODE" || true
 
       - name: Python lint & security (Ruff, Bandit)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' && hashFiles('**/*.py') != '' }}
@@ -183,13 +186,13 @@ jobs:
           docker run --rm --network host \
             -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN \
             -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli \
-            -Dsonar.projectKey=${{ github.event.repository.name }} \
+            -Dsonar.projectKey="$REPO_NAME" \
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
 
       - name: DAST web/API scan (OWASP ZAP + Nuclei)
         if: ${{ !cancelled() && env.SCAN_MODE == 'deep' }}
         continue-on-error: true
-        run: python3 /opt/ci/run_dast.py "${{ github.event.repository.name }}" reports || true
+        run: python3 /opt/ci/run_dast.py "$REPO_NAME" reports || true
 
       # --- REPORTING ---
       - name: Upload reports to DefectDojo & Dependency-Track
@@ -200,7 +203,7 @@ jobs:
           DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
         run: |
           if [ -x /opt/ci/upload_reports.py ]; then
-            python3 /opt/ci/upload_reports.py "${{ github.event.repository.name }}" "${{ github.ref_name }}" "${{ github.sha }}" reports
+            python3 /opt/ci/upload_reports.py "$REPO_NAME" "$REF_NAME" "$COMMIT_SHA" reports
           fi
 
       - name: Summary

@@ -1,0 +1,10 @@
+title = "Tech Radar gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "A test value, not a secret (reviewed 2026-12-09)."
+paths = [
+  '''src/lib/architecture\.test\.ts''',
+]
