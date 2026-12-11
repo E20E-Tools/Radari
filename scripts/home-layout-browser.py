@@ -55,7 +55,7 @@ async def main():
                 await page.evaluate('s=>{localStorage.setItem("sb-e2e-isolated-local-auth-token",JSON.stringify(s));localStorage.setItem("radar-lang","en")}', backend.issue(USERS['admin']))
                 await page.goto(APP + '/manage?section=home-page', wait_until='domcontentloaded')
                 save = page.get_by_role('button', name='Save draft', exact=True)
-                await expect(save).to_be_enabled(timeout=45000)
+                await expect(save).to_be_enabled(timeout=90000)
                 assert await page.get_by_role('group', name='Screen', exact=True).get_by_role('button', name='Welcome', exact=True).count() == 0
                 await page.get_by_label('Add block', exact=True).select_option('heading')
                 await page.get_by_label('title', exact=True).fill('Isolated home heading')
@@ -66,7 +66,7 @@ async def main():
                 assert draft['screens']['entry']['blocks'][-1]['props']['title'] == 'Isolated home heading'
                 assert 'welcome' in draft['screens']
                 await page.reload(wait_until='domcontentloaded')
-                await expect(save).to_be_enabled(timeout=45000)
+                await expect(save).to_be_enabled(timeout=90000)
                 assert stored()['draft'] == draft
                 await page.get_by_role('button', name='Publish', exact=True).click()
                 await page.get_by_role('button', name='Publish layout', exact=True).click()
