@@ -102,10 +102,10 @@ running_router() { # node: the gateway image may have no sed
   docker exec "$GATEWAY" node -e \
     "console.log(require('fs').readFileSync('/gateway/router.mjs','utf8').match(/^export const GATEWAY_VERSION = (\d+);/m)[1])"
 }
-# release TAG VERSION: this checkout, with GATEWAY_VERSION VERSION, as the release TAG.
+# release TAG VERSION: this checkout, with GATEWAY_VERSION VERSION, as the release TAG. (The commit may be\n# empty: when this checkout already has the version, there is nothing to change.)
 release() {
   sed -i "s/^export const GATEWAY_VERSION = [0-9]*;/export const GATEWAY_VERSION = $2;/" "$releases/deploy/gateway/router.mjs"
-  git -C "$releases" -c user.name=ci -c user.email=ci@localhost commit -qam "CI release $1"
+  git -C "$releases" -c user.name=ci -c user.email=ci@localhost commit -q -a --allow-empty -m "CI release $1"
   git -C "$releases" tag "$1"
 }
 before=$(running_router)
