@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/tech-radar-selfhost/docs/install/">
+        <link rel="canonical" href="https://e20e-tools.github.io/Radari/docs/install/">
       
       
         <link rel="prev" href="../platforms/">
@@ -192,7 +192,7 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -238,7 +238,7 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -1102,12 +1102,12 @@ below for you. They check what the platform needs, install what is missing, ask 
 platform's questions, and print the setup link. Run them again later and they update the
 installation (a backup first, your settings kept).</p>
 <div class="highlight"><pre><span></span><code><span class="c1"># Own server: Docker, the firewall and the rest of prepare-server.sh, then the setup wizard</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>bash
 <span class="c1"># The Kubernetes or Rancher cluster kubectl points to (installs kubectl and helm when missing)</span>
-curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--target<span class="w"> </span>kubernetes
+curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--target<span class="w"> </span>kubernetes
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="c"># Windows, Docker Desktop (offers to install it with winget when it is missing)</span>
-<span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">raw</span><span class="p">.</span><span class="n">githubusercontent</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">E20E-Tools</span><span class="p">/</span><span class="n">tech-radar-selfhost</span><span class="p">/</span><span class="n">main</span><span class="p">/</span><span class="n">deploy</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
+<span class="nb">irm </span><span class="n">https</span><span class="p">://</span><span class="n">raw</span><span class="p">.</span><span class="n">githubusercontent</span><span class="p">.</span><span class="n">com</span><span class="p">/</span><span class="n">E20E-Tools</span><span class="p">/</span><span class="n">Radari</span><span class="p">/</span><span class="n">main</span><span class="p">/</span><span class="n">deploy</span><span class="p">/</span><span class="n">install</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">iex</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1209,7 +1209,7 @@ Ports 80 and 443 must reach the server (open them in the cloud provider's firewa
 group too).</p>
 <p>As a user with sudo rights (not root):</p>
 <div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>mkdir<span class="w"> </span>/opt/tech-radar<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>chown<span class="w"> </span><span class="s2">"</span><span class="nv">$USER</span><span class="s2">"</span><span class="w"> </span>/opt/tech-radar
-git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/tech-radar-selfhost.git<span class="w"> </span>/opt/tech-radar
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/E20E-Tools/Radari.git<span class="w"> </span>/opt/tech-radar
 <span class="nb">cd</span><span class="w"> </span>/opt/tech-radar
 git<span class="w"> </span>checkout<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>git<span class="w"> </span>describe<span class="w"> </span>--tags<span class="w"> </span>--abbrev<span class="o">=</span><span class="m">0</span><span class="k">)</span><span class="s2">"</span><span class="w">   </span><span class="c1"># the newest release tag</span>
 sudo<span class="w"> </span>./prepare-server.sh<span class="w">        </span><span class="c1"># Docker Engine + Compose, cron, NFS client, clock, swap, firewall</span>
@@ -1277,17 +1277,18 @@ clients, or through your organisation's device management).</p>
 provenance attestation, and the app image an SPDX software bill of materials (SBOM). To check a
 version before you install it:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">v</span><span class="o">=</span><span class="m">0</span>.1.13
-<span class="nv">id</span><span class="o">=</span><span class="s1">'^https://github.com/E20E-Tools/tech-radar-selfhost/.github/workflows/publish.yml@refs/tags/'</span>
+<span class="c1"># Versions released before the repository was renamed to Radari were signed as tech-radar-selfhost:</span>
+<span class="nv">id</span><span class="o">=</span><span class="s1">'^https://github.com/E20E-Tools/(Radari|tech-radar-selfhost)/.github/workflows/publish.yml@refs/tags/'</span>
 cosign<span class="w"> </span>verify<span class="w"> </span>ghcr.io/e20e-tools/tech-radar-selfhost:<span class="nv">$v</span><span class="w">   </span>--certificate-identity-regexp<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com
 cosign<span class="w"> </span>verify<span class="w"> </span>ghcr.io/e20e-tools/charts/tech-radar:<span class="nv">$v</span><span class="w">   </span>--certificate-identity-regexp<span class="w"> </span><span class="s2">"</span><span class="nv">$id</span><span class="s2">"</span><span class="w"> </span>--certificate-oidc-issuer<span class="w"> </span>https://token.actions.githubusercontent.com
-gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>oci://ghcr.io/e20e-tools/tech-radar-selfhost:<span class="nv">$v</span><span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost
+gh<span class="w"> </span>attestation<span class="w"> </span>verify<span class="w"> </span>oci://ghcr.io/e20e-tools/tech-radar-selfhost:<span class="nv">$v</span><span class="w"> </span>-R<span class="w"> </span>E20E-Tools/Radari
 </code></pre></div>
 <p>Releases up to 0.1.12 are not signed. From 0.1.14 the files attached to each GitHub Release (offline
 bundles, chart, operator bundle, SBOM) also have a build provenance attestation:
-<code>gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost</code>.</p>
+<code>gh attestation verify FILE -R E20E-Tools/Radari</code>.</p>
 <p>When the chart is GPG-signed (a <code>.prov</code> file next to it in the Helm repository and on the GitHub
 Release), Helm checks it too: import the key from
-<code>https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc</code>, then
+<code>https://e20e-tools.github.io/Radari/pgp-public-key.asc</code>, then
 <code>helm install --verify ...</code> or <code>helm verify tech-radar-X.Y.Z.tgz</code>.</p>
 <h2 id="without-containers">Without containers<a class="headerlink" href="#without-containers" title="Permanent link">&para;</a></h2>
 <p>You need Node.js 22+, PostgreSQL 16 or 17 (with the <code>pgcrypto</code> extension available) and Bun 1.4+

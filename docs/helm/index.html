@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/tech-radar-selfhost/docs/helm/">
+        <link rel="canonical" href="https://e20e-tools.github.io/Radari/docs/helm/">
       
       
         <link rel="prev" href="../coolify/">
@@ -192,7 +192,7 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -238,7 +238,7 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -1222,7 +1222,7 @@ Route on OpenShift.</p>
 <h2 id="install">Install<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
 <p>The one-command installer does these steps for you (it installs kubectl and helm when missing, asks
 the address and the cert-manager issuer, and updates the release when run again):
-<code>curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes</code>
+<code>curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target kubernetes</code>
 (<code>--target openshift</code> on OpenShift; it also notices an OpenShift cluster by itself).</p>
 <p>The chart and the image are published to GitHub Container Registry. While those packages are
 private, log in with a token that has <code>read:packages</code> and give the cluster the same access with a
@@ -1300,7 +1300,7 @@ your own registry, push the image there and set <code>image.repository</code>.</
 <p>The pods run as user 1000, group 0 (the database and backups as user 70) with no added privileges.
 On OpenShift the chart sets no user ids: the cluster assigns them (restricted-v2).</p>
 <h2 id="settings">Settings<a class="headerlink" href="#settings" title="Permanent link">&para;</a></h2>
-<p>All keys are in <a href="https://github.com/E20E-Tools/tech-radar-selfhost/blob/main/deploy/helm/tech-radar/values.yaml">values.yaml</a>. The main ones:</p>
+<p>All keys are in <a href="https://github.com/E20E-Tools/Radari/blob/main/deploy/helm/tech-radar/values.yaml">values.yaml</a>. The main ones:</p>
 <ul>
 <li><code>siteUrl</code> (required): the address people open.</li>
 <li><code>secrets.appSecret</code>, <code>secrets.dbOwnerPassword</code>, <code>secrets.dbAppPassword</code>: empty = generated on
@@ -1425,14 +1425,14 @@ and AI keys. Two ways:</p>
 <li><strong>Installer</strong>: run the one-command installer in Rancher's <strong>kubectl shell</strong>. The release shows
   under <strong>Apps → Installed Apps</strong>.</li>
 <li><strong>Apps → Repositories → Create</strong>: target <strong>HTTP(s) URL to an index</strong>,
-  <code>https://e20e-tools.github.io/tech-radar-selfhost</code> (the classic Helm repository, public), or
+  <code>https://e20e-tools.github.io/Radari</code> (the classic Helm repository, public), or
   <strong>OCI repository</strong> <code>oci://ghcr.io/e20e-tools/charts/tech-radar</code> (Rancher 2.9 or newer; while the
   package is private add a registry secret). Then <strong>Apps → Charts → Tech Radar → Install</strong> shows
   the form. While the image is private, the namespace still needs the pull secret above
   (<code>imagePullSecrets</code>).</li>
 </ul>
 <p>Outside Rancher the same repository works with <code>helm repo add tech-radar
-https://e20e-tools.github.io/tech-radar-selfhost</code>.</p>
+https://e20e-tools.github.io/Radari</code>.</p>
 <h2 id="signing-the-chart-maintainers">Signing the chart (maintainers)<a class="headerlink" href="#signing-the-chart-maintainers" title="Permanent link">&para;</a></h2>
 <p>The Publish workflow signs the chart with GPG when the repository has a <code>HELM_SIGNING_KEY</code> secret
 (an armored private key) and, if the key has one, <code>HELM_SIGNING_PASSPHRASE</code>. It then publishes
@@ -1440,8 +1440,8 @@ https://e20e-tools.github.io/tech-radar-selfhost</code>.</p>
 <code>artifacthub.io/signKey</code> so Artifact Hub shows the chart as signed. Without the secret the chart is
 published unsigned, as before (the OCI chart is always signed with cosign). To create a key:</p>
 <div class="highlight"><pre><span></span><code>gpg<span class="w"> </span>--quick-gen-key<span class="w"> </span><span class="s2">"E20E-Tools Helm charts &lt;ea@e20e.tools&gt;"</span><span class="w"> </span>rsa4096<span class="w"> </span>sign<span class="w"> </span>2y
-gpg<span class="w"> </span>--armor<span class="w"> </span>--export-secret-keys<span class="w"> </span><span class="s2">"E20E-Tools Helm charts"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_KEY<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost
-gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_PASSPHRASE<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/tech-radar-selfhost<span class="w">   </span><span class="c1"># paste the passphrase</span>
+gpg<span class="w"> </span>--armor<span class="w"> </span>--export-secret-keys<span class="w"> </span><span class="s2">"E20E-Tools Helm charts"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_KEY<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/Radari
+gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>HELM_SIGNING_PASSPHRASE<span class="w"> </span>-R<span class="w"> </span>E20E-Tools/Radari<span class="w">   </span><span class="c1"># paste the passphrase</span>
 </code></pre></div>
 <p>Keep a copy of the key offline; a new key needs no other change.</p>
 <h2 id="openshift">OpenShift<a class="headerlink" href="#openshift" title="Permanent link">&para;</a></h2>

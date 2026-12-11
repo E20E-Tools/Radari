@@ -8,7 +8,7 @@
       
       
       
-        <link rel="canonical" href="https://e20e-tools.github.io/tech-radar-selfhost/docs/upstream-sync/">
+        <link rel="canonical" href="https://e20e-tools.github.io/Radari/docs/upstream-sync/">
       
       
         <link rel="prev" href="../architecture/">
@@ -190,7 +190,7 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -236,7 +236,7 @@
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/E20E-Tools/tech-radar-selfhost" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/E20E-Tools/Radari" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
@@ -970,7 +970,7 @@
 
 
 <h1 id="upstream-sync">Upstream sync<a class="headerlink" href="#upstream-sync" title="Permanent link">&para;</a></h1>
-<p>The app's code comes from <a href="https://github.com/E20E-Tools/tech-radar-v2">Tech Radar</a> (<code>upstream</code>).
+<p>The app's code comes from <a href="https://github.com/E20E-Tools/Radari-Main">Tech Radar</a> (<code>upstream</code>).
 This repository never edits the app's files; everything self-host lives in its own places:</p>
 <table>
 <thead>
@@ -1024,7 +1024,7 @@ and run the smoke test on a test installation:</p>
 </code></pre></div>
 <p>The <code>Upstream sync</code> workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret <code>SYNC_TOKEN</code>: a fine-grained
-token with read access to <code>E20E-Tools/tech-radar-v2</code> and write access to contents, pull requests
+token with read access to <code>E20E-Tools/Radari-Main</code> and write access to contents, pull requests
 and workflows of this repository. <code>token-check.yml</code> checks it daily and opens an issue 14 days
 before its expiry date, or at once if GitHub refuses it; the issue closes once the token works
 again. For a rehearsal without the checks: <code>SYNC_CHECKS=0 upstream-sync.sh</code>. A failed sync (a merge
