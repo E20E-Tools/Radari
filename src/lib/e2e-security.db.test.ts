@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { stopServer } from "../../scripts/isolated-browser-run";
+import { stopServer, warmApp } from "../../scripts/isolated-browser-run";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
 
 if (!isDisposableDatabase(process.env))
@@ -56,6 +56,8 @@ test("E2E security: auth, authorization, API, import and regression scenarios", 
   );
   try {
     expect(await waitForApp(`http://localhost:${PORT}/auth`, 120_000)).toBe(true);
+    // The first protected-page redirect is timed; a cold dev server missed it (11 Dec 2026).
+    await warmApp(appEnv);
     const p = Bun.spawn(["python3", "e2e/security/run.py"], {
       env: appEnv,
       stdout: "pipe",

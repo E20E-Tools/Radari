@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
-import { runStreaming, stopServer } from "../../scripts/isolated-browser-run";
+import { runStreaming, stopServer, warmApp } from "../../scripts/isolated-browser-run";
 
 if (!isDisposableDatabase(process.env))
   throw new Error("UI quality gate requires the disposable database runner");
@@ -60,6 +60,8 @@ test("UI quality gate: key pages pass axe, layout, target-size and naming checks
   try {
     // The first dev-server request compiles the app: ~230 s on a slow Windows machine (1 Dec 2026).
     expect(await waitForApp(`http://localhost:${PORT}/auth`, 300_000)).toBe(true);
+    // The first sign-in is timed; on a cold dev server its form was not ready in 45 s (11 Dec 2026).
+    await warmApp(appEnv);
     // Progress prints page by page while the gate runs.
     const { code, out: output } = await runStreaming(
       ["python3", "e2e/flows/ui_quality.py"],

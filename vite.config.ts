@@ -164,6 +164,18 @@ export default defineConfig(({ command }) => ({
       // it at start-up instead of discovering it mid-session and reloading open pages, which the
       // dev-server browser acceptance runs (U12, home builder) cannot tolerate.
       "react-markdown",
+      // Found only after the first page loaded, so the dev server reloaded it mid-import and the
+      // quarterly PDF browser run failed with "Failed to fetch dynamically imported module" (CI,
+      // 11 Dec 2026).
+      "@tanstack/history",
+      // Same: found after the first pages loaded, so the dev server reloaded mid-test and the
+      // Settings and design-save browser runs failed in CI (11 Dec 2026).
+      "@tanstack/router-core",
+      "@tanstack/router-core/isServer",
+      "@tanstack/router-core/ssr/client",
+      "@tanstack/router-core/ssr/server",
+      "h3-v2",
+      "seroval",
     ],
   },
   server: { host: "localhost", port: 8080 },
