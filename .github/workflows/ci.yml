@@ -82,6 +82,8 @@ jobs:
     env: { SELFHOST_UPSTREAM_BACKEND: "1" }
     strategy:
       fail-fast: false
+      # 14 suites on 8 shared runners overloaded the local dev servers (503s, browser timeouts).
+      max-parallel: 6
       matrix:
         suite:
           [

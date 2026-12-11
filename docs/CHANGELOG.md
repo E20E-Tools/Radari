@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-11 — Component map runs on our own servers
+
+- The daily `component-map.yml` workflow now runs on the self-hosted runners like every other workflow; GitHub-hosted minutes are no longer paid for.
+
 ## 2026-12-11 — Browser test runs no longer fail for time
 
 - Browser runs first load sign-in once on the fresh dev server (`e2e/warm_app.py`; the UI gate and e2e-security also load the radar and Manage), so the first timed page no longer misses its limit while the server compiles. The adoption and sign-in-designs suites get two more minutes for the warm-up.

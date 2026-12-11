@@ -78,7 +78,7 @@ async def main():
    await expect(shell).to_have_attribute('data-settings-style','classic')
    await page.locator('#look-settings-style').get_by_role('button',name='Ocean Teal',exact=True).click()
    await page.locator('#look-themes button[aria-pressed]').filter(has_text='Mission Control').click()
-   await page.get_by_role('button',name='Use theme',exact=True).click()
+   await page.get_by_role('button',name='Use theme',exact=True).click(timeout=90000)
    await page.get_by_role('button',name='Night mode',exact=True).click()
    await page.get_by_role('button',name='Save',exact=True).first.click()
    # The shell removes its sticky Save bar once all forms are clean.
