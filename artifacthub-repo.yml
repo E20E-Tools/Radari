@@ -1,6 +1,6 @@
 # Artifact Hub repository metadata (https://artifacthub.io/docs/topics/repositories/).
 # Published next to index.yaml on GitHub Pages and as the "artifacthub.io" tag of the OCI chart
 # (repository "tech-radar" in the e20e-tools organization on artifacthub.io, kind Helm,
-# URL https://e20e-tools.github.io/tech-radar-selfhost). The ID
+# URL https://e20e-tools.github.io/Radari). The ID
 # gives the "Verified publisher" badge.
 repositoryID: bf40bfce-5624-44a5-8926-70dce975cbc4
