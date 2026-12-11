@@ -1,5 +1,14 @@
 # Changelog — Tech Radar self-hosted
 
+## 1.0.24 — 2026-12-11
+
+Automatic release after #127 (Upstream sync 2026-12-11: Radari name and CI fixes).
+
+- [changed] CI: wait for the dpkg lock on shared runners; Trivy without Maven lookups (#114)
+- [changed] CI: warm the dev server before browser runs; UI gate as its own job (#123)
+- [changed] Rename the visible product to Radari (#122)
+- [changed] Point the repository name at Radari-Main (#121)
+
 ## 1.0.23 — 2026-12-11
 
 Automatic release after upstream sync #124.
