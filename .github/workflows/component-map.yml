@@ -23,7 +23,8 @@ jobs:
   map:
     # Copies of this repository (e.g. the self-host fork) do not run it.
     if: github.repository == 'E20E-Tools/Radari-Main'
-    runs-on: ubuntu-24.04
+    # Our own servers: GitHub-hosted minutes are no longer paid for (11 Dec 2026).
+    runs-on: [self-hosted, linux, e20e]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
