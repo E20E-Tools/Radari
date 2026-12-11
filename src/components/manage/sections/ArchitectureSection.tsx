@@ -54,7 +54,7 @@ const AdrMarkdown = lazy(() =>
 );
 
 /** The day the hand-drawn diagrams and the overview below were last checked against the code. */
-const REPO_DIAGRAMS = "https://github.com/E20E-Tools/tech-radar-v2/blob/main/diagrams";
+const REPO_DIAGRAMS = "https://github.com/E20E-Tools/Radari-Main/blob/main/diagrams";
 const touchBtn = "pointer-coarse:min-h-11";
 
 interface DiagramDef {

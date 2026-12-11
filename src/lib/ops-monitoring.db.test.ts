@@ -1,8 +1,12 @@
 // Error & service monitoring: access, viewer read-only, grouping, redaction, duplicate
 // suppression, incidents/recovery, alerts, append-only history and dry-run retention.
 // Disposable Postgres only (scripts/db-test.ts).
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { isDisposableDatabase } from "../../scripts/disposable-db";
+
+// The access test runs dozens of real psql sessions in one test (about 5 s on a loaded
+// machine), so the 5 s default failed it there; a timeout also leaves sessions open.
+setDefaultTimeout(30_000);
 
 const isolated =
   isDisposableDatabase(process.env) && process.env.PGHOST === process.env.RADAR_DISPOSABLE_DB;

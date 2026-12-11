@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-11 — Repository renamed Radari-Main
+
+- The GitHub repository `tech-radar-v2` is now `E20E-Tools/Radari-Main` (the old URL redirects); the self-host repository becomes `Radari`.
+- The component-map guard, the Settings diagram links and the diagram-rebuild default repository use the new name, so those jobs keep running.
+- Unchanged on purpose: the product name, domains, database identifiers and the archived reports.
+
 ## 2026-12-10 — Settings review and quarterly report preview
 
 - Review saved and draft Settings values side by side and undo individual fields before saving.

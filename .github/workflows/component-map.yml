@@ -22,7 +22,7 @@ concurrency:
 jobs:
   map:
     # Copies of this repository (e.g. the self-host fork) do not run it.
-    if: github.repository == 'E20E-Tools/tech-radar-v2'
+    if: github.repository == 'E20E-Tools/Radari-Main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
