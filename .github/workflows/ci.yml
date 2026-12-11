@@ -78,6 +78,8 @@ jobs:
     timeout-minutes: ${{ matrix.suite == 'ui-quality' && 50 || ((startsWith(matrix.suite, 'permissions') || matrix.suite == 'current') && 40 || (contains(fromJSON('["e2e-security","desktop-settings","quarterly-pdf"]'), matrix.suite) && 25 || 15)) }}
     strategy:
       fail-fast: false
+      # 14 suites on 8 shared runners overloaded the local dev servers (503s, browser timeouts).
+      max-parallel: 6
       matrix:
         suite:
           [
