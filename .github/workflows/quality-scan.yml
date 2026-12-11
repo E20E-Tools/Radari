@@ -143,7 +143,7 @@ jobs:
           docker run --rm --network host \
             -e SONAR_HOST_URL=http://localhost:9000 -e SONAR_TOKEN \
             -v "$PWD:/usr/src" sonarsource/sonar-scanner-cli \
-            -Dsonar.projectKey=${{ github.event.repository.name }} \
+            -Dsonar.projectKey=tech-radar-selfhost \
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/.next/**,reports/**
 
       - name: Upload reports to DefectDojo & Dependency-Track
@@ -154,7 +154,7 @@ jobs:
           DTRACK_API_KEY: ${{ secrets.DTRACK_API_KEY }}
         run: |
           if [ -x /opt/ci/upload_reports.py ]; then
-            python3 /opt/ci/upload_reports.py "${{ github.event.repository.name }}" "${{ github.ref_name }}" "${{ github.sha }}" reports
+            python3 /opt/ci/upload_reports.py "tech-radar-selfhost" "${{ github.ref_name }}" "${{ github.sha }}" reports
           fi
 
       - name: Summary

@@ -144,7 +144,7 @@ jobs:
             pgp-public-key.asc
 
   # Classic Helm repository (index.yaml) on the gh-pages branch, for Rancher repositories, OpenShift
-  # HelmChartRepository and `helm repo add`: https://e20e-tools.github.io/tech-radar-selfhost
+  # HelmChartRepository and `helm repo add`: https://e20e-tools.github.io/Radari
   helm-repo:
     needs: chart
     runs-on: ubuntu-24.04
@@ -250,7 +250,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { path: assets, merge-multiple: true }
       # Provenance of every file attached to the release (offline bundles, chart, operator
-      # bundle, SBOM): `gh attestation verify FILE -R E20E-Tools/tech-radar-selfhost`.
+      # bundle, SBOM): `gh attestation verify FILE -R E20E-Tools/Radari`.
       - name: Build provenance of the release files
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

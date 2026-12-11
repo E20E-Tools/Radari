@@ -29,7 +29,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 /** Raised when the file changes in a way the apps must know about; the newest copy runs. */
-export const GATEWAY_VERSION = 2;
+export const GATEWAY_VERSION = 3;
 /** The probe path of a site line without one (EA-Hub's, the first app with this gateway). */
 export const DEFAULT_PROBE = "/api/selfhost/tls/allowed";
 const PROBE_PATH = /^\/[A-Za-z0-9._~/-]{1,200}$/;

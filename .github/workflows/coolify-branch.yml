@@ -1,6 +1,6 @@
 # Publishes the "coolify" branch: main with docker-compose.coolify.yml as docker-compose.yml.
 # Why: Coolify's wizard picks docker-compose.yml on its own, so the one link for Coolify is
-#   https://github.com/E20E-Tools/tech-radar-selfhost/tree/coolify
+#   https://github.com/E20E-Tools/Radari/tree/coolify
 # and nothing has to be chosen. The branch is generated: never edit it by hand.
 name: coolify-branch
 

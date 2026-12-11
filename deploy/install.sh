@@ -3,9 +3,9 @@
 # is needed, asks only what that platform needs, installs Tech Radar, and on a later run finds the
 # installation and updates it instead.
 #
-#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | sudo bash
-#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
-#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target openshift
+#   Own server (Docker):   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | sudo bash
+#   Kubernetes / Rancher:  curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target kubernetes
+#   OpenShift:             curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target openshift
 #   AWS / Azure / Google:  … | bash -s -- --target aws (or azure, gcp), best from the provider's Cloud Shell
 #
 # Options:
@@ -35,7 +35,7 @@
 # RADAR_REGISTRY_PASSWORD (Azure).
 set -euo pipefail
 
-REPO=E20E-Tools/tech-radar-selfhost
+REPO=E20E-Tools/Radari
 CHART=oci://ghcr.io/e20e-tools/charts/tech-radar
 HELM_VERSION=v3.22.1    # installed into ~/.local/bin when helm is missing
 KUBECTL_VERSION=v1.37.3 # same for kubectl

@@ -12,7 +12,7 @@
 set -eu
 cd "$(dirname "$0")"
 FILES="selfhost-gateway.sh router.mjs router.d.mts check-shared.sh"
-APPS="E20E-Tools/tech-radar-selfhost E20E-Tools/ea-hub-selfhost E20E-Tools/apm-selfhost"
+APPS="E20E-Tools/Radari E20E-Tools/E20E-Hub E20E-Tools/apm-selfhost"
 here=$(git config --get remote.origin.url 2>/dev/null | sed -e 's#\.git$##' -e 's#.*github\.com[:/]##' || true)
 
 version() { sed -n 's/^export const GATEWAY_VERSION = \([0-9][0-9]*\);.*/\1/p' "$1"; }

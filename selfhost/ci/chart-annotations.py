@@ -61,7 +61,7 @@ if fingerprint and "artifacthub.io/signKey" not in chart:
     block = (
         "  artifacthub.io/signKey: |\n"
         f"    fingerprint: {fingerprint}\n"
-        "    url: https://e20e-tools.github.io/tech-radar-selfhost/pgp-public-key.asc\n"
+        "    url: https://e20e-tools.github.io/Radari/pgp-public-key.asc\n"
     )
     chart = chart.replace("annotations:\n", "annotations:\n" + block, 1)
 chart_path.write_text(chart, encoding="utf-8")

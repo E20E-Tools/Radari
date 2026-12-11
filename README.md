@@ -1,6 +1,6 @@
 # Tech Radar — self-hosted
 
-Run [Tech Radar](https://github.com/E20E-Tools/tech-radar-v2) on any server you own, inside your
+Run [Tech Radar](https://github.com/E20E-Tools/Radari-Main) on any server you own, inside your
 organization's network or on the internet, **without Supabase, Neon or Vercel**. All you need is
 Docker, or a Kubernetes cluster if you have one. Nothing is sent to an outside service unless you
 turn on a feature that needs one (mail, AI).
@@ -42,19 +42,19 @@ settings are kept and a backup is taken first.
 
 ```bash
 # Your own Linux server (Docker, HTTPS included)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | sudo bash
 
 # The Kubernetes cluster kubectl points to (also Rancher clusters)
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target kubernetes
 
 # OpenShift / OKD
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target openshift
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target openshift
 ```
 
 **Windows** (Docker Desktop, in PowerShell; it offers to install Docker Desktop when it is missing):
 
 ```powershell
-irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.ps1 | iex
+irm https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.ps1 | iex
 ```
 
 With options such as `-Yes`, `-Address`, `-Uninstall` or `-Purge`, run it as
@@ -68,7 +68,7 @@ below are the same steps by hand.
 
 ## Choose your platform
 
-All guides are also on the **[documentation site](https://e20e-tools.github.io/tech-radar-selfhost/docs/)**,
+All guides are also on the **[documentation site](https://e20e-tools.github.io/Radari/docs/)**,
 with the whole guide as one PDF or Word file.
 
 Each platform has its own questions and needs, and some manage the address, the HTTPS certificate
@@ -102,13 +102,13 @@ features need (firewall, NFS client, cron, clock, swap, security updates), check
 requirements, downloads Tech Radar to `/opt/tech-radar` and offers to start the wizard:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/prepare-server.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/prepare-server.sh | sudo bash
 ```
 
 **Step 2 — Get the code** (skip it if Step 1 downloaded it):
 
 ```bash
-git clone https://github.com/E20E-Tools/tech-radar-selfhost.git /opt/tech-radar
+git clone https://github.com/E20E-Tools/Radari.git /opt/tech-radar
 cd /opt/tech-radar
 git checkout "$(git describe --tags --abbrev=0)"   # the newest release, not the development branch
 ```

@@ -9,8 +9,8 @@
 # uses git's own credentials, or GH_TOKEN when set (in the workflow).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-REPO=E20E-Tools/tech-radar-selfhost
-URL=https://e20e-tools.github.io/tech-radar-selfhost
+REPO=E20E-Tools/Radari
+URL=https://e20e-tools.github.io/Radari
 v="${1:?usage: publish-chart.sh X.Y.Z [--pages-only] [--chart FILE.tgz]}"
 shift
 pages_only=0 chart=""
@@ -58,6 +58,8 @@ sh selfhost/docs-site/pages-index.sh >"$work/pages/index.html"
 merge=()
 [ ! -f "$work/pages/index.yaml" ] || merge=(--merge "$work/pages/index.yaml")
 helm repo index "$work/pages" --url "$URL" "${merge[@]}"
+# Entries merged from before the rename to Radari still name the old path, which no longer serves files.
+sed -i 's#https://e20e-tools.github.io/tech-radar-selfhost/#https://e20e-tools.github.io/Radari/#g' "$work/pages/index.yaml"
 cd "$work/pages"
 # Set in the clone, not only for the commit: the retry below rebases, which commits again.
 git config user.name "github-actions[bot]"

@@ -1,10 +1,10 @@
 # Tech Radar installer for Windows (Docker Desktop): checks and installs what is needed, asks only
 # the site address, installs Tech Radar, and on a later run finds the installation and updates it.
 #
-#   irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.ps1 | iex
 #
 # With options (in PowerShell):
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.ps1))) -Yes
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.ps1))) -Yes
 #
 #   -Dir D        the installation folder (default: $HOME\tech-radar)
 #   -Address A    the site address (empty: this computer only, http://localhost)
@@ -34,7 +34,7 @@ Remove-Item Env:RADAR_VERSION -ErrorAction SilentlyContinue
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is much faster without the bar
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
-$Repo = 'E20E-Tools/tech-radar-selfhost'
+$Repo = 'E20E-Tools/Radari'
 
 function Title([string]$t) { Write-Host ""; Write-Host "== $t" -ForegroundColor Cyan }
 function Say([string]$t) { Write-Host "  $t" }

@@ -1,6 +1,6 @@
 # Upstream sync
 
-The app's code comes from [Tech Radar](https://github.com/E20E-Tools/tech-radar-v2) (`upstream`).
+The app's code comes from [Tech Radar](https://github.com/E20E-Tools/Radari-Main) (`upstream`).
 This repository never edits the app's files; everything self-host lives in its own places:
 
 | Path                                                                                                          | What                                       |
@@ -39,7 +39,7 @@ SMOKE_URL=https://test-radar.example.com SMOKE_ADMIN_FILE=admin.txt node selfhos
 
 The `Upstream sync` workflow does the same every Monday and opens the pull request. While the
 upstream repository is private, the workflow needs a repository secret `SYNC_TOKEN`: a fine-grained
-token with read access to `E20E-Tools/tech-radar-v2` and write access to contents, pull requests
+token with read access to `E20E-Tools/Radari-Main` and write access to contents, pull requests
 and workflows of this repository. `token-check.yml` checks it daily and opens an issue 14 days
 before its expiry date, or at once if GitHub refuses it; the issue closes once the token works
 again. For a rehearsal without the checks: `SYNC_CHECKS=0 upstream-sync.sh`. A failed sync (a merge

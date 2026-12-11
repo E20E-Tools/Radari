@@ -2,7 +2,7 @@
 # Tech Radar self-hosted: prepares a new Linux server to run Tech Radar (optional, for anyone new to
 # setting up servers).
 #
-#   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/prepare-server.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/prepare-server.sh | sudo bash
 #   sudo ./prepare-server.sh [options]
 #
 # What it does (each step is skipped when already done, so running it again is safe):
@@ -34,7 +34,7 @@
 #   --check          only check the server and show what would be done; change nothing
 set -euo pipefail
 
-REPO_URL="https://github.com/E20E-Tools/tech-radar-selfhost.git"
+REPO_URL="https://github.com/E20E-Tools/Radari.git"
 DIR=/opt/tech-radar
 RADAR_VERSION=""
 YES=0 CLONE=1 FIREWALL=1 SWAP=1 RUN_SETUP=0 CHECK=0 OS_UPDATES=1

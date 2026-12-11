@@ -16,7 +16,7 @@ IP=10.20.30.40
 BARE=10-20-30-40.sslip.io
 GATEWAY=selfhost-gateway-gateway-1
 
-repo_of() { case $1 in tech-radar) echo E20E-Tools/tech-radar-selfhost ;; ea-hub) echo E20E-Tools/ea-hub-selfhost ;; esac; }
+repo_of() { case $1 in tech-radar) echo E20E-Tools/Radari ;; ea-hub) echo E20E-Tools/E20E-Hub ;; esac; }
 prefix_of() { case $1 in tech-radar) echo radar ;; ea-hub) echo hub ;; esac; }
 latest_tag() { # latest_tag REPO_OR_DIR
   git ls-remote --tags --refs "$1" | sed "s#.*refs/tags/##" | grep -E "^v?[0-9]+\.[0-9]+\.[0-9]+$" | sort -V | tail -n 1
@@ -102,10 +102,10 @@ running_router() { # node: the gateway image may have no sed
   docker exec "$GATEWAY" node -e \
     "console.log(require('fs').readFileSync('/gateway/router.mjs','utf8').match(/^export const GATEWAY_VERSION = (\d+);/m)[1])"
 }
-# release TAG VERSION: this checkout, with GATEWAY_VERSION VERSION, as the release TAG.
+# release TAG VERSION: this checkout, with GATEWAY_VERSION VERSION, as the release TAG. (The commit may be\n# empty: when this checkout already has the version, there is nothing to change.)
 release() {
   sed -i "s/^export const GATEWAY_VERSION = [0-9]*;/export const GATEWAY_VERSION = $2;/" "$releases/deploy/gateway/router.mjs"
-  git -C "$releases" -c user.name=ci -c user.email=ci@localhost commit -qam "CI release $1"
+  git -C "$releases" -c user.name=ci -c user.email=ci@localhost commit -q -a --allow-empty -m "CI release $1"
   git -C "$releases" tag "$1"
 }
 before=$(running_router)

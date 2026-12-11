@@ -8,7 +8,7 @@ Route on OpenShift.
 
 The one-command installer does these steps for you (it installs kubectl and helm when missing, asks
 the address and the cert-manager issuer, and updates the release when run again):
-`curl -fsSL https://raw.githubusercontent.com/E20E-Tools/tech-radar-selfhost/main/deploy/install.sh | bash -s -- --target kubernetes`
+`curl -fsSL https://raw.githubusercontent.com/E20E-Tools/Radari/main/deploy/install.sh | bash -s -- --target kubernetes`
 (`--target openshift` on OpenShift; it also notices an OpenShift cluster by itself).
 
 The chart and the image are published to GitHub Container Registry. While those packages are
@@ -211,14 +211,14 @@ and AI keys. Two ways:
 - **Installer**: run the one-command installer in Rancher's **kubectl shell**. The release shows
   under **Apps → Installed Apps**.
 - **Apps → Repositories → Create**: target **HTTP(s) URL to an index**,
-  `https://e20e-tools.github.io/tech-radar-selfhost` (the classic Helm repository, public), or
+  `https://e20e-tools.github.io/Radari` (the classic Helm repository, public), or
   **OCI repository** `oci://ghcr.io/e20e-tools/charts/tech-radar` (Rancher 2.9 or newer; while the
   package is private add a registry secret). Then **Apps → Charts → Tech Radar → Install** shows
   the form. While the image is private, the namespace still needs the pull secret above
   (`imagePullSecrets`).
 
 Outside Rancher the same repository works with `helm repo add tech-radar
-https://e20e-tools.github.io/tech-radar-selfhost`.
+https://e20e-tools.github.io/Radari`.
 
 ## Signing the chart (maintainers)
 
@@ -230,8 +230,8 @@ published unsigned, as before (the OCI chart is always signed with cosign). To c
 
 ```sh
 gpg --quick-gen-key "E20E-Tools Helm charts <ea@e20e.tools>" rsa4096 sign 2y
-gpg --armor --export-secret-keys "E20E-Tools Helm charts" | gh secret set HELM_SIGNING_KEY -R E20E-Tools/tech-radar-selfhost
-gh secret set HELM_SIGNING_PASSPHRASE -R E20E-Tools/tech-radar-selfhost   # paste the passphrase
+gpg --armor --export-secret-keys "E20E-Tools Helm charts" | gh secret set HELM_SIGNING_KEY -R E20E-Tools/Radari
+gh secret set HELM_SIGNING_PASSPHRASE -R E20E-Tools/Radari   # paste the passphrase
 ```
 
 Keep a copy of the key offline; a new key needs no other change.
