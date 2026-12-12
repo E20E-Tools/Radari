@@ -13,7 +13,7 @@ permissions: { contents: read, packages: write }
 jobs:
   image:
     if: github.event_name == 'push'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
@@ -71,7 +71,7 @@ jobs:
   # The chart as an OCI artifact: oci://ghcr.io/e20e-tools/charts/tech-radar
   chart:
     if: github.event_name == 'push'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -147,7 +147,7 @@ jobs:
   # HelmChartRepository and `helm repo add`: https://e20e-tools.github.io/Radari
   helm-repo:
     needs: chart
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions: { contents: write }
     steps:
@@ -163,7 +163,7 @@ jobs:
   # the bundle as a file for the GitHub Release.
   operator:
     if: github.event_name == 'push'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
@@ -209,7 +209,7 @@ jobs:
     needs: image
     # After the image job on a tag push; on its own when run by hand for a published version.
     if: ${{ !cancelled() && (needs.image.result == 'success' || github.event_name == 'workflow_dispatch') }}
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       matrix: { arch: [amd64, arm64] }
@@ -238,7 +238,7 @@ jobs:
     if: >-
       ${{ !cancelled() && needs.airgap.result == 'success' && (github.event_name == 'workflow_dispatch' ||
       (needs.image.result == 'success' && needs.chart.result == 'success' && needs.operator.result == 'success')) }}
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: write

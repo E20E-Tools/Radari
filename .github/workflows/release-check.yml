@@ -41,7 +41,7 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.conclusion != 'success' &&
       github.event.workflow_run.conclusion != 'skipped'
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Open an issue
@@ -68,7 +68,7 @@ jobs:
       contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       (github.event_name != 'workflow_run' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
@@ -140,7 +140,7 @@ jobs:
     if: >-
       contains(fromJSON('["E20E-Tools/tech-radar-selfhost","E20E-Tools/Radari"]'), github.repository) &&
       (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
-    runs-on: ${{ vars.ALLOW_EXTERNAL_FALLBACK == 'true' && 'ubuntu-24.04' || fromJSON('["self-hosted", "linux", "e20e"]') }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Check the published key's expiry date
